@@ -1,0 +1,70 @@
+<p-toast position="top-center" />
+<p-confirmdialog />
+<app-profile-dialog />
+
+<!-- ── TOP BAR ───── -->
+<header class="topbar">
+  @if (layout.isCompact()) {
+    <p-button
+      icon="pi pi-bars"
+      [text]="true"
+      severity="contrast"
+      ariaLabel="Menu"
+      (onClick)="drawerVisible.set(true)"
+    />
+  }
+  <a routerLink="/" class="topbar__brand">
+    <img src="logo.png" alt="" class="topbar__logo" />
+    <span>Quel Talent !</span>
+  </a>
+
+  @if (!layout.isCompact()) {
+    <nav class="topbar__nav">
+      @for (item of navItems(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="topbar__nav-link--active"
+          class="topbar__nav-link"
+        >
+          <i [class]="item.icon"></i>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+  }
+
+  <span class="flex-grow-1"></span>
+  <button type="button" class="topbar__user" (click)="menu.toggle($event)">
+    <p-avatar [label]="userInitials()" shape="circle" styleClass="topbar__avatar" />
+    @if (!layout.isMobile()) {
+      <span>{{ userLabel() }}</span>
+    }
+    <i class="pi pi-angle-down"></i>
+  </button>
+  <p-menu #menu [model]="userMenu()" [popup]="true" appendTo="body" />
+</header>
+
+<!-- ── MOBILE DRAWER ───── -->
+<p-drawer
+  [visible]="drawerVisible()"
+  (visibleChange)="drawerVisible.set($event)"
+  header="Quel Talent !"
+>
+  <nav class="flex flex-column gap-1">
+    @for (item of navItems(); track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="topbar__nav-link--active"
+        class="topbar__nav-link"
+        (click)="drawerVisible.set(false)"
+      >
+        <i [class]="item.icon"></i>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+</p-drawer>
+
+<main class="content">
+  <router-outlet />
+</main>

@@ -1,0 +1,210 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
+
+import { ExpenseProofResponse } from '../../core/api/api-client';
+import { ReferenceDataStore } from '../../core/reference-data.store';
+import { StateBadgeComponent } from './state-badge.component';
+
+interface ProofRow {
+  proof: ExpenseProofResponse;
+  search: string;
+}
+
+/** Expense proofs list (legacy `app-proof-table`), `user` or `accountant` mode. */
+@Component({
+  selector: 'app-proof-table',
+  imports: [
+    CurrencyPipe,
+    ButtonModule,
+    InputTextModule,
+    TableModule,
+    TooltipModule,
+    StateBadgeComponent,
+  ],
+  template: `
+    <div class="flex gap-2 align-items-center mb-2 text-sm">
+      <span>
+        {{ mode() === 'user' ? 'Solde' : 'A rembourser' }} : {{ balance() | currency: 'EUR' }}
+      </span>
+      <span class="flex-grow-1"></span>
+      <input
+        pInputText
+        placeholder="Recherche"
+        class="p-inputtext-sm"
+        style="max-width: 10rem"
+        (input)="search.set($any($event.target).value)"
+      />
+      <ng-content />
+      <p-button icon="pi pi-refresh" severity="contrast" size="small" (onClick)="refresh.emit()" />
+    </div>
+    <p-table
+      [value]="rows()"
+      [loading]="loading()"
+      [scrollable]="true"
+      [scrollHeight]="height()"
+      selectionMode="single"
+      [selection]="selectedRow()"
+      (onRowSelect)="onRowSelect($event.data)"
+      dataKey="proof.id"
+      sortField="proof.id"
+      [sortOrder]="-1"
+      [stripedRows]="true"
+      styleClass="text-sm"
+    >
+      <ng-template #header>
+        <tr class="text-xs">
+          <th style="width: 3rem"></th>
+          <th pSortableColumn="proof.occurrence_id">
+            Evènement <p-sortIcon field="proof.occurrence_id" />
+          </th>
+          @if (mode() === 'accountant') {
+            <th pSortableColumn="proof.user_id">Membre <p-sortIcon field="proof.user_id" /></th>
+          }
+          <th pSortableColumn="proof.id">Détails <p-sortIcon field="proof.id" /></th>
+          @if (mode() === 'accountant') {
+            <th style="width: 2rem"></th>
+            <th>Pôle</th>
+            <th style="width: 3rem"></th>
+          }
+          <th style="width: 3rem"></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        @let proof = row.proof;
+        <tr [pSelectableRow]="row" [class.deleted]="proof.is_deleted">
+          <td>
+            <app-state-badge
+              [state]="proof.state"
+              [comment]="proof.comment"
+              [internal]="proof.is_internal"
+            />
+          </td>
+          <td>
+            @let occurrence = store.occurrencesById().get(proof.occurrence_id);
+            @let event = store.eventsById().get(proof.event_id);
+            <div class="font-bold">{{ event?.emoji }} {{ event?.name }}</div>
+            <div class="text-xs font-italic">{{ occurrence?.name }}</div>
+          </td>
+          @if (mode() === 'accountant') {
+            <td>{{ store.userName(proof.user_id) }}</td>
+          }
+          <td>
+            <div class="font-bold">{{ proof.amount | currency: 'EUR' }}</div>
+            <div class="text-xs font-italic">{{ proof.description }}</div>
+          </td>
+          @if (mode() === 'accountant') {
+            <td>
+              @if (proof.report_id) {
+                <i
+                  class="pi pi-lock"
+                  [pTooltip]="'Note de frais ' + proof.report_id"
+                  tooltipPosition="left"
+                ></i>
+              }
+            </td>
+            <td>
+              @let department = store.departmentsById().get(proof.department_id);
+              @let type = store.expenseTypesById().get(proof.expense_type_id);
+              <div><i class="pi {{ department?.icon }} mr-2"></i>{{ department?.name }}</div>
+              <div class="text-xs font-italic">
+                <i class="pi {{ type?.icon }} mr-2"></i>{{ type?.name }}
+              </div>
+            </td>
+            <td>
+              <p-button
+                icon="pi pi-pencil"
+                severity="secondary"
+                size="small"
+                [outlined]="true"
+                pTooltip="Editer"
+                (onClick)="$event.stopPropagation(); edit.emit(proof)"
+              />
+            </td>
+          }
+          <td>
+            <p-button
+              icon="pi pi-search"
+              severity="secondary"
+              size="small"
+              [outlined]="true"
+              pTooltip="Détails"
+              (onClick)="$event.stopPropagation(); details.emit(proof)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="8" class="text-center font-italic">Aucune dépense</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  `,
+  styles: `
+    .deleted td {
+      text-decoration: line-through;
+      opacity: 0.5;
+    }
+  `,
+})
+export class ProofTableComponent {
+  readonly store = inject(ReferenceDataStore);
+
+  readonly proofs = input.required<ExpenseProofResponse[]>();
+  readonly mode = input<'user' | 'accountant'>('user');
+  readonly loading = input(false);
+  readonly height = input('calc(100vh - 220px)');
+  readonly selected = input<ExpenseProofResponse | null>(null);
+
+  readonly select = output<ExpenseProofResponse>();
+  readonly details = output<ExpenseProofResponse>();
+  readonly edit = output<ExpenseProofResponse>();
+  readonly refresh = output<void>();
+
+  readonly search = signal('');
+
+  readonly rows = computed<ProofRow[]>(() => {
+    const term = this.search().trim().toLowerCase();
+    const rows = this.proofs().map((proof) => ({ proof, search: this.searchText(proof) }));
+    return term ? rows.filter((row) => row.search.includes(term)) : rows;
+  });
+  readonly selectedRow = computed(() => {
+    const selected = this.selected();
+    return selected ? (this.rows().find((row) => row.proof.id === selected.id) ?? null) : null;
+  });
+
+  /** Still owed to the member(s): non-internal proofs ready for a report and not yet paid. */
+  readonly balance = computed(() =>
+    this.proofs()
+      .filter(
+        (proof) =>
+          !proof.is_deleted &&
+          !proof.is_internal &&
+          proof.state.valid_for_budget &&
+          !proof.state.mark_as_paid,
+      )
+      .reduce((total, proof) => total + proof.amount, 0),
+  );
+
+  onRowSelect(row: ProofRow | ProofRow[] | undefined): void {
+    if (row && !Array.isArray(row)) this.select.emit(row.proof);
+  }
+
+  private searchText(proof: ExpenseProofResponse): string {
+    return [
+      this.store.occurrenceLabel(proof.occurrence_id),
+      proof.description,
+      proof.comment,
+      proof.state.name,
+      this.store.userName(proof.user_id),
+      this.store.departmentsById().get(proof.department_id)?.name,
+      this.store.expenseTypesById().get(proof.expense_type_id)?.name,
+    ]
+      .join(' ')
+      .toLowerCase();
+  }
+}

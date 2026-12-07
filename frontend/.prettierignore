@@ -1,0 +1,4 @@
+src/app/core/api/api-client.ts
+openapi.json
+dist/
+.angular/

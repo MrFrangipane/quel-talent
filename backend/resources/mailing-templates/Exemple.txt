@@ -1,0 +1,6 @@
+Bonjour,
+
+Ceci est un exemple de mail de campagne envoyé à {{ email }}.
+{% if order_id %}Votre numéro de commande HelloAsso : {{ order_id }}{% endif %}
+
+À bientôt !

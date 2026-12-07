@@ -1,0 +1,60 @@
+[project]
+name = "quel-talent-backend"
+version = "0.1.0"
+description = "Quel Talent ! API — expenses, incomes, events, ticketing and surveys for the association"
+requires-python = ">=3.12"
+dependencies = [
+    "aiosqlite>=0.20",
+    "alembic>=1.13",
+    "asyncpg>=0.29",
+    "bcrypt>=4.1",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "jinja2>=3.1",
+    "pillow>=10.3",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pymupdf>=1.24",
+    "pymupdf-fonts>=1.0.5",
+    "python-jose[cryptography]>=3.3",
+    "python-multipart>=0.0.9",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "uvicorn[standard]>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+]
+
+[project.scripts]
+migrate = "app.scripts:migrate"
+migrate-down = "app.scripts:migrate_down"
+migrate-create = "app.scripts:migrate_create"
+backup = "app.scripts:backup"
+delete-attendees = "app.scripts:delete_attendees"
+send-mailing = "app.mailing.cli:main"
+export-openapi = "app.scripts:export_openapi"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]

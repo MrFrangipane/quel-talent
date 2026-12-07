@@ -1,0 +1,29 @@
+from datetime import date
+
+from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, UniqueConstraint, false
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.shared.persistence.sqlalchemy_database import Base
+
+
+class EventORM(Base):
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class OccurrenceORM(Base):
+    __tablename__ = "event_occurrences"
+    __table_args__ = (UniqueConstraint("event_id", "name", name="uq_event_occurrences_event_name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    helloasso_slugs: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    attendance_limit: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    ticket_price: Mapped[float] = mapped_column(Float, nullable=False, server_default="0")
+    budget_security_margin_percent: Mapped[int] = mapped_column(Integer, nullable=False, server_default="10")
+    is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())

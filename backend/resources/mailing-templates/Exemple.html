@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family: sans-serif">
+<p>Bonjour,</p>
+<p>Ceci est un **exemple** de mail de campagne envoyé à {{ email }}.</p>
+{% if order_id %}<p>Votre numéro de commande HelloAsso : __{{ order_id }}__</p>{% endif %}
+<p>À bientôt !</p>
+</body>
+</html>

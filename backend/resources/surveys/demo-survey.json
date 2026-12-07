@@ -1,0 +1,107 @@
+{
+  "description": "Demo survey showing visible_if conditions.",
+  "pages": [
+    {
+      "key": "main",
+      "title": "Main Page",
+      "questions": [
+        {
+          "key": "accept_terms",
+          "label": "Do you accept the terms?",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "key": "favorite_color",
+          "label": "What is your favorite color?",
+          "type": "radio",
+          "required": true,
+          "visible_if": {
+            "question_key": "accept_terms",
+            "operator": "is_true"
+          },
+          "options": [
+            {
+              "label": "Red",
+              "value": "red"
+            },
+            {
+              "label": "Blue",
+              "value": "blue"
+            }
+          ]
+        },
+        {
+          "key": "animal_rankin",
+          "label": "Rank animals from most to least strong:",
+          "type": "rank",
+          "required": true,
+          "options": [
+            {
+              "label": "Cat",
+              "value": "cat"
+            },
+            {
+              "label": "Rat",
+              "value": "rat"
+            },
+            {
+              "label": "Elephant",
+              "value": "elephant"
+            }
+          ]
+        },
+        {
+          "key": "blue_reason",
+          "label": "Why do you like blue?",
+          "type": "textarea",
+          "visible_if": {
+            "question_key": "favorite_color",
+            "operator": "equals",
+            "value": "blue"
+          }
+        },
+        {
+          "key": "skills",
+          "label": "Which skills do you have?",
+          "type": "checkboxes",
+          "options": [
+            {
+              "label": "Python",
+              "value": "python"
+            },
+            {
+              "label": "Design",
+              "value": "design"
+            }
+          ]
+        },
+        {
+          "key": "python_experience",
+          "label": "Tell us about your Python experience",
+          "type": "textarea",
+          "visible_if": {
+            "question_key": "skills",
+            "operator": "contains",
+            "value": "python"
+          }
+        }
+      ]
+    },
+    {
+      "key": "advanced",
+      "title": "Advanced Questions",
+      "visible_if": {
+        "question_key": "accept_terms",
+        "operator": "is_true"
+      },
+      "questions": [
+        {
+          "key": "advanced_feedback",
+          "label": "Advanced feedback",
+          "type": "textarea"
+        }
+      ]
+    }
+  ]
+}

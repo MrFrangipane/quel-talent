@@ -1,0 +1,192 @@
+from datetime import date
+from typing import Annotated
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
+
+from app.identity.dependencies import require_accountant, require_staff_or_accountant
+from app.identity.domain.models.user import User
+from app.shared.dependencies import get_ticketing_catalog
+from app.shared.domain.services.ticketing_catalog import TicketingCatalog
+from app.ticketing.application.commands.assign_attendees import (
+    AssignRandomTeamsCommand,
+    UpdateAttendeeCommand,
+)
+from app.ticketing.application.commands.save_team import (
+    CreateTeamCommand,
+    DeleteTeamCommand,
+    UpdateTeamCommand,
+)
+from app.ticketing.application.dto.ticketing_dto import (
+    AttendeeAssignmentRequest,
+    AttendeeResponse,
+    OptionSalesResponse,
+    TeamRequest,
+    TeamResponse,
+    TicketedEventResponse,
+    TicketSalesResponse,
+)
+from app.ticketing.application.queries.get_attendees import ExportAttendeesCsvQuery, GetAttendeesQuery
+from app.ticketing.application.queries.get_sales import (
+    GetOptionSalesQuery,
+    GetTicketedEventsQuery,
+    GetTicketSalesQuery,
+)
+from app.ticketing.application.queries.get_teams import GetTeamsQuery
+from app.ticketing.dependencies import get_attendee_assignment_repo, get_occurrence_directory, get_team_repo
+from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
+from app.ticketing.domain.services.occurrence_directory import OccurrenceDirectory
+
+attendees_router = APIRouter()
+teams_router = APIRouter()
+helloasso_router = APIRouter()
+
+Directory = Annotated[OccurrenceDirectory, Depends(get_occurrence_directory)]
+Catalog = Annotated[TicketingCatalog, Depends(get_ticketing_catalog)]
+AssignmentRepo = Annotated[AttendeeAssignmentRepository, Depends(get_attendee_assignment_repo)]
+TeamRepo = Annotated[TeamRepository, Depends(get_team_repo)]
+Staff = Annotated[User, Depends(require_staff_or_accountant)]
+
+_OCCURRENCE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+
+
+def _found(result, error: HTTPException = _OCCURRENCE_NOT_FOUND):
+    if result is None:
+        raise error
+    return result
+
+
+# ── Attendees ─────────────────────────────────────────────
+@attendees_router.get(
+    "/occurrences/{occurrence_id}/attendees",
+    response_model=list[AttendeeResponse],
+    operation_id="get_attendees",
+)
+async def get_attendees(
+    occurrence_id: int, _: Staff, directory: Directory, catalog: Catalog, repo: AssignmentRepo
+):
+    return _found(await GetAttendeesQuery(directory, catalog, repo).execute(occurrence_id))
+
+
+@attendees_router.put(
+    "/occurrences/{occurrence_id}/attendees/{attendee_id}",
+    response_model=AttendeeResponse,
+    operation_id="update_attendee",
+)
+async def update_attendee(
+    occurrence_id: int,
+    attendee_id: str,
+    body: AttendeeAssignmentRequest,
+    _: Staff,
+    directory: Directory,
+    catalog: Catalog,
+    repo: AssignmentRepo,
+    team_repo: TeamRepo,
+):
+    result = await UpdateAttendeeCommand(directory, catalog, repo, team_repo).execute(
+        occurrence_id, attendee_id, body
+    )
+    return _found(result, HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attendee not found"))
+
+
+@attendees_router.post(
+    "/occurrences/{occurrence_id}/attendees/assign-random-teams",
+    response_model=list[AttendeeResponse],
+    operation_id="assign_random_teams",
+)
+async def assign_random_teams(
+    occurrence_id: int,
+    _: Staff,
+    directory: Directory,
+    catalog: Catalog,
+    repo: AssignmentRepo,
+    team_repo: TeamRepo,
+):
+    return _found(await AssignRandomTeamsCommand(directory, catalog, repo, team_repo).execute(occurrence_id))
+
+
+@attendees_router.get(
+    "/occurrences/{occurrence_id}/attendees/csv",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/csv": {}}}},
+    operation_id="export_attendees_csv",
+)
+async def export_attendees_csv(
+    occurrence_id: int,
+    _: Annotated[User, Depends(require_accountant)],
+    directory: Directory,
+    catalog: Catalog,
+    repo: AssignmentRepo,
+    team_repo: TeamRepo,
+):
+    export = _found(await ExportAttendeesCsvQuery(directory, catalog, repo, team_repo).execute(occurrence_id))
+    return StreamingResponse(
+        iter([export.content]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(export.filename)}"},
+    )
+
+
+# ── Teams ─────────────────────────────────────────────────
+@teams_router.get(
+    "/occurrences/{occurrence_id}/teams", response_model=list[TeamResponse], operation_id="get_teams"
+)
+async def get_teams(occurrence_id: int, _: Staff, repo: TeamRepo, assignment_repo: AssignmentRepo):
+    return await GetTeamsQuery(repo, assignment_repo).execute(occurrence_id)
+
+
+@teams_router.post(
+    "/occurrences/{occurrence_id}/teams",
+    response_model=TeamResponse,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="create_team",
+)
+async def create_team(occurrence_id: int, body: TeamRequest, _: Staff, directory: Directory, repo: TeamRepo):
+    _found(await directory.find_occurrence(occurrence_id))
+    return await CreateTeamCommand(repo).execute(occurrence_id, body)
+
+
+@teams_router.put("/teams/{team_id}", response_model=TeamResponse, operation_id="update_team")
+async def update_team(
+    team_id: int, body: TeamRequest, _: Staff, repo: TeamRepo, assignment_repo: AssignmentRepo
+):
+    result = await UpdateTeamCommand(repo, assignment_repo).execute(team_id, body)
+    return _found(result, HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found"))
+
+
+@teams_router.delete("/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_team")
+async def delete_team(team_id: int, _: Staff, repo: TeamRepo, assignment_repo: AssignmentRepo):
+    if not await DeleteTeamCommand(repo, assignment_repo).execute(team_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
+
+
+# ── HelloAsso ─────────────────────────────────────────────
+@helloasso_router.get(
+    "/helloasso/events", response_model=list[TicketedEventResponse], operation_id="get_helloasso_events"
+)
+async def get_helloasso_events(_: Staff, catalog: Catalog):
+    return await GetTicketedEventsQuery(catalog).execute()
+
+
+@helloasso_router.get(
+    "/occurrences/{occurrence_id}/ticket-sales",
+    response_model=TicketSalesResponse,
+    operation_id="get_ticket_sales",
+)
+async def get_ticket_sales(
+    occurrence_id: int,
+    _: Annotated[User, Depends(require_accountant)],
+    directory: Directory,
+    catalog: Catalog,
+):
+    return _found(await GetTicketSalesQuery(directory, catalog).execute(occurrence_id, date.today()))
+
+
+@helloasso_router.get(
+    "/occurrences/{occurrence_id}/option-sales",
+    response_model=list[OptionSalesResponse],
+    operation_id="get_option_sales",
+)
+async def get_option_sales(occurrence_id: int, _: Staff, directory: Directory, catalog: Catalog):
+    return _found(await GetOptionSalesQuery(directory, catalog).execute(occurrence_id))

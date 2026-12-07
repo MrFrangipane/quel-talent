@@ -1,0 +1,267 @@
+<section class="flex flex-column gap-3">
+  <div>
+    <p-button label="Nouveau..." icon="pi pi-plus" (onClick)="openCreate()" />
+  </div>
+
+  @if (loading() && !surveys().length) {
+    <p-progress-spinner />
+  }
+  @for (survey of surveys(); track survey.slug) {
+    <div
+      class="flex flex-column gap-2 border-1 surface-border border-round p-3"
+      [class.opacity-50]="survey.is_deleted"
+    >
+      <div class="flex flex-wrap gap-2 align-items-center">
+        <div style="width: 12rem">
+          <div class="font-bold text-primary text-lg">{{ survey.slug }}</div>
+          <div class="text-sm text-color-secondary">{{ survey.title }}</div>
+          <span class="text-sm text-color-secondary">
+            {{ survey.answers_count }} réponse{{ survey.answers_count > 1 ? 's' : '' }}
+            @if (survey.answers_locked) {
+              · <i class="pi pi-lock text-xs"></i> verrouillé
+            }
+          </span>
+        </div>
+        @let busy = busySlug() === survey.slug;
+        <p-button
+          size="small"
+          label="Ouvrir"
+          icon="pi pi-external-link"
+          [disabled]="survey.is_deleted"
+          (onClick)="open(survey)"
+        />
+        <p-button
+          size="small"
+          label="Modifier"
+          icon="pi pi-pencil"
+          severity="secondary"
+          [disabled]="survey.is_deleted || busy"
+          (onClick)="openEdit(survey)"
+        />
+        @if (authService.isAccountant()) {
+          <p-button
+            size="small"
+            label="Télécharger CSV"
+            icon="pi pi-download"
+            severity="secondary"
+            [loading]="busy"
+            [disabled]="survey.is_deleted"
+            (onClick)="downloadCsv(survey)"
+          />
+          <p-button
+            size="small"
+            label="Voir les réponses"
+            icon="pi pi-table"
+            severity="secondary"
+            [disabled]="survey.is_deleted"
+            (onClick)="showAnswers(survey)"
+          />
+          @if (survey.answers_locked) {
+            <p-button
+              size="small"
+              label="Déverrouiller"
+              icon="pi pi-lock-open"
+              severity="secondary"
+              [disabled]="busy"
+              (onClick)="setLock(survey, false)"
+            />
+          } @else {
+            <p-button
+              size="small"
+              label="Verrouiller"
+              icon="pi pi-lock"
+              severity="secondary"
+              [disabled]="busy"
+              (onClick)="setLock(survey, true)"
+            />
+          }
+        }
+        <p-button
+          size="small"
+          label="Copier le lien"
+          icon="pi pi-copy"
+          severity="secondary"
+          [pTooltip]="publicUrl(survey)"
+          [disabled]="survey.is_deleted"
+          (onClick)="copyLink(survey)"
+        />
+        @if (survey.is_deleted) {
+          <p-button
+            size="small"
+            label="Restaurer"
+            icon="pi pi-undo"
+            severity="info"
+            [disabled]="busy"
+            (onClick)="restore(survey)"
+          />
+        } @else {
+          <p-button
+            size="small"
+            label="Supprimer"
+            icon="pi pi-trash"
+            severity="danger"
+            [disabled]="busy"
+            (onClick)="remove(survey)"
+          />
+        }
+      </div>
+    </div>
+  } @empty {
+    @if (!loading()) {
+      <p class="m-0 text-sm text-color-secondary">
+        Pas de questionnaire disponible pour cette occurrence.
+      </p>
+    }
+  }
+</section>
+
+<!-- Editor -->
+<p-dialog
+  [visible]="editorVisible()"
+  (visibleChange)="editorVisible.set($event)"
+  [modal]="true"
+  [header]="
+    editingSlug() ? 'Modifier le questionnaire \'' + editingSlug() + '\'' : 'Nouveau questionnaire'
+  "
+  [style]="{ width: 'min(90vw, 56rem)' }"
+>
+  <div class="flex flex-column gap-3">
+    <label class="flex flex-column gap-1">
+      <span class="text-sm font-medium">Slug</span>
+      <input
+        pInputText
+        [(ngModel)]="slug"
+        [disabled]="!!editingSlug()"
+        placeholder="summer-event-feedback"
+      />
+    </label>
+    <label class="flex flex-column gap-1">
+      <span class="text-sm font-medium">Titre</span>
+      <input pInputText [(ngModel)]="title" placeholder="Summer Event Feedback" />
+    </label>
+    <label class="flex flex-column gap-1">
+      <span class="text-sm font-medium">JSON</span>
+      <textarea
+        pTextarea
+        [(ngModel)]="json"
+        rows="16"
+        class="font-mono text-sm"
+        spellcheck="false"
+      ></textarea>
+    </label>
+    @if (editorError()) {
+      <p class="m-0 text-sm text-red-500">{{ editorError() }}</p>
+    }
+    <div class="flex flex-wrap justify-content-end gap-2">
+      <p-button
+        label="Formater JSON"
+        icon="pi pi-code"
+        severity="secondary"
+        (onClick)="formatJson()"
+      />
+      <p-button
+        label="Annuler"
+        icon="pi pi-times"
+        severity="secondary"
+        [disabled]="saving()"
+        (onClick)="editorVisible.set(false)"
+      />
+      <p-button
+        [label]="editingSlug() ? 'Enregistrer' : 'Créer'"
+        [icon]="editingSlug() ? 'pi pi-save' : 'pi pi-plus'"
+        [loading]="saving()"
+        [disabled]="!slug.trim() || !title.trim()"
+        (onClick)="save()"
+      />
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Answers -->
+<p-dialog
+  [visible]="!!answersSurvey()"
+  (visibleChange)="!$event && answersSurvey.set(null)"
+  [modal]="true"
+  [header]="
+    (answersMode() === 'missing' ? 'Réponses manquantes - ' : 'Réponses - ') +
+    (answersSurvey()?.slug ?? '')
+  "
+  [style]="{ width: 'min(95vw, 80rem)' }"
+>
+  <div class="flex flex-wrap justify-content-end gap-2 mb-3">
+    <p-button
+      label="Réponses"
+      icon="pi pi-table"
+      size="small"
+      [severity]="answersMode() === 'answers' ? 'contrast' : 'secondary'"
+      [outlined]="answersMode() !== 'answers'"
+      (onClick)="answersMode.set('answers')"
+    />
+    <p-button
+      label="Réponses manquantes"
+      icon="pi pi-list"
+      size="small"
+      [severity]="answersMode() === 'missing' ? 'contrast' : 'secondary'"
+      [outlined]="answersMode() !== 'missing'"
+      (onClick)="answersMode.set('missing')"
+    />
+    <input
+      #search
+      pInputText
+      placeholder="Recherche"
+      class="p-inputtext-sm"
+      (input)="table.filterGlobal(search.value, 'contains')"
+    />
+    <p-button
+      label="Télécharger CSV"
+      icon="pi pi-download"
+      severity="contrast"
+      size="small"
+      (onClick)="downloadCsv(answersSurvey()!, answersMode() === 'missing')"
+    />
+  </div>
+  @if (answersError()) {
+    <p class="m-0 text-sm text-red-500">{{ answersError() }}</p>
+  }
+  <p-table
+    #table
+    [value]="answerRows()"
+    [columns]="answers()?.columns ?? []"
+    [globalFilterFields]="answers()?.columns ?? []"
+    [loading]="answersLoading()"
+    [scrollable]="true"
+    scrollHeight="60vh"
+    [paginator]="answerRows().length > 20"
+    [rows]="20"
+    [stripedRows]="true"
+    styleClass="text-sm"
+  >
+    <ng-template #header let-columns>
+      <tr>
+        @for (column of columns; track column) {
+          <th [pSortableColumn]="column" style="min-width: 10rem">
+            {{ column }} <p-sortIcon [field]="column" />
+          </th>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #body let-row let-columns="columns">
+      <tr>
+        @for (column of columns; track column) {
+          <td>{{ row[column] }}</td>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td [attr.colspan]="answers()?.columns?.length ?? 1" class="font-italic">
+          {{
+            answersMode() === 'missing'
+              ? 'Aucune réponse manquante pour ce questionnaire.'
+              : 'Aucune réponse disponible pour ce questionnaire.'
+          }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>

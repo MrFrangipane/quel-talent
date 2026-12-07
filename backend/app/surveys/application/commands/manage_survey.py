@@ -1,0 +1,58 @@
+from app.shared.domain.errors import AlreadyExists
+from app.surveys.application.dto.surveys_dto import CreateSurveyRequest, SurveyResponse, UpdateSurveyRequest
+from app.surveys.application.survey_mapping import to_domain_definition, to_survey_response
+from app.surveys.domain.models.survey import Survey
+from app.surveys.domain.repositories.survey_repository import SurveyRepository
+
+
+class CreateSurveyCommand:
+    def __init__(self, repo: SurveyRepository):
+        self._repo = repo
+
+    async def execute(self, body: CreateSurveyRequest) -> SurveyResponse:
+        if await self._repo.find_survey_by_slug(body.slug, include_deleted=True):
+            raise AlreadyExists("Un questionnaire utilise déjà cet identifiant")
+        survey = await self._repo.save_survey(
+            Survey(
+                slug=body.slug,
+                title=body.title.strip(),
+                occurrence_id=body.occurrence_id,
+                definition=to_domain_definition(body.definition),
+            )
+        )
+        return to_survey_response(survey, 0)
+
+
+class UpdateSurveyCommand:
+    def __init__(self, repo: SurveyRepository):
+        self._repo = repo
+
+    async def execute(self, slug: str, body: UpdateSurveyRequest) -> SurveyResponse | None:
+        survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
+        if survey is None:
+            return None
+        survey.title = body.title.strip()
+        survey.occurrence_id = body.occurrence_id
+        survey.definition = to_domain_definition(body.definition)
+        survey = await self._repo.save_survey(survey)
+        return to_survey_response(survey, await self._repo.count_answers(survey.id))
+
+
+class SetSurveyFlagCommand:
+    """Lock/unlock answers or soft delete/restore a survey."""
+
+    def __init__(self, repo: SurveyRepository):
+        self._repo = repo
+
+    async def execute(
+        self, slug: str, *, answers_locked: bool | None = None, deleted: bool | None = None
+    ) -> SurveyResponse | None:
+        survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
+        if survey is None:
+            return None
+        if answers_locked is not None:
+            survey.answers_locked = answers_locked
+        if deleted is not None:
+            survey.is_deleted = deleted
+        survey = await self._repo.save_survey(survey)
+        return to_survey_response(survey, await self._repo.count_answers(survey.id))

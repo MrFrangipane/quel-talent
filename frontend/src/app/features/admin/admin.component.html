@@ -1,0 +1,42 @@
+<p-toast position="top-center" />
+<p-confirmdialog />
+
+<div class="flex flex-column gap-4">
+  <div class="flex align-items-center justify-content-between">
+    <h1 class="text-3xl font-bold m-0">Configuration de l'application</h1>
+  </div>
+
+  <p-tabs value="users" [scrollable]="true">
+    <p-tablist>
+      <p-tab value="users"><i class="pi pi-users mr-2"></i>Utilisateurs</p-tab>
+      <p-tab value="events"><i class="pi pi-calendar mr-2"></i>Évènements</p-tab>
+      <p-tab value="departments"><i class="pi pi-flag mr-2"></i>Pôles</p-tab>
+      <p-tab value="finance"><i class="pi pi-database mr-2"></i>Données comptables</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+      <!-- ── USERS ───── -->
+      <p-tabpanel value="users">
+        <app-users-card />
+      </p-tabpanel>
+      <!-- ── EVENTS ───── -->
+      <p-tabpanel value="events">
+        <div class="flex flex-column gap-4">
+          <app-events-card />
+          <app-occurrences-card />
+        </div>
+      </p-tabpanel>
+      <!-- ── DEPARTMENTS ───── -->
+      <p-tabpanel value="departments">
+        <app-departments-card />
+      </p-tabpanel>
+      <!-- ── FINANCE REFERENCE DATA ───── -->
+      <p-tabpanel value="finance">
+        <div class="flex flex-column gap-4">
+          <app-types-card kind="expense" />
+          <app-types-card kind="income" />
+          <app-proof-states-card />
+        </div>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</div>

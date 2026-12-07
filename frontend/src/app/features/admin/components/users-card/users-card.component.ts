@@ -1,0 +1,164 @@
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { CheckboxModule } from 'primeng/checkbox';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+
+import {
+  Role,
+  UpdateUserRequest,
+  UserResponse,
+  UsersClient,
+} from '../../../../core/api/api-client';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { ReferenceDataStore } from '../../../../core/reference-data.store';
+import { apiErrorMessage } from '../../../../core/utils/api-error';
+
+interface UserForm {
+  name: string;
+  surname: string;
+  roles: Role[];
+  isActive: boolean;
+}
+
+const ROLE_LABELS: Record<Role, string> = {
+  [Role.Staff]: 'Staff',
+  [Role.Accountant]: 'Comptable',
+  [Role.Admin]: 'Admin',
+};
+
+@Component({
+  selector: 'app-users-card',
+  imports: [
+    FormsModule,
+    ButtonModule,
+    CardModule,
+    CheckboxModule,
+    DialogModule,
+    InputTextModule,
+    TableModule,
+    TagModule,
+    ToggleSwitchModule,
+  ],
+  templateUrl: './users-card.component.html',
+})
+export class UsersCardComponent implements OnInit {
+  private readonly client = inject(UsersClient);
+  private readonly store = inject(ReferenceDataStore);
+  private readonly authService = inject(AuthService);
+  private readonly messageService = inject(MessageService);
+
+  readonly roles = [Role.Staff, Role.Accountant, Role.Admin];
+  readonly roleLabels = ROLE_LABELS;
+  readonly items = signal<UserResponse[]>([]);
+  readonly loading = signal(false);
+  readonly sendingTestEmail = signal(false);
+  readonly dialogVisible = signal(false);
+  readonly editing = signal<UserResponse | null>(null);
+  readonly saving = signal(false);
+  readonly form = signal<UserForm>({ name: '', surname: '', roles: [], isActive: true });
+  readonly isSelf = computed(() => this.editing()?.id === this.authService.currentUser()?.id);
+
+  roleLabel(role: string): string {
+    return ROLE_LABELS[role as Role] ?? role;
+  }
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  // ── Data ──
+  load(): void {
+    this.loading.set(true);
+    this.client.get_users().subscribe({
+      next: (users) => {
+        this.items.set(users);
+        this.loading.set(false);
+      },
+      error: (error) => {
+        this.loading.set(false);
+        this.toast('error', apiErrorMessage(error, 'Impossible de charger les utilisateurs'));
+      },
+    });
+  }
+
+  openEdit(user: UserResponse): void {
+    this.editing.set(user);
+    this.form.set({
+      name: user.name,
+      surname: user.surname,
+      roles: [...user.roles],
+      isActive: user.is_active,
+    });
+    this.dialogVisible.set(true);
+  }
+
+  updateForm<K extends keyof UserForm>(field: K, value: UserForm[K]): void {
+    this.form.update((form) => ({ ...form, [field]: value }));
+  }
+
+  toggleRole(role: Role, enabled: boolean): void {
+    this.form.update((form) => ({
+      ...form,
+      roles: enabled
+        ? [...new Set([...form.roles, role])]
+        : form.roles.filter((item) => item !== role),
+    }));
+  }
+
+  save(): void {
+    const user = this.editing();
+    if (!user) return;
+    const form = this.form();
+    this.saving.set(true);
+    this.client
+      .update_user(
+        user.id,
+        new UpdateUserRequest({
+          name: form.name.trim(),
+          surname: form.surname.trim(),
+          roles: form.roles,
+          is_active: form.isActive,
+        }),
+      )
+      .subscribe({
+        next: (updated) => {
+          this.saving.set(false);
+          this.dialogVisible.set(false);
+          this.toast('success', 'Utilisateur mis à jour');
+          this.items.update((items) =>
+            items.map((item) => (item.id === updated.id ? updated : item)),
+          );
+          this.store.users.set(this.items());
+        },
+        error: (error) => {
+          this.saving.set(false);
+          this.toast('error', apiErrorMessage(error, "Impossible de mettre à jour l'utilisateur"));
+        },
+      });
+  }
+
+  sendTestEmail(): void {
+    this.sendingTestEmail.set(true);
+    this.client.send_test_email().subscribe({
+      next: (response) => {
+        this.sendingTestEmail.set(false);
+        this.toast('success', `Email de test envoyé à ${response.recipients.join(', ')}`);
+      },
+      error: (error) => {
+        this.sendingTestEmail.set(false);
+        this.toast('error', apiErrorMessage(error, "Impossible d'envoyer l'email de test"));
+      },
+    });
+  }
+
+  private toast(severity: 'success' | 'error', summary: string): void {
+    this.messageService.add({ severity, summary, life: 3000 });
+  }
+}

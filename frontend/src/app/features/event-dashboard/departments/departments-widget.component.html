@@ -1,0 +1,138 @@
+@if (loading() && !cards().length) {
+  <div class="flex justify-content-center"><p-progress-spinner /></div>
+}
+<div class="flex flex-wrap gap-3">
+  @for (card of cards(); track card.department.id) {
+    <p-card styleClass="department-card" [style]="{ width: '24rem' }">
+      <ng-template #title>
+        <div class="flex align-items-center gap-2">
+          <span class="flex-grow-1"
+            ><i class="pi {{ card.department.icon }} mr-2"></i>{{ card.department.name }}</span
+          >
+          @if (authService.isAccountant()) {
+            <p-button
+              icon="pi pi-euro"
+              size="small"
+              severity="secondary"
+              pTooltip="Détails budget"
+              tooltipPosition="bottom"
+              (onClick)="showItems(card)"
+            />
+          }
+          <p-button
+            icon="pi pi-pencil"
+            size="small"
+            severity="secondary"
+            pTooltip="Modifier"
+            tooltipPosition="bottom"
+            (onClick)="edit(card)"
+          />
+        </div>
+      </ng-template>
+      <p-chart type="bar" [data]="card.chart" [options]="chartOptions" />
+      <p-divider />
+      <div class="grid text-center text-sm">
+        <div class="col-4 font-bold">Responsable</div>
+        <div class="col-4 font-bold">Adjoint·e 1</div>
+        <div class="col-4 font-bold">Adjoint·e 2</div>
+        <div class="col-4">{{ store.userName(card.budget?.chief_user_id) || '-' }}</div>
+        <div class="col-4">{{ store.userName(card.budget?.deputy_chief_user_id) || '-' }}</div>
+        <div class="col-4">{{ store.userName(card.budget?.deputy_chief_2_user_id) || '-' }}</div>
+      </div>
+    </p-card>
+  }
+</div>
+
+<!-- Edit dialog -->
+<p-dialog
+  [modal]="true"
+  [visible]="!!editing()"
+  (visibleChange)="!$event && editing.set(null)"
+  [header]="editing()?.department?.name ?? ''"
+  [style]="{ width: '26rem' }"
+>
+  <div class="flex flex-column gap-4 pt-2">
+    <div class="flex gap-2 align-items-center">
+      <span>Budget alloué</span>
+      <p-input-number
+        [(ngModel)]="allocatedBudget"
+        mode="currency"
+        currency="EUR"
+        locale="fr-FR"
+        size="small"
+      />
+    </div>
+    @for (field of peopleFields; track field.key) {
+      <p-floatlabel>
+        <p-select
+          [inputId]="field.key"
+          [options]="staffMembers()"
+          optionLabel="display_name"
+          optionValue="id"
+          [(ngModel)]="people[field.key]"
+          [showClear]="true"
+          [filter]="true"
+          appendTo="body"
+          size="small"
+          styleClass="w-full"
+        />
+        <label [for]="field.key">{{ field.label }}</label>
+      </p-floatlabel>
+    }
+    <div class="flex justify-content-center">
+      <p-button label="Enregistrer" [loading]="saving()" (onClick)="save()" />
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Budget items dialog -->
+<p-dialog
+  [modal]="true"
+  [visible]="!!listing()"
+  (visibleChange)="!$event && listing.set(null)"
+  [header]="(listing()?.department?.name ?? '') + ' - Budget'"
+  [style]="{ width: '60rem' }"
+  [breakpoints]="{ '767px': '95vw' }"
+>
+  <p-table [value]="items()" [loading]="itemsLoading()" [stripedRows]="true" styleClass="text-sm">
+    <ng-template #header>
+      <tr>
+        <th>Date</th>
+        <th>Membre</th>
+        <th>Description</th>
+        <th class="text-right">Montant</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr [class]="item.is_deleted ? 'line-through opacity-50' : ''">
+        <td>{{ item.date | date: 'dd/MM/yyyy' }}</td>
+        <td>{{ item.member_label }}</td>
+        <td>{{ item.description }}</td>
+        <td
+          class="text-right font-bold"
+          [class]="item.amount < 0 ? 'text-red-600' : 'text-green-600'"
+        >
+          {{ item.amount | currency: 'EUR' }}
+        </td>
+        <td>
+          @if (item.expense_proof_id || item.income_proof_id) {
+            <p-button
+              [icon]="item.is_deleted ? 'pi pi-undo' : 'pi pi-times'"
+              [severity]="item.is_deleted ? 'info' : 'danger'"
+              size="small"
+              [outlined]="true"
+              [pTooltip]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+              (onClick)="toggleItem(item)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5" class="font-italic">Aucune ligne</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>

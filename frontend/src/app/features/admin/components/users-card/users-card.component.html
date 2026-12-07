@@ -1,0 +1,112 @@
+<p-card header="Utilisateurs">
+  <div class="flex justify-content-between align-items-center mb-3">
+    <small class="text-color-secondary">
+      Les nouveaux comptes n'ont aucun rôle tant qu'un administrateur ne leur en donne pas.
+    </small>
+    <p-button
+      label="Email de test"
+      icon="pi pi-envelope"
+      size="small"
+      severity="secondary"
+      [loading]="sendingTestEmail()"
+      (onClick)="sendTestEmail()"
+    />
+  </div>
+  <p-table
+    [value]="items()"
+    [loading]="loading()"
+    [stripedRows]="true"
+    sortField="email"
+    [sortOrder]="1"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="email">Email <p-sortIcon field="email" /></th>
+        <th pSortableColumn="name">Prénom <p-sortIcon field="name" /></th>
+        <th pSortableColumn="surname">Nom <p-sortIcon field="surname" /></th>
+        <th>Rôles</th>
+        <th style="width: 4rem"></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-user>
+      <tr [class.opacity-50]="!user.is_active">
+        <td>{{ user.email }}</td>
+        <td>{{ user.name }}</td>
+        <td>{{ user.surname }}</td>
+        <td>
+          <div class="flex flex-wrap gap-1">
+            @for (role of user.roles; track role) {
+              <p-tag [value]="roleLabel(role)" [severity]="role === 'admin' ? 'danger' : 'info'" />
+            }
+            @if (!user.is_active) {
+              <p-tag value="Désactivé" severity="secondary" />
+            }
+          </div>
+        </td>
+        <td>
+          <p-button icon="pi pi-pencil" [text]="true" (onClick)="openEdit(user)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5">Aucun utilisateur</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-card>
+
+<p-dialog
+  [header]="editing()?.email ?? ''"
+  [modal]="true"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [style]="{ width: '28rem' }"
+>
+  <div class="flex flex-column gap-3">
+    <label class="flex flex-column gap-1">
+      <span>Prénom</span>
+      <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
+    </label>
+    <label class="flex flex-column gap-1">
+      <span>Nom</span>
+      <input
+        pInputText
+        [ngModel]="form().surname"
+        (ngModelChange)="updateForm('surname', $event)"
+      />
+    </label>
+    <div class="flex flex-wrap gap-3">
+      @for (role of roles; track role) {
+        <div class="flex align-items-center">
+          <p-checkbox
+            [inputId]="'role-' + role"
+            [binary]="true"
+            [ngModel]="form().roles.includes(role)"
+            (ngModelChange)="toggleRole(role, $event)"
+            [disabled]="isSelf() && role === 'admin'"
+          />
+          <label [for]="'role-' + role" class="ml-2">{{ roleLabels[role] }}</label>
+        </div>
+      }
+    </div>
+    <div class="flex align-items-center gap-2">
+      <p-toggleswitch
+        inputId="user-active"
+        [ngModel]="form().isActive"
+        (ngModelChange)="updateForm('isActive', $event)"
+        [disabled]="isSelf()"
+      />
+      <label for="user-active">Compte actif</label>
+    </div>
+  </div>
+  <ng-template #footer>
+    <p-button
+      label="Annuler"
+      severity="secondary"
+      [text]="true"
+      (onClick)="dialogVisible.set(false)"
+    />
+    <p-button label="Enregistrer" [loading]="saving()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

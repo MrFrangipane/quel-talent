@@ -1,0 +1,49 @@
+import uuid
+
+from pydantic import BaseModel, Field
+
+from app.departments.domain.models.department import Department, DepartmentBudget
+
+
+# ── Inbound ───────────────────────────────────────────────
+class DepartmentRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    icon: str = Field(min_length=1, max_length=64)
+
+
+class DepartmentBudgetRequest(BaseModel):
+    allocated_budget: float = Field(ge=0)
+    chief_user_id: uuid.UUID | None = None
+    deputy_chief_user_id: uuid.UUID | None = None
+    deputy_chief_2_user_id: uuid.UUID | None = None
+
+
+# ── Outbound ──────────────────────────────────────────────
+class DepartmentResponse(BaseModel):
+    id: int
+    name: str
+    icon: str
+
+
+class DepartmentBudgetResponse(BaseModel):
+    department_id: int
+    occurrence_id: int
+    allocated_budget: float
+    chief_user_id: uuid.UUID | None
+    deputy_chief_user_id: uuid.UUID | None
+    deputy_chief_2_user_id: uuid.UUID | None
+
+
+def to_department_response(department: Department) -> DepartmentResponse:
+    return DepartmentResponse(id=department.id, name=department.name, icon=department.icon)
+
+
+def to_budget_response(budget: DepartmentBudget) -> DepartmentBudgetResponse:
+    return DepartmentBudgetResponse(
+        department_id=budget.department_id,
+        occurrence_id=budget.occurrence_id,
+        allocated_budget=budget.allocated_budget,
+        chief_user_id=budget.chief_user_id,
+        deputy_chief_user_id=budget.deputy_chief_user_id,
+        deputy_chief_2_user_id=budget.deputy_chief_2_user_id,
+    )

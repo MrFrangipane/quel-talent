@@ -1,0 +1,262 @@
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { DatePickerModule } from 'primeng/datepicker';
+import { IftaLabelModule } from 'primeng/iftalabel';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { Observable } from 'rxjs';
+
+import {
+  ExpenseProofResponse,
+  ExpenseProofsClient,
+  UpdateExpenseProofRequest,
+} from '../../core/api/api-client';
+import { ReferenceDataStore } from '../../core/reference-data.store';
+import { apiErrorMessage } from '../../core/utils/api-error';
+import { fromApiDate, toApiDate } from '../../core/utils/dates';
+import { ProofImageComponent } from './proof-image.component';
+
+/** Edit an expense proof (legacy `app-proof-editor`). Locked proofs are read-only. */
+@Component({
+  selector: 'app-proof-editor',
+  imports: [
+    FormsModule,
+    ButtonModule,
+    CheckboxModule,
+    DatePickerModule,
+    IftaLabelModule,
+    InputNumberModule,
+    InputTextModule,
+    SelectModule,
+    ProofImageComponent,
+  ],
+  template: `
+    @let locked = proof().is_locked;
+    <div class="flex flex-column gap-2" style="min-width: 22rem">
+      <p-iftalabel>
+        <p-select
+          inputId="editor-event"
+          [options]="store.events()"
+          optionValue="id"
+          [ngModel]="eventId()"
+          (ngModelChange)="onEventChange($event)"
+          [disabled]="locked"
+          appendTo="body"
+          styleClass="w-full"
+        >
+          <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+          <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+        </p-select>
+        <label for="editor-event">Evènement</label>
+      </p-iftalabel>
+      <p-iftalabel>
+        <p-select
+          inputId="editor-occurrence"
+          [options]="occurrences()"
+          optionLabel="name"
+          optionValue="id"
+          [(ngModel)]="occurrenceId"
+          [disabled]="locked"
+          appendTo="body"
+          styleClass="w-full"
+        />
+        <label for="editor-occurrence">Occurrence</label>
+      </p-iftalabel>
+      <p-iftalabel>
+        <p-input-number
+          inputId="editor-amount"
+          [(ngModel)]="amount"
+          mode="currency"
+          currency="EUR"
+          locale="fr-FR"
+          [disabled]="locked"
+          [fluid]="true"
+        />
+        <label for="editor-amount">Montant</label>
+      </p-iftalabel>
+      <p-iftalabel>
+        <input
+          pInputText
+          id="editor-description"
+          [(ngModel)]="description"
+          [disabled]="locked"
+          class="w-full"
+        />
+        <label for="editor-description">Description</label>
+      </p-iftalabel>
+      <p-iftalabel>
+        <p-date-picker
+          inputId="editor-date"
+          [(ngModel)]="date"
+          [readonlyInput]="true"
+          [showButtonBar]="true"
+          dateFormat="dd/mm/yy"
+          appendTo="body"
+          [disabled]="locked"
+          [fluid]="true"
+        />
+        <label for="editor-date">Date</label>
+      </p-iftalabel>
+      <p-iftalabel>
+        <p-select
+          inputId="editor-department"
+          [options]="store.departments()"
+          optionValue="id"
+          [(ngModel)]="departmentId"
+          [disabled]="locked"
+          appendTo="body"
+          styleClass="w-full"
+        >
+          <ng-template #selectedItem let-item
+            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+          >
+          <ng-template #item let-item
+            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+          >
+        </p-select>
+        <label for="editor-department">Pôle</label>
+      </p-iftalabel>
+      <p-iftalabel>
+        <p-select
+          inputId="editor-type"
+          [options]="store.expenseTypes()"
+          optionValue="id"
+          [(ngModel)]="expenseTypeId"
+          [disabled]="locked"
+          appendTo="body"
+          styleClass="w-full"
+        >
+          <ng-template #selectedItem let-item
+            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+          >
+          <ng-template #item let-item
+            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+          >
+        </p-select>
+        <label for="editor-type">Type de dépense</label>
+      </p-iftalabel>
+      <div class="flex align-items-center">
+        <p-checkbox
+          inputId="editor-internal"
+          [binary]="true"
+          [(ngModel)]="isInternal"
+          [disabled]="locked"
+        />
+        <label for="editor-internal" class="ml-2"
+          >Dépense interne (faite avec le compte de l'asso)</label
+        >
+      </div>
+
+      @if (locked) {
+        <div class="mt-2 text-center font-italic">
+          <i class="pi pi-lock mr-2"></i>Verrouillé car dans la note de frais
+          {{ proof().report_id }}
+        </div>
+      } @else {
+        <div class="flex gap-2">
+          <p-button
+            [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+            [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
+            [severity]="proof().is_deleted ? 'secondary' : 'danger'"
+            [outlined]="true"
+            [loading]="saving()"
+            (onClick)="toggleDeleted()"
+          />
+          <span class="flex-grow-1"></span>
+          <p-button
+            label="Sauvegarder les modifications"
+            icon="pi pi-save"
+            [loading]="saving()"
+            [disabled]="
+              !occurrenceId || !departmentId || !expenseTypeId || !description.trim() || !date
+            "
+            (onClick)="save()"
+          />
+        </div>
+      }
+      <div class="text-sm text-color-secondary mt-2">Justificatif</div>
+      <app-proof-image [proofId]="proof().id" [thumbnail]="true" maxHeight="20rem" />
+    </div>
+  `,
+})
+export class ProofEditorComponent {
+  readonly store = inject(ReferenceDataStore);
+  private readonly client = inject(ExpenseProofsClient);
+  private readonly messageService = inject(MessageService);
+
+  readonly proof = input.required<ExpenseProofResponse>();
+  readonly saved = output<ExpenseProofResponse>();
+
+  readonly eventId = signal<number | null>(null);
+  readonly occurrences = computed(() => this.store.occurrencesOf(this.eventId()));
+  readonly saving = signal(false);
+  occurrenceId: number | null = null;
+  departmentId: number | null = null;
+  expenseTypeId: number | null = null;
+  amount = 0;
+  description = '';
+  date: Date | null = null;
+  isInternal = false;
+
+  constructor() {
+    effect(() => {
+      const proof = this.proof();
+      this.eventId.set(proof.event_id);
+      this.occurrenceId = proof.occurrence_id;
+      this.departmentId = proof.department_id;
+      this.expenseTypeId = proof.expense_type_id;
+      this.amount = proof.amount;
+      this.description = proof.description;
+      this.date = fromApiDate(proof.date);
+      this.isInternal = proof.is_internal;
+    });
+  }
+
+  onEventChange(eventId: number): void {
+    this.eventId.set(eventId);
+    this.occurrenceId = this.store.occurrencesOf(eventId)[0]?.id ?? null;
+  }
+
+  save(): void {
+    const request = new UpdateExpenseProofRequest({
+      event_id: this.eventId()!,
+      occurrence_id: this.occurrenceId!,
+      department_id: this.departmentId!,
+      expense_type_id: this.expenseTypeId!,
+      amount: this.amount ?? 0,
+      date: toApiDate(this.date!),
+      description: this.description.trim(),
+      is_internal: this.isInternal,
+    });
+    this.run(this.client.update_expense_proof(this.proof().id, request), 'Dépense mise à jour');
+  }
+
+  toggleDeleted(): void {
+    const id = this.proof().id;
+    this.run(
+      this.proof().is_deleted
+        ? this.client.restore_expense_proof(id)
+        : this.client.mark_expense_proof_deleted(id),
+      this.proof().is_deleted ? 'Dépense restaurée' : 'Dépense marquée comme supprimée',
+    );
+  }
+
+  private run(request: Observable<ExpenseProofResponse>, success: string): void {
+    this.saving.set(true);
+    request.subscribe({
+      next: (proof) => {
+        this.saving.set(false);
+        this.messageService.add({ severity: 'success', summary: success });
+        this.saved.emit(proof);
+      },
+      error: (error) => {
+        this.saving.set(false);
+        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+      },
+    });
+  }
+}

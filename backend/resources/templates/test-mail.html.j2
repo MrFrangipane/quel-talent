@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Email de test Quel Talent !</title>
+</head>
+    <body style="font-family: sans-serif">
+        <div style="display: flex">
+            <img style="width: 100px" src="{{ logo_url }}" alt="Logo Quel Talent">
+            <h2 style="vertical-align: middle">Quel Talent !</h2>
+        </div>
+        <h3>Bonjour {{ recipient_name }} !</h3>
+        <p>Ceci est un mail de test pour confirmer la fonctionnalité d'envoi de mail depuis l'application <a href="{{ home_url }}">Quel Talent !</a></p>
+        <b>Pensez à bien ajouter l'adresse mail <a href="mailto:{{ source_email }}">{{ source_email }}</a> à vos contacts pour éviter tout passage dans les spams</b>
+        <p>Merci et bonne journée</p>
+    </body>
+</html>

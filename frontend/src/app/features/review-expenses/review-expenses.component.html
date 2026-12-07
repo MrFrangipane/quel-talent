@@ -1,0 +1,215 @@
+<app-page-frame title="Revue des dépenses" maxWidth="80rem">
+  <p-toolbar styleClass="mb-3">
+    <ng-template #start>
+      <div class="flex flex-wrap gap-3 align-items-center">
+        <app-occurrence-selector [(event)]="event" [(occurrence)]="occurrence" />
+        <p-select
+          [options]="members()"
+          [ngModel]="member()"
+          (ngModelChange)="member.set($event)"
+          optionLabel="display_name"
+          placeholder="Membre"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="display_name,email"
+          appendTo="body"
+          size="small"
+          styleClass="w-15rem"
+        />
+        <div class="flex align-items-center">
+          <p-checkbox
+            inputId="paid-rejected"
+            [binary]="true"
+            [ngModel]="showPaidRejected()"
+            (ngModelChange)="showPaidRejected.set($event)"
+          />
+          <label for="paid-rejected" class="ml-2 cursor-pointer">Payées / Rejetées</label>
+        </div>
+        <div class="flex align-items-center">
+          <p-checkbox
+            inputId="internal"
+            [binary]="true"
+            [ngModel]="showInternal()"
+            (ngModelChange)="showInternal.set($event)"
+          />
+          <label for="internal" class="ml-2 cursor-pointer">Internes</label>
+        </div>
+      </div>
+    </ng-template>
+  </p-toolbar>
+
+  <p-fieldset legend="Dépenses">
+    <app-proof-table
+      mode="accountant"
+      height="550px"
+      [proofs]="proofs()"
+      [loading]="loading()"
+      [selected]="selected()"
+      (select)="selected.set($event)"
+      (details)="showDetails($event)"
+      (edit)="edit($event)"
+      (refresh)="load()"
+    />
+  </p-fieldset>
+
+  <div class="flex justify-content-center mt-4">
+    <p-button
+      icon="pi pi-file-pdf"
+      severity="contrast"
+      [label]="reportLabel()"
+      [disabled]="!member() || !occurrence() || reportableCount() === 0"
+      [loading]="generating()"
+      (onClick)="generateReport()"
+    />
+  </div>
+</app-page-frame>
+
+<!-- Review dialog -->
+<p-dialog
+  [visible]="detailsVisible()"
+  (visibleChange)="detailsVisible.set($event)"
+  [header]="selected()?.description ?? 'Détails'"
+  [style]="{ width: '60rem' }"
+  [breakpoints]="{ '960px': '95vw' }"
+>
+  @if (selected(); as proof) {
+    <div class="flex flex-wrap gap-4 mb-3">
+      <div class="flex-1">
+        <div>{{ store.occurrenceLabel(proof.occurrence_id) }}</div>
+      </div>
+      <div class="flex-1">{{ store.userName(proof.user_id) }}</div>
+      <div class="flex-1">
+        @let department = store.departmentsById().get(proof.department_id);
+        @let type = store.expenseTypesById().get(proof.expense_type_id);
+        <div><i class="pi {{ department?.icon }} mr-2"></i>{{ department?.name }}</div>
+        <div><i class="pi {{ type?.icon }} mr-2"></i>{{ type?.name }}</div>
+      </div>
+      <div class="flex-1 font-italic text-color-secondary">
+        @if (proof.is_locked) {
+          <div><i class="pi pi-lock mr-2"></i>Verrouillée</div>
+          <div>Note de frais {{ proof.report_id }}</div>
+        }
+      </div>
+      <div class="flex-1 text-right text-2xl font-bold text-primary">
+        {{ proof.amount | currency: 'EUR' }}
+      </div>
+    </div>
+
+    <app-proof-viewer [proofId]="proof.id" [pageCount]="proof.page_count" height="29rem" />
+    <small class="text-color-secondary">Ctrl + molette pour zoomer</small>
+
+    <div class="flex gap-2 align-items-center my-3">
+      @if (canReview(proof)) {
+        <p-button
+          [icon]="proof.state.icon"
+          [severity]="severity(proof.state.color)"
+          [pTooltip]="proof.state.name"
+          [rounded]="true"
+          [disabled]="true"
+        />
+      }
+      <p-floatlabel variant="on" class="flex-1">
+        <input
+          pInputText
+          id="comment"
+          class="w-full"
+          autocomplete="off"
+          [(ngModel)]="comment"
+          [disabled]="!canReview(proof)"
+        />
+        <label for="comment">Commentaire</label>
+      </p-floatlabel>
+    </div>
+
+    <div class="flex justify-content-center gap-3">
+      <p-button
+        icon="pi pi-chevron-left"
+        severity="secondary"
+        [outlined]="true"
+        pTooltip="Dépense précédente"
+        tooltipPosition="bottom"
+        (onClick)="select(-1)"
+      />
+      @for (state of manualStates(); track state.id) {
+        <p-button
+          [icon]="state.icon"
+          [severity]="severity(state.color)"
+          [pTooltip]="state.name"
+          tooltipPosition="bottom"
+          [disabled]="!canReview(proof) || reviewing()"
+          (onClick)="setState(state)"
+        />
+      }
+      <p-button
+        icon="pi pi-chevron-right"
+        severity="secondary"
+        [outlined]="true"
+        pTooltip="Dépense suivante"
+        tooltipPosition="bottom"
+        (onClick)="select(1)"
+      />
+    </div>
+  }
+</p-dialog>
+
+<!-- Edit dialog -->
+<p-dialog
+  [visible]="!!editing()"
+  (visibleChange)="!$event && editing.set(null)"
+  [modal]="true"
+  [header]="editing()?.description ?? 'Modifier la dépense'"
+>
+  @if (editing(); as proof) {
+    <app-proof-editor [proof]="proof" (saved)="onEdited($event)" />
+  }
+</p-dialog>
+
+<!-- Report generation result -->
+<p-dialog
+  [visible]="reportDialogVisible()"
+  (visibleChange)="reportDialogVisible.set($event)"
+  [header]="
+    generating()
+      ? 'Veuillez patienter'
+      : 'Note de frais ' + (generatedReport()?.report_number ?? '') + ' générée !'
+  "
+  [modal]="true"
+  [closable]="!generating()"
+  [style]="{ width: '45rem' }"
+>
+  @if (generating()) {
+    <p>Génération et envoi de la note de frais...</p>
+    <div class="flex justify-content-center"><p-progress-spinner /></div>
+  } @else if (generatedReport(); as report) {
+    <p>La note de frais a été générée et envoyée aux adresses suivantes :</p>
+    <ul>
+      @for (email of report.target_emails; track email) {
+        <li>{{ email }}</li>
+      }
+    </ul>
+    <p class="text-center">
+      Le montant total est de <b>{{ report.amount | currency: 'EUR' }}</b>
+    </p>
+    <div class="flex flex-column gap-2 align-items-center mb-4">
+      <p class="m-0">Suggestion d'intitulé pour le virement</p>
+      <code class="surface-200 px-2 py-1">{{ report.suggested_money_transfer_label }}</code>
+      <p-button
+        label="Copier"
+        icon="pi pi-copy"
+        size="small"
+        severity="secondary"
+        (onClick)="copy(report.suggested_money_transfer_label)"
+      />
+    </div>
+    <div class="flex justify-content-end gap-2">
+      <p-button
+        label="Voir le PDF"
+        icon="pi pi-file-pdf"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="openReportPdf(report.report.id)"
+      />
+      <p-button label="OK" (onClick)="reportDialogVisible.set(false)" />
+    </div>
+  }
+</p-dialog>

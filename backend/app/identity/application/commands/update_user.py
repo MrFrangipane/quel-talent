@@ -1,0 +1,26 @@
+import uuid
+
+from app.identity.application.dto.identity_dto import UpdateUserRequest, UserResponse, to_user_response
+from app.identity.domain.models.user import Role, User
+from app.identity.domain.repositories.user_repository import UserRepository
+from app.shared.domain.errors import BusinessRuleViolation
+
+
+class UpdateUserCommand:
+    def __init__(self, repo: UserRepository):
+        self._repo = repo
+
+    async def execute(
+        self, current_user: User, user_id: uuid.UUID, body: UpdateUserRequest
+    ) -> UserResponse | None:
+        user = await self._repo.find_user_by_id(user_id)
+        if user is None:
+            return None
+        if user.id == current_user.id and (Role.ADMIN not in body.roles or not body.is_active):
+            raise BusinessRuleViolation("Vous ne pouvez pas retirer votre propre accès administrateur")
+
+        user.name = body.name.strip()
+        user.surname = body.surname.strip()
+        user.roles = set(body.roles)
+        user.is_active = body.is_active
+        return to_user_response(await self._repo.save_user(user))

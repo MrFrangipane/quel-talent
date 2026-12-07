@@ -1,0 +1,32 @@
+from app.surveys.application.dto.surveys_dto import PublicSurveyResponse, SurveyResponse
+from app.surveys.application.survey_mapping import to_public_survey_response, to_survey_response
+from app.surveys.domain.repositories.survey_repository import SurveyRepository
+
+
+class GetSurveysQuery:
+    def __init__(self, repo: SurveyRepository):
+        self._repo = repo
+
+    async def execute(self, occurrence_id: int, include_deleted: bool) -> list[SurveyResponse]:
+        return [
+            to_survey_response(s, await self._repo.count_answers(s.id))
+            for s in await self._repo.find_all_surveys(occurrence_id, include_deleted)
+        ]
+
+
+class GetSurveyQuery:
+    def __init__(self, repo: SurveyRepository):
+        self._repo = repo
+
+    async def execute(self, slug: str) -> SurveyResponse | None:
+        survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
+        return to_survey_response(survey, await self._repo.count_answers(survey.id)) if survey else None
+
+
+class GetPublicSurveyQuery:
+    def __init__(self, repo: SurveyRepository):
+        self._repo = repo
+
+    async def execute(self, slug: str) -> PublicSurveyResponse | None:
+        survey = await self._repo.find_survey_by_slug(slug)
+        return to_public_survey_response(survey) if survey else None

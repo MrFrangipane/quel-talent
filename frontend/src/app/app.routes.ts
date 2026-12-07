@@ -1,0 +1,100 @@
+import { Routes } from '@angular/router';
+
+import { Role } from './core/api/api-client';
+import { adminGuard, roleGuard } from './core/guards/role.guard';
+import { authGuard } from './core/guards/auth.guard';
+import { guestGuard } from './core/guards/guest.guard';
+import { AppShellComponent } from './layout/app-shell/app-shell.component';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    // Same public URL as the legacy app: links already sent by email keep working.
+    path: 'expense-report/survey/:slug',
+    loadComponent: () =>
+      import('./features/public-survey/public-survey.component').then(
+        (m) => m.PublicSurveyComponent,
+      ),
+  },
+  {
+    path: '',
+    component: AppShellComponent,
+    canActivate: [authGuard],
+    children: [
+      {
+        path: 'my-expenses',
+        canActivate: [roleGuard],
+        data: { roles: [Role.Staff] },
+        loadComponent: () =>
+          import('./features/my-expenses/my-expenses.component').then((m) => m.MyExpensesComponent),
+      },
+      {
+        path: 'submit-expense',
+        canActivate: [roleGuard],
+        data: { roles: [Role.Staff] },
+        loadComponent: () =>
+          import('./features/submit-expense/submit-expense.component').then(
+            (m) => m.SubmitExpenseComponent,
+          ),
+      },
+      {
+        path: 'submit-income',
+        canActivate: [roleGuard],
+        data: { roles: [Role.Accountant] },
+        loadComponent: () =>
+          import('./features/submit-income/submit-income.component').then(
+            (m) => m.SubmitIncomeComponent,
+          ),
+      },
+      {
+        path: 'statistics',
+        canActivate: [roleGuard],
+        data: { roles: [Role.Staff, Role.Accountant] },
+        loadComponent: () =>
+          import('./features/statistics/statistics.component').then((m) => m.StatisticsComponent),
+      },
+      {
+        path: 'review-expenses',
+        canActivate: [roleGuard],
+        data: { roles: [Role.Accountant] },
+        loadComponent: () =>
+          import('./features/review-expenses/review-expenses.component').then(
+            (m) => m.ReviewExpensesComponent,
+          ),
+      },
+      {
+        path: 'event-dashboard',
+        canActivate: [roleGuard],
+        data: { roles: [Role.Staff, Role.Accountant] },
+        loadComponent: () =>
+          import('./features/event-dashboard/event-dashboard.component').then(
+            (m) => m.EventDashboardComponent,
+          ),
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/admin.component').then((m) => m.AdminComponent),
+      },
+      {
+        path: 'pending-access',
+        loadComponent: () =>
+          import('./features/pending-access/pending-access.component').then(
+            (m) => m.PendingAccessComponent,
+          ),
+      },
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./layout/home-redirect.component').then((m) => m.HomeRedirectComponent),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

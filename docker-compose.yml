@@ -1,0 +1,60 @@
+# Secrets and settings come from an untracked `.env` next to this file (see `.env.example`).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quel_talent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-quel_talent}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-quel_talent}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-quel_talent}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      ALLOWED_ORIGINS: '["http://localhost","http://localhost:80","http://frontend"]'
+      ENVIRONMENT_LABEL: ${ENVIRONMENT_LABEL:-}
+      EXPOSE_DOCS: ${EXPOSE_DOCS:-false}
+      HOME_URL: ${HOME_URL:-http://localhost}
+      LOGO_URL: ${LOGO_URL:-http://localhost/logo.png}
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
+      AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-}
+      AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:-}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-}
+      AUTH0_REALM: ${AUTH0_REALM:-Username-Password-Authentication}
+      HELLOASSO_CLIENT_ID: ${HELLOASSO_CLIENT_ID:-}
+      HELLOASSO_CLIENT_SECRET: ${HELLOASSO_CLIENT_SECRET:-}
+      HELLOASSO_ORGANIZATION: ${HELLOASSO_ORGANIZATION:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SEND_ADDRESS: ${SMTP_SEND_ADDRESS:-}
+      ORGANIZATION_EMAIL_ADDRESS: ${ORGANIZATION_EMAIL_ADDRESS:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+    volumes:
+      - uploads:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  uploads:

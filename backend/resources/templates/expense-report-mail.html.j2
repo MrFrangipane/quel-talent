@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Note de Frais</title>
+</head>
+    <body style="font-family: sans-serif">
+        <img style="width: 100px" src="{{ logo_url }}" alt="Logo Quel Talent">
+        <h3>Bonjour</h3>
+        <p>Une note de frais à l'intention de <b>{{ user.name }} {{ user.surname }}</b> vient d'être éditée depuis l'application <a href="{{ home_url }}">Quel Talent !</a></p>
+        <div style="background: aliceblue; padding: .7em; border-radius: 5px;">
+            <li><b>Numéro</b>&nbsp;{{ report_number }}</li>
+            <li><b>Projet</b>&nbsp;{{ event_name }}</li>
+            <li><b>Occurrence</b>&nbsp;{{ occurrence_name }}</li>
+            <li><b>Somme totale</b>&nbsp;{{ "%.2f €" | format(total_amount) }}</li>
+        </div>
+        <p>
+            <i>Vous la trouverez en pièce jointe de ce message.</i>
+        </p>
+        <p>Bonne journée</p>
+    </body>
+</html>

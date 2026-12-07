@@ -1,0 +1,87 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.departments.dependencies import get_department_repo
+from app.departments.domain.repositories.department_repository import DepartmentRepository
+from app.events.dependencies import get_event_repo, get_occurrence_repo
+from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
+from app.finance.domain.repositories.proof_repository import ExpenseProofRepository, IncomeProofRepository
+from app.finance.domain.repositories.reference_repository import (
+    ExpenseTypeRepository,
+    IncomeTypeRepository,
+    ProofStateRepository,
+)
+from app.finance.domain.services.document_storage import DocumentStorage
+from app.finance.domain.services.expense_report_renderer import ExpenseReportRenderer
+from app.finance.domain.services.finance_directory import FinanceDirectory
+from app.finance.infrastructure.files.local_document_storage import LocalDocumentStorage
+from app.finance.infrastructure.gateways.contexts_finance_directory import ContextsFinanceDirectory
+from app.finance.infrastructure.pdf.pymupdf_expense_report_renderer import PyMuPdfExpenseReportRenderer
+from app.finance.infrastructure.persistence.sqlalchemy_expense_report_repository import (
+    SqlAlchemyExpenseReportRepository,
+)
+from app.finance.infrastructure.persistence.sqlalchemy_proof_repository import (
+    SqlAlchemyExpenseProofRepository,
+    SqlAlchemyIncomeProofRepository,
+)
+from app.finance.infrastructure.persistence.sqlalchemy_reference_repository import (
+    SqlAlchemyExpenseTypeRepository,
+    SqlAlchemyIncomeTypeRepository,
+    SqlAlchemyProofStateRepository,
+)
+from app.identity.dependencies import get_user_repo
+from app.identity.domain.repositories.user_repository import UserRepository
+from app.shared.dependencies import get_db_session
+
+Session = Annotated[AsyncSession, Depends(get_db_session)]
+
+
+async def get_expense_type_repo(session: Session) -> ExpenseTypeRepository:
+    return SqlAlchemyExpenseTypeRepository(session)
+
+
+async def get_income_type_repo(session: Session) -> IncomeTypeRepository:
+    return SqlAlchemyIncomeTypeRepository(session)
+
+
+async def get_proof_state_repo(session: Session) -> ProofStateRepository:
+    return SqlAlchemyProofStateRepository(session)
+
+
+async def get_expense_proof_repo(session: Session) -> ExpenseProofRepository:
+    return SqlAlchemyExpenseProofRepository(session)
+
+
+async def get_income_proof_repo(session: Session) -> IncomeProofRepository:
+    return SqlAlchemyIncomeProofRepository(session)
+
+
+async def get_expense_report_repo(session: Session) -> ExpenseReportRepository:
+    return SqlAlchemyExpenseReportRepository(session)
+
+
+async def get_finance_directory(
+    user_repo: Annotated[UserRepository, Depends(get_user_repo)],
+    event_repo: Annotated[EventRepository, Depends(get_event_repo)],
+    occurrence_repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
+) -> FinanceDirectory:
+    return ContextsFinanceDirectory(user_repo, event_repo, occurrence_repo, department_repo)
+
+
+@lru_cache
+def get_document_storage() -> DocumentStorage:
+    return LocalDocumentStorage(Path(settings.upload_path), Path(settings.resources_path))
+
+
+_pdf_renderer: ExpenseReportRenderer = PyMuPdfExpenseReportRenderer()
+
+
+def get_expense_report_renderer() -> ExpenseReportRenderer:
+    return _pdf_renderer
