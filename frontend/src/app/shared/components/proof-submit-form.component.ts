@@ -5,7 +5,6 @@ import {
   effect,
   inject,
   input,
-  linkedSignal,
   OnInit,
   signal,
   viewChild,
@@ -234,9 +233,9 @@ export class ProofSubmitFormComponent implements OnInit {
   readonly fileUpload = viewChild<FileUpload>('fileUpload');
 
   readonly maxFileSize = MAX_FILE_SIZE;
-  /** Pre-filled with the current event (context bar); changing it here only affects this proof. */
-  readonly event = linkedSignal<EventResponse | null>(() => this.current.event());
-  readonly occurrence = linkedSignal<OccurrenceResponse | null>(() => this.current.occurrence());
+  /** The current event / occurrence (context bar): changing them here changes it everywhere. */
+  readonly event = this.current.event;
+  readonly occurrence = this.current.occurrence;
   readonly occurrences = computed(() => this.store.occurrencesOf(this.event()?.id));
   readonly types = computed(() =>
     this.kind() === 'expense' ? this.store.expenseTypes() : this.store.incomeTypes(),
@@ -265,13 +264,13 @@ export class ProofSubmitFormComponent implements OnInit {
   }
 
   onEventChange(event: EventResponse | null): void {
-    this.event.set(event);
-    this.occurrence.set(null);
-    if (event) this.activePanel = 'occurrence';
+    // Preselects the occurrence when the event has only one.
+    this.current.selectEvent(event);
+    if (event) this.activePanel = this.occurrence() ? 'details' : 'occurrence';
   }
 
   onOccurrenceChange(occurrence: OccurrenceResponse | null): void {
-    this.occurrence.set(occurrence);
+    this.current.selectOccurrence(occurrence);
     if (occurrence) this.activePanel = 'details';
   }
 
@@ -345,10 +344,8 @@ export class ProofSubmitFormComponent implements OnInit {
     });
   }
 
-  /** Back to the current event, ready for the next proof of the same occurrence. */
+  /** Ready for the next proof of the same occurrence. */
   private reset(): void {
-    this.event.set(this.current.event());
-    this.occurrence.set(this.current.occurrence());
     this.activePanel = this.occurrence() ? 'details' : 'event';
     this.description = '';
     this.departmentId = null;
