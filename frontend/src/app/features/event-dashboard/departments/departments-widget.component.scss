@@ -51,3 +51,196 @@
     }
   }
 }
+
+// Pôles table ---------------------------------------------------------------------------------
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.consumption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 9rem;
+
+  &__track {
+    flex: 1;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--p-content-border-color);
+    overflow: hidden;
+  }
+
+  &__fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--p-sky-400);
+  }
+
+  &__label {
+    min-width: 3.25rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  &[data-level='warn'] .consumption__fill {
+    background: var(--p-amber-400);
+  }
+
+  &[data-level='over'] {
+    .consumption__fill {
+      background: var(--p-red-500);
+    }
+
+    .consumption__label {
+      color: var(--p-red-600);
+      font-weight: 700;
+    }
+  }
+}
+
+.departments-table__deputies {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--p-content-hover-background);
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  cursor: help;
+}
+
+::ng-deep .departments-table {
+  tr.departments-table__idle > td {
+    color: var(--p-text-muted-color);
+  }
+
+  tr.departments-table__total > td {
+    font-weight: 700;
+  }
+}
+
+// Phones: each pôle becomes a compact block — name, remaining and actions on top, then team,
+// then the consumption bar, then the four amounts as labelled cells.
+@media (max-width: 767.98px) {
+  ::ng-deep .departments-table {
+    thead {
+      display: none;
+    }
+
+    tbody > tr,
+    tfoot > tr {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) auto;
+      grid-template-areas:
+        'name name name remaining actions'
+        'team team team team actions'
+        'consumption consumption consumption consumption consumption'
+        'allocated earned spent balance balance';
+      column-gap: 0.5rem;
+      row-gap: 0.375rem;
+      align-items: center;
+      padding: 0.75rem 0.25rem;
+      border-bottom: 1px solid var(--p-datatable-body-cell-border-color);
+    }
+
+    tbody > tr > td,
+    tfoot > tr > td {
+      padding: 0;
+      border: none;
+    }
+
+    td[colspan] {
+      grid-column: 1 / -1;
+    }
+
+    td[data-label] {
+      text-align: left !important;
+
+      &::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 400;
+        color: var(--p-text-muted-color);
+      }
+    }
+
+    td.departments-table__name {
+      grid-area: name;
+    }
+
+    td.departments-table__remaining {
+      grid-area: remaining;
+    }
+
+    td.departments-table__actions {
+      grid-area: actions;
+    }
+
+    td.departments-table__team {
+      grid-area: team;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    td.departments-table__consumption {
+      grid-area: consumption;
+    }
+
+    td.departments-table__allocated {
+      grid-area: allocated;
+    }
+
+    td.departments-table__earned {
+      grid-area: earned;
+    }
+
+    td.departments-table__spent {
+      grid-area: spent;
+    }
+
+    td.departments-table__balance {
+      grid-area: balance;
+    }
+  }
+}
+
+// Collapsible overview ------------------------------------------------------------------------
+
+.overview {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    color: var(--p-text-color);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--p-content-hover-background);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: -2px;
+    }
+  }
+
+  &__body {
+    padding: 0 1rem 1rem;
+  }
+}

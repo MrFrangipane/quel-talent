@@ -1,49 +1,224 @@
-@if (loading() && !cards().length) {
+@if (loading() && !rows().length) {
   <div class="flex justify-content-center"><p-progress-spinner /></div>
 }
-<div class="flex flex-wrap gap-3">
-  @for (card of cards(); track card.department.id) {
-    <p-card styleClass="department-card" [style]="{ width: '100%', maxWidth: '24rem' }">
-      <ng-template #title>
-        <div class="flex align-items-center gap-2">
-          <span class="flex-grow-1"
-            ><i class="pi {{ card.department.icon }} mr-2"></i>{{ card.department.name }}</span
-          >
+
+@if (overviewRows().length) {
+  <div class="overview mb-3">
+    <button
+      type="button"
+      class="overview__toggle"
+      [attr.aria-expanded]="overviewOpen()"
+      aria-controls="departments-overview"
+      (click)="overviewOpen.set(!overviewOpen())"
+    >
+      <i
+        class="pi"
+        [class.pi-chevron-right]="!overviewOpen()"
+        [class.pi-chevron-down]="overviewOpen()"
+      ></i>
+      <span class="font-semibold">Reste sur budget par pôle</span>
+      @if (overBudgetCount()) {
+        <span class="text-red-600 text-sm">
+          <i class="pi pi-exclamation-triangle text-xs"></i>
+          {{ overBudgetCount() }} en dépassement
+        </span>
+      }
+    </button>
+    @if (overviewOpen()) {
+      <div id="departments-overview" class="overview__body">
+        <p class="text-sm text-color-secondary mt-0 mb-2">
+          Alloué + récolté − dépensé, les pôles en dépassement en premier
+        </p>
+        <p-chart
+          type="bar"
+          [data]="overviewData()"
+          [options]="overviewOptions"
+          [height]="overviewHeight()"
+        />
+      </div>
+    }
+  </div>
+}
+
+<p-table
+  [value]="rows()"
+  [loading]="loading()"
+  sortField="remaining"
+  [sortOrder]="1"
+  styleClass="text-sm departments-table"
+>
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="name">Pôle <p-sortIcon field="name" /></th>
+      <th pSortableColumn="chief">Équipe <p-sortIcon field="chief" /></th>
+      <th pSortableColumn="allocated" class="text-right">
+        Alloué <p-sortIcon field="allocated" />
+      </th>
+      <th pSortableColumn="earned" class="text-right">Récolté <p-sortIcon field="earned" /></th>
+      <th pSortableColumn="spent" class="text-right">Dépensé <p-sortIcon field="spent" /></th>
+      <th pSortableColumn="consumption">Consommation <p-sortIcon field="consumption" /></th>
+      <th
+        pSortableColumn="balance"
+        class="text-right"
+        pTooltip="Récolté − dépensé"
+        tooltipPosition="top"
+      >
+        Balance <p-sortIcon field="balance" />
+      </th>
+      <th
+        pSortableColumn="remaining"
+        class="text-right"
+        pTooltip="Alloué + récolté − dépensé"
+        tooltipPosition="top"
+      >
+        Reste <p-sortIcon field="remaining" />
+      </th>
+      <th></th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-row>
+    <tr [class.departments-table__idle]="row.idle">
+      <td class="departments-table__name font-semibold white-space-nowrap">
+        <i class="pi {{ row.department.icon }} mr-2 text-color-secondary"></i>{{ row.name }}
+      </td>
+      <td class="departments-table__team">
+        @if (row.chief) {
+          <span>{{ row.chief }}</span>
+          @if (row.deputies.length) {
+            <span
+              class="departments-table__deputies"
+              [pTooltip]="'Adjoint·es : ' + row.deputies.join(', ')"
+              tooltipPosition="top"
+              >+{{ row.deputies.length }}</span
+            >
+          }
+        } @else {
+          <p-tag value="Aucun responsable" severity="warn" styleClass="text-xs" />
+        }
+      </td>
+      <td class="departments-table__allocated text-right num" data-label="Alloué">
+        {{ row.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__earned text-right num" data-label="Récolté">
+        {{ row.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__spent text-right num" data-label="Dépensé">
+        {{ row.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__consumption">
+        @if (row.consumption === null) {
+          <span class="text-color-secondary font-italic">Aucun mouvement</span>
+        } @else {
+          <div class="consumption" [attr.data-level]="consumptionLevel(row.consumption)">
+            <div class="consumption__track">
+              <div
+                class="consumption__fill"
+                [style.width.%]="row.consumption > 1 ? 100 : row.consumption * 100"
+              ></div>
+            </div>
+            <span class="consumption__label num">
+              @if (row.consumption === Infinity) {
+                hors budget
+              } @else {
+                {{ row.consumption | percent: '1.0-0' }}
+              }
+            </span>
+          </div>
+        }
+      </td>
+      <td
+        class="departments-table__balance text-right num"
+        data-label="Balance"
+        [class.text-red-600]="row.balance < 0"
+      >
+        {{ row.balance | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td
+        class="departments-table__remaining text-right num font-bold white-space-nowrap"
+        [class.text-red-600]="row.remaining < 0"
+      >
+        @if (row.remaining < 0) {
+          <i class="pi pi-exclamation-triangle mr-1" aria-label="Dépassement"></i>
+        }
+        {{ row.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__actions">
+        <div class="flex gap-1 justify-content-end">
           @if (authService.isAccountant()) {
             <p-button
               icon="pi pi-euro"
               size="small"
               severity="secondary"
+              [text]="true"
               pTooltip="Détails budget"
               ariaLabel="Détails budget"
-              tooltipPosition="bottom"
-              (onClick)="showItems(card)"
+              tooltipPosition="left"
+              (onClick)="showItems(row)"
             />
           }
           <p-button
             icon="pi pi-pencil"
             size="small"
             severity="secondary"
+            [text]="true"
             pTooltip="Modifier"
             ariaLabel="Modifier"
-            tooltipPosition="bottom"
-            (onClick)="edit(card)"
+            tooltipPosition="left"
+            (onClick)="edit(row)"
           />
         </div>
-      </ng-template>
-      <p-chart type="bar" [data]="card.chart" [options]="chartOptions" />
-      <p-divider />
-      <div class="grid text-center text-sm">
-        <div class="col-4 font-bold">Responsable</div>
-        <div class="col-4 font-bold">Adjoint·e 1</div>
-        <div class="col-4 font-bold">Adjoint·e 2</div>
-        <div class="col-4">{{ store.userName(card.budget?.chief_user_id) || '-' }}</div>
-        <div class="col-4">{{ store.userName(card.budget?.deputy_chief_user_id) || '-' }}</div>
-        <div class="col-4">{{ store.userName(card.budget?.deputy_chief_2_user_id) || '-' }}</div>
-      </div>
-    </p-card>
-  }
-</div>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #footer>
+    @let total = totals();
+    <tr class="departments-table__total">
+      <td class="departments-table__name">Total</td>
+      <td class="departments-table__team"></td>
+      <td class="departments-table__allocated text-right num" data-label="Alloué">
+        {{ total.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__earned text-right num" data-label="Récolté">
+        {{ total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__spent text-right num" data-label="Dépensé">
+        {{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__consumption">
+        @if (total.consumption !== null) {
+          <div class="consumption" [attr.data-level]="consumptionLevel(total.consumption)">
+            <div class="consumption__track">
+              <div
+                class="consumption__fill"
+                [style.width.%]="total.consumption > 1 ? 100 : total.consumption * 100"
+              ></div>
+            </div>
+            <span class="consumption__label num">{{ total.consumption | percent: '1.0-0' }}</span>
+          </div>
+        }
+      </td>
+      <td
+        class="departments-table__balance text-right num"
+        data-label="Balance"
+        [class.text-red-600]="total.balance < 0"
+      >
+        {{ total.balance | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td
+        class="departments-table__remaining text-right num white-space-nowrap"
+        [class.text-red-600]="total.remaining < 0"
+      >
+        {{ total.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__actions"></td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="9" class="font-italic">Aucun pôle</td>
+    </tr>
+  </ng-template>
+</p-table>
 
 <!-- Edit dialog -->
 <p-dialog

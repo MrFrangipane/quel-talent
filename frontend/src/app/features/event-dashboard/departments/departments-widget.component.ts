@@ -1,18 +1,17 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, PercentPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ChartData, ChartOptions } from 'chart.js';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
 import { DialogModule } from 'primeng/dialog';
-import { DividerModule } from 'primeng/divider';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin, Observable } from 'rxjs';
 
@@ -33,11 +32,26 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 
-interface DepartmentCard {
+interface DepartmentRow {
   department: DepartmentResponse;
   budget: DepartmentBudgetResponse | null;
-  balance: DepartmentBalanceResponse | null;
-  chart: ChartData;
+  // Flattened so p-table can sort on them.
+  name: string;
+  chief: string;
+  deputies: string[];
+  allocated: number;
+  earned: number;
+  spent: number;
+  balance: number;
+  /** What is left of the allocation, counting earnings as extra budget. */
+  remaining: number;
+  /** spent / (allocated + earned); null when nothing moved, Infinity when spent without budget. */
+  consumption: number | null;
+  idle: boolean;
+}
+
+function cssColor(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 @Component({
@@ -45,17 +59,17 @@ interface DepartmentCard {
   imports: [
     CurrencyPipe,
     DatePipe,
+    PercentPipe,
     FormsModule,
     ButtonModule,
-    CardModule,
     ChartModule,
     DialogModule,
-    DividerModule,
     FloatLabelModule,
     InputNumberModule,
     ProgressSpinnerModule,
     SelectModule,
     TableModule,
+    TagModule,
     TooltipModule,
   ],
   templateUrl: './departments-widget.component.html',
@@ -85,36 +99,129 @@ export class DepartmentsWidgetComponent {
       .sort((a, b) => a.display_name.localeCompare(b.display_name)),
   );
 
-  readonly cards = computed<DepartmentCard[]>(() => {
-    const style = getComputedStyle(document.documentElement);
-    return this.store.departments().map((department) => {
-      const balance = this.balances().find((item) => item.department_id === department.id) ?? null;
+  protected readonly Infinity = Infinity;
+  private readonly currency = new CurrencyPipe('fr-FR');
+
+  readonly rows = computed<DepartmentRow[]>(() =>
+    this.store.departments().map((department) => {
+      const balance = this.balances().find((item) => item.department_id === department.id);
+      const budget = this.budgets().find((item) => item.department_id === department.id) ?? null;
+      const allocated = balance?.allocated ?? 0;
+      const earned = balance?.earned ?? 0;
+      const spent = balance?.spent ?? 0;
+      const available = allocated + earned;
       return {
         department,
-        budget: this.budgets().find((item) => item.department_id === department.id) ?? null,
-        balance,
-        chart: {
-          labels: [''],
-          datasets: [
-            ['Alloué', balance?.allocated ?? 0, '--p-stone-400'],
-            ['Récolté', balance?.earned ?? 0, '--p-lime-400'],
-            ['Dépensé', balance?.spent ?? 0, '--p-rose-400'],
-            ['Balance', balance?.balance ?? 0, '--p-sky-400'],
-          ].map(([label, value, color]) => ({
-            label: label as string,
-            data: [value as number],
-            backgroundColor: style.getPropertyValue(color as string),
-            borderWidth: 0,
-          })),
-        },
+        budget,
+        name: department.name,
+        chief: this.store.userName(budget?.chief_user_id) || '',
+        deputies: [budget?.deputy_chief_user_id, budget?.deputy_chief_2_user_id]
+          .map((id) => this.store.userName(id))
+          .filter((name): name is string => !!name),
+        allocated,
+        earned,
+        spent,
+        balance: balance?.balance ?? earned - spent,
+        remaining: balance?.allocated_balance ?? available - spent,
+        consumption: available > 0 ? spent / available : spent > 0 ? Infinity : null,
+        idle: !allocated && !earned && !spent,
       };
-    });
+    }),
+  );
+
+  readonly totals = computed(() => {
+    const rows = this.rows();
+    const sum = (key: 'allocated' | 'earned' | 'spent' | 'balance' | 'remaining') =>
+      rows.reduce((total, row) => total + row[key], 0);
+    const available = sum('allocated') + sum('earned');
+    return {
+      allocated: sum('allocated'),
+      earned: sum('earned'),
+      spent: sum('spent'),
+      balance: sum('balance'),
+      remaining: sum('remaining'),
+      consumption: available > 0 ? sum('spent') / available : null,
+    };
   });
 
-  readonly chartOptions: ChartOptions = { plugins: { legend: { display: true } } };
+  // Overview: remaining budget per pôle, most over budget first, idle pôles left out.
+  readonly overviewRows = computed(() =>
+    this.rows()
+      .filter((row) => !row.idle)
+      .sort((a, b) => a.remaining - b.remaining),
+  );
+
+  readonly overviewOpen = signal(false);
+  readonly overBudgetCount = computed(
+    () => this.overviewRows().filter((row) => row.remaining < 0).length,
+  );
+
+  readonly overviewData = computed<ChartData>(() => {
+    const rows = this.overviewRows();
+    const negative = cssColor('--p-red-400');
+    const positive = cssColor('--p-green-400');
+    return {
+      labels: rows.map((row) => row.name),
+      datasets: [
+        {
+          label: 'Reste',
+          data: rows.map((row) => row.remaining),
+          backgroundColor: rows.map((row) => (row.remaining < 0 ? negative : positive)),
+          borderWidth: 0,
+          borderRadius: 3,
+          barThickness: 14,
+        },
+      ],
+    };
+  });
+
+  readonly overviewHeight = computed(
+    () => `${Math.max(this.overviewRows().length, 1) * 1.6 + 2}rem`,
+  );
+
+  readonly overviewOptions: ChartOptions<'bar'> = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (context) => `Reste : ${this.formatEuro(context.parsed.x ?? 0)}`,
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: {
+          color: (context) =>
+            context.tick?.value === 0
+              ? cssColor('--p-text-muted-color')
+              : cssColor('--p-content-border-color'),
+        },
+        ticks: {
+          color: cssColor('--p-text-muted-color'),
+          callback: (value) => this.formatEuro(Number(value)),
+        },
+      },
+      y: {
+        grid: { display: false },
+        ticks: { color: cssColor('--p-text-color') },
+      },
+    },
+  };
+
+  private formatEuro(value: number): string {
+    return this.currency.transform(value, 'EUR', 'symbol', '1.0-0') ?? '';
+  }
+
+  consumptionLevel(consumption: number | null): 'ok' | 'warn' | 'over' {
+    if (consumption === null || consumption < 0.8) return 'ok';
+    return consumption <= 1 ? 'warn' : 'over';
+  }
 
   // Edit dialog
-  readonly editing = signal<DepartmentCard | null>(null);
+  readonly editing = signal<DepartmentRow | null>(null);
   readonly saving = signal(false);
   allocatedBudget = 0;
   readonly peopleFields = [
@@ -129,7 +236,7 @@ export class DepartmentsWidgetComponent {
   };
 
   // Budget items dialog
-  readonly listing = signal<DepartmentCard | null>(null);
+  readonly listing = signal<DepartmentRow | null>(null);
   readonly items = signal<BudgetItemResponse[]>([]);
   readonly itemsLoading = signal(false);
 
@@ -159,24 +266,24 @@ export class DepartmentsWidgetComponent {
     });
   }
 
-  edit(card: DepartmentCard): void {
-    this.allocatedBudget = card.budget?.allocated_budget ?? 0;
+  edit(row: DepartmentRow): void {
+    this.allocatedBudget = row.budget?.allocated_budget ?? 0;
     this.people = {
-      chief: card.budget?.chief_user_id ?? null,
-      deputyChief: card.budget?.deputy_chief_user_id ?? null,
-      deputyChief2: card.budget?.deputy_chief_2_user_id ?? null,
+      chief: row.budget?.chief_user_id ?? null,
+      deputyChief: row.budget?.deputy_chief_user_id ?? null,
+      deputyChief2: row.budget?.deputy_chief_2_user_id ?? null,
     };
-    this.editing.set(card);
+    this.editing.set(row);
   }
 
   save(): void {
-    const card = this.editing();
-    if (!card) return;
+    const row = this.editing();
+    if (!row) return;
     this.saving.set(true);
     this.budgetsClient
       .save_department_budget(
         this.occurrence().id,
-        card.department.id,
+        row.department.id,
         new DepartmentBudgetRequest({
           allocated_budget: this.allocatedBudget ?? 0,
           chief_user_id: this.people.chief ?? undefined,
@@ -197,16 +304,16 @@ export class DepartmentsWidgetComponent {
       });
   }
 
-  showItems(card: DepartmentCard): void {
-    this.listing.set(card);
+  showItems(row: DepartmentRow): void {
+    this.listing.set(row);
     this.loadItems();
   }
 
   loadItems(): void {
-    const card = this.listing();
-    if (!card) return;
+    const row = this.listing();
+    if (!row) return;
     this.itemsLoading.set(true);
-    this.reportingClient.get_budget_items(this.occurrence().id, card.department.id).subscribe({
+    this.reportingClient.get_budget_items(this.occurrence().id, row.department.id).subscribe({
       next: (items) => {
         this.items.set(items);
         this.itemsLoading.set(false);
