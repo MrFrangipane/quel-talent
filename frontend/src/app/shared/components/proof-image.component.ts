@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, OnDestroy, signal } from '@angular/core';
+import { Component, effect, inject, input, OnDestroy, signal, untracked } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
@@ -51,8 +51,12 @@ export class ProofImageComponent implements OnDestroy {
         this.kind() === 'expense'
           ? this.expenseClient.get_expense_proof_page(this.proofId(), this.page(), this.thumbnail())
           : this.incomeClient.get_income_proof_page(this.proofId(), this.page(), this.thumbnail());
-      this.revoke();
-      this.failed.set(false);
+      // `revoke` reads `url`: keep it out of the effect's dependencies, or every loaded image
+      // would re-trigger the effect (revoke → refetch → set → revoke …).
+      untracked(() => {
+        this.revoke();
+        this.failed.set(false);
+      });
       const subscription = request.subscribe({
         next: (file) => this.url.set(URL.createObjectURL(file.data)),
         error: () => this.failed.set(true),

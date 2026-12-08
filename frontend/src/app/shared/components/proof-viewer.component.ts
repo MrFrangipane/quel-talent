@@ -1,13 +1,28 @@
-import { Component, computed, input, linkedSignal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  input,
+  linkedSignal,
+  OnDestroy,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import Panzoom, { PanzoomObject } from '@panzoom/panzoom';
 
 import { ProofImageComponent } from './proof-image.component';
 
-/** Thumbnail strip + large page view with zoom (legacy panzoom viewer). */
+/**
+ * Thumbnail strip + large page view on a pan/zoom canvas (as in the legacy viewer):
+ * drag to pan, mouse wheel to zoom. Only the thumbnail strip scrolls.
+ */
 @Component({
   selector: 'app-proof-viewer',
   imports: [ProofImageComponent],
   template: `
-    <div class="flex gap-2">
+    <div class="flex gap-2" [style.height]="height()">
       @if (pages().length > 1) {
         <div class="thumbnails">
           @for (page of pages(); track page) {
@@ -26,8 +41,8 @@ import { ProofImageComponent } from './proof-image.component';
           }
         </div>
       }
-      <div class="viewer" [style.height]="height()" (wheel)="onWheel($event)">
-        <div class="zoom" [style.transform]="'scale(' + zoom() + ')'">
+      <div class="canvas">
+        <div #panzoom class="panzoom">
           <app-proof-image
             [proofId]="proofId()"
             [page]="selected()"
@@ -40,31 +55,43 @@ import { ProofImageComponent } from './proof-image.component';
   `,
   styles: `
     .thumbnails {
-      width: 6rem;
+      width: 6.5rem;
       flex-shrink: 0;
+      height: 100%;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
+      padding-right: 0.25rem;
     }
     .thumbnail {
+      flex-shrink: 0;
       cursor: pointer;
       border: 3px solid transparent;
     }
     .thumbnail.selected {
       border-color: var(--p-primary-color);
     }
-    .viewer {
+    .canvas {
       flex: 1;
-      overflow: auto;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      cursor: grab;
       background: var(--p-gray-200);
     }
-    .zoom {
-      transform-origin: top left;
+    .canvas:active {
+      cursor: grabbing;
+    }
+    .panzoom {
+      width: 100%;
+      height: 100%;
     }
   `,
 })
-export class ProofViewerComponent {
+export class ProofViewerComponent implements OnDestroy {
   readonly proofId = input.required<number>();
   readonly pageCount = input(1);
   readonly kind = input<'expense' | 'income'>('expense');
@@ -72,12 +99,28 @@ export class ProofViewerComponent {
 
   readonly pages = computed(() => Array.from({ length: this.pageCount() }, (_, index) => index));
   readonly selected = linkedSignal({ source: this.proofId, computation: () => 0 });
-  readonly zoom = linkedSignal({ source: this.proofId, computation: () => 1 });
 
-  onWheel(event: WheelEvent): void {
-    if (!event.ctrlKey && !event.altKey) return;
-    event.preventDefault();
-    const next = this.zoom() * (event.deltaY < 0 ? 1.1 : 0.9);
-    this.zoom.set(Math.min(5, Math.max(1, next)));
+  private readonly panzoomElement = viewChild.required<ElementRef<HTMLElement>>('panzoom');
+  private panzoom: PanzoomObject | null = null;
+  private readonly onWheel = (event: WheelEvent) => this.panzoom?.zoomWithWheel(event);
+
+  constructor() {
+    afterNextRender(() => {
+      const element = this.panzoomElement().nativeElement;
+      this.panzoom = Panzoom(element, { canvas: true, minScale: 0.5, maxScale: 8 });
+      element.parentElement!.addEventListener('wheel', this.onWheel, { passive: false });
+    });
+
+    // A new proof or page starts back at the original size and position.
+    effect(() => {
+      this.proofId();
+      this.selected();
+      untracked(() => this.panzoom?.reset({ animate: false }));
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.panzoomElement().nativeElement.parentElement?.removeEventListener('wheel', this.onWheel);
+    this.panzoom?.destroy();
   }
 }
