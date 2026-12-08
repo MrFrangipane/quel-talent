@@ -2746,15 +2746,15 @@ export class IncomeProofsClient {
      * Submit Income Proof
      * @param event_id (optional) 
      * @param occurrence_id (optional) 
-     * @param department_id (optional) 
      * @param income_type_id (optional) 
      * @param amount (optional) 
      * @param date (optional) 
      * @param description (optional) 
      * @param file (optional) 
+     * @param department_id (optional) 
      * @return Successful Response
      */
-    submit_income_proof(event_id?: number | undefined, occurrence_id?: number | undefined, department_id?: number | undefined, income_type_id?: number | undefined, amount?: number | undefined, date?: string | undefined, description?: string | undefined, file?: FileParameter | undefined): Observable<IncomeProofResponse> {
+    submit_income_proof(event_id?: number | undefined, occurrence_id?: number | undefined, income_type_id?: number | undefined, amount?: number | undefined, date?: string | undefined, description?: string | undefined, file?: FileParameter | undefined, department_id?: number | null | undefined): Observable<IncomeProofResponse> {
         let url_ = this.baseUrl + "/api/v1/income-proofs";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -2767,10 +2767,6 @@ export class IncomeProofsClient {
             throw new globalThis.Error("The parameter 'occurrence_id' cannot be null.");
         else
             content_.append("occurrence_id", occurrence_id.toString());
-        if (department_id === null || department_id === undefined)
-            throw new globalThis.Error("The parameter 'department_id' cannot be null.");
-        else
-            content_.append("department_id", department_id.toString());
         if (income_type_id === null || income_type_id === undefined)
             throw new globalThis.Error("The parameter 'income_type_id' cannot be null.");
         else
@@ -2791,6 +2787,8 @@ export class IncomeProofsClient {
             throw new globalThis.Error("The parameter 'file' cannot be null.");
         else
             content_.append("file", file.data, file.fileName ? file.fileName : "file");
+        if (department_id !== null && department_id !== undefined)
+            content_.append("department_id", department_id.toString());
 
         let options_ : any = {
             body: content_,
@@ -5487,6 +5485,75 @@ export class ReportingClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Get General Income Items
+     * @return Successful Response
+     */
+    get_general_income_items(occurrence_id: number): Observable<BudgetItemResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/reporting/occurrences/{occurrence_id}/general-income-items";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_general_income_items(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_general_income_items(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<BudgetItemResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<BudgetItemResponse[]>;
+        }));
+    }
+
+    protected processGet_general_income_items(response: HttpResponseBase): Observable<BudgetItemResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(BudgetItemResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable()
@@ -7207,7 +7274,7 @@ export class IncomeProofResponse implements IIncomeProofResponse {
     user_id!: string;
     event_id!: number;
     occurrence_id!: number;
-    department_id!: number;
+    department_id!: number | undefined;
     income_type_id!: number;
     amount!: number;
     date!: string;
@@ -7282,7 +7349,7 @@ export interface IIncomeProofResponse {
     user_id: string;
     event_id: number;
     occurrence_id: number;
-    department_id: number;
+    department_id: number | undefined;
     income_type_id: number;
     amount: number;
     date: string;
@@ -7514,6 +7581,7 @@ export class OccurrenceBudgetResponse implements IOccurrenceBudgetResponse {
     occurrence_id!: number;
     allocated!: number;
     earned!: number;
+    general_earned!: number;
     spent!: number;
     balance!: number;
     departments!: DepartmentBalanceResponse[];
@@ -7541,6 +7609,7 @@ export class OccurrenceBudgetResponse implements IOccurrenceBudgetResponse {
             this.occurrence_id = _data["occurrence_id"];
             this.allocated = _data["allocated"];
             this.earned = _data["earned"];
+            this.general_earned = _data["general_earned"];
             this.spent = _data["spent"];
             this.balance = _data["balance"];
             if (Array.isArray(_data["departments"])) {
@@ -7567,6 +7636,7 @@ export class OccurrenceBudgetResponse implements IOccurrenceBudgetResponse {
         data["occurrence_id"] = this.occurrence_id;
         data["allocated"] = this.allocated;
         data["earned"] = this.earned;
+        data["general_earned"] = this.general_earned;
         data["spent"] = this.spent;
         data["balance"] = this.balance;
         if (Array.isArray(this.departments)) {
@@ -7582,6 +7652,7 @@ export interface IOccurrenceBudgetResponse {
     occurrence_id: number;
     allocated: number;
     earned: number;
+    general_earned: number;
     spent: number;
     balance: number;
     departments: DepartmentBalanceResponse[];
@@ -9541,7 +9612,7 @@ export interface IUpdateExpenseProofRequest {
 export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
     event_id!: number;
     occurrence_id!: number;
-    department_id!: number;
+    department_id?: number | undefined;
     income_type_id!: number;
     amount!: number;
     date!: string;
@@ -9601,7 +9672,7 @@ export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
 export interface IUpdateIncomeProofRequest {
     event_id: number;
     occurrence_id: number;
-    department_id: number;
+    department_id?: number | undefined;
     income_type_id: number;
     amount: number;
     date: string;

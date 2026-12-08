@@ -1968,10 +1968,6 @@
                     "type": "integer",
                     "title": "Occurrence Id"
                   },
-                  "department_id": {
-                    "type": "integer",
-                    "title": "Department Id"
-                  },
                   "income_type_id": {
                     "type": "integer",
                     "title": "Income Type Id"
@@ -1994,13 +1990,17 @@
                     "format": "binary",
                     "contentMediaType": "application/octet-stream",
                     "title": "File"
+                  },
+                  "department_id": {
+                    "title": "Department Id",
+                    "type": "integer",
+                    "nullable": true
                   }
                 },
                 "type": "object",
                 "required": [
                   "event_id",
                   "occurrence_id",
-                  "department_id",
                   "income_type_id",
                   "amount",
                   "date",
@@ -3968,6 +3968,58 @@
         }
       }
     },
+    "/api/v1/reporting/occurrences/{occurrence_id}/general-income-items": {
+      "get": {
+        "tags": [
+          "Reporting"
+        ],
+        "summary": "Get General Income Items",
+        "description": "Income attached to no department (ticket sales...), newest first.",
+        "operationId": "get_general_income_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BudgetItemResponse"
+                  },
+                  "title": "Response Get General Income Items"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/legacy-import": {
       "post": {
         "tags": [
@@ -4832,8 +4884,9 @@
             "title": "Occurrence Id"
           },
           "department_id": {
+            "title": "Department Id",
             "type": "integer",
-            "title": "Department Id"
+            "nullable": true
           },
           "income_type_id": {
             "type": "integer",
@@ -5006,6 +5059,10 @@
             "type": "number",
             "title": "Earned"
           },
+          "general_earned": {
+            "type": "number",
+            "title": "General Earned"
+          },
           "spent": {
             "type": "number",
             "title": "Spent"
@@ -5027,6 +5084,7 @@
           "occurrence_id",
           "allocated",
           "earned",
+          "general_earned",
           "spent",
           "balance",
           "departments"
@@ -5977,8 +6035,9 @@
             "title": "Occurrence Id"
           },
           "department_id": {
+            "title": "Department Id",
             "type": "integer",
-            "title": "Department Id"
+            "nullable": true
           },
           "income_type_id": {
             "type": "integer",
@@ -6005,7 +6064,6 @@
         "required": [
           "event_id",
           "occurrence_id",
-          "department_id",
           "income_type_id",
           "amount",
           "date",

@@ -5,35 +5,40 @@
 @if (rows().length) {
   @let total = totals();
   <div class="summary mb-3">
-    <dl class="summary__figures">
-      <div>
-        <dt>Alloué</dt>
-        <dd class="num">{{ total.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
-      </div>
-      <div>
-        <dt>Récolté</dt>
-        <dd class="num">{{ total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
-      </div>
-      <div>
-        <dt>Dépensé</dt>
-        <dd class="num">{{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
-      </div>
-      <div>
-        <dt pTooltip="Récolté − dépensé" tooltipPosition="top">Balance</dt>
-        <dd class="num" [class.text-red-600]="total.balance < 0">
-          {{ total.balance | currency: 'EUR' : 'symbol' : '1.0-0' }}
-        </dd>
-      </div>
-      <div>
-        <dt pTooltip="Alloué + récolté − dépensé" tooltipPosition="top">Reste</dt>
-        <dd class="num font-bold" [class.text-red-600]="total.remaining < 0">
-          {{ total.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
-        </dd>
-      </div>
-    </dl>
-    <div class="summary__side">
+    <!-- What the pôles may spend: allocations (+ their own income), never the general income. -->
+    <section class="summary__block">
+      <h3 class="summary__title">Budget des pôles</h3>
+      <dl class="summary__figures">
+        <div>
+          <dt>Alloué</dt>
+          <dd class="num">{{ total.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+        </div>
+        @if (hasDepartmentIncome()) {
+          <div>
+            <dt
+              pTooltip="Recettes que les pôles peuvent réutiliser (merch, bar…)"
+              tooltipPosition="top"
+            >
+              Recettes pôles
+            </dt>
+            <dd class="num">{{ total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Dépensé</dt>
+          <dd class="num">{{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+        </div>
+        <div>
+          <dt pTooltip="Ce qu'il reste à dépenser, dépassements déduits" tooltipPosition="top">
+            Reste
+          </dt>
+          <dd class="num font-bold" [class.text-red-600]="total.remaining < 0">
+            {{ total.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
+          </dd>
+        </div>
+      </dl>
       @if (total.consumption !== null) {
-        <div class="consumption" [attr.data-level]="consumptionLevel(total.consumption)">
+        <div class="consumption mt-2" [attr.data-level]="consumptionLevel(total.consumption)">
           <div class="consumption__track">
             <div
               class="consumption__fill"
@@ -43,17 +48,58 @@
           <span class="consumption__label num">{{ total.consumption | percent: '1.0-0' }}</span>
         </div>
       }
+      @if (total.overrun < 0) {
+        <p class="summary__note text-red-600">
+          <i class="pi pi-exclamation-triangle text-xs"></i>
+          {{ overBudgetCount() }} pôle{{ overBudgetCount() > 1 ? 's' : '' }} en dépassement :
+          {{ total.overrun | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        </p>
+      }
+    </section>
+
+    <!-- Money of the whole event (ticket sales, grants…): in the result, in no pôle's budget. -->
+    <section class="summary__block">
+      <h3 class="summary__title">Recettes générales</h3>
+      <p class="summary__big num">{{ generalEarned() | currency: 'EUR' : 'symbol' : '1.0-0' }}</p>
+      <p class="summary__note">Billetterie, subventions… hors budget des pôles</p>
+      @if (authService.isAccountant()) {
+        <p-button
+          label="Détail"
+          icon="pi pi-list"
+          size="small"
+          severity="secondary"
+          [text]="true"
+          class="summary__action"
+          (onClick)="showGeneralIncome()"
+        />
+      }
+    </section>
+
+    <section class="summary__block">
+      <h3 class="summary__title">Résultat</h3>
+      <p
+        class="summary__big num"
+        [class.text-red-600]="result() < 0"
+        [class.text-green-600]="result() > 0"
+      >
+        {{ result() > 0 ? '+' : '' }}{{ result() | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </p>
+      <p class="summary__note">
+        Recettes {{ generalEarned() + total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }} −
+        dépenses {{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </p>
       @if (authService.isAccountant()) {
         <p-button
           label="Exporter (.csv)"
           icon="pi pi-download"
           size="small"
           severity="secondary"
-          [outlined]="true"
+          [text]="true"
+          class="summary__action"
           (onClick)="exportCsv()"
         />
       }
-    </div>
+    </section>
   </div>
 }
 
@@ -111,7 +157,7 @@
     @if (overviewOpen()) {
       <div id="departments-overview" class="overview__body">
         <p class="text-sm text-color-secondary mt-0 mb-2">
-          Alloué + récolté − dépensé, les pôles en dépassement en premier
+          Ce qu'il reste à dépenser à chaque pôle, les pôles en dépassement en premier
         </p>
         <p-chart
           type="bar"
@@ -138,21 +184,22 @@
       <th pSortableColumn="allocated" class="text-right">
         Alloué <p-sortIcon field="allocated" />
       </th>
-      <th pSortableColumn="earned" class="text-right">Récolté <p-sortIcon field="earned" /></th>
+      @if (hasDepartmentIncome()) {
+        <th
+          pSortableColumn="earned"
+          class="text-right"
+          pTooltip="Recettes que le pôle peut réutiliser (merch, bar…)"
+          tooltipPosition="top"
+        >
+          Recettes <p-sortIcon field="earned" />
+        </th>
+      }
       <th pSortableColumn="spent" class="text-right">Dépensé <p-sortIcon field="spent" /></th>
       <th pSortableColumn="consumption">Consommation <p-sortIcon field="consumption" /></th>
       <th
-        pSortableColumn="balance"
-        class="text-right"
-        pTooltip="Récolté − dépensé"
-        tooltipPosition="top"
-      >
-        Balance <p-sortIcon field="balance" />
-      </th>
-      <th
         pSortableColumn="remaining"
         class="text-right"
-        pTooltip="Alloué + récolté − dépensé"
+        [pTooltip]="hasDepartmentIncome() ? 'Alloué + recettes − dépensé' : 'Alloué − dépensé'"
         tooltipPosition="top"
       >
         Reste <p-sortIcon field="remaining" />
@@ -183,9 +230,11 @@
       <td class="departments-table__allocated text-right num" data-label="Alloué">
         {{ row.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
       </td>
-      <td class="departments-table__earned text-right num" data-label="Récolté">
-        {{ row.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}
-      </td>
+      @if (hasDepartmentIncome()) {
+        <td class="departments-table__earned text-right num" data-label="Recettes">
+          {{ row.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        </td>
+      }
       <td class="departments-table__spent text-right num" data-label="Dépensé">
         {{ row.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
       </td>
@@ -209,13 +258,6 @@
             </span>
           </div>
         }
-      </td>
-      <td
-        class="departments-table__balance text-right num"
-        data-label="Balance"
-        [class.text-red-600]="row.balance < 0"
-      >
-        {{ row.balance | currency: 'EUR' : 'symbol' : '1.0-0' }}
       </td>
       <td
         class="departments-table__remaining text-right num font-bold white-space-nowrap"
@@ -256,7 +298,7 @@
   </ng-template>
   <ng-template #emptymessage>
     <tr>
-      <td colspan="9" class="font-italic">Aucun pôle</td>
+      <td [attr.colspan]="hasDepartmentIncome() ? 8 : 7" class="font-italic">Aucun pôle</td>
     </tr>
   </ng-template>
 </p-table>
@@ -308,7 +350,7 @@
   [modal]="true"
   [visible]="!!listing()"
   (visibleChange)="!$event && listing.set(null)"
-  [header]="(listing()?.department?.name ?? '') + ' - Budget'"
+  [header]="listing()?.title ?? ''"
   styleClass="phone-fullscreen phone-fullscreen--xl"
   [focusOnShow]="false"
 >

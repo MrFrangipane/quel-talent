@@ -41,10 +41,10 @@ interface DepartmentRow {
   chief: string;
   deputies: string[];
   allocated: number;
+  /** The pôle's own income (merch, bar…), which it may spend again. */
   earned: number;
   spent: number;
-  balance: number;
-  /** What is left of the allocation, counting earnings as extra budget. */
+  /** What is left of the allocation, counting the pôle's own income as extra budget. */
   remaining: number;
   /** spent / (allocated + earned); null when nothing moved, Infinity when spent without budget. */
   consumption: number | null;
@@ -88,6 +88,8 @@ export class DepartmentsWidgetComponent {
   readonly occurrence = input.required<OccurrenceResponse>();
   readonly budgets = signal<DepartmentBudgetResponse[]>([]);
   readonly balances = signal<DepartmentBalanceResponse[]>([]);
+  /** Income attached to no pôle (ticket sales, grants…): in the result, in no pôle's budget. */
+  readonly generalEarned = signal(0);
   readonly loading = signal(false);
 
   readonly staffMembers = computed(() =>
@@ -122,7 +124,6 @@ export class DepartmentsWidgetComponent {
         allocated,
         earned,
         spent,
-        balance: balance?.balance ?? earned - spent,
         remaining: balance?.allocated_balance ?? available - spent,
         consumption: available > 0 ? spent / available : spent > 0 ? Infinity : null,
         idle: !allocated && !earned && !spent,
@@ -130,16 +131,25 @@ export class DepartmentsWidgetComponent {
     }),
   );
 
+  /** The "Recettes" column only shows when a pôle has income of its own. */
+  readonly hasDepartmentIncome = computed(() => this.rows().some((row) => row.earned !== 0));
+
+  /** Event result: all income (general + pôles) minus all spending. */
+  readonly result = computed(
+    () => this.generalEarned() + this.totals().earned - this.totals().spent,
+  );
+
   readonly totals = computed(() => {
     const rows = this.rows();
-    const sum = (key: 'allocated' | 'earned' | 'spent' | 'balance' | 'remaining') =>
+    const sum = (key: 'allocated' | 'earned' | 'spent' | 'remaining') =>
       rows.reduce((total, row) => total + row[key], 0);
     const available = sum('allocated') + sum('earned');
     return {
       allocated: sum('allocated'),
       earned: sum('earned'),
       spent: sum('spent'),
-      balance: sum('balance'),
+      /** Sum of the overruns (≤ 0): what the pôles over budget spent beyond it. */
+      overrun: rows.reduce((total, row) => total + Math.min(row.remaining, 0), 0),
       remaining: sum('remaining'),
       consumption: available > 0 ? sum('spent') / available : null,
     };
@@ -271,7 +281,8 @@ export class DepartmentsWidgetComponent {
   };
 
   // Budget items dialog
-  readonly listing = signal<DepartmentRow | null>(null);
+  /** Ledger shown in the dialog: a pôle's lines, or the general income (departmentId null). */
+  readonly listing = signal<{ title: string; departmentId: number | null } | null>(null);
   readonly items = signal<BudgetItemResponse[]>([]);
   readonly itemsLoading = signal(false);
 
@@ -292,6 +303,7 @@ export class DepartmentsWidgetComponent {
       next: ({ budgets, budget }) => {
         this.budgets.set(budgets);
         this.balances.set(budget.departments);
+        this.generalEarned.set(budget.general_earned);
         this.loading.set(false);
       },
       error: (error) => {
@@ -348,15 +360,26 @@ export class DepartmentsWidgetComponent {
   }
 
   showItems(row: DepartmentRow): void {
-    this.listing.set(row);
+    this.listing.set({ title: `${row.department.name} - Budget`, departmentId: row.department.id });
+    this.loadItems();
+  }
+
+  showGeneralIncome(): void {
+    this.listing.set({ title: 'Recettes générales', departmentId: null });
     this.loadItems();
   }
 
   loadItems(): void {
-    const row = this.listing();
-    if (!row) return;
+    const listing = this.listing();
+    if (!listing) return;
+    const occurrenceId = this.occurrence().id;
+    this.items.set([]);
     this.itemsLoading.set(true);
-    this.reportingClient.get_budget_items(this.occurrence().id, row.department.id).subscribe({
+    const request =
+      listing.departmentId === null
+        ? this.reportingClient.get_general_income_items(occurrenceId)
+        : this.reportingClient.get_budget_items(occurrenceId, listing.departmentId);
+    request.subscribe({
       next: (items) => {
         this.items.set(items);
         this.itemsLoading.set(false);

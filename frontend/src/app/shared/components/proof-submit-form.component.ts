@@ -63,7 +63,9 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
         <p-accordion-header>
           <div class="flex justify-content-between align-items-center gap-3 w-full mr-2">
             <span>Evènement</span>
-            <span class="text-color-secondary text-right">{{ event()?.emoji }} {{ event()?.name }}</span>
+            <span class="text-color-secondary text-right"
+              >{{ event()?.emoji }} {{ event()?.name }}</span
+            >
           </div>
         </p-accordion-header>
         <p-accordion-content>
@@ -123,6 +125,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
                     [options]="store.departments()"
                     optionValue="id"
                     [(ngModel)]="departmentId"
+                    [showClear]="kind() === 'income'"
                     appendTo="body"
                     styleClass="w-full"
                   >
@@ -133,8 +136,16 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
                       ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
                     >
                   </p-select>
-                  <label for="submit-department">Pôle</label>
+                  <label for="submit-department">
+                    {{ kind() === 'income' ? 'Pôle (optionnel)' : 'Pôle' }}
+                  </label>
                 </p-floatlabel>
+                @if (kind() === 'income') {
+                  <small class="block mt-1 text-color-secondary">
+                    Vide : recette générale (billetterie, subvention…). Un pôle seulement s'il peut
+                    réutiliser cet argent (merch, bar…).
+                  </small>
+                }
               </div>
               <div class="col-12 md:col-6 pt-4">
                 <p-floatlabel>
@@ -283,7 +294,7 @@ export class ProofSubmitFormComponent implements OnInit {
       !this.event() && 'Évènement',
       !this.occurrence() && 'Occurrence',
       (!this.description.trim() ||
-        !this.departmentId ||
+        (!this.departmentId && this.kind() === 'expense') ||
         !this.typeId ||
         !this.amount ||
         !this.date) &&
@@ -317,12 +328,12 @@ export class ProofSubmitFormComponent implements OnInit {
         : this.incomeClient.submit_income_proof(
             this.event()!.id,
             this.occurrence()!.id,
-            this.departmentId!,
             this.typeId!,
             this.amount!,
             date,
             this.description.trim(),
             file,
+            this.departmentId,
           );
 
     this.sending.set(true);
