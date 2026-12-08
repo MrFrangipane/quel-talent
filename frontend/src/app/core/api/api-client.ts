@@ -89,6 +89,132 @@ export class AuthClient {
     }
 
     /**
+     * Get Google Authorize Url
+     * @return Successful Response
+     */
+    get_google_authorize_url(state: string): Observable<AuthorizeUrlResponse> {
+        let url_ = this.baseUrl + "/api/v1/auth/google/authorize?";
+        if (state === undefined || state === null)
+            throw new globalThis.Error("The parameter 'state' must be defined and cannot be null.");
+        else
+            url_ += "state=" + encodeURIComponent("" + state) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_google_authorize_url(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_google_authorize_url(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AuthorizeUrlResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AuthorizeUrlResponse>;
+        }));
+    }
+
+    protected processGet_google_authorize_url(response: HttpResponseBase): Observable<AuthorizeUrlResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AuthorizeUrlResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Login With Code
+     * @return Successful Response
+     */
+    login_with_code(body: CodeLoginRequest): Observable<TokenResponse> {
+        let url_ = this.baseUrl + "/api/v1/auth/google/callback";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processLogin_with_code(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processLogin_with_code(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TokenResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TokenResponse>;
+        }));
+    }
+
+    protected processLogin_with_code(response: HttpResponseBase): Observable<TokenResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TokenResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Get Me
      * @return Successful Response
      */
@@ -5747,6 +5873,54 @@ export interface IAttendeeResponse {
     [key: string]: any;
 }
 
+export class AuthorizeUrlResponse implements IAuthorizeUrlResponse {
+    url!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IAuthorizeUrlResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.url = _data["url"];
+        }
+    }
+
+    static fromJS(data: any): AuthorizeUrlResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuthorizeUrlResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["url"] = this.url;
+        return data;
+    }
+}
+
+export interface IAuthorizeUrlResponse {
+    url: string;
+
+    [key: string]: any;
+}
+
 export class BudgetItemResponse implements IBudgetItemResponse {
     date!: string;
     member_label!: string;
@@ -5815,6 +5989,54 @@ export interface IBudgetItemResponse {
     is_deleted: boolean;
     expense_proof_id: number | undefined;
     income_proof_id: number | undefined;
+
+    [key: string]: any;
+}
+
+export class CodeLoginRequest implements ICodeLoginRequest {
+    code!: string;
+
+    [key: string]: any;
+
+    constructor(data?: ICodeLoginRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.code = _data["code"];
+        }
+    }
+
+    static fromJS(data: any): CodeLoginRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CodeLoginRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["code"] = this.code;
+        return data;
+    }
+}
+
+export interface ICodeLoginRequest {
+    code: string;
 
     [key: string]: any;
 }

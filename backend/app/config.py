@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     auth0_client_secret: str = ""
     auth0_audience: str = ""
     auth0_realm: str = ""  # database connection name, e.g. "Username-Password-Authentication"
+    auth0_google_connection: str = "google-oauth2"  # social connection behind "Continuer avec Google"
+    # When a user first logs in, copy the roles the legacy app assigned in Auth0 into the database
+    # (see Auth0IdentityProvider). Auth0 itself is left untouched.
+    auth0_migrate_roles: bool = True
 
     # ── HelloAsso. Empty → in-memory demo data ────────────
     helloasso_domain: str = "api.helloasso.com"
@@ -69,6 +73,11 @@ class Settings(BaseSettings):
     @property
     def uses_auth0(self) -> bool:
         return bool(self.auth0_domain and self.auth0_client_id)
+
+    @property
+    def login_callback_url(self) -> str:
+        """Frontend page the identity provider redirects to after Google sign-in."""
+        return f"{self.home_url.rstrip('/')}/login/callback"
 
     @property
     def uses_helloasso(self) -> bool:

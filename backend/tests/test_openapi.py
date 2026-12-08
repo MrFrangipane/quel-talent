@@ -4,6 +4,9 @@ from app.main import app
 
 PUBLIC_OPERATIONS = {
     "login",
+    "get_google_authorize_url",
+    "login_with_code",
+    "google_mock_consent",
     "get_health",
     "get_public_survey",
     "lookup_survey_order",

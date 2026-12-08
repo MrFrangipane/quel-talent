@@ -28,6 +28,8 @@ if settings.uses_auth0:
         client_secret=settings.auth0_client_secret,
         audience=settings.auth0_audience,
         realm=settings.auth0_realm,
+        google_connection=settings.auth0_google_connection,
+        migrate_roles=settings.auth0_migrate_roles,
     )
 else:
     _logger.warning("Auth0 is not configured: using the in-memory MockIdentityProvider")

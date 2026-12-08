@@ -11,6 +11,10 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=255)
 
 
+class CodeLoginRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=2048)
+
+
 class UpdateMyProfileRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     surname: str = Field(min_length=1, max_length=255)
@@ -24,6 +28,10 @@ class UpdateUserRequest(BaseModel):
 
 
 # ── Outbound ──────────────────────────────────────────────
+class AuthorizeUrlResponse(BaseModel):
+    url: str
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

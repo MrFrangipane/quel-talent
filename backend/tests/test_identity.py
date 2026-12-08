@@ -1,5 +1,8 @@
-from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD
-from tests.conftest import ADMIN, NEWCOMER, login
+from app.identity.dependencies import get_identity_provider
+from app.identity.domain.services.identity_provider import IdpRole
+from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD, MockIdentityProvider
+from app.main import app
+from tests.conftest import ADMIN, MEMBER, NEWCOMER, login
 
 
 async def test_login_rejects_wrong_password(client):
@@ -60,3 +63,50 @@ async def test_test_email_goes_to_users_with_roles(client, admin, member, email_
     assert response.status_code == 200
     assert sorted(response.json()["recipients"]) == sorted([ADMIN, "membre@quel-talent.local"])
     assert email_sender.sent[0].subject == "Quel Talent ! - Email de test"
+
+
+async def test_google_sign_in_with_mock_provider(client, admin):
+    state = "s" * 32
+    response = await client.get("/api/v1/auth/google/authorize", params={"state": state})
+    assert response.status_code == 200
+    url = response.json()["url"]
+    assert url.startswith("http://test/api/v1/auth/google/mock-consent?")
+
+    consent = await client.get(url.removeprefix("http://test"))
+    assert consent.status_code == 200
+    assert "gaby@gmail.test" in consent.text
+    assert "/login/callback?code=mock-google%3Agaby%40gmail.test&amp;state=" + state in consent.text
+
+    response = await client.post("/api/v1/auth/google/callback", json={"code": "mock-google:gaby@gmail.test"})
+    assert response.status_code == 200, response.text
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    me = (await client.get("/api/v1/auth/me", headers=headers)).json()
+    assert me["email"] == "gaby@gmail.test"
+    assert me["roles"] == []  # not the first user: waits for an admin
+
+
+async def test_google_sign_in_rejects_bad_code_and_foreign_redirect(client):
+    response = await client.post("/api/v1/auth/google/callback", json={"code": "forged"})
+    assert response.status_code == 401
+    response = await client.get(
+        "/api/v1/auth/google/mock-consent", params={"redirect_uri": "https://evil.test/cb", "state": "x"}
+    )
+    assert response.status_code == 400
+
+
+async def test_legacy_idp_roles_are_copied_once_at_first_login(client, admin):
+    provider = MockIdentityProvider()
+    legacy = [IdpRole("rol_1", "Staff"), IdpRole("rol_2", "Accountant"), IdpRole("rol_3", "Bar")]
+    provider.legacy_roles["mock|membre"] = list(legacy)
+    app.dependency_overrides[get_identity_provider] = lambda: provider
+
+    member = await login(client, MEMBER)
+    me = (await client.get("/api/v1/auth/me", headers=member)).json()
+    assert set(me["roles"]) == {"staff", "accountant"}  # unknown "Bar" ignored
+    assert provider.legacy_roles["mock|membre"] == legacy  # the IdP is left untouched
+
+    # From then on roles live in the database: a revoked role does not come back from the IdP.
+    body = {"name": "Mona", "surname": "Membre", "roles": ["staff"], "is_active": True}
+    assert (await client.put(f"/api/v1/users/{me['id']}", headers=admin, json=body)).status_code == 200
+    member = await login(client, MEMBER)
+    assert (await client.get("/api/v1/auth/me", headers=member)).json()["roles"] == ["staff"]

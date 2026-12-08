@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
@@ -18,6 +19,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
     ReactiveFormsModule,
     ButtonModule,
     CardModule,
+    DividerModule,
     FloatLabelModule,
     InputTextModule,
     MessageModule,
@@ -73,6 +75,19 @@ import { apiErrorMessage } from '../../core/utils/api-error';
             [loading]="loading()"
             [fluid]="true"
           />
+          <p-divider align="center" styleClass="my-0"
+            ><small class="text-color-secondary">ou</small></p-divider
+          >
+          <p-button
+            type="button"
+            label="Continuer avec Google"
+            icon="pi pi-google"
+            severity="secondary"
+            [outlined]="true"
+            [loading]="googleLoading()"
+            [fluid]="true"
+            (onClick)="loginWithGoogle()"
+          />
           @if (!isProduction) {
             <small class="text-color-secondary text-center">
               Développement : admin&#64;quel-talent.local / quel-talent
@@ -90,11 +105,24 @@ export class LoginComponent {
 
   readonly isProduction = environment.production;
   readonly loading = signal(false);
+  readonly googleLoading = signal(false);
   readonly errorMessage = signal('');
   readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
+
+  loginWithGoogle(): void {
+    this.googleLoading.set(true);
+    this.errorMessage.set('');
+    this.authService.startGoogleLogin().subscribe({
+      // On success the browser is already leaving the app: keep the spinner.
+      error: (error) => {
+        this.googleLoading.set(false);
+        this.errorMessage.set(apiErrorMessage(error, 'Connexion Google indisponible'));
+      },
+    });
+  }
 
   submit(): void {
     if (this.form.invalid) {

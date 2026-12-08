@@ -8,6 +8,11 @@ import { AppShellComponent } from './layout/app-shell/app-shell.component';
 
 export const routes: Routes = [
   {
+    path: 'login/callback',
+    loadComponent: () =>
+      import('./features/login/login-callback.component').then((m) => m.LoginCallbackComponent),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent),
