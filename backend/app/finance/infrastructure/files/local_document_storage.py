@@ -25,7 +25,7 @@ def _page_filename(page: int, thumbnail: bool) -> str:
     return f"page{page:03}s.jpg" if thumbnail else f"page{page:03}.jpg"
 
 
-def _safe_filename(filename: str) -> str:
+def safe_filename(filename: str) -> str:
     name = Path(filename).name
     return re.sub(r"[^\w.\- ]", "_", name) or "upload"
 
@@ -46,7 +46,7 @@ class LocalDocumentStorage(DocumentStorage):
         folder_name = "".join(secrets.choice(string.ascii_lowercase) for _ in range(8))
         folder = self._root / folder_name
         folder.mkdir(parents=True, exist_ok=False)
-        filename = _safe_filename(original_filename)
+        filename = safe_filename(original_filename)
         source = folder / filename
         source.write_bytes(content)
 
@@ -110,8 +110,8 @@ class LocalDocumentStorage(DocumentStorage):
     async def store_report(self, filename: str, content: bytes) -> None:
         folder = self._root / REPORTS_FOLDER
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / _safe_filename(filename)).write_bytes(content)
+        (folder / safe_filename(filename)).write_bytes(content)
 
     async def read_report(self, filename: str) -> bytes | None:
-        path = self._root / REPORTS_FOLDER / _safe_filename(filename)
+        path = self._root / REPORTS_FOLDER / safe_filename(filename)
         return path.read_bytes() if filename and path.is_file() else None

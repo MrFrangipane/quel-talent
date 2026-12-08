@@ -30,7 +30,17 @@
     </ng-template>
     <ng-template #body let-user>
       <tr [class.opacity-50]="!user.is_active">
-        <td>{{ user.email }}</td>
+        <td>
+          @if (user.email) {
+            {{ user.email }}
+          } @else {
+            <span
+              class="font-italic text-color-secondary"
+              title="Compte importé de l'ancienne application : l'email sera renseigné à sa première connexion"
+              >Pas encore connecté</span
+            >
+          }
+        </td>
         <td>{{ user.name }}</td>
         <td>{{ user.surname }}</td>
         <td>
@@ -57,7 +67,7 @@
 </p-card>
 
 <p-dialog
-  [header]="editing()?.email ?? ''"
+  [header]="editing()?.email || 'Utilisateur importé'"
   [modal]="true"
   [visible]="dialogVisible()"
   (visibleChange)="dialogVisible.set($event)"

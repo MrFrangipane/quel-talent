@@ -5490,6 +5490,85 @@ export class ReportingClient {
 }
 
 @Injectable()
+export class LegacyImportClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Import Legacy Backup
+     * @param file (optional) Backup zip of the legacy app
+     * @return Successful Response
+     */
+    import_legacy_backup(file?: FileParameter | undefined): Observable<LegacyImportResponse> {
+        let url_ = this.baseUrl + "/api/v1/admin/legacy-import";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processImport_legacy_backup(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processImport_legacy_backup(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<LegacyImportResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<LegacyImportResponse>;
+        }));
+    }
+
+    protected processImport_legacy_backup(response: HttpResponseBase): Observable<LegacyImportResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = LegacyImportResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
 export class HealthClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -7027,6 +7106,98 @@ export interface IIncomeProofResponse {
     is_deleted: boolean;
     filename: string;
     page_count: number;
+
+    [key: string]: any;
+}
+
+export class LegacyImportResponse implements ILegacyImportResponse {
+    legacy_commit!: string;
+    legacy_revision!: string;
+    rows!: { [key: string]: number; };
+    users_created!: number;
+    files_restored!: number;
+    warnings!: string[];
+
+    [key: string]: any;
+
+    constructor(data?: ILegacyImportResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.rows = {};
+            this.warnings = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.legacy_commit = _data["legacy_commit"];
+            this.legacy_revision = _data["legacy_revision"];
+            if (_data["rows"]) {
+                this.rows = {} as any;
+                for (let key in _data["rows"]) {
+                    if (_data["rows"].hasOwnProperty(key))
+                        (this.rows as any)![key] = _data["rows"][key];
+                }
+            }
+            this.users_created = _data["users_created"];
+            this.files_restored = _data["files_restored"];
+            if (Array.isArray(_data["warnings"])) {
+                this.warnings = [] as any;
+                for (let item of _data["warnings"])
+                    this.warnings!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): LegacyImportResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new LegacyImportResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["legacy_commit"] = this.legacy_commit;
+        data["legacy_revision"] = this.legacy_revision;
+        if (this.rows) {
+            data["rows"] = {};
+            for (let key in this.rows) {
+                if (this.rows.hasOwnProperty(key))
+                    (data["rows"] as any)[key] = (this.rows as any)[key];
+            }
+        }
+        data["users_created"] = this.users_created;
+        data["files_restored"] = this.files_restored;
+        if (Array.isArray(this.warnings)) {
+            data["warnings"] = [];
+            for (let item of this.warnings)
+                data["warnings"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface ILegacyImportResponse {
+    legacy_commit: string;
+    legacy_revision: string;
+    rows: { [key: string]: number; };
+    users_created: number;
+    files_restored: number;
+    warnings: string[];
 
     [key: string]: any;
 }

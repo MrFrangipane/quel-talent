@@ -63,5 +63,9 @@ class MockIdentityProvider(IdentityProvider):
             return None
         return self._google_users.get(email) or IdpUserInfo(sub=f"google-oauth2|mock-{email}", email=email)
 
+    async def get_user_profile(self, sub: str) -> IdpUserInfo | None:
+        accounts = [info for info, _ in self._users.values()] + list(self._google_users.values())
+        return next((info for info in accounts if info.sub == sub), None)
+
     async def get_legacy_roles(self, sub: str) -> list[IdpRole]:
         return list(self.legacy_roles.get(sub, []))

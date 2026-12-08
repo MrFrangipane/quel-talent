@@ -7,7 +7,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "generate-api": "nswag run apiClient.nswag /runtime:Net80",
+    "generate-api": "nswag run apiClient.nswag /runtime:Net100",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\""
   },
   "dependencies": {

@@ -12,6 +12,7 @@
       <p-tab value="events"><i class="pi pi-calendar mr-2"></i>Évènements</p-tab>
       <p-tab value="departments"><i class="pi pi-flag mr-2"></i>Pôles</p-tab>
       <p-tab value="finance"><i class="pi pi-database mr-2"></i>Données comptables</p-tab>
+      <p-tab value="maintenance"><i class="pi pi-history mr-2"></i>Maintenance</p-tab>
     </p-tablist>
     <p-tabpanels>
       <!-- ── USERS ───── -->
@@ -36,6 +37,10 @@
           <app-types-card kind="income" />
           <app-proof-states-card />
         </div>
+      </p-tabpanel>
+      <!-- ── MAINTENANCE ───── -->
+      <p-tabpanel value="maintenance">
+        <app-legacy-import-card />
       </p-tabpanel>
     </p-tabpanels>
   </p-tabs>

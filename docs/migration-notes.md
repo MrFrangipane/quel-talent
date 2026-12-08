@@ -45,7 +45,27 @@ This page maps the features and lists the deliberate behaviour changes.
 
 ## Data
 
-No migration script for legacy data is provided. The initial Alembic migration creates the schema and
-seeds the reference data: proof states *En attente* (default), *Validé*, *Payé*, *Rejeté*, and the income
-types. Uploaded proofs use the legacy folder layout (`<8 letters>/pageNNN.jpg`, `pageNNNs.jpg`,
-`metadata.json`), so existing upload folders can be copied as they are if the database is migrated separately.
+The initial Alembic migration creates the schema and seeds the reference data: proof states *En attente*
+(default), *Validé*, *Payé*, *Rejeté*, and the income types.
+
+Legacy data is imported from a backup of the legacy app (`backup-JJ-MM-AAAA.zip`: `git-commit.txt`,
+`database.sql` from `pg_dump --inserts`, `uploads.zip`) in **Configuration → Maintenance** (admins only,
+`POST /api/v1/admin/legacy-import`). The import:
+
+- **replaces** events, occurrences, departments, department budgets, expense/income types, proofs, expense
+  reports, teams, attendee assignments, surveys and their answers. Legacy ids are kept, so survey links
+  and report numbers stay the same. It runs in one transaction: a backup that cannot be imported changes
+  nothing;
+- **keeps** users and proof states. Legacy proofs are linked to the state with the same name; a legacy state
+  with no match stops the import (create it first). The legacy flags are not copied: there, *Rejeté* was
+  flagged "marque comme payé", which the new report generation would take for the paid state;
+- **creates a user** for every legacy Auth0 subject not known yet (proof owners, department chiefs), with
+  the email, names and legacy roles read from the Auth0 Management API (`read:users`, `read:roles`,
+  `AUTH0_MIGRATE_ROLES`). Without access, the user is created empty and completed at their first login;
+- **copies** the proof folders (same `<letters>/pageNNN.jpg` layout) and the expense report PDFs into the
+  uploads folder. Report totals are the sum of their proofs or, for the early reports whose proofs were
+  not linked to them yet, the total printed in the PDF. The legacy logo, placeholder image and CSV
+  exports are not copied.
+
+The import is written for the last legacy schema (Alembic revision `338838c1da00`); another revision is
+imported with a warning. nginx accepts up to 4 GB on this one route (`frontend/nginx.conf`).

@@ -15,7 +15,7 @@ What changed compared with the legacy app is listed in [`docs/migration-notes.md
 
 ## Run locally (development)
 
-Requirements: [uv](https://docs.astral.sh/uv/), Node.js ≥ 22.12 (Angular 21), optionally the .NET 8 runtime
+Requirements: [uv](https://docs.astral.sh/uv/), Node.js ≥ 22.12 (Angular 21), optionally the ASP.NET Core 10 runtime
 for regenerating the API client.
 
 ```bash
@@ -79,3 +79,6 @@ docker compose up --build -d
 The frontend is served on port 80; nginx proxies `/api/` to the backend. The backend runs
 `alembic upgrade head` on start. Uploaded proofs are stored in the `uploads` volume.
 Never commit `.env` files.
+
+To move from the legacy app, import its backup zip in *Configuration → Maintenance* (see
+[`docs/migration-notes.md`](docs/migration-notes.md#data)). It replaces the events, proofs and surveys.

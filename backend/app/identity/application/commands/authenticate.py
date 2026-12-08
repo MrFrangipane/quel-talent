@@ -1,6 +1,7 @@
 import logging
 
 from app.identity.application.dto.identity_dto import TokenResponse
+from app.identity.application.legacy_roles import copy_legacy_roles
 from app.identity.domain.models.user import Role, User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.identity.domain.services.identity_provider import IdentityProvider, IdpUserInfo
@@ -42,11 +43,12 @@ class AuthenticateCommand:
                 roles={Role.ADMIN, Role.STAFF, Role.ACCOUNTANT} if is_first_user else set(),
             )
             _logger.info("Provisioning user %s (first user: %s)", user.id, is_first_user)
-            # Once only: afterwards roles are managed in the database, so a role revoked here must
-            # not come back from the IdP at the next login.
-            await self._copy_legacy_roles(user)
-        elif user.email != info.email:
+            await copy_legacy_roles(self._identity_provider, user)
+        else:
             user.email = info.email
+            if not user.name and not user.surname:
+                # Users imported from a legacy backup may lack their names until their first login.
+                user.name, user.surname = info.name, info.surname
 
         if not user.is_active:
             raise PermissionDenied("Compte désactivé")
@@ -54,14 +56,3 @@ class AuthenticateCommand:
         user = await self._repo.save_user(user)
         token = self._token_service.create_access_token(user.id, sorted(user.roles))
         return TokenResponse(access_token=token)
-
-    async def _copy_legacy_roles(self, user: User) -> None:
-        """Add the roles the legacy app assigned in the IdP. Unknown IdP roles are ignored."""
-        for idp_role in await self._identity_provider.get_legacy_roles(user.idp_sub):
-            role = Role._value2member_map_.get(idp_role.name.strip().lower())
-            if role is None:
-                _logger.warning("Ignoring unknown IdP role %r of user %s", idp_role.name, user.id)
-            else:
-                user.roles.add(Role(role))
-        if user.roles:
-            _logger.info("User %s starts with roles %s", user.id, sorted(user.roles))

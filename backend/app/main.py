@@ -19,6 +19,7 @@ from app.finance.api.reference_data_router import (
 )
 from app.identity.api.auth_router import router as auth_router
 from app.identity.api.users_router import router as users_router
+from app.legacy_import.api.legacy_import_router import router as legacy_import_router
 from app.reporting.api.reporting_router import router as reporting_router
 from app.shared.domain.errors import (
     AlreadyExists,
@@ -68,6 +69,7 @@ app.include_router(helloasso_router, prefix="/api/v1", tags=["HelloAsso"])
 app.include_router(surveys_router, prefix="/api/v1", tags=["Surveys"])
 app.include_router(public_surveys_router, prefix="/api/v1", tags=["PublicSurveys"])
 app.include_router(reporting_router, prefix="/api/v1", tags=["Reporting"])
+app.include_router(legacy_import_router, prefix="/api/v1", tags=["LegacyImport"])
 
 
 # ── Domain errors → HTTP ──────────────────────────────────────

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 from urllib.parse import quote, urlencode
@@ -8,6 +9,8 @@ from jose import jwt
 from app.identity.domain.services.identity_provider import IdentityProvider, IdpRole, IdpUserInfo
 
 _logger = logging.getLogger(__name__)
+
+_RATE_LIMIT_RETRIES = 3
 
 
 class Auth0IdentityProvider(IdentityProvider):
@@ -23,8 +26,10 @@ class Auth0IdentityProvider(IdentityProvider):
 
     Legacy roles: the previous app assigned roles in Auth0. With `migrate_roles`, they are read
     through the Management API when a user first logs in, and copied to the database; Auth0 is left
-    untouched so the legacy app keeps working. The same application must then be authorized for
-    the Auth0 Management API (client credentials) with the `read:users` and `read:roles` scopes.
+    untouched so the legacy app keeps working. The legacy backup import also reads the profile and
+    roles of the legacy app's users there, to provision those who have not logged in yet. The same
+    application must then be authorized for the Auth0 Management API (client credentials) with the
+    `read:users` and `read:roles` scopes.
     """
 
     def __init__(
@@ -104,24 +109,49 @@ class Auth0IdentityProvider(IdentityProvider):
             surname=claims.get("family_name", ""),
         )
 
-    # ── Legacy roles (Management API) ─────────────────────
+    # ── Legacy users and roles (Management API) ───────────
+
+    async def get_user_profile(self, sub: str) -> IdpUserInfo | None:
+        if not self._migrate_roles:
+            return None
+        try:
+            async with httpx.AsyncClient(timeout=15) as http:
+                response = await self._management_get(http, self._user_url(sub))
+        except httpx.HTTPError as error:
+            _logger.error("Could not read the Auth0 profile of %s: %s", sub, _describe(error))
+            return None
+        profile = response.json()
+        return IdpUserInfo(
+            sub=sub,
+            email=(profile.get("email") or "").lower(),
+            name=profile.get("given_name") or "",
+            surname=profile.get("family_name") or "",
+        )
 
     async def get_legacy_roles(self, sub: str) -> list[IdpRole]:
         if not self._migrate_roles:
             return []
         try:
             async with httpx.AsyncClient(timeout=15) as http:
-                response = await http.get(
-                    self._user_roles_url(sub), headers=await self._management_headers(http)
-                )
-                response.raise_for_status()
+                response = await self._management_get(http, f"{self._user_url(sub)}/roles")
         except httpx.HTTPError as error:
             _logger.error("Could not read the Auth0 roles of %s: %s", sub, _describe(error))
             return []
         return [IdpRole(id=role["id"], name=role["name"]) for role in response.json()]
 
-    def _user_roles_url(self, sub: str) -> str:
-        return f"{self._management_url}/users/{quote(sub, safe='')}/roles"
+    def _user_url(self, sub: str) -> str:
+        return f"{self._management_url}/users/{quote(sub, safe='')}"
+
+    async def _management_get(self, http: httpx.AsyncClient, url: str) -> httpx.Response:
+        """GET on the Management API, waiting and retrying when rate limited (the legacy import reads
+        many users in a row)."""
+        for attempt in range(_RATE_LIMIT_RETRIES + 1):
+            response = await http.get(url, headers=await self._management_headers(http))
+            if response.status_code != 429 or attempt == _RATE_LIMIT_RETRIES:
+                break
+            await asyncio.sleep(_retry_delay(response))
+        response.raise_for_status()
+        return response
 
     async def _management_headers(self, http: httpx.AsyncClient) -> dict[str, str]:
         if time.monotonic() >= self._management_token_expires_at:
@@ -140,6 +170,14 @@ class Auth0IdentityProvider(IdentityProvider):
             # Renew a minute early so a token never expires mid-request.
             self._management_token_expires_at = time.monotonic() + payload.get("expires_in", 3600) - 60
         return {"Authorization": f"Bearer {self._management_token}"}
+
+
+def _retry_delay(response: httpx.Response) -> float:
+    """Seconds until Auth0 lifts the rate limit (`X-RateLimit-Reset` is a Unix time), 1 to 10 s."""
+    try:
+        return min(max(float(response.headers["X-RateLimit-Reset"]) - time.time(), 1.0), 10.0)
+    except (KeyError, ValueError):
+        return 1.0
 
 
 def _describe(error: httpx.HTTPError) -> str:

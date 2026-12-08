@@ -3968,6 +3968,66 @@
         }
       }
     },
+    "/api/v1/admin/legacy-import": {
+      "post": {
+        "tags": [
+          "LegacyImport"
+        ],
+        "summary": "Import Legacy Backup",
+        "description": "Replace every event, proof, report, team and survey with those of a legacy app backup (zip with\n`database.sql` and `uploads.zip`). Users and proof states are kept. All or nothing.",
+        "operationId": "import_legacy_backup",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "application/octet-stream",
+                    "title": "File",
+                    "description": "Backup zip of the legacy app"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "title": "Body_import_legacy_backup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -4734,6 +4794,50 @@
           "page_count"
         ],
         "title": "IncomeProofResponse"
+      },
+      "LegacyImportResponse": {
+        "properties": {
+          "legacy_commit": {
+            "type": "string",
+            "title": "Legacy Commit"
+          },
+          "legacy_revision": {
+            "type": "string",
+            "title": "Legacy Revision"
+          },
+          "rows": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Rows"
+          },
+          "users_created": {
+            "type": "integer",
+            "title": "Users Created"
+          },
+          "files_restored": {
+            "type": "integer",
+            "title": "Files Restored"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "legacy_commit",
+          "legacy_revision",
+          "rows",
+          "users_created",
+          "files_restored",
+          "warnings"
+        ],
+        "title": "LegacyImportResponse"
       },
       "LoginRequest": {
         "properties": {
