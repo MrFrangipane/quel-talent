@@ -45,6 +45,7 @@ import { ProofTableComponent } from '../../shared/components/proof-table.compone
     <p-dialog
       header="Détails"
       [modal]="true"
+      styleClass="phone-fullscreen phone-fullscreen--md"
       [visible]="!!selected()"
       (visibleChange)="!$event && selected.set(null)"
     >

@@ -69,8 +69,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
       [draggable]="false"
       [visible]="optionsVisible()"
       (visibleChange)="optionsVisible.set($event)"
-      [style]="{ width: '40rem' }"
-      [breakpoints]="{ '767px': '95vw' }"
+      styleClass="phone-fullscreen"
     >
       <p-table [value]="options()">
         <ng-template #header>

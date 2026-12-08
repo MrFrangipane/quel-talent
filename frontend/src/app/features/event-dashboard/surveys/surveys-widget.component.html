@@ -123,7 +123,7 @@
   [header]="
     editingSlug() ? 'Modifier le questionnaire \'' + editingSlug() + '\'' : 'Nouveau questionnaire'
   "
-  [style]="{ width: 'min(90vw, 56rem)' }"
+  styleClass="phone-fullscreen phone-fullscreen--xl"
 >
   <div class="flex flex-column gap-3">
     <label class="flex flex-column gap-1">
@@ -186,7 +186,7 @@
     (answersMode() === 'missing' ? 'Réponses manquantes - ' : 'Réponses - ') +
     (answersSurvey()?.slug ?? '')
   "
-  [style]="{ width: 'min(95vw, 80rem)' }"
+  styleClass="phone-fullscreen phone-fullscreen--xxl"
 >
   <div class="flex flex-wrap justify-content-end gap-2 mb-3">
     <p-button

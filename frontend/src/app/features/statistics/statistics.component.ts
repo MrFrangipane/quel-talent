@@ -51,7 +51,7 @@ interface BalanceCard {
   ],
   template: `
     <app-page-frame title="Statistiques" maxWidth="100%">
-      <div class="flex gap-2 mb-2">
+      <div class="flex flex-wrap gap-2 mb-2">
         <p-select
           [options]="modes"
           [ngModel]="mode()"
@@ -68,15 +68,16 @@ interface BalanceCard {
         />
         <p-button icon="pi pi-refresh" size="small" (onClick)="refresh()" />
       </div>
-      <div class="flex flex-wrap gap-3 align-items-center mb-3">
+      <!-- Phones: one total per line; tablet and up: one row with dividers. -->
+      <div class="flex flex-column gap-1 mb-3 md:flex-row md:flex-wrap md:gap-3 md:align-items-center">
         <span
           >Total récolté <b>{{ totalEarned() | currency: 'EUR' }}</b></span
         >
-        <p-divider layout="vertical" />
+        <p-divider layout="vertical" styleClass="hidden md:flex" />
         <span
           >Total dépensé <b>{{ totalSpent() | currency: 'EUR' }}</b></span
         >
-        <p-divider layout="vertical" />
+        <p-divider layout="vertical" styleClass="hidden md:flex" />
         <span [class]="totalEarned() - totalSpent() >= 0 ? 'text-green-600' : 'text-red-600'">
           Balance totale <b>{{ totalEarned() - totalSpent() | currency: 'EUR' }}</b>
         </span>
@@ -96,6 +97,7 @@ interface BalanceCard {
                       icon="pi pi-arrow-circle-right"
                       severity="secondary"
                       pTooltip="Ouvrir dans une nouvelle fenêtre"
+                      ariaLabel="Ouvrir dans une nouvelle fenêtre"
                       (onClick)="openOccurrence(card.occurrenceId)"
                     />
                   }
@@ -125,7 +127,12 @@ interface BalanceCard {
   `,
   styles: `
     :host ::ng-deep .balance-card {
-      width: 22rem;
+      width: 100%;
+    }
+    @media (min-width: 768px) {
+      :host ::ng-deep .balance-card {
+        width: 22rem;
+      }
     }
   `,
 })

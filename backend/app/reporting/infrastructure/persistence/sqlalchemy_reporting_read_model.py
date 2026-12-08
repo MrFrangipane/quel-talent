@@ -24,6 +24,15 @@ from app.reporting.domain.reporting_read_model import ReportingReadModel
 from app.reporting.infrastructure.persistence.sql_functions import season_start_year
 
 
+def _member_label(name: str | None, email: str | None, *, internal: bool) -> str:
+    """Budget line member: the user's display name (name + surname, else email, as in
+    `User.display_name`), prefixed for lines paid with the association's money."""
+    display = (name or "").strip() or (email or "")
+    if not internal:
+        return display
+    return f"Interne ({display})" if display else "Interne"
+
+
 def _spent_by(*group_columns):
     """Spent = non-deleted expense proofs whose state counts for the budget."""
     return (
@@ -158,6 +167,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
                 IncomeProofORM.description,
                 IncomeProofORM.amount,
                 IncomeProofORM.is_deleted,
+                UserORM.email,
             )
             .join(UserORM, UserORM.id == IncomeProofORM.user_id)
             .where(
@@ -174,6 +184,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
                 ExpenseProofORM.amount,
                 ExpenseProofORM.is_deleted,
                 ExpenseProofORM.is_internal,
+                UserORM.email,
             )
             .join(UserORM, UserORM.id == ExpenseProofORM.user_id)
             .join(ProofStateORM, ProofStateORM.id == ExpenseProofORM.state_id)
@@ -186,7 +197,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
         items = [
             BudgetItem(
                 date=r[1],
-                member_label=f"Interne ({r[2]})",
+                member_label=_member_label(r[2], r[6], internal=True),
                 description=r[3],
                 amount=r[4],
                 is_deleted=r[5],
@@ -196,7 +207,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
         ] + [
             BudgetItem(
                 date=r[1],
-                member_label=f"Interne ({r[2]})" if r[6] else r[2],
+                member_label=_member_label(r[2], r[7], internal=r[6]),
                 description=r[3],
                 amount=-r[4],
                 is_deleted=r[5],

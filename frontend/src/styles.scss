@@ -13,3 +13,58 @@ body {
 a {
   color: var(--p-primary-color);
 }
+
+// Mobile-first: phone styles are the default, wider screens opt in with min-width queries
+// (or PrimeFlex `md:` classes, 768px and up).
+
+// A <fieldset> defaults to `min-width: min-content`, and PrimeNG puts the fieldset content in
+// a grid item (`min-width: auto`): either way a wide table inside stretches the whole page
+// instead of scrolling inside it.
+.p-fieldset,
+.p-fieldset-content-wrapper {
+  min-width: 0;
+}
+
+// Task dialogs (long forms, proofs, tables): full screen on phones, a centred window from
+// tablet up. Confirmations and short forms keep PrimeNG's default window.
+// Usage: styleClass="phone-fullscreen phone-fullscreen--lg" (no [style] width / [breakpoints],
+// which would override these widths inline).
+.p-dialog.phone-fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  .p-dialog.phone-fullscreen {
+    width: min(40rem, 95vw);
+    height: auto;
+    max-height: 90%;
+    border-radius: var(--p-dialog-border-radius);
+  }
+
+  .p-dialog.phone-fullscreen--md {
+    width: min(26rem, 95vw);
+  }
+
+  .p-dialog.phone-fullscreen--xl {
+    width: min(60rem, 95vw);
+  }
+
+  .p-dialog.phone-fullscreen--xxl {
+    width: min(80rem, 95vw);
+  }
+}
+
+// iOS Safari zooms the page when a text field under 16px gets focus: small fields only
+// shrink from tablet width up.
+body .p-inputtext-sm {
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  body .p-inputtext-sm {
+    font-size: var(--p-inputtext-sm-font-size);
+  }
+}

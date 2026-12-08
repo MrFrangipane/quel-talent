@@ -3,7 +3,7 @@
 }
 <div class="flex flex-wrap gap-3">
   @for (card of cards(); track card.department.id) {
-    <p-card styleClass="department-card" [style]="{ width: '24rem' }">
+    <p-card styleClass="department-card" [style]="{ width: '100%', maxWidth: '24rem' }">
       <ng-template #title>
         <div class="flex align-items-center gap-2">
           <span class="flex-grow-1"
@@ -15,6 +15,7 @@
               size="small"
               severity="secondary"
               pTooltip="Détails budget"
+              ariaLabel="Détails budget"
               tooltipPosition="bottom"
               (onClick)="showItems(card)"
             />
@@ -24,6 +25,7 @@
             size="small"
             severity="secondary"
             pTooltip="Modifier"
+            ariaLabel="Modifier"
             tooltipPosition="bottom"
             (onClick)="edit(card)"
           />
@@ -91,10 +93,15 @@
   [visible]="!!listing()"
   (visibleChange)="!$event && listing.set(null)"
   [header]="(listing()?.department?.name ?? '') + ' - Budget'"
-  [style]="{ width: '60rem' }"
-  [breakpoints]="{ '767px': '95vw' }"
+  styleClass="phone-fullscreen phone-fullscreen--xl"
+  [focusOnShow]="false"
 >
-  <p-table [value]="items()" [loading]="itemsLoading()" [stripedRows]="true" styleClass="text-sm">
+  <p-table
+    [value]="items()"
+    [loading]="itemsLoading()"
+    [stripedRows]="true"
+    styleClass="text-sm budget-items"
+  >
     <ng-template #header>
       <tr>
         <th>Date</th>
@@ -106,16 +113,17 @@
     </ng-template>
     <ng-template #body let-item>
       <tr [class]="item.is_deleted ? 'line-through opacity-50' : ''">
-        <td>{{ item.date | date: 'dd/MM/yyyy' }}</td>
-        <td>{{ item.member_label }}</td>
-        <td>{{ item.description }}</td>
+        <td class="budget-items__date">{{ item.date | date: 'dd/MM/yyyy' }}</td>
+        <td class="budget-items__member">{{ item.member_label }}</td>
+        <td class="budget-items__description">{{ item.description }}</td>
         <td
-          class="text-right font-bold"
-          [class]="item.amount < 0 ? 'text-red-600' : 'text-green-600'"
+          class="budget-items__amount text-right font-bold white-space-nowrap"
+          [class.text-red-600]="item.amount < 0"
+          [class.text-green-600]="item.amount >= 0"
         >
           {{ item.amount | currency: 'EUR' }}
         </td>
-        <td>
+        <td class="budget-items__action">
           @if (item.expense_proof_id || item.income_proof_id) {
             <p-button
               [icon]="item.is_deleted ? 'pi pi-undo' : 'pi pi-times'"
@@ -123,6 +131,7 @@
               size="small"
               [outlined]="true"
               [pTooltip]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+              [ariaLabel]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
               (onClick)="toggleItem(item)"
             />
           }
@@ -130,7 +139,7 @@
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      <tr>
+      <tr class="budget-items__empty">
         <td colspan="5" class="font-italic">Aucune ligne</td>
       </tr>
     </ng-template>

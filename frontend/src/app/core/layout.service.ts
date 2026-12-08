@@ -11,9 +11,12 @@ export class LayoutService {
     this.breakpointObserver.observe('(max-width: 767px)').pipe(map((state) => state.matches)),
     { initialValue: false },
   );
-  /** Too narrow for the top-bar links: the shell switches to the hamburger drawer. */
+  /**
+   * Too narrow for the top-bar links: the shell switches to the hamburger drawer.
+   * An admin's six links plus the user name need about 1600px (cut off at 1440px).
+   */
   readonly isCompact = toSignal(
-    this.breakpointObserver.observe('(max-width: 1439px)').pipe(map((state) => state.matches)),
+    this.breakpointObserver.observe('(max-width: 1599px)').pipe(map((state) => state.matches)),
     { initialValue: false },
   );
   readonly isTablet = toSignal(

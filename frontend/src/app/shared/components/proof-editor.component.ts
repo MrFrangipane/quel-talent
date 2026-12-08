@@ -36,7 +36,7 @@ import { ProofImageComponent } from './proof-image.component';
   ],
   template: `
     @let locked = proof().is_locked;
-    <div class="flex flex-column gap-2" style="min-width: 22rem">
+    <div class="flex flex-column gap-2 w-full">
       <p-iftalabel>
         <p-select
           inputId="editor-event"
@@ -157,19 +157,21 @@ import { ProofImageComponent } from './proof-image.component';
           {{ proof().report_id }}
         </div>
       } @else {
-        <div class="flex gap-2">
+        <!-- Stacked full width (the editor is at most 26rem wide), the main action on top. -->
+        <div class="flex flex-column-reverse gap-2">
           <p-button
             [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
             [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
             [severity]="proof().is_deleted ? 'secondary' : 'danger'"
             [outlined]="true"
+            [fluid]="true"
             [loading]="saving()"
             (onClick)="toggleDeleted()"
           />
-          <span class="flex-grow-1"></span>
           <p-button
             label="Sauvegarder les modifications"
             icon="pi pi-save"
+            [fluid]="true"
             [loading]="saving()"
             [disabled]="
               !occurrenceId || !departmentId || !expenseTypeId || !description.trim() || !date

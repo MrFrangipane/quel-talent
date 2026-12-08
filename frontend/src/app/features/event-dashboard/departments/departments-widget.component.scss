@@ -1,0 +1,53 @@
+// Budget lines on phones: each row becomes a two-line block (member + amount + action, then
+// date + description) instead of five columns that don't fit.
+// Exception to the mobile-first rule (min-width queries): from tablet up this is PrimeNG's own
+// table, so the phone layout is scoped with max-width rather than re-creating the table's
+// desktop styles by hand.
+// ::ng-deep because the rows are rendered by p-table; the class keeps it scoped to this table.
+@media (max-width: 767.98px) {
+  ::ng-deep .budget-items {
+    thead {
+      display: none;
+    }
+
+    tbody > tr:not(.budget-items__empty) {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      grid-template-areas:
+        'member member amount action'
+        'date description description action';
+      column-gap: 0.75rem;
+      row-gap: 0.125rem;
+      align-items: center;
+      padding: 0.625rem 0.25rem;
+      border-bottom: 1px solid var(--p-datatable-body-cell-border-color);
+    }
+
+    tbody > tr > td {
+      padding: 0;
+      border: none;
+    }
+
+    td.budget-items__member {
+      grid-area: member;
+      font-weight: 600;
+    }
+
+    td.budget-items__amount {
+      grid-area: amount;
+    }
+
+    td.budget-items__action {
+      grid-area: action;
+    }
+
+    td.budget-items__date {
+      grid-area: date;
+      color: var(--p-text-muted-color);
+    }
+
+    td.budget-items__description {
+      grid-area: description;
+    }
+  }
+}

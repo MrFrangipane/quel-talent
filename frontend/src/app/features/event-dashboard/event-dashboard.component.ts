@@ -71,6 +71,7 @@ const WIDGETS: WidgetDefinition[] = [
             <p-button
               [icon]="widget.icon"
               [label]="layout.isMobile() || !sidebarOpen() ? '' : widget.name"
+              [ariaLabel]="widget.name"
               [severity]="widget.id === widgetId() ? 'primary' : 'secondary'"
               size="small"
               [fluid]="true"

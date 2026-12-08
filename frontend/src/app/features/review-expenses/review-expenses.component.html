@@ -41,7 +41,7 @@
   <p-fieldset legend="Dépenses">
     <app-proof-table
       mode="accountant"
-      height="550px"
+      height="min(550px, 65vh)"
       [proofs]="proofs()"
       [loading]="loading()"
       [selected]="selected()"
@@ -69,34 +69,43 @@
   [visible]="detailsVisible()"
   (visibleChange)="detailsVisible.set($event)"
   [header]="selected()?.description ?? 'Détails'"
-  [style]="{ width: '60rem' }"
-  [breakpoints]="{ '960px': '95vw' }"
+  styleClass="phone-fullscreen phone-fullscreen--xl"
 >
   @if (selected(); as proof) {
-    <div class="flex flex-wrap gap-4 mb-3">
-      <div class="flex-1">
-        <div>{{ store.occurrenceLabel(proof.occurrence_id) }}</div>
+    <!-- Summary as rows: member + amount, then one line per detail (side by side from tablet up). -->
+    <div class="mb-3">
+      <div class="flex align-items-baseline justify-content-between gap-3">
+        <span class="font-semibold">{{ store.userName(proof.user_id) }}</span>
+        <span class="text-2xl font-bold text-primary white-space-nowrap">
+          {{ proof.amount | currency: 'EUR' }}
+        </span>
       </div>
-      <div class="flex-1">{{ store.userName(proof.user_id) }}</div>
-      <div class="flex-1">
+      <div class="flex flex-column gap-1 mt-1 md:flex-row md:flex-wrap md:column-gap-4">
         @let department = store.departmentsById().get(proof.department_id);
         @let type = store.expenseTypesById().get(proof.expense_type_id);
-        <div><i class="pi {{ department?.icon }} mr-2"></i>{{ department?.name }}</div>
-        <div><i class="pi {{ type?.icon }} mr-2"></i>{{ type?.name }}</div>
-      </div>
-      <div class="flex-1 font-italic text-color-secondary">
+        <span>{{ store.occurrenceLabel(proof.occurrence_id) }}</span>
+        <span>
+          <i class="pi {{ department?.icon }} mr-1"></i>{{ department?.name }}
+          <span class="text-color-secondary mx-1">·</span>
+          <i class="pi {{ type?.icon }} mr-1"></i>{{ type?.name }}
+        </span>
         @if (proof.is_locked) {
-          <div><i class="pi pi-lock mr-2"></i>Verrouillée</div>
-          <div>Note de frais {{ proof.report_id }}</div>
+          <span class="font-italic text-color-secondary">
+            <i class="pi pi-lock mr-1"></i>Verrouillée · Note de frais {{ proof.report_id }}
+          </span>
         }
-      </div>
-      <div class="flex-1 text-right text-2xl font-bold text-primary">
-        {{ proof.amount | currency: 'EUR' }}
       </div>
     </div>
 
-    <app-proof-viewer [proofId]="proof.id" [pageCount]="proof.page_count" height="29rem" />
-    <small class="text-color-secondary">Molette pour zoomer, glisser pour déplacer</small>
+    <!-- Fills what the summary, comment and buttons leave of the screen, at most 29rem. -->
+    <app-proof-viewer
+      [proofId]="proof.id"
+      [pageCount]="proof.page_count"
+      height="max(12rem, min(29rem, calc(100dvh - 22rem)))"
+    />
+    <small class="text-color-secondary">
+      Molette ou pincement pour zoomer, glisser pour déplacer
+    </small>
 
     <div class="flex gap-2 align-items-center my-3">
       @if (canReview(proof)) {
@@ -127,6 +136,7 @@
         severity="secondary"
         [outlined]="true"
         pTooltip="Dépense précédente"
+        ariaLabel="Dépense précédente"
         tooltipPosition="bottom"
         (onClick)="select(-1)"
       />
@@ -135,6 +145,7 @@
           [icon]="state.icon"
           [severity]="severity(state.color)"
           [pTooltip]="state.name"
+          [ariaLabel]="state.name"
           tooltipPosition="bottom"
           [disabled]="!canReview(proof) || reviewing()"
           (onClick)="setState(state)"
@@ -145,6 +156,7 @@
         severity="secondary"
         [outlined]="true"
         pTooltip="Dépense suivante"
+        ariaLabel="Dépense suivante"
         tooltipPosition="bottom"
         (onClick)="select(1)"
       />
@@ -158,6 +170,7 @@
   (visibleChange)="!$event && editing.set(null)"
   [modal]="true"
   [header]="editing()?.description ?? 'Modifier la dépense'"
+  styleClass="phone-fullscreen phone-fullscreen--md"
 >
   @if (editing(); as proof) {
     <app-proof-editor [proof]="proof" (saved)="onEdited($event)" />

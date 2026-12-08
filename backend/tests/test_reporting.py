@@ -1,3 +1,4 @@
+from app.reporting.infrastructure.persistence.sqlalchemy_reporting_read_model import _member_label
 from tests.conftest import png_bytes
 from tests.test_finance import submit_expense
 
@@ -84,3 +85,11 @@ async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_da
     )
     assert bad.status_code == 422
     assert kept["amount"] == 40
+
+
+def test_budget_member_label_falls_back_to_email():
+    assert _member_label("Ada Admin", "ada@x.test", internal=False) == "Ada Admin"
+    assert _member_label("Ada Admin", "ada@x.test", internal=True) == "Interne (Ada Admin)"
+    # Imported users have no name until they log in: same fallback as User.display_name.
+    assert _member_label("", "new@x.test", internal=True) == "Interne (new@x.test)"
+    assert _member_label("  ", "", internal=True) == "Interne"

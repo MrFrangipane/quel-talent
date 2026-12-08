@@ -16,13 +16,13 @@ import { ProofImageComponent } from './proof-image.component';
 
 /**
  * Thumbnail strip + large page view on a pan/zoom canvas (as in the legacy viewer):
- * drag to pan, mouse wheel to zoom. Only the thumbnail strip scrolls.
+ * drag to pan, mouse wheel or pinch to zoom. Only the thumbnail strip scrolls.
  */
 @Component({
   selector: 'app-proof-viewer',
   imports: [ProofImageComponent],
   template: `
-    <div class="flex gap-2" [style.height]="height()">
+    <div class="viewer" [style.height]="height()">
       @if (pages().length > 1) {
         <div class="thumbnails">
           @for (page of pages(); track page) {
@@ -54,20 +54,43 @@ import { ProofImageComponent } from './proof-image.component';
     </div>
   `,
   styles: `
-    .thumbnails {
-      width: 6.5rem;
-      flex-shrink: 0;
-      height: 100%;
-      overflow-y: auto;
+    /* Phones: page on top, thumbnails in a horizontal strip below it. */
+    .viewer {
       display: flex;
-      flex-direction: column;
+      flex-direction: column-reverse;
       gap: 0.5rem;
-      padding-right: 0.25rem;
+    }
+    .thumbnails {
+      height: 5rem;
+      flex-shrink: 0;
+      overflow-x: auto;
+      display: flex;
+      gap: 0.5rem;
+      padding-bottom: 0.25rem;
     }
     .thumbnail {
       flex-shrink: 0;
+      width: 4rem;
       cursor: pointer;
       border: 3px solid transparent;
+    }
+    /* Tablet and up: thumbnails in a column on the left. */
+    @media (min-width: 768px) {
+      .viewer {
+        flex-direction: row;
+      }
+      .thumbnails {
+        width: 6.5rem;
+        height: 100%;
+        overflow-x: visible;
+        overflow-y: auto;
+        flex-direction: column;
+        padding-bottom: 0;
+        padding-right: 0.25rem;
+      }
+      .thumbnail {
+        width: auto;
+      }
     }
     .thumbnail.selected {
       border-color: var(--p-primary-color);
@@ -75,7 +98,7 @@ import { ProofImageComponent } from './proof-image.component';
     .canvas {
       flex: 1;
       min-width: 0;
-      height: 100%;
+      min-height: 0;
       overflow: hidden;
       user-select: none;
       touch-action: none;

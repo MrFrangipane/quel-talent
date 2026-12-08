@@ -6,7 +6,7 @@ import { Component, input } from '@angular/core';
   template: `
     <div class="flex flex-column gap-4 mx-auto" [style.max-width]="maxWidth()">
       @if (title()) {
-        <div class="flex align-items-center justify-content-between">
+        <div class="flex flex-wrap gap-2 align-items-center justify-content-between">
           <h1 class="text-3xl font-bold m-0">{{ title() }}</h1>
           <ng-content select="[pageActions]" />
         </div>

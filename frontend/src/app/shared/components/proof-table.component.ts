@@ -26,7 +26,7 @@ interface ProofRow {
     StateBadgeComponent,
   ],
   template: `
-    <div class="flex gap-2 align-items-center mb-2 text-sm">
+    <div class="flex flex-wrap gap-2 align-items-center mb-2 text-sm">
       <span>
         {{ mode() === 'user' ? 'Solde' : 'A rembourser' }} : {{ balance() | currency: 'EUR' }}
       </span>
@@ -70,7 +70,8 @@ interface ProofRow {
             <th>Pôle</th>
             <th style="width: 3rem"></th>
           }
-          <th style="width: 3rem"></th>
+          <!-- Frozen so the details button stays on screen when the table scrolls sideways. -->
+          <th style="width: 3rem" pFrozenColumn alignFrozen="right"></th>
         </tr>
       </ng-template>
       <ng-template #body let-row>
@@ -121,17 +122,19 @@ interface ProofRow {
                 size="small"
                 [outlined]="true"
                 pTooltip="Editer"
+                ariaLabel="Editer"
                 (onClick)="$event.stopPropagation(); edit.emit(proof)"
               />
             </td>
           }
-          <td>
+          <td pFrozenColumn alignFrozen="right">
             <p-button
               icon="pi pi-search"
               severity="secondary"
               size="small"
               [outlined]="true"
               pTooltip="Détails"
+              ariaLabel="Détails"
               (onClick)="$event.stopPropagation(); details.emit(proof)"
             />
           </td>

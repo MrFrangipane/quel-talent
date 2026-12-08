@@ -59,6 +59,7 @@ interface DepartmentCard {
     TooltipModule,
   ],
   templateUrl: './departments-widget.component.html',
+  styleUrl: './departments-widget.component.scss',
 })
 export class DepartmentsWidgetComponent {
   readonly store = inject(ReferenceDataStore);
