@@ -5,21 +5,22 @@ import { SelectModule } from 'primeng/select';
 import { EventResponse, OccurrenceResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 
-/** Event + occurrence pickers (legacy `app-occurrence-selector`). */
+/** Event + occurrence pickers, stacked full width (used in the shell's context picker). */
 @Component({
   selector: 'app-occurrence-selector',
   imports: [FormsModule, SelectModule],
   template: `
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-column gap-2">
       <p-select
         [options]="store.events()"
         [ngModel]="event()"
         (ngModelChange)="onEventChange($event)"
         [showClear]="clearable()"
+        [filter]="store.events().length > 8"
+        filterBy="name"
         placeholder="Evènement"
         appendTo="body"
-        size="small"
-        styleClass="w-15rem"
+        styleClass="w-full"
       >
         <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
         <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
@@ -32,8 +33,7 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
         [disabled]="!event()"
         placeholder="Occurrence"
         appendTo="body"
-        size="small"
-        styleClass="w-15rem"
+        styleClass="w-full"
       />
     </div>
   `,

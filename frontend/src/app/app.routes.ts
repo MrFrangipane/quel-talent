@@ -40,7 +40,7 @@ export const routes: Routes = [
       {
         path: 'submit-expense',
         canActivate: [roleGuard],
-        data: { roles: [Role.Staff] },
+        data: { roles: [Role.Staff], occurrenceContext: true },
         loadComponent: () =>
           import('./features/submit-expense/submit-expense.component').then(
             (m) => m.SubmitExpenseComponent,
@@ -49,7 +49,7 @@ export const routes: Routes = [
       {
         path: 'submit-income',
         canActivate: [roleGuard],
-        data: { roles: [Role.Accountant] },
+        data: { roles: [Role.Accountant], occurrenceContext: true },
         loadComponent: () =>
           import('./features/submit-income/submit-income.component').then(
             (m) => m.SubmitIncomeComponent,
@@ -65,7 +65,7 @@ export const routes: Routes = [
       {
         path: 'review-expenses',
         canActivate: [roleGuard],
-        data: { roles: [Role.Accountant] },
+        data: { roles: [Role.Accountant], occurrenceContext: true },
         loadComponent: () =>
           import('./features/review-expenses/review-expenses.component').then(
             (m) => m.ReviewExpensesComponent,
@@ -74,7 +74,7 @@ export const routes: Routes = [
       {
         path: 'event-dashboard',
         canActivate: [roleGuard],
-        data: { roles: [Role.Staff, Role.Accountant] },
+        data: { roles: [Role.Staff, Role.Accountant], occurrenceContext: true },
         loadComponent: () =>
           import('./features/event-dashboard/event-dashboard.component').then(
             (m) => m.EventDashboardComponent,

@@ -14,22 +14,20 @@ import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 
 import {
-  EventResponse,
   ExpenseProofResponse,
   ExpenseProofsClient,
   ExpenseReportsClient,
   GeneratedExpenseReportResponse,
   GenerateExpenseReportRequest,
-  OccurrenceResponse,
   ProofStateResponse,
   ReviewExpenseProofRequest,
   UserResponse,
 } from '../../core/api/api-client';
+import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { showAlert } from '../../core/utils/alert';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { openFile } from '../../core/utils/files';
-import { OccurrenceSelectorComponent } from '../../shared/components/occurrence-selector.component';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
@@ -53,7 +51,6 @@ type Severity =
     SelectModule,
     ToolbarModule,
     TooltipModule,
-    OccurrenceSelectorComponent,
     PageFrameComponent,
     ProofEditorComponent,
     ProofTableComponent,
@@ -68,8 +65,11 @@ export class ReviewExpensesComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
 
-  readonly event = signal<EventResponse | null>(null);
-  readonly occurrence = signal<OccurrenceResponse | null>(null);
+  private readonly current = inject(CurrentOccurrenceStore);
+  /** Lifts the current-event filter on this page only (the shell's choice is kept). */
+  readonly allEvents = signal(false);
+  readonly event = computed(() => (this.allEvents() ? null : this.current.event()));
+  readonly occurrence = computed(() => (this.allEvents() ? null : this.current.occurrence()));
   readonly member = signal<UserResponse | null>(null);
   readonly showPaidRejected = signal(false);
   readonly showInternal = signal(false);

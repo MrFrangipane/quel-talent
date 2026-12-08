@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { Menu, MenuModule } from 'primeng/menu';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
@@ -42,6 +43,7 @@ const DEFAULT_DEFINITION = {
     ButtonModule,
     DialogModule,
     InputTextModule,
+    MenuModule,
     ProgressSpinnerModule,
     TableModule,
     TextareaModule,
@@ -59,6 +61,7 @@ export class SurveysWidgetComponent {
   readonly surveys = signal<SurveyResponse[]>([]);
   readonly loading = signal(false);
   readonly busySlug = signal<string | null>(null);
+  readonly menuItems = signal<MenuItem[]>([]);
 
   // Editor
   readonly editorVisible = signal(false);
@@ -87,6 +90,35 @@ export class SurveysWidgetComponent {
       const mode = this.answersMode();
       if (survey) this.loadAnswers(survey, mode);
     });
+  }
+
+  /** Opens the card's "⋯" menu with the secondary actions of that survey. */
+  openActions(menu: Menu, event: Event, survey: SurveyResponse): void {
+    const accountant = this.authService.isAccountant();
+    this.menuItems.set([
+      { label: 'Modifier', icon: 'pi pi-pencil', command: () => this.openEdit(survey) },
+      { label: 'Copier le lien', icon: 'pi pi-copy', command: () => this.copyLink(survey) },
+      {
+        label: 'Télécharger CSV',
+        icon: 'pi pi-download',
+        visible: accountant,
+        command: () => this.downloadCsv(survey),
+      },
+      {
+        label: survey.answers_locked ? 'Déverrouiller' : 'Verrouiller',
+        icon: survey.answers_locked ? 'pi pi-lock-open' : 'pi pi-lock',
+        visible: accountant,
+        command: () => this.setLock(survey, !survey.answers_locked),
+      },
+      { separator: true },
+      {
+        label: 'Supprimer',
+        icon: 'pi pi-trash',
+        styleClass: 'menu-item-danger',
+        command: () => this.remove(survey),
+      },
+    ]);
+    menu.toggle(event);
   }
 
   publicUrl(survey: SurveyResponse): string {

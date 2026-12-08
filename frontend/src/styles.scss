@@ -57,6 +57,12 @@ a {
   }
 }
 
+// Destructive entry in a popup menu (MenuItem styleClass).
+.p-menu .menu-item-danger .p-menu-item-label,
+.p-menu .menu-item-danger .p-menu-item-icon {
+  color: var(--p-red-500);
+}
+
 // iOS Safari zooms the page when a text field under 16px gets focus: small fields only
 // shrink from tablet width up.
 body .p-inputtext-sm {

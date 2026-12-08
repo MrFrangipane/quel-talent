@@ -1,17 +1,36 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  ActivatedRouteSnapshot,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { AvatarModule } from 'primeng/avatar';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
 import { MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
+import { filter, map } from 'rxjs';
 
+import { OccurrenceResponse } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
+import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
 import { LayoutService } from '../../core/layout.service';
+import { OccurrenceSelectorComponent } from '../../shared/components/occurrence-selector.component';
 import { NAV_ITEMS, NavItem } from '../nav-items';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
+
+/** Route `data.occurrenceContext` of the deepest active route. */
+function usesOccurrenceContext(route: ActivatedRouteSnapshot): boolean {
+  while (route.firstChild) route = route.firstChild;
+  return route.data['occurrenceContext'] === true;
+}
 
 @Component({
   selector: 'app-shell',
@@ -22,9 +41,11 @@ import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.compone
     AvatarModule,
     ButtonModule,
     ConfirmDialogModule,
+    DialogModule,
     DrawerModule,
     MenuModule,
     ToastModule,
+    OccurrenceSelectorComponent,
     ProfileDialogComponent,
   ],
   templateUrl: './app-shell.component.html',
@@ -33,8 +54,28 @@ import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.compone
 export class AppShellComponent {
   readonly authService = inject(AuthService);
   readonly layout = inject(LayoutService);
+  readonly current = inject(CurrentOccurrenceStore);
+  private readonly router = inject(Router);
 
   readonly drawerVisible = signal(false);
+
+  /**
+   * The current-event bar is shown on the pages that work on one occurrence (route
+   * `data.occurrenceContext`); those pages load the reference data it displays.
+   */
+  readonly showContext = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => usesOccurrenceContext(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: usesOccurrenceContext(this.router.routerState.snapshot.root) },
+  );
+
+  /** Picking an occurrence completes the choice: close the picker. */
+  onPickerOccurrence(occurrence: OccurrenceResponse | null): void {
+    this.current.selectOccurrence(occurrence);
+    if (occurrence) this.current.pickerVisible.set(false);
+  }
 
   /** Entries the user's roles give access to (admins see everything). */
   readonly navItems = computed<NavItem[]>(() => {

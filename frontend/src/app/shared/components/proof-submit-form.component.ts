@@ -1,5 +1,15 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, input, OnInit, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
 import { AccordionModule } from 'primeng/accordion';
@@ -22,6 +32,7 @@ import {
 } from '../../core/api/api-client';
 import { Observable } from 'rxjs';
 
+import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { showAlert } from '../../core/utils/alert';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -51,9 +62,9 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
     <p-accordion [(value)]="activePanel">
       <p-accordion-panel value="event">
         <p-accordion-header>
-          <div class="flex justify-content-between align-items-center w-full mr-2">
+          <div class="flex justify-content-between align-items-center gap-3 w-full mr-2">
             <span>Evènement</span>
-            <span class="text-color-secondary">{{ event()?.emoji }} {{ event()?.name }}</span>
+            <span class="text-color-secondary text-right">{{ event()?.emoji }} {{ event()?.name }}</span>
           </div>
         </p-accordion-header>
         <p-accordion-content>
@@ -70,9 +81,9 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
       <p-accordion-panel value="occurrence">
         <p-accordion-header>
-          <div class="flex justify-content-between align-items-center w-full mr-2">
+          <div class="flex justify-content-between align-items-center gap-3 w-full mr-2">
             <span>Occurrence</span>
-            <span class="text-color-secondary">{{ occurrence()?.name }}</span>
+            <span class="text-color-secondary text-right">{{ occurrence()?.name }}</span>
           </div>
         </p-accordion-header>
         <p-accordion-content>
@@ -89,9 +100,9 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
       <p-accordion-panel value="details">
         <p-accordion-header>
-          <div class="flex justify-content-between align-items-center w-full mr-2">
+          <div class="flex justify-content-between align-items-center gap-3 w-full mr-2">
             <span>Détails</span>
-            <span class="text-color-secondary">
+            <span class="text-color-secondary text-right">
               {{ description }}
               @if (amount) {
                 ({{ amount | currency: 'EUR' }})
@@ -214,6 +225,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 })
 export class ProofSubmitFormComponent implements OnInit {
   readonly store = inject(ReferenceDataStore);
+  private readonly current = inject(CurrentOccurrenceStore);
   private readonly expenseClient = inject(ExpenseProofsClient);
   private readonly incomeClient = inject(IncomeProofsClient);
   private readonly confirmationService = inject(ConfirmationService);
@@ -222,8 +234,9 @@ export class ProofSubmitFormComponent implements OnInit {
   readonly fileUpload = viewChild<FileUpload>('fileUpload');
 
   readonly maxFileSize = MAX_FILE_SIZE;
-  readonly event = signal<EventResponse | null>(null);
-  readonly occurrence = signal<OccurrenceResponse | null>(null);
+  /** Pre-filled with the current event (context bar); changing it here only affects this proof. */
+  readonly event = linkedSignal<EventResponse | null>(() => this.current.event());
+  readonly occurrence = linkedSignal<OccurrenceResponse | null>(() => this.current.occurrence());
   readonly occurrences = computed(() => this.store.occurrencesOf(this.event()?.id));
   readonly types = computed(() =>
     this.kind() === 'expense' ? this.store.expenseTypes() : this.store.incomeTypes(),
@@ -238,6 +251,14 @@ export class ProofSubmitFormComponent implements OnInit {
   date: Date | null = null;
   isInternal = false;
   file: File | null = null;
+
+  constructor() {
+    // With a current occurrence, both choice steps stay collapsed (their headers show the
+    // choice) and the form opens on the details.
+    effect(() => {
+      if (this.current.occurrence()) this.activePanel = 'details';
+    });
+  }
 
   ngOnInit(): void {
     this.store.load();
@@ -324,10 +345,11 @@ export class ProofSubmitFormComponent implements OnInit {
     });
   }
 
+  /** Back to the current event, ready for the next proof of the same occurrence. */
   private reset(): void {
-    this.event.set(null);
-    this.occurrence.set(null);
-    this.activePanel = 'event';
+    this.event.set(this.current.event());
+    this.occurrence.set(this.current.occurrence());
+    this.activePanel = this.occurrence() ? 'details' : 'event';
     this.description = '';
     this.departmentId = null;
     this.typeId = null;

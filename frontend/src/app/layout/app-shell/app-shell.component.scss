@@ -77,6 +77,48 @@
   }
 }
 
+// Current event: one tappable line under the top bar, sticky with it.
+.context-bar {
+  position: sticky;
+  top: 3.75rem;
+  z-index: 49;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-bottom: 1px solid var(--p-content-border-color);
+  background: var(--p-surface-0);
+  color: var(--p-text-color);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--p-surface-50);
+  }
+
+  &__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__separator {
+    margin: 0 0.25rem;
+    color: var(--p-text-muted-color);
+  }
+
+  &__placeholder {
+    color: var(--p-primary-color);
+  }
+}
+
 .content {
   padding: 1rem;
 }

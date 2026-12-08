@@ -1,8 +1,17 @@
 <app-page-frame title="Revue des dépenses" maxWidth="80rem">
   <p-toolbar styleClass="mb-3">
     <ng-template #start>
+      <!-- The event filter is the shell's current event; "Tous" lifts it for this page only. -->
       <div class="flex flex-wrap gap-3 align-items-center">
-        <app-occurrence-selector [(event)]="event" [(occurrence)]="occurrence" />
+        <div class="flex align-items-center">
+          <p-checkbox
+            inputId="all-events"
+            [binary]="true"
+            [ngModel]="allEvents()"
+            (ngModelChange)="allEvents.set($event)"
+          />
+          <label for="all-events" class="ml-2 cursor-pointer">Tous les évènements</label>
+        </div>
         <p-select
           [options]="members()"
           [ngModel]="member()"
@@ -14,7 +23,7 @@
           filterBy="display_name,email"
           appendTo="body"
           size="small"
-          styleClass="w-15rem"
+          styleClass="w-full md:w-15rem"
         />
         <div class="flex align-items-center">
           <p-checkbox

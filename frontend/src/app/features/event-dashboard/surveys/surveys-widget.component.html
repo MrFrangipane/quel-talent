@@ -1,18 +1,24 @@
 <section class="flex flex-column gap-3">
-  <div>
-    <p-button label="Nouveau..." icon="pi pi-plus" (onClick)="openCreate()" />
+  <div class="flex align-items-center justify-content-between gap-2">
+    <span class="text-color-secondary">
+      {{ surveys().length }} questionnaire{{ surveys().length > 1 ? 's' : '' }}
+    </span>
+    <p-button label="Nouveau" icon="pi pi-plus" size="small" (onClick)="openCreate()" />
   </div>
 
   @if (loading() && !surveys().length) {
     <p-progress-spinner />
   }
+  <!-- One card per survey: the main actions as buttons, the others in the "⋯" menu. -->
+  <p-menu #actionsMenu [model]="menuItems()" [popup]="true" appendTo="body" />
   @for (survey of surveys(); track survey.slug) {
+    @let busy = busySlug() === survey.slug;
     <div
       class="flex flex-column gap-2 border-1 surface-border border-round p-3"
       [class.opacity-50]="survey.is_deleted"
     >
-      <div class="flex flex-wrap gap-2 align-items-center">
-        <div style="width: 12rem">
+      <div class="flex align-items-start gap-2">
+        <div class="flex-1 min-w-0">
           <div class="font-bold text-primary text-lg">{{ survey.slug }}</div>
           <div class="text-sm text-color-secondary">{{ survey.title }}</div>
           <span class="text-sm text-color-secondary">
@@ -22,69 +28,19 @@
             }
           </span>
         </div>
-        @let busy = busySlug() === survey.slug;
-        <p-button
-          size="small"
-          label="Ouvrir"
-          icon="pi pi-external-link"
-          [disabled]="survey.is_deleted"
-          (onClick)="open(survey)"
-        />
-        <p-button
-          size="small"
-          label="Modifier"
-          icon="pi pi-pencil"
-          severity="secondary"
-          [disabled]="survey.is_deleted || busy"
-          (onClick)="openEdit(survey)"
-        />
-        @if (authService.isAccountant()) {
+        @if (!survey.is_deleted) {
           <p-button
-            size="small"
-            label="Télécharger CSV"
-            icon="pi pi-download"
+            icon="pi pi-ellipsis-h"
             severity="secondary"
-            [loading]="busy"
-            [disabled]="survey.is_deleted"
-            (onClick)="downloadCsv(survey)"
+            [text]="true"
+            [rounded]="true"
+            ariaLabel="Plus d'actions"
+            [disabled]="busy"
+            (onClick)="openActions(actionsMenu, $event, survey)"
           />
-          <p-button
-            size="small"
-            label="Voir les réponses"
-            icon="pi pi-table"
-            severity="secondary"
-            [disabled]="survey.is_deleted"
-            (onClick)="showAnswers(survey)"
-          />
-          @if (survey.answers_locked) {
-            <p-button
-              size="small"
-              label="Déverrouiller"
-              icon="pi pi-lock-open"
-              severity="secondary"
-              [disabled]="busy"
-              (onClick)="setLock(survey, false)"
-            />
-          } @else {
-            <p-button
-              size="small"
-              label="Verrouiller"
-              icon="pi pi-lock"
-              severity="secondary"
-              [disabled]="busy"
-              (onClick)="setLock(survey, true)"
-            />
-          }
         }
-        <p-button
-          size="small"
-          label="Copier le lien"
-          icon="pi pi-copy"
-          severity="secondary"
-          [pTooltip]="publicUrl(survey)"
-          [disabled]="survey.is_deleted"
-          (onClick)="copyLink(survey)"
-        />
+      </div>
+      <div class="flex flex-wrap gap-2">
         @if (survey.is_deleted) {
           <p-button
             size="small"
@@ -95,13 +51,21 @@
             (onClick)="restore(survey)"
           />
         } @else {
+          @if (authService.isAccountant()) {
+            <p-button
+              size="small"
+              label="Voir les réponses"
+              icon="pi pi-table"
+              [loading]="busy"
+              (onClick)="showAnswers(survey)"
+            />
+          }
           <p-button
             size="small"
-            label="Supprimer"
-            icon="pi pi-trash"
-            severity="danger"
-            [disabled]="busy"
-            (onClick)="remove(survey)"
+            label="Ouvrir"
+            icon="pi pi-external-link"
+            severity="secondary"
+            (onClick)="open(survey)"
           />
         }
       </div>

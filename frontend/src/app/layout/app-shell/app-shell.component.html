@@ -65,6 +65,47 @@
   </nav>
 </p-drawer>
 
+<!-- ── CURRENT EVENT (pages working on one occurrence) ───── -->
+@if (showContext()) {
+  <button type="button" class="context-bar" (click)="current.openPicker()">
+    @if (current.occurrence(); as occurrence) {
+      <span class="context-bar__label">
+        {{ current.event()?.emoji }} {{ current.event()?.name }}
+        <span class="context-bar__separator">·</span>
+        {{ occurrence.name }}
+      </span>
+    } @else if (current.event(); as event) {
+      <span class="context-bar__label">
+        {{ event.emoji }} {{ event.name }}
+        <span class="context-bar__separator">·</span>
+        <span class="context-bar__placeholder">choisir une occurrence</span>
+      </span>
+    } @else {
+      <span class="context-bar__label context-bar__placeholder">
+        <i class="pi pi-calendar mr-2"></i>Choisir un évènement
+      </span>
+    }
+    <i class="pi pi-angle-down"></i>
+  </button>
+}
+
+<p-dialog
+  header="Évènement en cours"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [visible]="current.pickerVisible()"
+  (visibleChange)="current.pickerVisible.set($event)"
+  [style]="{ width: 'min(24rem, 95vw)' }"
+>
+  <app-occurrence-selector
+    [event]="current.event()"
+    (eventChange)="current.selectEvent($event)"
+    [occurrence]="current.occurrence()"
+    (occurrenceChange)="onPickerOccurrence($event)"
+  />
+</p-dialog>
+
 <main class="content">
   <router-outlet />
 </main>
