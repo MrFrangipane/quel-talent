@@ -9,8 +9,8 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
   selector: 'app-pending-access',
   imports: [ButtonModule, CardModule, PageFrameComponent],
   template: `
-    <app-page-frame title="Accès en attente" maxWidth="32rem">
-      <p-card>
+    <app-page-frame title="Accès en attente">
+      <p-card [style]="{ maxWidth: '32rem' }">
         <p class="mt-0">
           Votre compte est bien créé, mais aucun accès ne vous a encore été attribué.
         </p>

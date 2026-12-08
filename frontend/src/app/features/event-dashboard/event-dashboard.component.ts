@@ -67,7 +67,7 @@ const WIDGETS: WidgetDefinition[] = [
   template: `
     <!-- The event is picked in the shell's context bar; on phones the bar and the active tab
          say where you are, so the page title is only shown from tablet up. -->
-    <app-page-frame title="Gérer un évènement" maxWidth="100%" [titleOnPhone]="false">
+    <app-page-frame title="Gérer un évènement" [titleOnPhone]="false">
       <div class="flex flex-column gap-3 lg:flex-row">
         <!-- Phones and tablets: a row of labelled tabs that scrolls sideways.
              Desktop (lg): a sidebar that can be collapsed to icons. -->

@@ -12,6 +12,7 @@ import { OccurrencesCardComponent } from './components/occurrences-card/occurren
 import { ProofStatesCardComponent } from './components/proof-states-card/proof-states-card.component';
 import { TypesCardComponent } from './components/types-card/types-card.component';
 import { UsersCardComponent } from './components/users-card/users-card.component';
+import { PageFrameComponent } from '../../shared/components/page-frame.component';
 
 @Component({
   selector: 'app-admin',
@@ -27,6 +28,7 @@ import { UsersCardComponent } from './components/users-card/users-card.component
     ProofStatesCardComponent,
     TypesCardComponent,
     UsersCardComponent,
+    PageFrameComponent,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './admin.component.html',

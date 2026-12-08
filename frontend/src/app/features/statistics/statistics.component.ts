@@ -50,7 +50,7 @@ interface BalanceCard {
     PageFrameComponent,
   ],
   template: `
-    <app-page-frame title="Statistiques" maxWidth="100%">
+    <app-page-frame title="Statistiques">
       <div class="flex flex-wrap gap-2 mb-2">
         <p-select
           [options]="modes"
@@ -69,7 +69,9 @@ interface BalanceCard {
         <p-button icon="pi pi-refresh" size="small" (onClick)="refresh()" />
       </div>
       <!-- Phones: one total per line; tablet and up: one row with dividers. -->
-      <div class="flex flex-column gap-1 mb-3 md:flex-row md:flex-wrap md:gap-3 md:align-items-center">
+      <div
+        class="flex flex-column gap-1 mb-3 md:flex-row md:flex-wrap md:gap-3 md:align-items-center"
+      >
         <span
           >Total récolté <b>{{ totalEarned() | currency: 'EUR' }}</b></span
         >
@@ -86,7 +88,7 @@ interface BalanceCard {
       @if (loading()) {
         <p-progress-bar mode="indeterminate" [style]="{ height: '6px' }" />
       } @else {
-        <div class="flex flex-wrap gap-3">
+        <div class="balance-grid">
           @for (card of cards(); track card.label) {
             <p-card styleClass="balance-card">
               <ng-template #header>
@@ -126,13 +128,14 @@ interface BalanceCard {
     </app-page-frame>
   `,
   styles: `
-    :host ::ng-deep .balance-card {
-      width: 100%;
+    /* Cards share the page width evenly: as many ~20rem columns as fit, one on phones. */
+    .balance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+      gap: 1rem;
     }
-    @media (min-width: 768px) {
-      :host ::ng-deep .balance-card {
-        width: 22rem;
-      }
+    :host ::ng-deep .balance-card {
+      height: 100%;
     }
   `,
 })
