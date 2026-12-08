@@ -4028,6 +4028,74 @@
         ]
       }
     },
+    "/api/v1/admin/backup/link": {
+      "post": {
+        "tags": [
+          "Maintenance"
+        ],
+        "summary": "Create Backup Link",
+        "description": "A download link for a full backup, valid for two minutes: the browser follows it itself, so\nthe file goes straight to disk instead of through the page's memory.",
+        "operationId": "create_backup_link",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupLinkResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/backup/download": {
+      "get": {
+        "tags": [
+          "Maintenance"
+        ],
+        "summary": "Download Backup",
+        "description": "Zip of the database dump (`database.sql`, restorable with `psql`; `database.sqlite` in\ndevelopment) and every uploaded file (`uploads/...`), streamed while it is produced.",
+        "operationId": "download_backup",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Token from `create_backup_link`",
+              "title": "Token"
+            },
+            "description": "Token from `create_backup_link`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/zip": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -4199,6 +4267,25 @@
           "url"
         ],
         "title": "AuthorizeUrlResponse"
+      },
+      "BackupLinkResponse": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "BackupLinkResponse"
       },
       "BudgetItemResponse": {
         "properties": {

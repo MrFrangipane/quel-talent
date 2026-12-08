@@ -2,10 +2,7 @@
 
 import asyncio
 import logging
-import subprocess
 import sys
-import zipfile
-from datetime import datetime
 from pathlib import Path
 
 from alembic.config import Config
@@ -40,29 +37,23 @@ def migrate_create() -> None:
 
 
 def backup() -> None:
-    """Zip a database dump (Postgres via pg_dump, or the SQLite file) and the uploads folder:
-    `uv run backup output.zip`."""
+    """Zip a database dump (Postgres via pg_dump, or the SQLite file) and the uploads folder, like the
+    admin page's backup download: `uv run backup output.zip`."""
+    import tempfile
+
     from app.config import settings
+    from app.maintenance.infrastructure.database_dumpers import database_dumper_for
+    from app.maintenance.infrastructure.zip_backup_bundler import write_backup_zip
 
     logging.basicConfig(level=logging.INFO)
     if len(sys.argv) < 2:
         raise SystemExit("usage: backup <output.zip>")
     output = Path(sys.argv[1])
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-        url = settings.database_url
-        if url.startswith("postgresql"):
-            dump = subprocess.run(
-                ["pg_dump", "--no-owner", url.replace("+asyncpg", "")], check=True, capture_output=True
-            ).stdout
-            archive.writestr("database.sql", dump)
-        elif url.startswith("sqlite"):
-            database_file = Path(url.split("///", 1)[1])
-            archive.write(database_file, "database.sqlite")
-        uploads = Path(settings.upload_path)
-        for path in uploads.rglob("*"):
-            if path.is_file():
-                archive.write(path, Path("uploads") / path.relative_to(uploads))
-        archive.writestr("backup.txt", f"created_at={datetime.now().isoformat()}\n")
+    with tempfile.TemporaryDirectory() as folder:
+        dump = Path(folder) / "database"
+        database_name = asyncio.run(database_dumper_for(settings.database_url).dump(dump))
+        with output.open("wb") as file:
+            write_backup_zip(file, dump, database_name, Path(settings.upload_path))
     _logger.info("Backup written to %s", output)
 
 

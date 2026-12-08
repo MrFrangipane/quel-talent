@@ -6,6 +6,7 @@ import { ToastModule } from 'primeng/toast';
 
 import { DepartmentsCardComponent } from './components/departments-card/departments-card.component';
 import { EventsCardComponent } from './components/events-card/events-card.component';
+import { BackupExportCardComponent } from './components/backup-export-card/backup-export-card.component';
 import { LegacyImportCardComponent } from './components/legacy-import-card/legacy-import-card.component';
 import { OccurrencesCardComponent } from './components/occurrences-card/occurrences-card.component';
 import { ProofStatesCardComponent } from './components/proof-states-card/proof-states-card.component';
@@ -20,6 +21,7 @@ import { UsersCardComponent } from './components/users-card/users-card.component
     ToastModule,
     DepartmentsCardComponent,
     EventsCardComponent,
+    BackupExportCardComponent,
     LegacyImportCardComponent,
     OccurrencesCardComponent,
     ProofStatesCardComponent,

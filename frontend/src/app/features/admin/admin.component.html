@@ -40,7 +40,10 @@
       </p-tabpanel>
       <!-- ── MAINTENANCE ───── -->
       <p-tabpanel value="maintenance">
-        <app-legacy-import-card />
+        <div class="flex flex-column gap-3 md:gap-4">
+          <app-backup-export-card />
+          <app-legacy-import-card />
+        </div>
       </p-tabpanel>
     </p-tabpanels>
   </p-tabs>

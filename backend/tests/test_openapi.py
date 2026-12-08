@@ -12,6 +12,7 @@ PUBLIC_OPERATIONS = {
     "lookup_survey_order",
     "load_survey_answers",
     "save_survey_answers",
+    "download_backup",  # authenticated by its signed link token
 }
 
 
