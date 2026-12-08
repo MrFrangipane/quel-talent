@@ -28,5 +28,30 @@ import { UsersCardComponent } from './components/users-card/users-card.component
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './admin.component.html',
+  // Phones: the tab panel, card and table paddings stack up and leave little room for the
+  // content, so the panel loses its side padding and cards, titles and cells tighten up.
+  styles: `
+    @media (max-width: 767.98px) {
+      :host ::ng-deep {
+        .p-tabpanels {
+          padding: 1rem 0 0;
+        }
+        .p-card-body {
+          padding: 1rem;
+          gap: 0.75rem;
+        }
+        .p-card-title {
+          font-size: 1.125rem;
+        }
+        .p-datatable-thead > tr > th,
+        .p-datatable-tbody > tr > td {
+          padding: 0.5rem;
+        }
+        .p-message-text {
+          font-size: 0.875rem;
+        }
+      }
+    }
+  `,
 })
 export class AdminComponent {}

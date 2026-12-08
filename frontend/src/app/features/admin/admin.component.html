@@ -1,9 +1,9 @@
 <p-toast position="top-center" />
 <p-confirmdialog />
 
-<div class="flex flex-column gap-4">
+<div class="flex flex-column gap-3 md:gap-4">
   <div class="flex align-items-center justify-content-between">
-    <h1 class="text-3xl font-bold m-0">Configuration de l'application</h1>
+    <h1 class="text-2xl md:text-3xl font-bold m-0">Configuration de l'application</h1>
   </div>
 
   <p-tabs value="users" [scrollable]="true">
@@ -21,7 +21,7 @@
       </p-tabpanel>
       <!-- ── EVENTS ───── -->
       <p-tabpanel value="events">
-        <div class="flex flex-column gap-4">
+        <div class="flex flex-column gap-3 md:gap-4">
           <app-events-card />
           <app-occurrences-card />
         </div>
@@ -32,7 +32,7 @@
       </p-tabpanel>
       <!-- ── FINANCE REFERENCE DATA ───── -->
       <p-tabpanel value="finance">
-        <div class="flex flex-column gap-4">
+        <div class="flex flex-column gap-3 md:gap-4">
           <app-types-card kind="expense" />
           <app-types-card kind="income" />
           <app-proof-states-card />
