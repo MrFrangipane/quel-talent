@@ -2,6 +2,90 @@
   <div class="flex justify-content-center"><p-progress-spinner /></div>
 }
 
+@if (rows().length) {
+  @let total = totals();
+  <div class="summary mb-3">
+    <dl class="summary__figures">
+      <div>
+        <dt>Alloué</dt>
+        <dd class="num">{{ total.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+      </div>
+      <div>
+        <dt>Récolté</dt>
+        <dd class="num">{{ total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+      </div>
+      <div>
+        <dt>Dépensé</dt>
+        <dd class="num">{{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+      </div>
+      <div>
+        <dt pTooltip="Récolté − dépensé" tooltipPosition="top">Balance</dt>
+        <dd class="num" [class.text-red-600]="total.balance < 0">
+          {{ total.balance | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        </dd>
+      </div>
+      <div>
+        <dt pTooltip="Alloué + récolté − dépensé" tooltipPosition="top">Reste</dt>
+        <dd class="num font-bold" [class.text-red-600]="total.remaining < 0">
+          {{ total.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        </dd>
+      </div>
+    </dl>
+    <div class="summary__side">
+      @if (total.consumption !== null) {
+        <div class="consumption" [attr.data-level]="consumptionLevel(total.consumption)">
+          <div class="consumption__track">
+            <div
+              class="consumption__fill"
+              [style.width.%]="total.consumption > 1 ? 100 : total.consumption * 100"
+            ></div>
+          </div>
+          <span class="consumption__label num">{{ total.consumption | percent: '1.0-0' }}</span>
+        </div>
+      }
+      @if (authService.isAccountant()) {
+        <p-button
+          label="Exporter (.csv)"
+          icon="pi pi-download"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="exportCsv()"
+        />
+      }
+    </div>
+  </div>
+}
+
+@if (overviewRows().length) {
+  <div class="overview mb-3">
+    <button
+      type="button"
+      class="overview__toggle"
+      [attr.aria-expanded]="shareOpen()"
+      aria-controls="departments-share"
+      (click)="shareOpen.set(!shareOpen())"
+    >
+      <i
+        class="pi"
+        [class.pi-chevron-right]="!shareOpen()"
+        [class.pi-chevron-down]="shareOpen()"
+      ></i>
+      <span class="font-semibold">Répartition par pôle</span>
+    </button>
+    @if (shareOpen()) {
+      <div id="departments-share" class="overview__body share">
+        @for (chart of shareCharts(); track chart.title) {
+          <figure class="share__chart">
+            <figcaption class="text-sm text-color-secondary mb-2">{{ chart.title }}</figcaption>
+            <p-chart type="doughnut" [data]="chart.data" [options]="shareOptions" height="20rem" />
+          </figure>
+        }
+      </div>
+    }
+  </div>
+}
+
 @if (overviewRows().length) {
   <div class="overview mb-3">
     <button
@@ -168,49 +252,6 @@
           />
         </div>
       </td>
-    </tr>
-  </ng-template>
-  <ng-template #footer>
-    @let total = totals();
-    <tr class="departments-table__total">
-      <td class="departments-table__name">Total</td>
-      <td class="departments-table__team"></td>
-      <td class="departments-table__allocated text-right num" data-label="Alloué">
-        {{ total.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
-      </td>
-      <td class="departments-table__earned text-right num" data-label="Récolté">
-        {{ total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}
-      </td>
-      <td class="departments-table__spent text-right num" data-label="Dépensé">
-        {{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
-      </td>
-      <td class="departments-table__consumption">
-        @if (total.consumption !== null) {
-          <div class="consumption" [attr.data-level]="consumptionLevel(total.consumption)">
-            <div class="consumption__track">
-              <div
-                class="consumption__fill"
-                [style.width.%]="total.consumption > 1 ? 100 : total.consumption * 100"
-              ></div>
-            </div>
-            <span class="consumption__label num">{{ total.consumption | percent: '1.0-0' }}</span>
-          </div>
-        }
-      </td>
-      <td
-        class="departments-table__balance text-right num"
-        data-label="Balance"
-        [class.text-red-600]="total.balance < 0"
-      >
-        {{ total.balance | currency: 'EUR' : 'symbol' : '1.0-0' }}
-      </td>
-      <td
-        class="departments-table__remaining text-right num white-space-nowrap"
-        [class.text-red-600]="total.remaining < 0"
-      >
-        {{ total.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
-      </td>
-      <td class="departments-table__actions"></td>
     </tr>
   </ng-template>
   <ng-template #emptymessage>

@@ -31,6 +31,7 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { downloadFile } from '../../../core/utils/files';
 
 interface DepartmentRow {
   department: DepartmentResponse;
@@ -211,6 +212,40 @@ export class DepartmentsWidgetComponent {
     },
   };
 
+  // Share of each pôle in the allocation and in the spending. Both are always positive, so a
+  // doughnut reads right; the balance can be negative and stays in the bar chart above.
+  readonly shareOpen = signal(false);
+  readonly shareCharts = computed(() => {
+    const rows = this.overviewRows();
+    // Same pôles in the same order in both charts, so a pôle keeps its colour.
+    const chart = (title: string, key: 'allocated' | 'spent') => ({
+      title,
+      data: {
+        labels: rows.map((row) => row.name),
+        datasets: [{ data: rows.map((row) => row[key]), borderWidth: 0 }],
+      } as ChartData<'doughnut'>,
+    });
+    return [chart('Alloué', 'allocated'), chart('Dépensé', 'spent')];
+  });
+
+  readonly shareOptions: ChartOptions<'doughnut'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: cssColor('--p-text-color'), boxWidth: 12 } },
+      tooltip: {
+        callbacks: {
+          label: (context) => {
+            const values = context.dataset.data as number[];
+            const total = values.reduce((sum, value) => sum + value, 0);
+            const share = total ? Math.round((context.parsed / total) * 100) : 0;
+            return `${this.formatEuro(context.parsed)} (${share} %)`;
+          },
+        },
+      },
+    },
+  };
+
   private formatEuro(value: number): string {
     return this.currency.transform(value, 'EUR', 'symbol', '1.0-0') ?? '';
   }
@@ -302,6 +337,14 @@ export class DepartmentsWidgetComponent {
           this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
         },
       });
+  }
+
+  exportCsv(): void {
+    this.reportingClient.export_occurrence_budget_csv(this.occurrence().id).subscribe({
+      next: (file) => downloadFile(file, `budget-${this.occurrence().name}.csv`),
+      error: (error) =>
+        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) }),
+    });
   }
 
   showItems(row: DepartmentRow): void {

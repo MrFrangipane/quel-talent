@@ -18,7 +18,6 @@ import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
 import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
-import { BudgetWidgetComponent } from './budget/budget-widget.component';
 import { DepartmentsWidgetComponent } from './departments/departments-widget.component';
 import { HelloAssoWidgetComponent } from './helloasso/helloasso-widget.component';
 import { SalesWidgetComponent } from './sales/sales-widget.component';
@@ -33,10 +32,17 @@ interface WidgetDefinition {
   roles: Role[];
 }
 
+/** Tabs that were merged into another one, so old links still land somewhere sensible. */
+const WIDGET_ALIASES: Record<string, string> = { budget: 'departments' };
+
 const WIDGETS: WidgetDefinition[] = [
-  { id: 'budget', name: 'Budget', icon: 'pi pi-euro', roles: [Role.Staff, Role.Accountant] },
+  {
+    id: 'departments',
+    name: 'Budget & pôles',
+    icon: 'pi pi-euro',
+    roles: [Role.Staff, Role.Accountant],
+  },
   { id: 'tickets-sold', name: 'Ventes', icon: 'pi pi-ticket', roles: [Role.Accountant] },
-  { id: 'departments', name: 'Pôles', icon: 'pi pi-flag', roles: [Role.Staff, Role.Accountant] },
   {
     id: 'teams-assignation',
     name: 'Equipes',
@@ -57,7 +63,6 @@ const WIDGETS: WidgetDefinition[] = [
   imports: [
     ButtonModule,
     PageFrameComponent,
-    BudgetWidgetComponent,
     DepartmentsWidgetComponent,
     HelloAssoWidgetComponent,
     SalesWidgetComponent,
@@ -112,9 +117,6 @@ const WIDGETS: WidgetDefinition[] = [
             </div>
           } @else {
             @switch (widgetId()) {
-              @case ('budget') {
-                <app-budget-widget [occurrence]="occurrence()!" />
-              }
               @case ('tickets-sold') {
                 <app-sales-widget [occurrence]="occurrence()!" />
               }
@@ -169,7 +171,7 @@ export class EventDashboardComponent implements OnInit {
   readonly widgets = computed(() =>
     WIDGETS.filter((widget) => this.authService.hasAnyRole(widget.roles)),
   );
-  readonly widgetId = signal('budget');
+  readonly widgetId = signal('departments');
 
   constructor() {
     // Keep the URL in sync so the page can be shared / reopened. The raw id is used so a
@@ -197,7 +199,8 @@ export class EventDashboardComponent implements OnInit {
     // A link to a given occurrence (statistics, shared URL) becomes the current one.
     const occurrenceId = Number(params.get('occurrence_id'));
     if (occurrenceId) this.current.selectOccurrenceById(occurrenceId);
-    const widget = params.get('dashboard_widget');
+    const param = params.get('dashboard_widget');
+    const widget = param ? (WIDGET_ALIASES[param] ?? param) : null;
     if (widget && this.widgets().some((item) => item.id === widget)) this.widgetId.set(widget);
     else if (this.widgets().length) this.widgetId.set(this.widgets()[0].id);
   }

@@ -52,6 +52,55 @@
   }
 }
 
+// Summary -------------------------------------------------------------------------------------
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+
+  &__figures {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+
+    dt {
+      font-size: 0.75rem;
+      color: var(--p-text-muted-color);
+    }
+
+    dd {
+      margin: 0;
+      font-size: 1.125rem;
+      white-space: nowrap;
+    }
+  }
+
+  &__side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+
+    .consumption {
+      min-width: 12rem;
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  .summary__figures {
+    grid-template-columns: repeat(5, auto);
+  }
+}
+
 // Pôles table ---------------------------------------------------------------------------------
 
 .num {
@@ -115,10 +164,6 @@
   tr.departments-table__idle > td {
     color: var(--p-text-muted-color);
   }
-
-  tr.departments-table__total > td {
-    font-weight: 700;
-  }
 }
 
 // Phones: each pôle becomes a compact block — name, remaining and actions on top, then team,
@@ -129,8 +174,7 @@
       display: none;
     }
 
-    tbody > tr,
-    tfoot > tr {
+    tbody > tr {
       display: grid;
       grid-template-columns: repeat(4, 1fr) auto;
       grid-template-areas:
@@ -145,8 +189,7 @@
       border-bottom: 1px solid var(--p-datatable-body-cell-border-color);
     }
 
-    tbody > tr > td,
-    tfoot > tr > td {
+    tbody > tr > td {
       padding: 0;
       border: none;
     }
@@ -242,5 +285,22 @@
 
   &__body {
     padding: 0 1rem 1rem;
+  }
+}
+
+.share {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+
+  &__chart {
+    margin: 0;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .share {
+    grid-template-columns: 1fr 1fr;
   }
 }
