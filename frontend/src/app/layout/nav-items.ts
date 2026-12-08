@@ -12,6 +12,12 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { path: '/my-expenses', label: 'Mes Dépenses', icon: 'pi pi-euro', roles: [Role.Staff] },
   {
+    path: '/submit-expense',
+    label: 'Enregistrer une dépense',
+    icon: 'pi pi-receipt',
+    roles: [Role.Staff],
+  },
+  {
     path: '/submit-income',
     label: 'Enregistrer une recette',
     icon: 'pi pi-plus',

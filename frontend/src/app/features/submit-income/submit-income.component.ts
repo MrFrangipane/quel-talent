@@ -23,7 +23,7 @@ export class SubmitIncomeComponent implements OnInit {
       showAlert(
         this.confirmationService,
         '!! Attention !!',
-        "Cette page permet d'enregistrer une <b>recette</b><br/>Pour enregistrer une dépense, rendez-vous dans 'Mes Dépenses'",
+        "Cette page permet d'enregistrer une <b>recette</b><br/>Pour enregistrer une dépense, utilisez 'Enregistrer une dépense' dans le menu",
         { acceptLabel: 'Je dépose une recette' },
       ),
     );

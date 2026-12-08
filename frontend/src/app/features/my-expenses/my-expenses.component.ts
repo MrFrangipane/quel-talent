@@ -1,7 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
 import { ExpenseProofResponse, ExpenseProofsClient } from '../../core/api/api-client';
@@ -14,8 +12,6 @@ import { ProofTableComponent } from '../../shared/components/proof-table.compone
 @Component({
   selector: 'app-my-expenses',
   imports: [
-    RouterLink,
-    ButtonModule,
     DialogModule,
     PageFrameComponent,
     ProofEditorComponent,
@@ -30,16 +26,7 @@ import { ProofTableComponent } from '../../shared/components/proof-table.compone
         (details)="selected.set($event)"
         (select)="selected.set($event)"
         (refresh)="load()"
-      >
-        <a routerLink="/submit-expense">
-          <p-button
-            icon="pi pi-plus"
-            severity="contrast"
-            size="small"
-            ariaLabel="Enregistrer une dépense"
-          />
-        </a>
-      </app-proof-table>
+      ></app-proof-table>
     </app-page-frame>
 
     <p-dialog
