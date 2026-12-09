@@ -5,8 +5,9 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { Menu, MenuModule } from 'primeng/menu';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { TableModule } from 'primeng/table';
+import { Table, TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
@@ -24,7 +25,7 @@ import {
 } from '../../../core/api/api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { downloadFile } from '../../../core/utils/files';
+import { downloadCsv, downloadFile } from '../../../core/utils/files';
 
 const DEFAULT_DEFINITION = {
   pages: [
@@ -44,6 +45,7 @@ const DEFAULT_DEFINITION = {
     DialogModule,
     InputTextModule,
     MenuModule,
+    MultiSelectModule,
     ProgressSpinnerModule,
     TableModule,
     TextareaModule,
@@ -79,6 +81,27 @@ export class SurveysWidgetComponent {
   readonly answersLoading = signal(false);
   readonly answersError = signal('');
   readonly answerRows = computed(() => this.answers()?.rows ?? []);
+  /** Pages of the survey being viewed, to pick which question columns to show. */
+  readonly pageOptions = computed(() =>
+    (this.answersSurvey()?.definition.pages ?? []).map((page, index) => ({
+      label: page.title || `Page ${index + 1}`,
+      value: page.key,
+    })),
+  );
+  readonly selectedPageKeys = signal<string[]>([]);
+  /** Identity and timestamp columns always; question columns only for the selected pages. */
+  readonly displayedColumns = computed(() => {
+    const columns = this.answers()?.columns ?? [];
+    const pages = this.answersSurvey()?.definition.pages ?? [];
+    if (this.answersMode() !== 'answers' || pages.length < 2) return columns;
+    const selected = new Set(this.selectedPageKeys());
+    const hidden = new Set(
+      pages
+        .filter((page) => !selected.has(page.key))
+        .flatMap((page) => (page.questions ?? []).map((question) => question.key)),
+    );
+    return columns.filter((column) => !hidden.has(column));
+  });
 
   constructor() {
     effect(() => {
@@ -245,6 +268,7 @@ export class SurveysWidgetComponent {
 
   showAnswers(survey: SurveyResponse): void {
     this.answersMode.set('answers');
+    this.selectedPageKeys.set(survey.definition.pages.map((page) => page.key));
     this.answersSurvey.set(survey);
   }
 
@@ -263,6 +287,15 @@ export class SurveysWidgetComponent {
         this.error(error);
       },
     });
+  }
+
+  /** Exports what the answers dialog shows: the selected pages' columns and the rows matching the search. */
+  downloadDisplayedCsv(table: Table): void {
+    const survey = this.answersSurvey();
+    if (!survey) return;
+    const rows = (table.filteredValue as Record<string, unknown>[] | null) ?? this.answerRows();
+    const suffix = this.answersMode() === 'missing' ? '-reponses-manquantes' : '-reponses';
+    downloadCsv(this.displayedColumns(), rows, `${survey.slug}${suffix}.csv`);
   }
 
   private loadAnswers(survey: SurveyResponse, mode: 'answers' | 'missing'): void {

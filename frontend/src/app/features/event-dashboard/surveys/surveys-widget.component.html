@@ -169,6 +169,21 @@
       [outlined]="answersMode() !== 'missing'"
       (onClick)="answersMode.set('missing')"
     />
+    @if (answersMode() === 'answers' && pageOptions().length > 1) {
+      <p-multiselect
+        [options]="pageOptions()"
+        [ngModel]="selectedPageKeys()"
+        (ngModelChange)="selectedPageKeys.set($event)"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Pages à afficher"
+        selectedItemsLabel="{0} pages sélectionnées"
+        [maxSelectedLabels]="1"
+        appendTo="body"
+        size="small"
+        styleClass="w-full sm:w-16rem"
+      />
+    }
     <input
       #search
       pInputText
@@ -181,7 +196,7 @@
       icon="pi pi-download"
       severity="contrast"
       size="small"
-      (onClick)="downloadCsv(answersSurvey()!, answersMode() === 'missing')"
+      (onClick)="downloadDisplayedCsv(table)"
     />
   </div>
   @if (answersError()) {
@@ -190,8 +205,8 @@
   <p-table
     #table
     [value]="answerRows()"
-    [columns]="answers()?.columns ?? []"
-    [globalFilterFields]="answers()?.columns ?? []"
+    [columns]="displayedColumns()"
+    [globalFilterFields]="displayedColumns()"
     [loading]="answersLoading()"
     [scrollable]="true"
     scrollHeight="60vh"
@@ -218,7 +233,7 @@
     </ng-template>
     <ng-template #emptymessage>
       <tr>
-        <td [attr.colspan]="answers()?.columns?.length ?? 1" class="font-italic">
+        <td [attr.colspan]="displayedColumns().length || 1" class="font-italic">
           {{
             answersMode() === 'missing'
               ? 'Aucune réponse manquante pour ce questionnaire.'
