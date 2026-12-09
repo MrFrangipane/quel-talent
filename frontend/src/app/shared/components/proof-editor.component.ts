@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -24,6 +25,7 @@ import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 @Component({
   selector: 'app-proof-editor',
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     ButtonModule,
     CheckboxModule,
@@ -35,8 +37,16 @@ import { ProofEditorFrameComponent } from './proof-editor-frame.component';
     ProofEditorFrameComponent,
   ],
   template: `
-    @let locked = proof().is_locked;
-    <app-proof-editor-frame [proofId]="proof().id" [pageCount]="proof().page_count">
+    @if (framed()) {
+      <app-proof-editor-frame [proofId]="proof().id" [pageCount]="proof().page_count">
+        <ng-container [ngTemplateOutlet]="form" />
+      </app-proof-editor-frame>
+    } @else {
+      <ng-container [ngTemplateOutlet]="form" />
+    }
+
+    <ng-template #form>
+      @let locked = proof().is_locked;
       <div class="flex flex-column gap-2 w-full">
         <p-iftalabel>
           <p-select
@@ -181,8 +191,18 @@ import { ProofEditorFrameComponent } from './proof-editor-frame.component';
             />
           </div>
         }
+        @if (cancellable()) {
+          <p-button
+            label="Annuler"
+            severity="secondary"
+            [text]="true"
+            [fluid]="true"
+            [disabled]="saving()"
+            (onClick)="cancelled.emit()"
+          />
+        }
       </div>
-    </app-proof-editor-frame>
+    </ng-template>
   `,
 })
 export class ProofEditorComponent {
@@ -192,6 +212,11 @@ export class ProofEditorComponent {
 
   readonly proof = input.required<ExpenseProofResponse>();
   readonly saved = output<ExpenseProofResponse>();
+  /** False when the host already shows the proof (the review workspace). */
+  readonly framed = input(true);
+  /** Shows « Annuler », for an editor opened in place of a read-only view. */
+  readonly cancellable = input(false);
+  readonly cancelled = output<void>();
 
   readonly eventId = signal<number | null>(null);
   readonly occurrences = computed(() => this.store.occurrencesOf(this.eventId()));

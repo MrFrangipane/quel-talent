@@ -1,14 +1,9 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { Observable } from 'rxjs';
 
-import { ExpenseProofsClient, FileResponse, IncomeProofsClient } from '../../core/api/api-client';
 import { LayoutService } from '../../core/layout.service';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { downloadFile } from '../../core/utils/files';
 import { ProofImageComponent } from './proof-image.component';
+import { ProofOriginalButtonComponent } from './proof-original-button.component';
 import { ProofViewerComponent } from './proof-viewer.component';
 
 /**
@@ -19,7 +14,7 @@ import { ProofViewerComponent } from './proof-viewer.component';
  */
 @Component({
   selector: 'app-proof-editor-frame',
-  imports: [ButtonModule, DialogModule, ProofImageComponent, ProofViewerComponent],
+  imports: [DialogModule, ProofImageComponent, ProofOriginalButtonComponent, ProofViewerComponent],
   template: `
     <div class="frame" [class.frame--wide]="layout.isWide()">
       <div class="fields"><ng-content /></div>
@@ -32,16 +27,7 @@ import { ProofViewerComponent } from './proof-viewer.component';
               · {{ pageCount() }} pages
             }
           </span>
-          <p-button
-            label="Ouvrir l'original"
-            icon="pi pi-external-link"
-            severity="secondary"
-            size="small"
-            [text]="true"
-            styleClass="white-space-nowrap flex-shrink-0"
-            [loading]="opening()"
-            (onClick)="openOriginal()"
-          />
+          <app-proof-original-button [proofId]="proofId()" [kind]="kind()" />
         </div>
 
         @if (layout.isWide()) {
@@ -96,16 +82,7 @@ import { ProofViewerComponent } from './proof-viewer.component';
           <small class="text-color-secondary">
             Molette ou pincement pour zoomer, glisser pour déplacer
           </small>
-          <p-button
-            label="Ouvrir l'original"
-            icon="pi pi-external-link"
-            severity="secondary"
-            size="small"
-            [text]="true"
-            styleClass="white-space-nowrap flex-shrink-0"
-            [loading]="opening()"
-            (onClick)="openOriginal()"
-          />
+          <app-proof-original-button [proofId]="proofId()" [kind]="kind()" />
         </div>
       }
     </p-dialog>
@@ -150,47 +127,13 @@ import { ProofViewerComponent } from './proof-viewer.component';
 })
 export class ProofEditorFrameComponent {
   readonly layout = inject(LayoutService);
-  private readonly expenseClient = inject(ExpenseProofsClient);
-  private readonly incomeClient = inject(IncomeProofsClient);
-  private readonly messageService = inject(MessageService);
 
   readonly proofId = input.required<number>();
   readonly pageCount = input(1);
   readonly kind = input<'expense' | 'income'>('expense');
 
   readonly fullscreen = signal(false);
-  readonly opening = signal(false);
   readonly pagesLabel = computed(() =>
     this.pageCount() > 1 ? `${this.pageCount()} pages` : '1 page',
   );
-
-  /**
-   * The file needs the bearer token, so it is fetched then shown from an object URL. The tab is
-   * opened before the request, while the click still counts as a user gesture (popup blockers).
-   */
-  openOriginal(): void {
-    const tab = window.open('', '_blank');
-    const request: Observable<FileResponse> =
-      this.kind() === 'expense'
-        ? this.expenseClient.get_expense_proof_file(this.proofId())
-        : this.incomeClient.get_income_proof_file(this.proofId());
-    this.opening.set(true);
-    request.subscribe({
-      next: (file) => {
-        this.opening.set(false);
-        if (!tab) {
-          downloadFile(file, `justificatif-${this.proofId()}`);
-          return;
-        }
-        const url = URL.createObjectURL(file.data);
-        tab.location.href = url;
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      },
-      error: (error) => {
-        this.opening.set(false);
-        tab?.close();
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
-    });
-  }
 }

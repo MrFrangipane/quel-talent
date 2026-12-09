@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -10,6 +10,7 @@ import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 
@@ -24,12 +25,14 @@ import {
   UserResponse,
 } from '../../core/api/api-client';
 import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
+import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { showAlert } from '../../core/utils/alert';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { openFile } from '../../core/utils/files';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
+import { ProofOriginalButtonComponent } from '../../shared/components/proof-original-button.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
 import { ProofViewerComponent } from '../../shared/components/proof-viewer.component';
 
@@ -40,6 +43,7 @@ type Severity =
   selector: 'app-review-expenses',
   imports: [
     CurrencyPipe,
+    DatePipe,
     FormsModule,
     ButtonModule,
     CheckboxModule,
@@ -49,17 +53,21 @@ type Severity =
     InputTextModule,
     ProgressSpinnerModule,
     SelectModule,
+    SelectButtonModule,
     ToolbarModule,
     TooltipModule,
     PageFrameComponent,
     ProofEditorComponent,
+    ProofOriginalButtonComponent,
     ProofTableComponent,
     ProofViewerComponent,
   ],
   templateUrl: './review-expenses.component.html',
+  styleUrl: './review-expenses.component.scss',
 })
 export class ReviewExpensesComponent implements OnInit {
   readonly store = inject(ReferenceDataStore);
+  readonly layout = inject(LayoutService);
   private readonly proofsClient = inject(ExpenseProofsClient);
   private readonly reportsClient = inject(ExpenseReportsClient);
   private readonly messageService = inject(MessageService);
@@ -79,7 +87,14 @@ export class ReviewExpensesComponent implements OnInit {
   readonly selected = signal<ExpenseProofResponse | null>(null);
   private readonly selectedId = computed(() => this.selected()?.id);
   readonly detailsVisible = signal(false);
-  readonly editing = signal<ExpenseProofResponse | null>(null);
+  /** The selected proof's details are being edited in the workspace: the decision waits. */
+  readonly editingInline = signal(false);
+  /** Narrow screens show the proof and the details as tabs. */
+  readonly tab = signal<'proof' | 'details'>('proof');
+  readonly tabs = [
+    { label: 'Justificatif', value: 'proof' },
+    { label: 'Détails', value: 'details' },
+  ];
   readonly reviewing = signal(false);
   comment = '';
 
@@ -157,12 +172,26 @@ export class ReviewExpensesComponent implements OnInit {
 
   showDetails(proof: ExpenseProofResponse): void {
     this.selected.set(proof);
+    this.editingInline.set(false);
+    this.tab.set('proof');
     this.detailsVisible.set(true);
   }
 
+  /** The table's edit action opens the same workspace, already editing. */
   edit(proof: ExpenseProofResponse): void {
-    this.detailsVisible.set(false);
-    this.editing.set(proof);
+    this.showDetails(proof);
+    this.startEdit();
+  }
+
+  startEdit(): void {
+    this.editingInline.set(true);
+    this.tab.set('details');
+  }
+
+  /** Closing the workspace drops an edit in progress. */
+  onDetailsVisibleChange(visible: boolean): void {
+    this.detailsVisible.set(visible);
+    if (!visible) this.editingInline.set(false);
   }
 
   canReview(proof: ExpenseProofResponse | null): boolean {
@@ -174,6 +203,7 @@ export class ReviewExpensesComponent implements OnInit {
   }
 
   select(offset: number): void {
+    if (this.editingInline()) return;
     const proofs = this.proofs();
     const index = proofs.findIndex((proof) => proof.id === this.selected()?.id);
     const next = proofs[index + offset];
@@ -182,7 +212,7 @@ export class ReviewExpensesComponent implements OnInit {
 
   setState(state: ProofStateResponse): void {
     const proof = this.selected();
-    if (!proof) return;
+    if (!proof || this.editingInline()) return;
     if (proof.state.id === state.id && proof.comment === this.comment) return;
     if (state.require_comment && !this.comment.trim()) {
       showAlert(
@@ -213,9 +243,9 @@ export class ReviewExpensesComponent implements OnInit {
 
   onEdited(proof: ExpenseProofResponse): void {
     this.replace(proof);
-    // Opened from the review dialog: keep reviewing the corrected proof.
+    // Back to reviewing the corrected proof.
     if (this.selected()?.id === proof.id) this.selected.set(proof);
-    this.editing.set(null);
+    this.editingInline.set(false);
   }
 
   generateReport(): void {

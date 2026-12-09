@@ -73,128 +73,184 @@
   </div>
 </app-page-frame>
 
-<!-- Review dialog -->
+<!-- Review workspace: the proof once, the details (read-only or edited in place) and the decision.
+     Wide: proof on the left, details and decision on the right. Narrower: tabs, decision below. -->
 <p-dialog
   [visible]="detailsVisible()"
-  (visibleChange)="detailsVisible.set($event)"
-  [header]="selected()?.description ?? 'Détails'"
-  styleClass="phone-fullscreen phone-fullscreen--xl"
+  (visibleChange)="onDetailsVisibleChange($event)"
+  [header]="(editingInline() ? 'Modification · ' : '') + (selected()?.description ?? 'Détails')"
+  [closable]="!editingInline()"
+  [closeOnEscape]="!editingInline()"
+  styleClass="phone-fullscreen phone-fullscreen--xxl"
 >
+  <!-- While editing, the × is hidden: leaving the edit goes through Annuler or Sauvegarder,
+       so the × can't be mistaken for « close the edit » and drop the whole review. -->
   @if (selected(); as proof) {
-    <!-- Summary as rows: member + amount, then one line per detail (side by side from tablet up). -->
-    <div class="mb-3">
-      <div class="flex align-items-baseline justify-content-between gap-3">
-        <span class="font-semibold">{{ store.userName(proof.user_id) }}</span>
-        <span class="flex align-items-center gap-2">
-          <span class="text-2xl font-bold text-primary white-space-nowrap">
-            {{ proof.amount | currency: 'EUR' }}
-          </span>
-          <p-button
-            icon="pi pi-pencil"
-            severity="secondary"
-            size="small"
-            [outlined]="true"
-            pTooltip="Modifier la dépense"
-            ariaLabel="Modifier la dépense"
-            tooltipPosition="bottom"
-            (onClick)="editing.set(proof)"
-          />
+    @let compact = layout.isTablet();
+    @if (compact) {
+      <!-- What the review is about, visible on both tabs. -->
+      <div class="flex align-items-baseline justify-content-between gap-3 mb-2">
+        <span class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
+          {{ store.userName(proof.user_id) }}
+        </span>
+        <span class="text-xl font-bold text-primary white-space-nowrap">
+          {{ proof.amount | currency: 'EUR' }}
         </span>
       </div>
-      <div class="flex flex-column gap-1 mt-1 md:flex-row md:flex-wrap md:column-gap-4">
-        @let department = store.departmentsById().get(proof.department_id);
-        @let type = store.expenseTypesById().get(proof.expense_type_id);
-        <span>{{ store.occurrenceLabel(proof.occurrence_id) }}</span>
-        <span>
-          <i class="pi {{ department?.icon }} mr-1"></i>{{ department?.name }}
-          <span class="text-color-secondary mx-1">·</span>
-          <i class="pi {{ type?.icon }} mr-1"></i>{{ type?.name }}
-        </span>
-        @if (proof.is_locked) {
-          <span class="font-italic text-color-secondary">
-            <i class="pi pi-lock mr-1"></i>Verrouillée · Note de frais {{ proof.report_id }}
-          </span>
+      <p-selectbutton
+        [options]="tabs"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="tab()"
+        (ngModelChange)="tab.set($event)"
+        [allowEmpty]="false"
+        [fluid]="true"
+        class="mb-3"
+      />
+    }
+
+    <div class="review" [class.review--wide]="!compact">
+      @if (!compact || tab() === 'proof') {
+        <div class="review__proof">
+          <app-proof-viewer
+            [proofId]="proof.id"
+            [pageCount]="proof.page_count"
+            [height]="
+              compact
+                ? 'max(12rem, calc(100dvh - 24.5rem))'
+                : 'max(20rem, min(42rem, calc(90dvh - 9rem)))'
+            "
+          />
+          <div class="flex align-items-center justify-content-between gap-2 mt-1">
+            <small class="text-color-secondary">
+              Molette ou pincement pour zoomer, glisser pour déplacer
+            </small>
+            <app-proof-original-button [proofId]="proof.id" />
+          </div>
+        </div>
+      }
+
+      @if (!compact || tab() === 'details') {
+        <div class="review__details">
+          @if (editingInline()) {
+            <app-proof-editor
+              [proof]="proof"
+              [framed]="false"
+              [cancellable]="true"
+              (saved)="onEdited($event)"
+              (cancelled)="editingInline.set(false)"
+            />
+          } @else {
+            <!-- Compact screens already show member and amount above the tabs. -->
+            @if (!compact) {
+              <div class="flex align-items-baseline justify-content-between gap-3 mb-2">
+                <span class="font-semibold">{{ store.userName(proof.user_id) }}</span>
+                <span class="text-2xl font-bold text-primary white-space-nowrap">
+                  {{ proof.amount | currency: 'EUR' }}
+                </span>
+              </div>
+            }
+            <div class="flex flex-column gap-1">
+              @let department = store.departmentsById().get(proof.department_id);
+              @let type = store.expenseTypesById().get(proof.expense_type_id);
+              <span>{{ store.occurrenceLabel(proof.occurrence_id) }}</span>
+              <span>{{ proof.date | date: 'dd/MM/yyyy' }}</span>
+              <span>
+                <i class="pi {{ department?.icon }} mr-1"></i>{{ department?.name }}
+                <span class="text-color-secondary mx-1">·</span>
+                <i class="pi {{ type?.icon }} mr-1"></i>{{ type?.name }}
+              </span>
+              @if (proof.is_internal) {
+                <span class="text-color-secondary">Dépense interne</span>
+              }
+              @if (proof.is_locked) {
+                <span class="font-italic text-color-secondary">
+                  <i class="pi pi-lock mr-1"></i>Verrouillée · Note de frais {{ proof.report_id }}
+                </span>
+              }
+            </div>
+            @if (!proof.is_locked) {
+              <p-button
+                label="Modifier"
+                icon="pi pi-pencil"
+                severity="secondary"
+                size="small"
+                [outlined]="true"
+                styleClass="mt-3"
+                (onClick)="startEdit()"
+              />
+            }
+          }
+        </div>
+      }
+
+      <!-- Hidden while editing: the decision is about the saved values. -->
+      <div class="review__decision">
+        @if (editingInline()) {
+          <small class="block text-color-secondary">
+            <i class="pi pi-info-circle mr-1"></i>Enregistrez ou annulez la modification pour
+            valider ou changer de dépense.
+          </small>
+        } @else {
+          <div class="flex gap-2 align-items-center mb-3">
+            @if (canReview(proof)) {
+              <p-button
+                [icon]="proof.state.icon"
+                [severity]="severity(proof.state.color)"
+                [pTooltip]="proof.state.name"
+                [rounded]="true"
+                [disabled]="true"
+              />
+            }
+            <p-floatlabel variant="on" class="flex-1">
+              <input
+                pInputText
+                id="comment"
+                class="w-full"
+                autocomplete="off"
+                [(ngModel)]="comment"
+                [disabled]="!canReview(proof) || editingInline()"
+              />
+              <label for="comment">Commentaire</label>
+            </p-floatlabel>
+          </div>
+
+          <div class="flex justify-content-center align-items-center gap-3">
+            <p-button
+              icon="pi pi-chevron-left"
+              severity="secondary"
+              [outlined]="true"
+              pTooltip="Dépense précédente"
+              ariaLabel="Dépense précédente"
+              tooltipPosition="bottom"
+              [disabled]="editingInline()"
+              (onClick)="select(-1)"
+            />
+            @for (state of manualStates(); track state.id) {
+              <p-button
+                [icon]="state.icon"
+                [severity]="severity(state.color)"
+                [pTooltip]="state.name"
+                [ariaLabel]="state.name"
+                tooltipPosition="bottom"
+                [disabled]="!canReview(proof) || reviewing() || editingInline()"
+                (onClick)="setState(state)"
+              />
+            }
+            <p-button
+              icon="pi pi-chevron-right"
+              severity="secondary"
+              [outlined]="true"
+              pTooltip="Dépense suivante"
+              ariaLabel="Dépense suivante"
+              tooltipPosition="bottom"
+              [disabled]="editingInline()"
+              (onClick)="select(1)"
+            />
+          </div>
         }
       </div>
     </div>
-
-    <!-- Fills what the summary, comment and buttons leave of the screen, at most 29rem. -->
-    <app-proof-viewer
-      [proofId]="proof.id"
-      [pageCount]="proof.page_count"
-      height="max(12rem, min(29rem, calc(100dvh - 22rem)))"
-    />
-    <small class="text-color-secondary">
-      Molette ou pincement pour zoomer, glisser pour déplacer
-    </small>
-
-    <div class="flex gap-2 align-items-center my-3">
-      @if (canReview(proof)) {
-        <p-button
-          [icon]="proof.state.icon"
-          [severity]="severity(proof.state.color)"
-          [pTooltip]="proof.state.name"
-          [rounded]="true"
-          [disabled]="true"
-        />
-      }
-      <p-floatlabel variant="on" class="flex-1">
-        <input
-          pInputText
-          id="comment"
-          class="w-full"
-          autocomplete="off"
-          [(ngModel)]="comment"
-          [disabled]="!canReview(proof)"
-        />
-        <label for="comment">Commentaire</label>
-      </p-floatlabel>
-    </div>
-
-    <div class="flex justify-content-center gap-3">
-      <p-button
-        icon="pi pi-chevron-left"
-        severity="secondary"
-        [outlined]="true"
-        pTooltip="Dépense précédente"
-        ariaLabel="Dépense précédente"
-        tooltipPosition="bottom"
-        (onClick)="select(-1)"
-      />
-      @for (state of manualStates(); track state.id) {
-        <p-button
-          [icon]="state.icon"
-          [severity]="severity(state.color)"
-          [pTooltip]="state.name"
-          [ariaLabel]="state.name"
-          tooltipPosition="bottom"
-          [disabled]="!canReview(proof) || reviewing()"
-          (onClick)="setState(state)"
-        />
-      }
-      <p-button
-        icon="pi pi-chevron-right"
-        severity="secondary"
-        [outlined]="true"
-        pTooltip="Dépense suivante"
-        ariaLabel="Dépense suivante"
-        tooltipPosition="bottom"
-        (onClick)="select(1)"
-      />
-    </div>
-  }
-</p-dialog>
-
-<!-- Edit dialog -->
-<p-dialog
-  [visible]="!!editing()"
-  (visibleChange)="!$event && editing.set(null)"
-  [modal]="true"
-  [header]="editing()?.description ?? 'Modifier la dépense'"
-  styleClass="phone-fullscreen phone-fullscreen--proof"
->
-  @if (editing(); as proof) {
-    <app-proof-editor [proof]="proof" (saved)="onEdited($event)" />
   }
 </p-dialog>
 

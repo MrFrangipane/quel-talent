@@ -1,0 +1,33 @@
+// Review workspace -----------------------------------------------------------------------------
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+// Proof on the left (full height), details then decision on the right.
+.review--wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'proof details'
+    'proof decision';
+  column-gap: 1.5rem;
+  row-gap: 1rem;
+
+  .review__proof {
+    grid-area: proof;
+  }
+
+  .review__details {
+    grid-area: details;
+  }
+
+  .review__decision {
+    grid-area: decision;
+    align-self: end;
+    padding-top: 1rem;
+    border-top: 1px solid var(--p-content-border-color);
+  }
+}
