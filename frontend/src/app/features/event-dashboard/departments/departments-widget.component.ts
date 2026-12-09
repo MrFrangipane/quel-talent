@@ -23,7 +23,9 @@ import {
   DepartmentBudgetResponse,
   DepartmentBudgetsClient,
   DepartmentResponse,
+  ExpenseProofResponse,
   ExpenseProofsClient,
+  IncomeProofResponse,
   IncomeProofsClient,
   OccurrenceResponse,
   ReportingClient,
@@ -34,6 +36,8 @@ import { LayoutService } from '../../../core/layout.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadFile } from '../../../core/utils/files';
+import { IncomeProofEditorComponent } from '../../../shared/components/income-proof-editor.component';
+import { ProofEditorComponent } from '../../../shared/components/proof-editor.component';
 
 interface DepartmentRow {
   department: DepartmentResponse;
@@ -83,6 +87,8 @@ function cssColor(name: string): string {
     TableModule,
     TagModule,
     TooltipModule,
+    ProofEditorComponent,
+    IncomeProofEditorComponent,
   ],
   templateUrl: './departments-widget.component.html',
   styleUrl: './departments-widget.component.scss',
@@ -303,6 +309,14 @@ export class DepartmentsWidgetComponent {
   readonly listing = signal<{ title: string; departmentId: number | null } | null>(null);
   readonly items = signal<BudgetItemResponse[]>([]);
   readonly itemsLoading = signal(false);
+  /** Proof behind a ledger line, open in the editor dialog. */
+  readonly editingProof = signal<
+    | { kind: 'expense'; proof: ExpenseProofResponse }
+    | { kind: 'income'; proof: IncomeProofResponse }
+    | null
+  >(null);
+  /** Line whose proof is being fetched before the editor opens. */
+  readonly editLoadingKey = signal<string | null>(null);
 
   // Allocation, inline in the table (tablet and desktop; phones keep the dialog).
   /** Only accountants (and admins) set allocations; the API refuses it to staff. */
@@ -523,5 +537,48 @@ export class DepartmentsWidgetComponent {
       error: (error) =>
         this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) }),
     });
+  }
+
+  itemKey(item: BudgetItemResponse): string {
+    return item.expense_proof_id ? `e${item.expense_proof_id}` : `i${item.income_proof_id}`;
+  }
+
+  /** There is no get-by-id endpoint: fetch the occurrence's proofs and pick the line's one. */
+  editItem(item: BudgetItemResponse): void {
+    const occurrenceId = this.occurrence().id;
+    const fail = (summary: string) => {
+      this.editLoadingKey.set(null);
+      this.messageService.add({ severity: 'error', summary });
+    };
+    this.editLoadingKey.set(this.itemKey(item));
+    if (item.expense_proof_id) {
+      const id = item.expense_proof_id;
+      this.expenseClient.get_expense_proofs(occurrenceId, undefined).subscribe({
+        next: (proofs) => {
+          const proof = proofs.find((p) => p.id === id);
+          if (!proof) return fail('Dépense introuvable');
+          this.editLoadingKey.set(null);
+          this.editingProof.set({ kind: 'expense', proof });
+        },
+        error: (error) => fail(apiErrorMessage(error)),
+      });
+    } else if (item.income_proof_id) {
+      const id = item.income_proof_id;
+      this.incomeClient.get_income_proofs(occurrenceId).subscribe({
+        next: (proofs) => {
+          const proof = proofs.find((p) => p.id === id);
+          if (!proof) return fail('Recette introuvable');
+          this.editLoadingKey.set(null);
+          this.editingProof.set({ kind: 'income', proof });
+        },
+        error: (error) => fail(apiErrorMessage(error)),
+      });
+    }
+  }
+
+  onProofSaved(): void {
+    this.editingProof.set(null);
+    this.loadItems();
+    this.load();
   }
 }

@@ -437,15 +437,27 @@
         </td>
         <td class="budget-items__action">
           @if (item.expense_proof_id || item.income_proof_id) {
-            <p-button
-              [icon]="item.is_deleted ? 'pi pi-undo' : 'pi pi-times'"
-              [severity]="item.is_deleted ? 'info' : 'danger'"
-              size="small"
-              [outlined]="true"
-              [pTooltip]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
-              [ariaLabel]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
-              (onClick)="toggleItem(item)"
-            />
+            <div class="flex gap-1 justify-content-end">
+              <p-button
+                icon="pi pi-pencil"
+                severity="secondary"
+                size="small"
+                [outlined]="true"
+                [loading]="editLoadingKey() === itemKey(item)"
+                pTooltip="Modifier"
+                ariaLabel="Modifier"
+                (onClick)="editItem(item)"
+              />
+              <p-button
+                [icon]="item.is_deleted ? 'pi pi-undo' : 'pi pi-times'"
+                [severity]="item.is_deleted ? 'info' : 'danger'"
+                size="small"
+                [outlined]="true"
+                [pTooltip]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+                [ariaLabel]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+                (onClick)="toggleItem(item)"
+              />
+            </div>
           }
         </td>
       </tr>
@@ -456,4 +468,21 @@
       </tr>
     </ng-template>
   </p-table>
+</p-dialog>
+
+<!-- Proof editor dialog: the same editors as « Mes dépenses » -->
+<p-dialog
+  [header]="editingProof()?.kind === 'income' ? 'Recette' : 'Dépense'"
+  [modal]="true"
+  styleClass="phone-fullscreen phone-fullscreen--md"
+  [visible]="!!editingProof()"
+  (visibleChange)="!$event && editingProof.set(null)"
+>
+  @if (editingProof(); as edit) {
+    @if (edit.kind === 'expense') {
+      <app-proof-editor [proof]="edit.proof" (saved)="onProofSaved()" />
+    } @else {
+      <app-income-proof-editor [proof]="edit.proof" (saved)="onProofSaved()" />
+    }
+  }
 </p-dialog>
