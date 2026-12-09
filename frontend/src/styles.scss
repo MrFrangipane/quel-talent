@@ -55,6 +55,18 @@ a {
   .p-dialog.phone-fullscreen--xxl {
     width: min(80rem, 95vw);
   }
+
+  // Proof editors: a form-sized window, widened to put the document beside the form when there is
+  // room (same breakpoint as LayoutService.isWide).
+  .p-dialog.phone-fullscreen--proof {
+    width: min(26rem, 95vw);
+  }
+}
+
+@media (min-width: 1200px) {
+  .p-dialog.phone-fullscreen--proof {
+    width: min(75rem, 95vw);
+  }
 }
 
 // Destructive entry in a popup menu (MenuItem styleClass).

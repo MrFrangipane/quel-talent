@@ -5,7 +5,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 
 from app.config import settings
-from app.finance.api.actor import IMAGE_RESPONSES, actor_of, image_media_type
+from app.finance.api.actor import (
+    IMAGE_RESPONSES,
+    ORIGINAL_FILE_RESPONSES,
+    actor_of,
+    image_media_type,
+    original_file_response,
+)
 from app.finance.application.commands.submit_proof import SubmitExpenseProofCommand
 from app.finance.application.commands.update_expense_proof import (
     ReviewExpenseProofCommand,
@@ -18,7 +24,11 @@ from app.finance.application.dto.finance_dto import (
     ReviewExpenseProofRequest,
     UpdateExpenseProofRequest,
 )
-from app.finance.application.queries.get_proofs import GetExpenseProofPageQuery, GetExpenseProofsQuery
+from app.finance.application.queries.get_proofs import (
+    GetExpenseProofOriginalQuery,
+    GetExpenseProofPageQuery,
+    GetExpenseProofsQuery,
+)
 from app.finance.dependencies import (
     get_document_storage,
     get_expense_proof_repo,
@@ -200,3 +210,21 @@ async def get_expense_proof_page(
     if content is None:
         raise _NOT_FOUND
     return Response(content=content, media_type=image_media_type(content))
+
+
+@router.get(
+    "/expense-proofs/{proof_id}/file",
+    response_class=Response,
+    responses=ORIGINAL_FILE_RESPONSES,
+    operation_id="get_expense_proof_file",
+)
+async def get_expense_proof_file(
+    proof_id: int,
+    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    repo: ProofRepo,
+    storage: Annotated[DocumentStorage, Depends(get_document_storage)],
+):
+    result = await GetExpenseProofOriginalQuery(repo, storage).execute(actor_of(current_user), proof_id)
+    if result is None:
+        raise _NOT_FOUND
+    return original_file_response(*result)

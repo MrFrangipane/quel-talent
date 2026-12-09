@@ -18,7 +18,7 @@ import {
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
-import { ProofImageComponent } from './proof-image.component';
+import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 
 /** Edit an expense proof (legacy `app-proof-editor`). Locked proofs are read-only. */
 @Component({
@@ -32,157 +32,157 @@ import { ProofImageComponent } from './proof-image.component';
     InputNumberModule,
     InputTextModule,
     SelectModule,
-    ProofImageComponent,
+    ProofEditorFrameComponent,
   ],
   template: `
     @let locked = proof().is_locked;
-    <div class="flex flex-column gap-2 w-full">
-      <p-iftalabel>
-        <p-select
-          inputId="editor-event"
-          [options]="store.events()"
-          optionValue="id"
-          [ngModel]="eventId()"
-          (ngModelChange)="onEventChange($event)"
-          [disabled]="locked"
-          appendTo="body"
-          styleClass="w-full"
-        >
-          <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-          <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-        </p-select>
-        <label for="editor-event">Evènement</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-select
-          inputId="editor-occurrence"
-          [options]="occurrences()"
-          optionLabel="name"
-          optionValue="id"
-          [(ngModel)]="occurrenceId"
-          [disabled]="locked"
-          appendTo="body"
-          styleClass="w-full"
-        />
-        <label for="editor-occurrence">Occurrence</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-input-number
-          inputId="editor-amount"
-          [(ngModel)]="amount"
-          mode="currency"
-          currency="EUR"
-          locale="fr-FR"
-          [disabled]="locked"
-          [fluid]="true"
-        />
-        <label for="editor-amount">Montant</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <input
-          pInputText
-          id="editor-description"
-          [(ngModel)]="description"
-          [disabled]="locked"
-          class="w-full"
-        />
-        <label for="editor-description">Description</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-date-picker
-          inputId="editor-date"
-          [(ngModel)]="date"
-          [readonlyInput]="true"
-          [showButtonBar]="true"
-          dateFormat="dd/mm/yy"
-          appendTo="body"
-          [disabled]="locked"
-          [fluid]="true"
-        />
-        <label for="editor-date">Date</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-select
-          inputId="editor-department"
-          [options]="store.departments()"
-          optionValue="id"
-          [(ngModel)]="departmentId"
-          [disabled]="locked"
-          appendTo="body"
-          styleClass="w-full"
-        >
-          <ng-template #selectedItem let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+    <app-proof-editor-frame [proofId]="proof().id" [pageCount]="proof().page_count">
+      <div class="flex flex-column gap-2 w-full">
+        <p-iftalabel>
+          <p-select
+            inputId="editor-event"
+            [options]="store.events()"
+            optionValue="id"
+            [ngModel]="eventId()"
+            (ngModelChange)="onEventChange($event)"
+            [disabled]="locked"
+            appendTo="body"
+            styleClass="w-full"
           >
-          <ng-template #item let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+            <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+          </p-select>
+          <label for="editor-event">Evènement</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-select
+            inputId="editor-occurrence"
+            [options]="occurrences()"
+            optionLabel="name"
+            optionValue="id"
+            [(ngModel)]="occurrenceId"
+            [disabled]="locked"
+            appendTo="body"
+            styleClass="w-full"
+          />
+          <label for="editor-occurrence">Occurrence</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-input-number
+            inputId="editor-amount"
+            [(ngModel)]="amount"
+            mode="currency"
+            currency="EUR"
+            locale="fr-FR"
+            [disabled]="locked"
+            [fluid]="true"
+          />
+          <label for="editor-amount">Montant</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <input
+            pInputText
+            id="editor-description"
+            [(ngModel)]="description"
+            [disabled]="locked"
+            class="w-full"
+          />
+          <label for="editor-description">Description</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-date-picker
+            inputId="editor-date"
+            [(ngModel)]="date"
+            [readonlyInput]="true"
+            [showButtonBar]="true"
+            dateFormat="dd/mm/yy"
+            appendTo="body"
+            [disabled]="locked"
+            [fluid]="true"
+          />
+          <label for="editor-date">Date</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-select
+            inputId="editor-department"
+            [options]="store.departments()"
+            optionValue="id"
+            [(ngModel)]="departmentId"
+            [disabled]="locked"
+            appendTo="body"
+            styleClass="w-full"
           >
-        </p-select>
-        <label for="editor-department">Pôle</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-select
-          inputId="editor-type"
-          [options]="store.expenseTypes()"
-          optionValue="id"
-          [(ngModel)]="expenseTypeId"
-          [disabled]="locked"
-          appendTo="body"
-          styleClass="w-full"
-        >
-          <ng-template #selectedItem let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            <ng-template #selectedItem let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+            <ng-template #item let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+          </p-select>
+          <label for="editor-department">Pôle</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-select
+            inputId="editor-type"
+            [options]="store.expenseTypes()"
+            optionValue="id"
+            [(ngModel)]="expenseTypeId"
+            [disabled]="locked"
+            appendTo="body"
+            styleClass="w-full"
           >
-          <ng-template #item let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            <ng-template #selectedItem let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+            <ng-template #item let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+          </p-select>
+          <label for="editor-type">Type de dépense</label>
+        </p-iftalabel>
+        <div class="flex align-items-center">
+          <p-checkbox
+            inputId="editor-internal"
+            [binary]="true"
+            [(ngModel)]="isInternal"
+            [disabled]="locked"
+          />
+          <label for="editor-internal" class="ml-2"
+            >Dépense interne (faite avec le compte de l'asso)</label
           >
-        </p-select>
-        <label for="editor-type">Type de dépense</label>
-      </p-iftalabel>
-      <div class="flex align-items-center">
-        <p-checkbox
-          inputId="editor-internal"
-          [binary]="true"
-          [(ngModel)]="isInternal"
-          [disabled]="locked"
-        />
-        <label for="editor-internal" class="ml-2"
-          >Dépense interne (faite avec le compte de l'asso)</label
-        >
-      </div>
+        </div>
 
-      @if (locked) {
-        <div class="mt-2 text-center font-italic">
-          <i class="pi pi-lock mr-2"></i>Verrouillé car dans la note de frais
-          {{ proof().report_id }}
-        </div>
-      } @else {
-        <!-- Stacked full width (the editor is at most 26rem wide), the main action on top. -->
-        <div class="flex flex-column-reverse gap-2">
-          <p-button
-            [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
-            [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
-            [severity]="proof().is_deleted ? 'secondary' : 'danger'"
-            [outlined]="true"
-            [fluid]="true"
-            [loading]="saving()"
-            (onClick)="toggleDeleted()"
-          />
-          <p-button
-            label="Sauvegarder les modifications"
-            icon="pi pi-save"
-            [fluid]="true"
-            [loading]="saving()"
-            [disabled]="
-              !occurrenceId || !departmentId || !expenseTypeId || !description.trim() || !date
-            "
-            (onClick)="save()"
-          />
-        </div>
-      }
-      <div class="text-sm text-color-secondary mt-2">Justificatif</div>
-      <app-proof-image [proofId]="proof().id" [thumbnail]="true" maxHeight="20rem" />
-    </div>
+        @if (locked) {
+          <div class="mt-2 text-center font-italic">
+            <i class="pi pi-lock mr-2"></i>Verrouillé car dans la note de frais
+            {{ proof().report_id }}
+          </div>
+        } @else {
+          <!-- Stacked full width (the editor is at most 26rem wide), the main action on top. -->
+          <div class="flex flex-column-reverse gap-2">
+            <p-button
+              [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+              [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
+              [severity]="proof().is_deleted ? 'secondary' : 'danger'"
+              [outlined]="true"
+              [fluid]="true"
+              [loading]="saving()"
+              (onClick)="toggleDeleted()"
+            />
+            <p-button
+              label="Sauvegarder les modifications"
+              icon="pi pi-save"
+              [fluid]="true"
+              [loading]="saving()"
+              [disabled]="
+                !occurrenceId || !departmentId || !expenseTypeId || !description.trim() || !date
+              "
+              (onClick)="save()"
+            />
+          </div>
+        }
+      </div>
+    </app-proof-editor-frame>
   `,
 })
 export class ProofEditorComponent {

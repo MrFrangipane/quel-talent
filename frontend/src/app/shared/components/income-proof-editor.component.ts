@@ -17,7 +17,7 @@ import {
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
-import { ProofImageComponent } from './proof-image.component';
+import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 
 /** Edit an income proof: the income counterpart of `app-proof-editor`. */
 @Component({
@@ -30,130 +30,130 @@ import { ProofImageComponent } from './proof-image.component';
     InputNumberModule,
     InputTextModule,
     SelectModule,
-    ProofImageComponent,
+    ProofEditorFrameComponent,
   ],
   template: `
-    <div class="flex flex-column gap-2 w-full">
-      <p-iftalabel>
-        <p-select
-          inputId="income-editor-event"
-          [options]="store.events()"
-          optionValue="id"
-          [ngModel]="eventId()"
-          (ngModelChange)="onEventChange($event)"
-          appendTo="body"
-          styleClass="w-full"
-        >
-          <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-          <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-        </p-select>
-        <label for="income-editor-event">Evènement</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-select
-          inputId="income-editor-occurrence"
-          [options]="occurrences()"
-          optionLabel="name"
-          optionValue="id"
-          [(ngModel)]="occurrenceId"
-          appendTo="body"
-          styleClass="w-full"
-        />
-        <label for="income-editor-occurrence">Occurrence</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-input-number
-          inputId="income-editor-amount"
-          [(ngModel)]="amount"
-          mode="currency"
-          currency="EUR"
-          locale="fr-FR"
-          [fluid]="true"
-        />
-        <label for="income-editor-amount">Montant</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <input pInputText id="income-editor-description" [(ngModel)]="description" class="w-full" />
-        <label for="income-editor-description">Description</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-date-picker
-          inputId="income-editor-date"
-          [(ngModel)]="date"
-          [readonlyInput]="true"
-          [showButtonBar]="true"
-          dateFormat="dd/mm/yy"
-          appendTo="body"
-          [fluid]="true"
-        />
-        <label for="income-editor-date">Date</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-select
-          inputId="income-editor-department"
-          [options]="store.departments()"
-          optionValue="id"
-          [(ngModel)]="departmentId"
-          [showClear]="true"
-          placeholder="Recette générale"
-          appendTo="body"
-          styleClass="w-full"
-        >
-          <ng-template #selectedItem let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+    <app-proof-editor-frame [proofId]="proof().id" [pageCount]="proof().page_count" kind="income">
+      <div class="flex flex-column gap-2 w-full">
+        <p-iftalabel>
+          <p-select
+            inputId="income-editor-event"
+            [options]="store.events()"
+            optionValue="id"
+            [ngModel]="eventId()"
+            (ngModelChange)="onEventChange($event)"
+            appendTo="body"
+            styleClass="w-full"
           >
-          <ng-template #item let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+            <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+          </p-select>
+          <label for="income-editor-event">Evènement</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-select
+            inputId="income-editor-occurrence"
+            [options]="occurrences()"
+            optionLabel="name"
+            optionValue="id"
+            [(ngModel)]="occurrenceId"
+            appendTo="body"
+            styleClass="w-full"
+          />
+          <label for="income-editor-occurrence">Occurrence</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-input-number
+            inputId="income-editor-amount"
+            [(ngModel)]="amount"
+            mode="currency"
+            currency="EUR"
+            locale="fr-FR"
+            [fluid]="true"
+          />
+          <label for="income-editor-amount">Montant</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <input
+            pInputText
+            id="income-editor-description"
+            [(ngModel)]="description"
+            class="w-full"
+          />
+          <label for="income-editor-description">Description</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-date-picker
+            inputId="income-editor-date"
+            [(ngModel)]="date"
+            [readonlyInput]="true"
+            [showButtonBar]="true"
+            dateFormat="dd/mm/yy"
+            appendTo="body"
+            [fluid]="true"
+          />
+          <label for="income-editor-date">Date</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-select
+            inputId="income-editor-department"
+            [options]="store.departments()"
+            optionValue="id"
+            [(ngModel)]="departmentId"
+            [showClear]="true"
+            placeholder="Recette générale"
+            appendTo="body"
+            styleClass="w-full"
           >
-        </p-select>
-        <label for="income-editor-department">Pôle</label>
-      </p-iftalabel>
-      <p-iftalabel>
-        <p-select
-          inputId="income-editor-type"
-          [options]="store.incomeTypes()"
-          optionValue="id"
-          [(ngModel)]="incomeTypeId"
-          appendTo="body"
-          styleClass="w-full"
-        >
-          <ng-template #selectedItem let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            <ng-template #selectedItem let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+            <ng-template #item let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+          </p-select>
+          <label for="income-editor-department">Pôle</label>
+        </p-iftalabel>
+        <p-iftalabel>
+          <p-select
+            inputId="income-editor-type"
+            [options]="store.incomeTypes()"
+            optionValue="id"
+            [(ngModel)]="incomeTypeId"
+            appendTo="body"
+            styleClass="w-full"
           >
-          <ng-template #item let-item
-            ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-          >
-        </p-select>
-        <label for="income-editor-type">Type de recette</label>
-      </p-iftalabel>
+            <ng-template #selectedItem let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+            <ng-template #item let-item
+              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+            >
+          </p-select>
+          <label for="income-editor-type">Type de recette</label>
+        </p-iftalabel>
 
-      <div class="flex flex-column-reverse gap-2">
-        <p-button
-          [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
-          [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
-          [severity]="proof().is_deleted ? 'secondary' : 'danger'"
-          [outlined]="true"
-          [fluid]="true"
-          [loading]="saving()"
-          (onClick)="toggleDeleted()"
-        />
-        <p-button
-          label="Sauvegarder les modifications"
-          icon="pi pi-save"
-          [fluid]="true"
-          [loading]="saving()"
-          [disabled]="!occurrenceId || !incomeTypeId || !description.trim() || !date"
-          (onClick)="save()"
-        />
+        <div class="flex flex-column-reverse gap-2">
+          <p-button
+            [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+            [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
+            [severity]="proof().is_deleted ? 'secondary' : 'danger'"
+            [outlined]="true"
+            [fluid]="true"
+            [loading]="saving()"
+            (onClick)="toggleDeleted()"
+          />
+          <p-button
+            label="Sauvegarder les modifications"
+            icon="pi pi-save"
+            [fluid]="true"
+            [loading]="saving()"
+            [disabled]="!occurrenceId || !incomeTypeId || !description.trim() || !date"
+            (onClick)="save()"
+          />
+        </div>
       </div>
-      <div class="text-sm text-color-secondary mt-2">Justificatif</div>
-      <app-proof-image
-        [proofId]="proof().id"
-        kind="income"
-        [thumbnail]="true"
-        maxHeight="20rem"
-      />
-    </div>
+    </app-proof-editor-frame>
   `,
 })
 export class IncomeProofEditorComponent {

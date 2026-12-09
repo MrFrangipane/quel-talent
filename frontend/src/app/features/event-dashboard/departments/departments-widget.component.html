@@ -474,7 +474,7 @@
 <p-dialog
   [header]="editingProof()?.kind === 'income' ? 'Recette' : 'Dépense'"
   [modal]="true"
-  styleClass="phone-fullscreen phone-fullscreen--md"
+  styleClass="phone-fullscreen phone-fullscreen--proof"
   [visible]="!!editingProof()"
   (visibleChange)="!$event && editingProof.set(null)"
 >

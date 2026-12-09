@@ -15,6 +15,10 @@ class DocumentStorage(ABC):
         """JPEG bytes of one page, None when missing."""
 
     @abstractmethod
+    async def read_proof_original(self, file: StoredFile) -> bytes | None:
+        """Bytes of the file as uploaded, None when missing."""
+
+    @abstractmethod
     async def missing_page_placeholder(self) -> bytes:
         """Image shown instead of a missing page."""
 

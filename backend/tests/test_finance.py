@@ -1,6 +1,6 @@
 import pymupdf
 
-from tests.conftest import png_bytes
+from tests.conftest import NEWCOMER, grant, png_bytes
 
 
 async def submit_expense(
@@ -169,6 +169,24 @@ async def test_income_proofs(client, member, treasurer, setup_data):
         f"/api/v1/income-proofs?occurrence_id={setup_data['occurrence_id']}", headers=treasurer
     )
     assert [p["amount"] for p in listed.json()] == [300]
+
+    proof_id = response.json()["id"]
+    original = await client.get(f"/api/v1/income-proofs/{proof_id}/file", headers=treasurer)
+    assert original.status_code == 200 and original.content == png_bytes()
+    assert (await client.get(f"/api/v1/income-proofs/{proof_id}/file", headers=member)).status_code == 403
+
+
+async def test_original_file_is_served_to_owner_and_accountant(client, admin, member, treasurer, setup_data):
+    proof = (await submit_expense(client, member, setup_data, filename="ticket café.png")).json()
+    url = f"/api/v1/expense-proofs/{proof['id']}/file"
+    for headers in (member, treasurer):
+        response = await client.get(url, headers=headers)
+        assert response.status_code == 200 and response.content == png_bytes()
+        assert response.headers["content-type"] == "image/png"
+        assert response.headers["content-disposition"].startswith("inline; filename*=UTF-8''ticket")
+    other = await grant(client, admin, NEWCOMER, ["staff"])
+    assert (await client.get(url, headers=other)).status_code == 403
+    assert (await client.get("/api/v1/expense-proofs/999/file", headers=treasurer)).status_code == 404
 
 
 async def test_general_income_counts_in_result_not_in_department_budgets(client, treasurer, setup_data):

@@ -191,7 +191,7 @@
   (visibleChange)="!$event && editing.set(null)"
   [modal]="true"
   [header]="editing()?.description ?? 'Modifier la dépense'"
-  styleClass="phone-fullscreen phone-fullscreen--md"
+  styleClass="phone-fullscreen phone-fullscreen--proof"
 >
   @if (editing(); as proof) {
     <app-proof-editor [proof]="proof" (saved)="onEdited($event)" />

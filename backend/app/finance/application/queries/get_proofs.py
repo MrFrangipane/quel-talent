@@ -70,3 +70,33 @@ class GetIncomeProofPageQuery:
         if proof is None:
             return None
         return await _page_or_placeholder(self._storage, proof.file, page, thumbnail)
+
+
+class GetExpenseProofOriginalQuery:
+    """The file as uploaded (filename, bytes); the owner or a manager may see it."""
+
+    def __init__(self, repo: ExpenseProofRepository, storage: DocumentStorage):
+        self._repo = repo
+        self._storage = storage
+
+    async def execute(self, actor: Actor, proof_id: int) -> tuple[str, bytes] | None:
+        proof = await self._repo.find_expense_proof_by_id(proof_id)
+        if proof is None:
+            return None
+        if not actor.can_edit(proof.user_id):
+            raise PermissionDenied("Justificatif d'un autre membre")
+        content = await self._storage.read_proof_original(proof.file)
+        return None if content is None else (proof.file.filename, content)
+
+
+class GetIncomeProofOriginalQuery:
+    def __init__(self, repo: IncomeProofRepository, storage: DocumentStorage):
+        self._repo = repo
+        self._storage = storage
+
+    async def execute(self, proof_id: int) -> tuple[str, bytes] | None:
+        proof = await self._repo.find_income_proof_by_id(proof_id)
+        if proof is None:
+            return None
+        content = await self._storage.read_proof_original(proof.file)
+        return None if content is None else (proof.file.filename, content)

@@ -99,6 +99,12 @@ class LocalDocumentStorage(DocumentStorage):
         path = self._root / file.folder / _page_filename(page, thumbnail)
         return path.read_bytes() if path.is_file() else None
 
+    async def read_proof_original(self, file: StoredFile) -> bytes | None:
+        if not re.fullmatch(r"[a-z]+", file.folder):
+            return None
+        path = self._root / file.folder / safe_filename(file.filename)
+        return path.read_bytes() if path.is_file() else None
+
     async def missing_page_placeholder(self) -> bytes:
         return (self._resources / "images" / "missing-photo.png").read_bytes()
 

@@ -1,3 +1,8 @@
+from pathlib import PurePath
+from urllib.parse import quote
+
+from fastapi import Response
+
 from app.finance.application.actor import Actor
 from app.identity.domain.models.user import Role, User
 
@@ -11,3 +16,24 @@ def image_media_type(content: bytes) -> str:
 
 
 IMAGE_RESPONSES = {200: {"content": {"image/jpeg": {}, "image/png": {}}}}
+
+
+ORIGINAL_FILE_RESPONSES = {
+    200: {"content": {"application/pdf": {}, "image/jpeg": {}, "image/png": {}, "application/octet-stream": {}}}
+}
+
+_ORIGINAL_MEDIA_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+
+
+def original_file_response(filename: str, content: bytes) -> Response:
+    """An uploaded proof as sent: shown in the browser when it can be (pdf, png, jpg), else downloaded."""
+    media_type = _ORIGINAL_MEDIA_TYPES.get(PurePath(filename).suffix.lower())
+    disposition = "inline" if media_type else "attachment"
+    return Response(
+        content=content,
+        media_type=media_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(filename)}",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

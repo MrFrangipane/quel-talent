@@ -1942,6 +1942,52 @@
         }
       }
     },
+    "/api/v1/expense-proofs/{proof_id}/file": {
+      "get": {
+        "tags": [
+          "ExpenseProofs"
+        ],
+        "summary": "Get Expense Proof File",
+        "operationId": "get_expense_proof_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "proof_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Proof Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {},
+              "image/jpeg": {},
+              "image/png": {},
+              "application/octet-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/income-proofs": {
       "post": {
         "tags": [
@@ -2285,6 +2331,52 @@
             "content": {
               "image/jpeg": {},
               "image/png": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/income-proofs/{proof_id}/file": {
+      "get": {
+        "tags": [
+          "IncomeProofs"
+        ],
+        "summary": "Get Income Proof File",
+        "operationId": "get_income_proof_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "proof_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Proof Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {},
+              "image/jpeg": {},
+              "image/png": {},
+              "application/octet-stream": {}
             }
           },
           "422": {
