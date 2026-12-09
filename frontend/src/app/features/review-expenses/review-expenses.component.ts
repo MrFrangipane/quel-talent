@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -77,6 +77,7 @@ export class ReviewExpensesComponent implements OnInit {
   readonly allProofs = signal<ExpenseProofResponse[]>([]);
   readonly loading = signal(false);
   readonly selected = signal<ExpenseProofResponse | null>(null);
+  private readonly selectedId = computed(() => this.selected()?.id);
   readonly detailsVisible = signal(false);
   readonly editing = signal<ExpenseProofResponse | null>(null);
   readonly reviewing = signal(false);
@@ -127,8 +128,11 @@ export class ReviewExpensesComponent implements OnInit {
   });
 
   constructor() {
+    // Reset the comment only when moving to another proof, not when the same one is updated
+    // (edited or reviewed), so a comment being typed survives an edit.
     effect(() => {
-      this.comment = this.selected()?.comment ?? '';
+      this.selectedId();
+      this.comment = untracked(() => this.selected()?.comment ?? '');
     });
   }
 
@@ -209,6 +213,8 @@ export class ReviewExpensesComponent implements OnInit {
 
   onEdited(proof: ExpenseProofResponse): void {
     this.replace(proof);
+    // Opened from the review dialog: keep reviewing the corrected proof.
+    if (this.selected()?.id === proof.id) this.selected.set(proof);
     this.editing.set(null);
   }
 
