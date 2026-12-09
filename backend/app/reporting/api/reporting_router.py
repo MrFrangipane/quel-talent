@@ -90,3 +90,15 @@ async def get_budget_items(
     read_model: ReadModel,
 ):
     return await GetBudgetItemsQuery(read_model).execute(occurrence_id, department_id)
+
+
+@router.get(
+    "/reporting/occurrences/{occurrence_id}/general-income-items",
+    response_model=list[BudgetItemResponse],
+    operation_id="get_general_income_items",
+)
+async def get_general_income_items(
+    occurrence_id: int, _: Annotated[User, Depends(require_accountant)], read_model: ReadModel
+):
+    """Income attached to no department (ticket sales...), newest first."""
+    return await GetBudgetItemsQuery(read_model).execute(occurrence_id, None)

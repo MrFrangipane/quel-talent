@@ -33,7 +33,9 @@ class DepartmentBalanceResponse(BaseModel):
 class OccurrenceBudgetResponse(BaseModel):
     occurrence_id: int
     allocated: float
+    # All income; general_earned is the part attached to no department (ticket sales...).
     earned: float
+    general_earned: float
     spent: float
     balance: float
     departments: list[DepartmentBalanceResponse]

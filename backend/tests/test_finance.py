@@ -171,6 +171,47 @@ async def test_income_proofs(client, member, treasurer, setup_data):
     assert [p["amount"] for p in listed.json()] == [300]
 
 
+async def test_general_income_counts_in_result_not_in_department_budgets(client, treasurer, setup_data):
+    income_type = (await client.get("/api/v1/income-types", headers=treasurer)).json()[0]
+    occurrence_id = setup_data["occurrence_id"]
+    base = {
+        "event_id": setup_data["event_id"],
+        "occurrence_id": occurrence_id,
+        "income_type_id": income_type["id"],
+        "date": "2026-03-14",
+    }
+    # Ticket sales: no department
+    tickets = await client.post(
+        "/api/v1/income-proofs",
+        headers=treasurer,
+        data={**base, "amount": 1000, "description": "Virement HelloAsso"},
+        files={"file": ("virement.jpg", png_bytes(), "image/png")},
+    )
+    assert tickets.status_code == 201, tickets.text
+    assert tickets.json()["department_id"] is None
+    # Bar sales: the bar may spend them again
+    bar = await client.post(
+        "/api/v1/income-proofs",
+        headers=treasurer,
+        data={**base, "department_id": setup_data["bar_id"], "amount": 300, "description": "Caisse bar"},
+        files={"file": ("caisse.jpg", png_bytes(), "image/png")},
+    )
+    assert bar.status_code == 201, bar.text
+
+    budget = (
+        await client.get(f"/api/v1/reporting/occurrences/{occurrence_id}/budget", headers=treasurer)
+    ).json()
+    assert budget["general_earned"] == 1000
+    assert budget["earned"] == 1300
+    assert sum(d["earned"] for d in budget["departments"]) == 300
+    items = (
+        await client.get(
+            f"/api/v1/reporting/occurrences/{occurrence_id}/general-income-items", headers=treasurer
+        )
+    ).json()
+    assert [(i["amount"], i["description"]) for i in items] == [(1000, "Virement HelloAsso")]
+
+
 async def test_reference_data_admin_only(client, admin, member):
     assert (await client.post("/api/v1/proof-states", headers=member, json={"name": "X"})).status_code == 403
     created = await client.post(

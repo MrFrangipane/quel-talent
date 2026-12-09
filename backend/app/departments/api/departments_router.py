@@ -21,7 +21,7 @@ from app.departments.domain.repositories.department_repository import (
     DepartmentRepository,
 )
 from app.identity.dependencies import require_admin, require_staff_or_accountant
-from app.identity.domain.models.user import User
+from app.identity.domain.models.user import Role, User
 
 departments_router = APIRouter()
 department_budgets_router = APIRouter()
@@ -93,12 +93,12 @@ async def save_department_budget(
     occurrence_id: int,
     department_id: int,
     body: DepartmentBudgetRequest,
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_staff_or_accountant)],
     department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
     budget_repo: Annotated[DepartmentBudgetRepository, Depends(get_department_budget_repo)],
 ):
     result = await SaveDepartmentBudgetCommand(department_repo, budget_repo).execute(
-        occurrence_id, department_id, body
+        occurrence_id, department_id, body, can_allocate=current_user.has_any_role(Role.ACCOUNTANT)
     )
     if result is None:
         raise _NOT_FOUND

@@ -52,6 +52,7 @@ class GetOccurrenceBudgetQuery:
             occurrence_id=budget.occurrence_id,
             allocated=budget.allocated,
             earned=budget.earned,
+            general_earned=budget.general_earned,
             spent=budget.spent,
             balance=budget.balance,
             departments=[
@@ -77,6 +78,7 @@ class GetOccurrenceBudgetQuery:
         writer.writerow(["pole", "alloue", "recettes", "depenses", "solde", "reste_alloue"])
         for d in budget.departments:
             writer.writerow([d.name, d.allocated, d.earned, d.spent, d.balance, d.allocated_balance])
+        writer.writerow(["RECETTES GENERALES", "", budget.general_earned, "", budget.general_earned, ""])
         writer.writerow(["TOTAL", budget.allocated, budget.earned, budget.spent, budget.balance, ""])
         return buffer.getvalue()
 
@@ -85,7 +87,7 @@ class GetBudgetItemsQuery:
     def __init__(self, read_model: ReportingReadModel):
         self._read_model = read_model
 
-    async def execute(self, occurrence_id: int, department_id: int) -> list[BudgetItemResponse]:
+    async def execute(self, occurrence_id: int, department_id: int | None) -> list[BudgetItemResponse]:
         return [
             BudgetItemResponse(
                 date=i.date,

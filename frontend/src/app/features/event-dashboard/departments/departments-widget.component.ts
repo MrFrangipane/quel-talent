@@ -10,6 +10,7 @@ import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
+import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
@@ -29,6 +30,7 @@ import {
   Role,
 } from '../../../core/api/api-client';
 import { AuthService } from '../../../core/auth/auth.service';
+import { LayoutService } from '../../../core/layout.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadFile } from '../../../core/utils/files';
@@ -49,6 +51,15 @@ interface DepartmentRow {
   /** spent / (allocated + earned); null when nothing moved, Infinity when spent without budget. */
   consumption: number | null;
   idle: boolean;
+}
+
+/** Table sort order: empty values first, then numbers or text (French collation). */
+function compareValues(a: unknown, b: unknown): number {
+  if (a === b) return 0;
+  if (a === null || a === undefined) return -1;
+  if (b === null || b === undefined) return 1;
+  if (typeof a === 'string' && typeof b === 'string') return a.localeCompare(b, 'fr');
+  return a < b ? -1 : 1;
 }
 
 function cssColor(name: string): string {
@@ -79,6 +90,7 @@ function cssColor(name: string): string {
 export class DepartmentsWidgetComponent {
   readonly store = inject(ReferenceDataStore);
   readonly authService = inject(AuthService);
+  private readonly layout = inject(LayoutService);
   private readonly budgetsClient = inject(DepartmentBudgetsClient);
   private readonly reportingClient = inject(ReportingClient);
   private readonly expenseClient = inject(ExpenseProofsClient);
@@ -134,9 +146,15 @@ export class DepartmentsWidgetComponent {
   /** The "Recettes" column only shows when a pôle has income of its own. */
   readonly hasDepartmentIncome = computed(() => this.rows().some((row) => row.earned !== 0));
 
-  /** Event result: all income (general + pôles) minus all spending. */
-  readonly result = computed(
-    () => this.generalEarned() + this.totals().earned - this.totals().spent,
+  /** All income of the occurrence: general + the pôles' own. */
+  readonly income = computed(() => this.generalEarned() + this.totals().earned);
+
+  /** Event result: all income minus all spending. */
+  readonly result = computed(() => this.income() - this.totals().spent);
+
+  /** Allocations relative to income (> 1: more handed out than came in); null without income. */
+  readonly allocationShare = computed(() =>
+    this.income() > 0 ? this.totals().allocated / this.income() : null,
   );
 
   readonly totals = computed(() => {
@@ -286,11 +304,104 @@ export class DepartmentsWidgetComponent {
   readonly items = signal<BudgetItemResponse[]>([]);
   readonly itemsLoading = signal(false);
 
+  // Allocation, inline in the table (tablet and desktop; phones keep the dialog).
+  /** Only accountants (and admins) set allocations; the API refuses it to staff. */
+  readonly canAllocate = computed(() => this.authService.isAccountant());
+  readonly canEditAllocatedInline = computed(() => this.canAllocate() && !this.layout.isMobile());
+  readonly editingAllocatedId = signal<number | null>(null);
+  readonly savingAllocatedId = signal<number | null>(null);
+  draftAllocated: number | null = 0;
+
+  // Row order: the department ids as last displayed. Set when an allocation is edited, so the
+  // rows stay put; cleared when the user sorts again or the occurrence changes.
+  private displayedOrder: number[] = [];
+  private frozen: { order: number[]; field: string; sortOrder: number } | null = null;
+
   constructor() {
     effect(() => {
       this.occurrence();
+      this.frozen = null;
+      this.editingAllocatedId.set(null);
       this.load();
     });
+  }
+
+  sortRows(event: SortEvent): void {
+    const data = event.data as DepartmentRow[];
+    const field = (event.field ?? 'remaining') as keyof DepartmentRow;
+    const order = event.order ?? 1;
+    // A new sort (another column or direction) releases the frozen order.
+    if (this.frozen && (this.frozen.field !== field || this.frozen.sortOrder !== order)) {
+      this.frozen = null;
+    }
+    if (this.frozen) {
+      const position = new Map(this.frozen.order.map((id, index) => [id, index]));
+      data.sort(
+        (a, b) =>
+          (position.get(a.department.id) ?? Infinity) - (position.get(b.department.id) ?? Infinity),
+      );
+    } else {
+      data.sort((a, b) => order * compareValues(a[field], b[field]));
+    }
+    this.displayedOrder = data.map((row) => row.department.id);
+    this.lastSort = { field, sortOrder: order };
+  }
+
+  private lastSort = { field: 'remaining', sortOrder: 1 };
+
+  editAllocated(row: DepartmentRow): void {
+    this.frozen = { order: [...this.displayedOrder], ...this.lastSort };
+    this.draftAllocated = row.allocated;
+    this.editingAllocatedId.set(row.department.id);
+  }
+
+  onAllocatedKey(event: KeyboardEvent, row: DepartmentRow): void {
+    if (event.key === 'Enter') this.commitAllocated(row);
+    if (event.key === 'Escape') this.editingAllocatedId.set(null);
+  }
+
+  /** Saves on Enter or blur; Escape (or a second call once closed) does nothing. */
+  commitAllocated(row: DepartmentRow): void {
+    if (this.editingAllocatedId() !== row.department.id) return;
+    this.editingAllocatedId.set(null);
+    const allocated = Math.max(Math.round(this.draftAllocated ?? 0), 0);
+    if (allocated === (row.budget?.allocated_budget ?? 0)) return;
+
+    // Shown at once (Reste, totals, charts follow); the reload confirms or reverts it.
+    this.balances.update((items) =>
+      items.map((item) =>
+        item.department_id === row.department.id
+          ? new DepartmentBalanceResponse({
+              ...item,
+              allocated,
+              allocated_balance: allocated + item.earned - item.spent,
+            })
+          : item,
+      ),
+    );
+    this.savingAllocatedId.set(row.department.id);
+    this.budgetsClient
+      .save_department_budget(
+        this.occurrence().id,
+        row.department.id,
+        new DepartmentBudgetRequest({
+          allocated_budget: allocated,
+          chief_user_id: row.budget?.chief_user_id ?? undefined,
+          deputy_chief_user_id: row.budget?.deputy_chief_user_id ?? undefined,
+          deputy_chief_2_user_id: row.budget?.deputy_chief_2_user_id ?? undefined,
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.savingAllocatedId.set(null);
+          this.load();
+        },
+        error: (error) => {
+          this.savingAllocatedId.set(null);
+          this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+          this.load();
+        },
+      });
   }
 
   load(): void {

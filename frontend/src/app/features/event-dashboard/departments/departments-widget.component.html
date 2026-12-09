@@ -48,6 +48,19 @@
           <span class="consumption__label num">{{ total.consumption | percent: '1.0-0' }}</span>
         </div>
       }
+      @if (allocationShare(); as share) {
+        <p
+          class="summary__note"
+          [class.text-red-600]="share > 1"
+          pTooltip="Budget alloué aux pôles, rapporté à toutes les recettes encaissées"
+          tooltipPosition="top"
+        >
+          Alloué = {{ share | percent: '1.0-0' }} des recettes
+          @if (share > 1) {
+            ({{ total.allocated - income() | currency: 'EUR' : 'symbol' : '1.0-0' }} de plus)
+          }
+        </p>
+      }
       @if (total.overrun < 0) {
         <p class="summary__note text-red-600">
           <i class="pi pi-exclamation-triangle text-xs"></i>
@@ -170,11 +183,15 @@
   </div>
 }
 
+<!-- Custom sort: after an allocation is edited inline, rows keep their place until the user
+     sorts again, instead of jumping as their "Reste" changes. -->
 <p-table
   [value]="rows()"
   [loading]="loading()"
   sortField="remaining"
   [sortOrder]="1"
+  [customSort]="true"
+  (sortFunction)="sortRows($event)"
   styleClass="text-sm departments-table"
 >
   <ng-template #header>
@@ -228,7 +245,34 @@
         }
       </td>
       <td class="departments-table__allocated text-right num" data-label="Alloué">
-        {{ row.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        @if (editingAllocatedId() === row.department.id) {
+          <p-input-number
+            [(ngModel)]="draftAllocated"
+            mode="currency"
+            currency="EUR"
+            locale="fr-FR"
+            [min]="0"
+            [maxFractionDigits]="0"
+            [autofocus]="true"
+            size="small"
+            inputStyleClass="allocated-input text-right"
+            [ariaLabel]="'Budget alloué à ' + row.name"
+            (onKeyDown)="onAllocatedKey($event, row)"
+            (onBlur)="commitAllocated(row)"
+          />
+        } @else if (canEditAllocatedInline()) {
+          <button
+            type="button"
+            class="allocated-cell num"
+            [class.allocated-cell--saving]="savingAllocatedId() === row.department.id"
+            [attr.aria-label]="'Modifier le budget alloué à ' + row.name"
+            (click)="editAllocated(row)"
+          >
+            {{ row.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
+          </button>
+        } @else {
+          {{ row.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        }
       </td>
       @if (hasDepartmentIncome()) {
         <td class="departments-table__earned text-right num" data-label="Recettes">
@@ -314,13 +358,23 @@
   <div class="flex flex-column gap-4 pt-2">
     <div class="flex gap-2 align-items-center">
       <span>Budget alloué</span>
-      <p-input-number
-        [(ngModel)]="allocatedBudget"
-        mode="currency"
-        currency="EUR"
-        locale="fr-FR"
-        size="small"
-      />
+      @if (canAllocate()) {
+        <p-input-number
+          [(ngModel)]="allocatedBudget"
+          mode="currency"
+          currency="EUR"
+          locale="fr-FR"
+          [min]="0"
+          size="small"
+        />
+      } @else {
+        <span
+          class="font-semibold num"
+          pTooltip="Seuls les comptables peuvent modifier le budget alloué"
+          tooltipPosition="top"
+          >{{ allocatedBudget | currency: 'EUR' }}</span
+        >
+      }
     </div>
     @for (field of peopleFields; track field.key) {
       <p-floatlabel>

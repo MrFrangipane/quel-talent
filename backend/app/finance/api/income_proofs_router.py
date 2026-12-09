@@ -45,7 +45,6 @@ ProofRepo = Annotated[IncomeProofRepository, Depends(get_income_proof_repo)]
 async def submit_income_proof(
     event_id: Annotated[int, Form()],
     occurrence_id: Annotated[int, Form()],
-    department_id: Annotated[int, Form()],
     income_type_id: Annotated[int, Form()],
     amount: Annotated[float, Form()],
     date: Annotated[datetime.date, Form()],
@@ -56,6 +55,8 @@ async def submit_income_proof(
     type_repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
     directory: Annotated[FinanceDirectory, Depends(get_finance_directory)],
+    # None: general income (ticket sales...), part of no department's budget.
+    department_id: Annotated[int | None, Form()] = None,
 ):
     form = ProofSubmission(
         event_id=event_id,

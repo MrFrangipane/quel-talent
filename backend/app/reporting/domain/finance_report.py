@@ -51,7 +51,7 @@ class DepartmentBalance:
 
     @property
     def allocated_balance(self) -> float:
-        """What is left of the allocation, counting earnings as extra budget."""
+        """What is left of the allocation, counting the department's own income as extra budget."""
         return round(self.allocated - self.spent + self.earned, 2)
 
 
@@ -59,6 +59,8 @@ class DepartmentBalance:
 class OccurrenceBudget:
     occurrence_id: int
     departments: list[DepartmentBalance]
+    general_earned: float = 0.0
+    """Income attached to no department (ticket sales...): in the result, in no budget."""
 
     @property
     def allocated(self) -> float:
@@ -66,7 +68,8 @@ class OccurrenceBudget:
 
     @property
     def earned(self) -> float:
-        return round(sum(d.earned for d in self.departments), 2)
+        """All income of the occurrence, general and per department."""
+        return round(self.general_earned + sum(d.earned for d in self.departments), 2)
 
     @property
     def spent(self) -> float:

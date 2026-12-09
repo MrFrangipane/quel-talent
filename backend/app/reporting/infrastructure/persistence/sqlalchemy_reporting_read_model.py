@@ -119,6 +119,14 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
             .where(IncomeProofORM.occurrence_id == occurrence_id)
             .subquery()
         )
+        # Income attached to no department (ticket sales...): part of the result, of no budget
+        general_earned = await self._session.scalar(
+            select(func.sum(IncomeProofORM.amount)).where(
+                IncomeProofORM.is_deleted.is_(False),
+                IncomeProofORM.occurrence_id == occurrence_id,
+                IncomeProofORM.department_id.is_(None),
+            )
+        )
         # Step 2: every department with its allocation (0 when none stored) and totals
         rows = await self._session.execute(
             select(
@@ -142,6 +150,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
         )
         return OccurrenceBudget(
             occurrence_id=occurrence_id,
+            general_earned=round(float(general_earned or 0), 2),
             departments=[
                 DepartmentBalance(
                     department_id=row[0],
@@ -155,7 +164,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
             ],
         )
 
-    async def get_budget_items(self, occurrence_id: int, department_id: int) -> list[BudgetItem]:
+    async def get_budget_items(self, occurrence_id: int, department_id: int | None) -> list[BudgetItem]:
         member_name = func.trim(UserORM.name + literal(" ") + UserORM.surname)
 
         # Step 1: incomes, always shown as internal
@@ -171,27 +180,35 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
             )
             .join(UserORM, UserORM.id == IncomeProofORM.user_id)
             .where(
-                IncomeProofORM.occurrence_id == occurrence_id, IncomeProofORM.department_id == department_id
+                IncomeProofORM.occurrence_id == occurrence_id,
+                IncomeProofORM.department_id.is_(None)
+                if department_id is None
+                else IncomeProofORM.department_id == department_id,
             )
         )
-        # Step 2: expenses whose state counts for the budget, negative
-        expenses = await self._session.execute(
-            select(
-                ExpenseProofORM.id,
-                ExpenseProofORM.date,
-                member_name,
-                ExpenseProofORM.description,
-                ExpenseProofORM.amount,
-                ExpenseProofORM.is_deleted,
-                ExpenseProofORM.is_internal,
-                UserORM.email,
-            )
-            .join(UserORM, UserORM.id == ExpenseProofORM.user_id)
-            .join(ProofStateORM, ProofStateORM.id == ExpenseProofORM.state_id)
-            .where(
-                ExpenseProofORM.occurrence_id == occurrence_id,
-                ExpenseProofORM.department_id == department_id,
-                ProofStateORM.valid_for_budget.is_(True),
+        # Step 2: expenses whose state counts for the budget, negative. Expenses always have a
+        # department, so general income (no department) has none.
+        expenses = (
+            []
+            if department_id is None
+            else await self._session.execute(
+                select(
+                    ExpenseProofORM.id,
+                    ExpenseProofORM.date,
+                    member_name,
+                    ExpenseProofORM.description,
+                    ExpenseProofORM.amount,
+                    ExpenseProofORM.is_deleted,
+                    ExpenseProofORM.is_internal,
+                    UserORM.email,
+                )
+                .join(UserORM, UserORM.id == ExpenseProofORM.user_id)
+                .join(ProofStateORM, ProofStateORM.id == ExpenseProofORM.state_id)
+                .where(
+                    ExpenseProofORM.occurrence_id == occurrence_id,
+                    ExpenseProofORM.department_id == department_id,
+                    ProofStateORM.valid_for_budget.is_(True),
+                )
             )
         )
         items = [

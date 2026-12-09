@@ -15,8 +15,9 @@ class ReportingReadModel(ABC):
 
     @abstractmethod
     async def get_occurrence_budget(self, occurrence_id: int) -> OccurrenceBudget:
-        """Allocated/earned/spent per department for an occurrence."""
+        """Allocated/earned/spent per department for an occurrence, plus its general income."""
 
     @abstractmethod
-    async def get_budget_items(self, occurrence_id: int, department_id: int) -> list[BudgetItem]:
-        """Ledger of a department for an occurrence, newest first (deleted items flagged)."""
+    async def get_budget_items(self, occurrence_id: int, department_id: int | None) -> list[BudgetItem]:
+        """Ledger of a department for an occurrence, newest first (deleted items flagged).
+        Without a department: the occurrence's general income."""

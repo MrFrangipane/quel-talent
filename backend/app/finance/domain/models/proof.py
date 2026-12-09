@@ -40,12 +40,17 @@ class ExpenseProof:
 
 @dataclass
 class IncomeProof:
-    """Money earned by a department (sales, rentals...) recorded by an accountant."""
+    """Money received for an occurrence, recorded by an accountant.
+
+    Without a department it is general income (ticket sales, grants...): it counts in the
+    occurrence's result but in no department's budget. With a department it is income that
+    department may spend again (merch sales, bar...), so it adds to that department's budget.
+    """
 
     user_id: uuid.UUID
     event_id: int
     occurrence_id: int
-    department_id: int
+    department_id: int | None
     income_type_id: int
     amount: float
     date: date

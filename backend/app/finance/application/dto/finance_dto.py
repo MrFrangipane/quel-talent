@@ -34,7 +34,8 @@ class ProofSubmission(BaseModel):
 
     event_id: int
     occurrence_id: int
-    department_id: int
+    # Required for expenses; optional for incomes (none: general income).
+    department_id: int | None
     type_id: int
     amount: float = Field(gt=0)
     date: datetime.date
@@ -61,7 +62,7 @@ class ReviewExpenseProofRequest(BaseModel):
 class UpdateIncomeProofRequest(BaseModel):
     event_id: int
     occurrence_id: int
-    department_id: int
+    department_id: int | None = None
     income_type_id: int
     amount: float = Field(gt=0)
     date: datetime.date
@@ -119,7 +120,7 @@ class IncomeProofResponse(BaseModel):
     user_id: uuid.UUID
     event_id: int
     occurrence_id: int
-    department_id: int
+    department_id: int | None
     income_type_id: int
     amount: float
     date: datetime.date
