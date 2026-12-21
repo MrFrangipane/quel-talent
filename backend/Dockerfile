@@ -1,9 +1,20 @@
 # FastAPI image. Listens on :8000 and runs as uid 10001, which owns the uploads folder on the server.
-FROM ghcr.io/astral-sh/uv:python3.12-alpine
+# Debian (glibc), not Alpine: pymupdf and its onnxruntime dependency publish no musl wheels.
+FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim
 
 # pg_dump for the backup download and `backup`. Its major version must be >= the server's
-# (postgres:18 on the VPS): pg_dump refuses to dump a newer server.
-RUN apk add --no-cache postgresql18-client
+# (postgres:18 on the VPS): pg_dump refuses to dump a newer server. Debian only ships 17, so the
+# client comes from the PostgreSQL project's apt repository.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && install -d /usr/share/postgresql-common/pgdg \
+ && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+ && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+      > /etc/apt/sources.list.d/pgdg.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-client-18 \
+ && apt-get purge -y --auto-remove curl \
+ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
@@ -24,7 +35,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
     UPLOAD_PATH=/app/uploads
 
 # /app/uploads is replaced by the host folder (VPS) or a named volume (local compose).
-RUN adduser -D -H -u 10001 -s /sbin/nologin app \
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
  && mkdir -p /app/uploads && chown app:app /app/uploads
 USER 10001
 
