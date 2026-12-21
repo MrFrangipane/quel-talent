@@ -44,6 +44,7 @@ class LegacyDataStore(ABC):
 class ResolvedUsers:
     user_ids: dict[str, uuid.UUID]  # legacy user id (IdP subject) → local user id
     created: int
+    without_profile: int  # created with no email nor name, filled in at their first login
 
 
 class LegacyUserDirectory(ABC):

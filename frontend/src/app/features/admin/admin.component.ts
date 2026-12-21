@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TabsModule } from 'primeng/tabs';
@@ -58,4 +58,7 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
     }
   `,
 })
-export class AdminComponent {}
+export class AdminComponent {
+  /** Bumped after a legacy import, to reload every card. */
+  readonly dataVersion = signal(0);
+}

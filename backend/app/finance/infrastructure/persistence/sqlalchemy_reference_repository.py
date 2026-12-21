@@ -115,6 +115,7 @@ class SqlAlchemyProofStateRepository(ProofStateRepository):
             "valid_for_report",
             "mark_as_paid",
             "is_default",
+            "editable_by_owner",
         ):
             setattr(orm, attribute, getattr(state, attribute))
         await self._session.flush()
@@ -135,4 +136,5 @@ class SqlAlchemyProofStateRepository(ProofStateRepository):
             valid_for_report=orm.valid_for_report,
             mark_as_paid=orm.mark_as_paid,
             is_default=orm.is_default,
+            editable_by_owner=orm.editable_by_owner,
         )

@@ -37,12 +37,13 @@ def _reference_data() -> list:
         "valid_for_report",
         "mark_as_paid",
         "is_default",
+        "editable_by_owner",
     )
     states = [
-        (1, "En attente", "warn", (True, False, True, False, False, True)),
-        (2, "Validé", "info", (True, False, True, True, False, False)),
-        (3, "Payé", "success", (False, False, True, True, True, False)),
-        (4, "Rejeté", "danger", (True, True, False, False, False, False)),
+        (1, "En attente", "warn", (True, False, True, False, False, True, True)),
+        (2, "Validé", "info", (True, False, True, True, False, False, False)),
+        (3, "Payé", "success", (False, False, True, True, True, False, False)),
+        (4, "Rejeté", "danger", (True, True, False, False, False, False, True)),
     ]
     return [
         ProofStateORM(

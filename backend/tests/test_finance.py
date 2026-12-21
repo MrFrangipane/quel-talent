@@ -94,6 +94,37 @@ async def test_owner_or_accountant_edits_a_proof(client, admin, member, treasure
     assert deleted.json()["is_deleted"] is True
 
 
+async def test_owner_edits_only_in_states_that_allow_it(client, member, treasurer, setup_data):
+    proof = (await submit_expense(client, member, setup_data)).json()
+    url = f"/api/v1/expense-proofs/{proof['id']}"
+    review = f"{url}/review"
+    body = {
+        "event_id": setup_data["event_id"],
+        "occurrence_id": setup_data["occurrence_id"],
+        "department_id": setup_data["bar_id"],
+        "expense_type_id": setup_data["expense_type_id"],
+        "amount": 14,
+        "date": "2026-03-01",
+        "description": "Glaçons",
+        "is_internal": False,
+    }
+    # Pending: the owner edits it, and it stays pending.
+    edited = await client.put(url, headers=member, json=body)
+    assert edited.status_code == 200 and edited.json()["state"]["name"] == "En attente"
+
+    # Validated: locked for the owner (edit and delete), not for accountants.
+    await client.put(review, headers=treasurer, json={"state_id": 2})
+    assert (await client.put(url, headers=member, json=body)).status_code == 423
+    assert (await client.post(f"{url}/mark-deleted", headers=member)).status_code == 423
+    by_treasurer = await client.put(url, headers=treasurer, json=dict(body, amount=15))
+    assert by_treasurer.status_code == 200 and by_treasurer.json()["state"]["name"] == "Validé"
+
+    # Rejected: the owner fixes it, which sends it back to review.
+    await client.put(review, headers=treasurer, json={"state_id": 4, "comment": "Montant faux"})
+    fixed = await client.put(url, headers=member, json=dict(body, amount=16))
+    assert fixed.status_code == 200 and fixed.json()["state"]["name"] == "En attente"
+
+
 async def test_review_rules(client, member, treasurer, setup_data):
     proof = (await submit_expense(client, member, setup_data)).json()
     review = f"/api/v1/expense-proofs/{proof['id']}/review"

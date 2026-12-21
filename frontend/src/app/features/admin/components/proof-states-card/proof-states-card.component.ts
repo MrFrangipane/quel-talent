@@ -33,6 +33,7 @@ interface ProofStateForm {
   validForReport: boolean;
   markAsPaid: boolean;
   isDefault: boolean;
+  editableByOwner: boolean;
 }
 
 const FLAGS: { key: keyof ProofStateForm; label: string }[] = [
@@ -42,6 +43,7 @@ const FLAGS: { key: keyof ProofStateForm; label: string }[] = [
   { key: 'validForReport', label: 'Peut aller en note de frais' },
   { key: 'markAsPaid', label: 'État « payé » (note de frais générée)' },
   { key: 'isDefault', label: 'État par défaut des nouvelles dépenses' },
+  { key: 'editableByOwner', label: 'Modifiable par le déclarant' },
 ];
 
 @Component({
@@ -104,6 +106,9 @@ const FLAGS: { key: keyof ProofStateForm; label: string }[] = [
                 }
                 @if (item.mark_as_paid) {
                   <p-tag value="payé" severity="contrast" />
+                }
+                @if (item.editable_by_owner) {
+                  <p-tag value="modifiable" severity="secondary" />
                 }
               </div>
             </td>
@@ -267,6 +272,7 @@ export class ProofStatesCardComponent implements OnInit {
       validForReport: item.valid_for_report,
       markAsPaid: item.mark_as_paid,
       isDefault: item.is_default,
+      editableByOwner: item.editable_by_owner,
     });
     this.dialogVisible.set(true);
   }
@@ -288,6 +294,7 @@ export class ProofStatesCardComponent implements OnInit {
       valid_for_report: form.validForReport,
       mark_as_paid: form.markAsPaid,
       is_default: form.isDefault,
+      editable_by_owner: form.editableByOwner,
     });
     const editing = this.editing();
     this.saving.set(true);
@@ -320,6 +327,7 @@ export class ProofStatesCardComponent implements OnInit {
       validForReport: false,
       markAsPaid: false,
       isDefault: false,
+      editableByOwner: false,
     };
   }
 

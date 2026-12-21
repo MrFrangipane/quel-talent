@@ -8120,6 +8120,7 @@ export class ProofStateRequest implements IProofStateRequest {
     valid_for_report?: boolean;
     mark_as_paid?: boolean;
     is_default?: boolean;
+    editable_by_owner?: boolean;
 
     [key: string]: any;
 
@@ -8140,6 +8141,7 @@ export class ProofStateRequest implements IProofStateRequest {
             this.valid_for_report = false;
             this.mark_as_paid = false;
             this.is_default = false;
+            this.editable_by_owner = false;
         }
     }
 
@@ -8159,6 +8161,7 @@ export class ProofStateRequest implements IProofStateRequest {
             this.valid_for_report = _data["valid_for_report"] !== undefined ? _data["valid_for_report"] : false;
             this.mark_as_paid = _data["mark_as_paid"] !== undefined ? _data["mark_as_paid"] : false;
             this.is_default = _data["is_default"] !== undefined ? _data["is_default"] : false;
+            this.editable_by_owner = _data["editable_by_owner"] !== undefined ? _data["editable_by_owner"] : false;
         }
     }
 
@@ -8185,6 +8188,7 @@ export class ProofStateRequest implements IProofStateRequest {
         data["valid_for_report"] = this.valid_for_report;
         data["mark_as_paid"] = this.mark_as_paid;
         data["is_default"] = this.is_default;
+        data["editable_by_owner"] = this.editable_by_owner;
         return data;
     }
 }
@@ -8200,6 +8204,7 @@ export interface IProofStateRequest {
     valid_for_report?: boolean;
     mark_as_paid?: boolean;
     is_default?: boolean;
+    editable_by_owner?: boolean;
 
     [key: string]: any;
 }
@@ -8216,6 +8221,7 @@ export class ProofStateResponse implements IProofStateResponse {
     valid_for_report!: boolean;
     mark_as_paid!: boolean;
     is_default!: boolean;
+    editable_by_owner!: boolean;
 
     [key: string]: any;
 
@@ -8245,6 +8251,7 @@ export class ProofStateResponse implements IProofStateResponse {
             this.valid_for_report = _data["valid_for_report"];
             this.mark_as_paid = _data["mark_as_paid"];
             this.is_default = _data["is_default"];
+            this.editable_by_owner = _data["editable_by_owner"];
         }
     }
 
@@ -8272,6 +8279,7 @@ export class ProofStateResponse implements IProofStateResponse {
         data["valid_for_report"] = this.valid_for_report;
         data["mark_as_paid"] = this.mark_as_paid;
         data["is_default"] = this.is_default;
+        data["editable_by_owner"] = this.editable_by_owner;
         return data;
     }
 }
@@ -8288,6 +8296,7 @@ export interface IProofStateResponse {
     valid_for_report: boolean;
     mark_as_paid: boolean;
     is_default: boolean;
+    editable_by_owner: boolean;
 
     [key: string]: any;
 }

@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, output, signal, viewChild } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -11,6 +11,7 @@ import { TableModule } from 'primeng/table';
 
 import { environment } from '../../../../../environments/environment';
 import { ILegacyImportResponse } from '../../../../core/api/api-client';
+import { CurrentOccurrenceStore } from '../../../../core/current-occurrence.store';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 
 /** The endpoint is called with HttpClient rather than the generated `LegacyImportClient`, which
@@ -138,8 +139,12 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
 export class LegacyImportCardComponent {
   private readonly http = inject(HttpClient);
   private readonly store = inject(ReferenceDataStore);
+  private readonly currentOccurrence = inject(CurrentOccurrenceStore);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
+
+  /** Emitted once the backup replaced the data, for the other cards to reload it. */
+  readonly imported = output<void>();
 
   readonly maxFileSize = 4 * 1024 * 1024 * 1024; // matches nginx's client_max_body_size
   readonly fileUpload = viewChild<FileUpload>('fileUpload');
@@ -217,7 +222,10 @@ export class LegacyImportCardComponent {
     this.result.set(report);
     this.file.set(null);
     this.fileUpload()?.clear();
+    // Legacy ids are kept: the stored selection would now point to another (or no) occurrence.
+    this.currentOccurrence.clear();
     this.store.refresh().subscribe();
+    this.imported.emit();
     this.messageService.add({ severity: 'success', summary: 'Sauvegarde importée', life: 4000 });
   }
 }

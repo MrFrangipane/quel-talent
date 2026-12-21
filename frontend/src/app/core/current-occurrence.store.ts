@@ -67,6 +67,12 @@ export class CurrentOccurrenceStore {
     this.occurrenceId.set(occurrenceId);
   }
 
+  /** Forgets the selection, e.g. once a legacy import replaced the events it pointed to. */
+  clear(): void {
+    this.eventId.set(null);
+    this.occurrenceId.set(null);
+  }
+
   openPicker(): void {
     this.pickerVisible.set(true);
   }

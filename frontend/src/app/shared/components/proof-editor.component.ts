@@ -16,12 +16,14 @@ import {
   ExpenseProofsClient,
   UpdateExpenseProofRequest,
 } from '../../core/api/api-client';
+import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 
-/** Edit an expense proof (legacy `app-proof-editor`). Locked proofs are read-only. */
+/** Edit an expense proof (legacy `app-proof-editor`). Read-only when locked in a report, or for its
+ * owner once its state no longer allows them to edit it (validated, paid...): accountants still can. */
 @Component({
   selector: 'app-proof-editor',
   imports: [
@@ -46,7 +48,7 @@ import { ProofEditorFrameComponent } from './proof-editor-frame.component';
     }
 
     <ng-template #form>
-      @let locked = proof().is_locked;
+      @let locked = proof().is_locked || ownerLocked();
       <div class="flex flex-column gap-2 w-full">
         <p-iftalabel>
           <p-select
@@ -162,12 +164,23 @@ import { ProofEditorFrameComponent } from './proof-editor-frame.component';
           >
         </div>
 
-        @if (locked) {
+        @if (proof().is_locked) {
           <div class="mt-2 text-center font-italic">
             <i class="pi pi-lock mr-2"></i>Verrouillé car dans la note de frais
             {{ proof().report_id }}
           </div>
+        } @else if (ownerLocked()) {
+          <div class="mt-2 text-center font-italic line-height-3">
+            <i class="pi pi-lock mr-2"></i>Déjà traité ({{ proof().state.name }}) : demandez à un
+            trésorier de le repasser en attente pour le modifier
+          </div>
         } @else {
+          @if (backToReview()) {
+            <small class="text-color-secondary line-height-3">
+              <i class="pi pi-info-circle mr-1"></i>Enregistrer vos modifications renverra ce
+              justificatif en vérification.
+            </small>
+          }
           <!-- Stacked full width (the editor is at most 26rem wide), the main action on top. -->
           <div class="flex flex-column-reverse gap-2">
             <p-button
@@ -207,6 +220,7 @@ import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 })
 export class ProofEditorComponent {
   readonly store = inject(ReferenceDataStore);
+  private readonly auth = inject(AuthService);
   private readonly client = inject(ExpenseProofsClient);
   private readonly messageService = inject(MessageService);
 
@@ -217,6 +231,15 @@ export class ProofEditorComponent {
   /** Shows « Annuler », for an editor opened in place of a read-only view. */
   readonly cancellable = input(false);
   readonly cancelled = output<void>();
+
+  /** Same rule as the server: owners edit only in the states that allow it, accountants always. */
+  readonly ownerLocked = computed(
+    () => !this.auth.isAccountant() && !this.proof().state.editable_by_owner,
+  );
+  /** An owner fixing a proof outside the default state (e.g. rejected) sends it back to review. */
+  readonly backToReview = computed(
+    () => !this.auth.isAccountant() && !this.proof().state.is_default,
+  );
 
   readonly eventId = signal<number | null>(null);
   readonly occurrences = computed(() => this.store.occurrencesOf(this.eventId()));

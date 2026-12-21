@@ -125,7 +125,12 @@ async def test_import_replaces_data_with_the_legacy_backup(client, admin, setup_
     assert report["rows"]["expense_proofs"] == 2
     assert report["rows"]["attendees"] == 2
     assert report["files_restored"] == 11
-    assert report["warnings"] == ["2 fichier(s) ignoré(s) : ../escape.txt, csv-exports/participants.csv"]
+    assert report["warnings"] == [
+        "1 utilisateur(s) créé(s) sans email ni nom : profil Auth0 introuvable ou inaccessible "
+        "(autre tenant, droit read:users manquant ou migration des rôles désactivée). "
+        "Ils seront complétés à leur première connexion",
+        "2 fichier(s) ignoré(s) : ../escape.txt, csv-exports/participants.csv",
+    ]
     assert not (upload_root.parent / "escape.txt").exists()
     assert not (upload_root / "logo.png").exists()
 

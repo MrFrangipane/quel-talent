@@ -33,6 +33,12 @@ class ImportLegacyBackupCommand:
             )
 
         users = await self._users.resolve(referenced_user_subs(tables))
+        if users.without_profile:
+            warnings.append(
+                f"{users.without_profile} utilisateur(s) créé(s) sans email ni nom : profil Auth0 "
+                "introuvable ou inaccessible (autre tenant, droit read:users manquant ou "
+                "migration des rôles désactivée). Ils seront complétés à leur première connexion"
+            )
         report_files = await archive.report_files()
         rows = map_legacy_tables(
             tables, users.user_ids, await self._store.proof_state_ids_by_name(), report_files

@@ -5367,6 +5367,11 @@
             "type": "boolean",
             "title": "Is Default",
             "default": false
+          },
+          "editable_by_owner": {
+            "type": "boolean",
+            "title": "Editable By Owner",
+            "default": false
           }
         },
         "type": "object",
@@ -5420,6 +5425,10 @@
           "is_default": {
             "type": "boolean",
             "title": "Is Default"
+          },
+          "editable_by_owner": {
+            "type": "boolean",
+            "title": "Editable By Owner"
           }
         },
         "type": "object",
@@ -5434,7 +5443,8 @@
           "valid_for_budget",
           "valid_for_report",
           "mark_as_paid",
-          "is_default"
+          "is_default",
+          "editable_by_owner"
         ],
         "title": "ProofStateResponse"
       },

@@ -27,6 +27,7 @@ class ProofStateRequest(BaseModel):
     valid_for_report: bool = False
     mark_as_paid: bool = False
     is_default: bool = False
+    editable_by_owner: bool = False
 
 
 class ProofSubmission(BaseModel):
@@ -93,6 +94,7 @@ class ProofStateResponse(BaseModel):
     valid_for_report: bool
     mark_as_paid: bool
     is_default: bool
+    editable_by_owner: bool
 
 
 class ExpenseProofResponse(BaseModel):
@@ -164,6 +166,7 @@ def to_state_response(state: ProofState) -> ProofStateResponse:
         valid_for_report=state.valid_for_report,
         mark_as_paid=state.mark_as_paid,
         is_default=state.is_default,
+        editable_by_owner=state.editable_by_owner,
     )
 
 

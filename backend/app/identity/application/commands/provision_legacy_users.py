@@ -14,6 +14,7 @@ _logger = logging.getLogger(__name__)
 class ProvisionedUsers:
     user_ids: dict[str, uuid.UUID]  # IdP subject → local user id
     created: int
+    without_profile: int  # created without a profile: the IdP could not provide one
 
 
 class ProvisionLegacyUsersCommand:
@@ -30,6 +31,7 @@ class ProvisionLegacyUsersCommand:
     async def execute(self, subs: set[str]) -> ProvisionedUsers:
         user_ids: dict[str, uuid.UUID] = {}
         created = 0
+        without_profile = 0
         for sub in sorted(subs):
             user = await self._repo.find_user_by_idp_sub(sub)
             if user is None:
@@ -40,9 +42,11 @@ class ProvisionLegacyUsersCommand:
                     name=profile.name if profile else "",
                     surname=profile.surname if profile else "",
                 )
+                if profile is None:
+                    without_profile += 1
                 await copy_legacy_roles(self._identity_provider, user)
                 user = await self._repo.save_user(user)
                 created += 1
                 _logger.info("Provisioned legacy user %s for %s", user.id, sub)
             user_ids[sub] = user.id
-        return ProvisionedUsers(user_ids=user_ids, created=created)
+        return ProvisionedUsers(user_ids=user_ids, created=created, without_profile=without_profile)

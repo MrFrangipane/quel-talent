@@ -12,4 +12,8 @@ class IdentityLegacyUserDirectory(LegacyUserDirectory):
 
     async def resolve(self, subs: set[str]) -> ResolvedUsers:
         provisioned = await self._command.execute(subs)
-        return ResolvedUsers(user_ids=provisioned.user_ids, created=provisioned.created)
+        return ResolvedUsers(
+            user_ids=provisioned.user_ids,
+            created=provisioned.created,
+            without_profile=provisioned.without_profile,
+        )

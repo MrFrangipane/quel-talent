@@ -37,6 +37,7 @@ class ProofStateORM(Base):
     valid_for_report: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     mark_as_paid: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    editable_by_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
 
 
 class ExpenseReportORM(Base):

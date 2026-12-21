@@ -10,35 +10,45 @@
       <p-tab value="finance"><i class="pi pi-database mr-2"></i>Données comptables</p-tab>
       <p-tab value="maintenance"><i class="pi pi-history mr-2"></i>Maintenance</p-tab>
     </p-tablist>
+    <!-- The cards load their data once: after a legacy import replaced it, each @for keyed by
+         dataVersion recreates them so they fetch it again. -->
     <p-tabpanels>
       <!-- ── USERS ───── -->
       <p-tabpanel value="users">
-        <app-users-card />
+        @for (version of [dataVersion()]; track version) {
+          <app-users-card />
+        }
       </p-tabpanel>
       <!-- ── EVENTS ───── -->
       <p-tabpanel value="events">
-        <div class="flex flex-column gap-3 md:gap-4">
-          <app-events-card />
-          <app-occurrences-card />
-        </div>
+        @for (version of [dataVersion()]; track version) {
+          <div class="flex flex-column gap-3 md:gap-4">
+            <app-events-card />
+            <app-occurrences-card />
+          </div>
+        }
       </p-tabpanel>
       <!-- ── DEPARTMENTS ───── -->
       <p-tabpanel value="departments">
-        <app-departments-card />
+        @for (version of [dataVersion()]; track version) {
+          <app-departments-card />
+        }
       </p-tabpanel>
       <!-- ── FINANCE REFERENCE DATA ───── -->
       <p-tabpanel value="finance">
-        <div class="flex flex-column gap-3 md:gap-4">
-          <app-types-card kind="expense" />
-          <app-types-card kind="income" />
-          <app-proof-states-card />
-        </div>
+        @for (version of [dataVersion()]; track version) {
+          <div class="flex flex-column gap-3 md:gap-4">
+            <app-types-card kind="expense" />
+            <app-types-card kind="income" />
+            <app-proof-states-card />
+          </div>
+        }
       </p-tabpanel>
       <!-- ── MAINTENANCE ───── -->
       <p-tabpanel value="maintenance">
         <div class="flex flex-column gap-3 md:gap-4">
           <app-backup-export-card />
-          <app-legacy-import-card />
+          <app-legacy-import-card (imported)="dataVersion.update((v) => v + 1)" />
         </div>
       </p-tabpanel>
     </p-tabpanels>
