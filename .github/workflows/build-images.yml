@@ -1,0 +1,67 @@
+# Builds the -api (backend/) and -web (frontend/) images, pushes them to GHCR, then asks the infra
+# repo (MrFrangipane/infra-frangitron-vps) to deploy this app.
+name: Build images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  APP: quel-talent
+  # Image names must be lowercase.
+  IMAGE_PREFIX: ghcr.io/mrfrangipane
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # push to GHCR with the built-in GITHUB_TOKEN
+    strategy:
+      matrix:
+        include:
+          - component: api
+            context: backend
+          - component: web
+            context: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          # :latest is what the VPS deploys; :<sha> lets the infra repo pin or roll back.
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ env.APP }}-${{ matrix.component }}:latest
+            ${{ env.IMAGE_PREFIX }}/${{ env.APP }}-${{ matrix.component }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  # Triggers the infra repo's Deploy workflow for this app only. Needs the secret
+  # INFRA_DISPATCH_TOKEN: a fine-grained PAT limited to the infra repo, with
+  # "Contents: Read and write" (required by repository_dispatch). Skipped while it is missing.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask infra repo to deploy ${{ env.APP }}
+        env:
+          GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::INFRA_DISPATCH_TOKEN is not set: images pushed, deploy not triggered."
+            exit 0
+          fi
+          gh api repos/MrFrangipane/infra-frangitron-vps/dispatches \
+            -f event_type=deploy-app \
+            -f "client_payload[app]=$APP"
