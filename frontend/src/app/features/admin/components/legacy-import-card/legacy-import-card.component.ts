@@ -93,7 +93,7 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
               >Envoi du fichier… {{ uploadedMb() | number: '1.0-0' }} /
               {{ totalMb() | number: '1.0-0' }} Mo</small
             >
-            <p-progressbar [value]="progress()" />
+            <p-progressbar [value]="progress()" styleClass="upload-progress" />
           </div>
         }
         @if (step() === 'processing') {
@@ -134,6 +134,13 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
         }
       </div>
     </p-card>
+  `,
+  // PrimeNG animates the bar's width over 1s: progress events come faster than that, each one
+  // restarting the animation, so the bar lagged far behind its label. It follows them as they come.
+  styles: `
+    :host ::ng-deep .upload-progress .p-progressbar-value {
+      transition: none;
+    }
   `,
 })
 export class LegacyImportCardComponent {
