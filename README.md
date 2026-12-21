@@ -69,16 +69,24 @@ cd ../frontend && npm run generate-api
 | `uv run delete-attendees <occurrence_id>` | Forget staff flags and team assignments of an occurrence. |
 | `uv run send-mailing <template> --from-email … --from-name … --recipients-csv …` | Brevo mailing. Dry run by default; add `--send` to actually send. |
 
-## Production (Docker)
+## Production
+
+The app is deployed to the VPS managed by `MrFrangipane/infra-frangitron-vps`. Every push to `main`
+builds `ghcr.io/mrfrangipane/quel-talent-{api,web}` (`.github/workflows/build-images.yml`) and asks
+that repo to deploy them (needs the `INFRA_DISPATCH_TOKEN` secret). There, Caddy routes `/api/*` to
+the backend, the web image only serves the app (`frontend/nginx.conf`), and settings and secrets
+come from that repo's `vars.yml` and vault, not from a `.env` here.
+
+## Docker (local, all-in-one)
 
 ```bash
 cp .env.example .env      # fill in POSTGRES_PASSWORD, SECRET_KEY, Auth0, HelloAsso, SMTP…
 docker compose up --build -d
 ```
 
-The frontend is served on port 80; nginx proxies `/api/` to the backend. The backend runs
-`alembic upgrade head` on start. Uploaded proofs are stored in the `uploads` volume.
-Never commit `.env` files.
+The frontend is served on port 80; nginx proxies `/api/` to the backend (`frontend/nginx.local.conf`,
+mounted over the image's config). The backend runs `alembic upgrade head` on start, as uid 10001.
+Uploaded proofs are stored in the `uploads` volume. Never commit `.env` files.
 
 To move from the legacy app, import its backup zip in *Configuration → Maintenance* (see
 [`docs/migration-notes.md`](docs/migration-notes.md#data)). It replaces the events, proofs and surveys.
