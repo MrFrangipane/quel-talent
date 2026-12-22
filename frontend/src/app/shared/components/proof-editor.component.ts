@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -82,18 +91,6 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
           <label for="editor-occurrence">Occurrence</label>
         </p-iftalabel>
         <p-iftalabel>
-          <p-input-number
-            inputId="editor-amount"
-            [(ngModel)]="amount"
-            mode="currency"
-            currency="EUR"
-            locale="fr-FR"
-            [disabled]="locked"
-            [fluid]="true"
-          />
-          <label for="editor-amount">Montant</label>
-        </p-iftalabel>
-        <p-iftalabel>
           <input
             pInputText
             id="editor-description"
@@ -103,19 +100,34 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
           />
           <label for="editor-description">Description</label>
         </p-iftalabel>
-        <p-iftalabel>
-          <p-date-picker
-            inputId="editor-date"
-            [(ngModel)]="date"
-            [readonlyInput]="true"
-            [showButtonBar]="true"
-            dateFormat="dd/mm/yy"
-            appendTo="body"
-            [disabled]="locked"
-            [fluid]="true"
-          />
-          <label for="editor-date">Date</label>
-        </p-iftalabel>
+        <!-- Short fields side by side, to save height. -->
+        <div class="flex gap-2">
+          <p-iftalabel class="flex-1 min-w-0">
+            <p-input-number
+              inputId="editor-amount"
+              [(ngModel)]="amount"
+              mode="currency"
+              currency="EUR"
+              locale="fr-FR"
+              [disabled]="locked"
+              [fluid]="true"
+            />
+            <label for="editor-amount">Montant</label>
+          </p-iftalabel>
+          <p-iftalabel class="flex-1 min-w-0">
+            <p-date-picker
+              inputId="editor-date"
+              [(ngModel)]="date"
+              [readonlyInput]="true"
+              [showButtonBar]="true"
+              dateFormat="dd/mm/yy"
+              appendTo="body"
+              [disabled]="locked"
+              [fluid]="true"
+            />
+            <label for="editor-date">Date</label>
+          </p-iftalabel>
+        </div>
         <p-iftalabel>
           <p-select
             inputId="editor-department"
@@ -176,6 +188,44 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
             <i class="pi pi-lock mr-2"></i>Déjà traité ({{ proof().state.name }}) : demandez à un
             trésorier de le repasser en attente pour le modifier
           </div>
+        } @else if (inline()) {
+          <!-- Review workspace: the fields are the details; the decision saves pending changes. -->
+          @if (dirty()) {
+            <div class="flex gap-2">
+              <p-button
+                label="Annuler les modifications"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                class="flex-1"
+                [fluid]="true"
+                [disabled]="saving()"
+                (onClick)="reset()"
+              />
+              <p-button
+                label="Enregistrer"
+                icon="pi pi-save"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                class="flex-1"
+                [fluid]="true"
+                [loading]="saving()"
+                [disabled]="!valid()"
+                (onClick)="save()"
+              />
+            </div>
+          } @else {
+            <p-button
+              [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+              [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
+              [severity]="proof().is_deleted ? 'secondary' : 'danger'"
+              [text]="true"
+              size="small"
+              [loading]="saving()"
+              (onClick)="toggleDeleted()"
+            />
+          }
         } @else {
           @if (backToReview()) {
             <small class="text-color-secondary line-height-3">
@@ -199,22 +249,10 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
               icon="pi pi-save"
               [fluid]="true"
               [loading]="saving()"
-              [disabled]="
-                !occurrenceId || !departmentId || !expenseTypeId || !description.trim() || !date
-              "
+              [disabled]="!valid()"
               (onClick)="save()"
             />
           </div>
-        }
-        @if (cancellable()) {
-          <p-button
-            label="Annuler"
-            severity="secondary"
-            [text]="true"
-            [fluid]="true"
-            [disabled]="saving()"
-            (onClick)="cancelled.emit()"
-          />
         }
       </div>
     </ng-template>
@@ -230,9 +268,8 @@ export class ProofEditorComponent {
   readonly saved = output<ExpenseProofResponse>();
   /** False when the host already shows the proof (the review workspace). */
   readonly framed = input(true);
-  /** Shows « Annuler », for an editor opened in place of a read-only view. */
-  readonly cancellable = input(false);
-  readonly cancelled = output<void>();
+  /** Review workspace: always editable, compact actions shown once something changed. */
+  readonly inline = input(false);
 
   /** Same rule as the server: owners edit only in the states that allow it, accountants always. */
   readonly ownerLocked = computed(
@@ -246,45 +283,83 @@ export class ProofEditorComponent {
   readonly eventId = signal<number | null>(null);
   readonly occurrences = computed(() => this.store.occurrencesOf(this.eventId()));
   readonly saving = signal(false);
-  occurrenceId: number | null = null;
-  departmentId: number | null = null;
-  expenseTypeId: number | null = null;
-  amount = 0;
-  description = '';
-  date: Date | null = null;
-  isInternal = false;
+  readonly occurrenceId = signal<number | null>(null);
+  readonly departmentId = signal<number | null>(null);
+  readonly expenseTypeId = signal<number | null>(null);
+  readonly amount = signal<number | null>(0);
+  readonly description = signal('');
+  readonly date = signal<Date | null>(null);
+  readonly isInternal = signal(false);
+
+  readonly valid = computed(
+    () =>
+      !!this.occurrenceId() &&
+      !!this.departmentId() &&
+      !!this.expenseTypeId() &&
+      !!this.description().trim() &&
+      !!this.date(),
+  );
+
+  /** The form differs from the saved proof. */
+  readonly dirty = computed(() => {
+    const proof = this.proof();
+    const date = this.date();
+    return (
+      this.eventId() !== proof.event_id ||
+      this.occurrenceId() !== proof.occurrence_id ||
+      this.departmentId() !== proof.department_id ||
+      this.expenseTypeId() !== proof.expense_type_id ||
+      (this.amount() ?? 0) !== proof.amount ||
+      this.description().trim() !== proof.description ||
+      (date ? toApiDate(date) : null) !== proof.date.slice(0, 10) ||
+      this.isInternal() !== proof.is_internal
+    );
+  });
 
   constructor() {
     effect(() => {
-      const proof = this.proof();
-      this.eventId.set(proof.event_id);
-      this.occurrenceId = proof.occurrence_id;
-      this.departmentId = proof.department_id;
-      this.expenseTypeId = proof.expense_type_id;
-      this.amount = proof.amount;
-      this.description = proof.description;
-      this.date = fromApiDate(proof.date);
-      this.isInternal = proof.is_internal;
+      this.proof();
+      untracked(() => this.reset());
     });
+  }
+
+  /** Back to the saved values. */
+  reset(): void {
+    const proof = this.proof();
+    this.eventId.set(proof.event_id);
+    this.occurrenceId.set(proof.occurrence_id);
+    this.departmentId.set(proof.department_id);
+    this.expenseTypeId.set(proof.expense_type_id);
+    this.amount.set(proof.amount);
+    this.description.set(proof.description);
+    this.date.set(fromApiDate(proof.date));
+    this.isInternal.set(proof.is_internal);
   }
 
   onEventChange(eventId: number): void {
     this.eventId.set(eventId);
-    this.occurrenceId = this.store.occurrencesOf(eventId)[0]?.id ?? null;
+    this.occurrenceId.set(this.store.occurrencesOf(eventId)[0]?.id ?? null);
+  }
+
+  /** The update the form describes, for a host that saves it along with something else. */
+  updateRequest(): UpdateExpenseProofRequest {
+    return new UpdateExpenseProofRequest({
+      event_id: this.eventId()!,
+      occurrence_id: this.occurrenceId()!,
+      department_id: this.departmentId()!,
+      expense_type_id: this.expenseTypeId()!,
+      amount: this.amount() ?? 0,
+      date: toApiDate(this.date()!),
+      description: this.description().trim(),
+      is_internal: this.isInternal(),
+    });
   }
 
   save(): void {
-    const request = new UpdateExpenseProofRequest({
-      event_id: this.eventId()!,
-      occurrence_id: this.occurrenceId!,
-      department_id: this.departmentId!,
-      expense_type_id: this.expenseTypeId!,
-      amount: this.amount ?? 0,
-      date: toApiDate(this.date!),
-      description: this.description.trim(),
-      is_internal: this.isInternal,
-    });
-    this.run(this.client.update_expense_proof(this.proof().id, request), 'Dépense mise à jour');
+    this.run(
+      this.client.update_expense_proof(this.proof().id, this.updateRequest()),
+      'Dépense mise à jour',
+    );
   }
 
   toggleDeleted(): void {

@@ -75,38 +75,80 @@
     background: var(--p-primary-color);
     color: var(--p-primary-contrast-color);
   }
-}
 
-// Current event: one tappable line under the top bar, sticky with it.
-.context-bar {
-  position: sticky;
-  top: 3.75rem;
-  z-index: 49;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-bottom: 1px solid var(--p-content-border-color);
-  background: var(--p-surface-0);
-  color: var(--p-text-color);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--p-surface-50);
-  }
-
-  &__label {
+  // Compact bar: the page title, then the event it works on (stacked on phones).
+  &__where {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     flex: 1;
     min-width: 0;
+
+    &--stacked {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0.125rem;
+      line-height: 1.2;
+    }
+  }
+
+  &__title {
+    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  &__where--stacked &__title {
+    font-size: 1rem;
+  }
+}
+
+// Current event: a chip that opens the picker (plain text under the title on phones).
+.event-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 22rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 999px;
+  background: var(--p-surface-0);
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--p-surface-100);
+  }
+
+  &--inline {
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 0.8rem;
+    color: var(--p-primary-color);
+
+    &:hover {
+      background: transparent;
+      text-decoration: underline;
+    }
+  }
+
+  &__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__separator {
@@ -116,6 +158,10 @@
 
   &__placeholder {
     color: var(--p-primary-color);
+  }
+
+  &__arrow {
+    font-size: 0.75rem;
   }
 }
 

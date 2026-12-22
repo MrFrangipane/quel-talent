@@ -28,4 +28,14 @@ export class LayoutService {
     this.breakpointObserver.observe('(min-width: 1200px)').pipe(map((state) => state.matches)),
     { initialValue: false },
   );
+  /** Room for a list beside a review panel (the list, the document and a form, side by side). */
+  readonly isSplit = toSignal(
+    this.breakpointObserver.observe('(min-width: 1400px)').pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+  /** Too narrow for the top-bar links plus the current-event chip (pages with an event context). */
+  readonly isBelowFullHd = toSignal(
+    this.breakpointObserver.observe('(max-width: 1919px)').pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
 }

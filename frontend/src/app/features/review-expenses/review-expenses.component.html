@@ -1,258 +1,319 @@
-<app-page-frame title="Revue des dépenses">
-  <p-toolbar styleClass="mb-3">
-    <ng-template #start>
-      <!-- The event filter is the shell's current event; "Tous" lifts it for this page only. -->
-      <div class="flex flex-wrap gap-3 align-items-center">
-        <div class="flex align-items-center">
-          <p-checkbox
-            inputId="all-events"
-            [binary]="true"
-            [ngModel]="allEvents()"
-            (ngModelChange)="allEvents.set($event)"
+<!-- Review workspace. Wide screens: the list beside the review panel. Narrower: one at a time,
+     the panel in place of the list (back returns to it). The reviewed proof is in the URL. -->
+<app-page-frame title="Revue des dépenses" [wide]="true">
+  @let split = layout.isSplit();
+  @let compact = layout.isTablet();
+  @let showList = split || !selected();
+  @if (showList) {
+    <p-toolbar styleClass="mb-3">
+      <ng-template #start>
+        <!-- The event filter is the shell's current event; "Tous" lifts it for this page only. -->
+        <div class="flex flex-wrap gap-3 align-items-center">
+          <div class="flex align-items-center">
+            <p-checkbox
+              inputId="all-events"
+              [binary]="true"
+              [ngModel]="allEvents()"
+              (ngModelChange)="allEvents.set($event)"
+            />
+            <label for="all-events" class="ml-2 cursor-pointer">Tous les évènements</label>
+          </div>
+          <p-select
+            [options]="members()"
+            [ngModel]="member()"
+            (ngModelChange)="member.set($event)"
+            optionLabel="display_name"
+            placeholder="Membre"
+            [showClear]="true"
+            [filter]="true"
+            filterBy="display_name,email"
+            appendTo="body"
+            size="small"
+            styleClass="w-full md:w-15rem"
           />
-          <label for="all-events" class="ml-2 cursor-pointer">Tous les évènements</label>
+          <div class="flex align-items-center">
+            <p-checkbox
+              inputId="paid-rejected"
+              [binary]="true"
+              [ngModel]="showPaidRejected()"
+              (ngModelChange)="showPaidRejected.set($event)"
+            />
+            <label for="paid-rejected" class="ml-2 cursor-pointer">Payées / Rejetées</label>
+          </div>
+          <div class="flex align-items-center">
+            <p-checkbox
+              inputId="internal"
+              [binary]="true"
+              [ngModel]="showInternal()"
+              (ngModelChange)="showInternal.set($event)"
+            />
+            <label for="internal" class="ml-2 cursor-pointer">Internes</label>
+          </div>
         </div>
-        <p-select
-          [options]="members()"
-          [ngModel]="member()"
-          (ngModelChange)="member.set($event)"
-          optionLabel="display_name"
-          placeholder="Membre"
-          [showClear]="true"
-          [filter]="true"
-          filterBy="display_name,email"
-          appendTo="body"
-          size="small"
-          styleClass="w-full md:w-15rem"
+      </ng-template>
+    </p-toolbar>
+  }
+
+  <div class="workspace" [class.workspace--split]="split">
+    @if (showList) {
+      <section class="workspace__list">
+        <app-proof-table
+          mode="accountant"
+          [compact]="split"
+          [height]="split ? 'max(20rem, calc(100dvh - 19rem))' : 'max(20rem, calc(100dvh - 17rem))'"
+          [proofs]="proofs()"
+          [loading]="loading()"
+          [selected]="selected()"
+          (select)="open($event)"
+          (details)="open($event)"
+          (edit)="edit($event)"
+          (refresh)="load()"
+          (order)="onTableOrder($event)"
         />
-        <div class="flex align-items-center">
-          <p-checkbox
-            inputId="paid-rejected"
-            [binary]="true"
-            [ngModel]="showPaidRejected()"
-            (ngModelChange)="showPaidRejected.set($event)"
-          />
-          <label for="paid-rejected" class="ml-2 cursor-pointer">Payées / Rejetées</label>
-        </div>
-        <div class="flex align-items-center">
-          <p-checkbox
-            inputId="internal"
-            [binary]="true"
-            [ngModel]="showInternal()"
-            (ngModelChange)="showInternal.set($event)"
-          />
-          <label for="internal" class="ml-2 cursor-pointer">Internes</label>
-        </div>
-      </div>
-    </ng-template>
-  </p-toolbar>
+        <p-button
+          icon="pi pi-file-pdf"
+          severity="contrast"
+          styleClass="mt-3 w-full"
+          [label]="reportLabel()"
+          [disabled]="!member() || !occurrence() || reportableCount() === 0"
+          [loading]="generating()"
+          (onClick)="generateReport()"
+        />
+      </section>
+    }
 
-  <p-fieldset legend="Dépenses">
-    <app-proof-table
-      mode="accountant"
-      height="min(550px, 65vh)"
-      [proofs]="proofs()"
-      [loading]="loading()"
-      [selected]="selected()"
-      (select)="selected.set($event)"
-      (details)="showDetails($event)"
-      (edit)="edit($event)"
-      (refresh)="load()"
-    />
-  </p-fieldset>
+    @if (split || selected()) {
+      <section class="workspace__review">
+        @if (selected(); as proof) {
+          <!-- What the review is about (narrower screens: in the review's own top bar). -->
+          @if (split) {
+            <div class="flex align-items-center gap-2 mb-2">
+              <div class="flex-1 min-w-0">
+                <div
+                  class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis"
+                >
+                  {{ store.userName(proof.user_id) }}
+                </div>
+                <div
+                  class="text-sm text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis"
+                >
+                  {{ proof.description }}
+                </div>
+              </div>
+              <span class="text-2xl font-bold text-primary white-space-nowrap">
+                {{ proof.amount | currency: 'EUR' }}
+              </span>
+            </div>
+          }
 
-  <div class="flex justify-content-center mt-4">
-    <p-button
-      icon="pi pi-file-pdf"
-      severity="contrast"
-      [label]="reportLabel()"
-      [disabled]="!member() || !occurrence() || reportableCount() === 0"
-      [loading]="generating()"
-      (onClick)="generateReport()"
-    />
+          @if (compact) {
+            <p-selectbutton
+              [options]="tabs()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="tab()"
+              (ngModelChange)="tab.set($event)"
+              [allowEmpty]="false"
+              [fluid]="true"
+              class="mb-3"
+            />
+          }
+
+          <div class="review" [class.review--wide]="!compact" [class.review--bounded]="split">
+            @if (!compact || tab() === 'proof') {
+              <div class="review__proof">
+                <app-proof-viewer
+                  [proofId]="proof.id"
+                  [pageCount]="proof.page_count"
+                  [height]="
+                    split
+                      ? 'max(20rem, calc(100dvh - 18rem))'
+                      : compact
+                        ? 'max(12rem, calc(100dvh - 26rem))'
+                        : 'max(20rem, calc(100dvh - 12rem))'
+                  "
+                />
+                <div class="flex align-items-center justify-content-between gap-2 mt-1">
+                  <!-- One line, worded for the device: touch or mouse. -->
+                  <small class="zoom-hint text-color-secondary">
+                    <span class="zoom-hint--mouse">Molette pour zoomer, glisser pour déplacer</span>
+                    <span class="zoom-hint--touch">Pincer pour zoomer</span>
+                  </small>
+                  <app-proof-original-button [proofId]="proof.id" />
+                </div>
+              </div>
+            }
+
+            <div class="review__side">
+              <!-- Hidden rather than removed on the proof tab: unsaved changes survive the switch. -->
+              <div class="review__details" [class.hidden]="compact && tab() !== 'details'">
+                <app-proof-editor
+                  [proof]="proof"
+                  [framed]="false"
+                  [inline]="true"
+                  (saved)="onEdited($event)"
+                />
+              </div>
+
+              <div class="review__decision">
+                <!-- Status on the left, moving through the list on the right. -->
+                <div class="flex align-items-center gap-2 mb-3">
+                  <p-tag
+                    [value]="proof.state.name"
+                    [icon]="'pi ' + proof.state.icon"
+                    [severity]="tagSeverity(proof.state.color)"
+                  />
+                  @if (proof.is_internal) {
+                    <p-tag value="Interne" severity="secondary" />
+                  }
+                  <span class="flex-1"></span>
+                  <p-button
+                    icon="pi pi-chevron-left"
+                    severity="secondary"
+                    [text]="true"
+                    [rounded]="true"
+                    size="small"
+                    pTooltip="Dépense précédente"
+                    ariaLabel="Dépense précédente"
+                    tooltipPosition="top"
+                    [disabled]="!hasNeighbour(-1) || reviewing()"
+                    (onClick)="select(-1)"
+                  />
+                  @if (position(); as position) {
+                    <small class="text-color-secondary white-space-nowrap">
+                      {{ position.index }} / {{ position.total }}
+                    </small>
+                  }
+                  <p-button
+                    icon="pi pi-chevron-right"
+                    severity="secondary"
+                    [text]="true"
+                    [rounded]="true"
+                    size="small"
+                    pTooltip="Dépense suivante"
+                    ariaLabel="Dépense suivante"
+                    tooltipPosition="top"
+                    [disabled]="!hasNeighbour(1) || reviewing()"
+                    (onClick)="select(1)"
+                  />
+                </div>
+
+                @if (canReview(proof)) {
+                  @let pending = pendingState();
+                  <p-floatlabel variant="on" class="block mb-1">
+                    <input
+                      #commentInput
+                      pInputText
+                      id="comment"
+                      class="w-full"
+                      autocomplete="off"
+                      [class.ng-invalid]="pending && !comment.trim()"
+                      [class.ng-dirty]="pending && !comment.trim()"
+                      [(ngModel)]="comment"
+                      (keydown.enter)="confirmPending()"
+                    />
+                    <label for="comment">
+                      {{
+                        pending ? 'Commentaire requis pour « ' + pending.name + ' »' : 'Commentaire'
+                      }}
+                    </label>
+                  </p-floatlabel>
+
+                  @if (pending) {
+                    <small class="block text-color-secondary mb-3">
+                      Expliquez la décision au membre, puis confirmez.
+                    </small>
+                    <div class="flex gap-2">
+                      <p-button
+                        label="Annuler"
+                        severity="secondary"
+                        [text]="true"
+                        class="flex-1"
+                        [fluid]="true"
+                        (onClick)="pendingState.set(null)"
+                      />
+                      <p-button
+                        [label]="'Confirmer « ' + pending.name + ' »'"
+                        [icon]="pending.icon"
+                        [severity]="severity(pending.color)"
+                        class="flex-1"
+                        [fluid]="true"
+                        [loading]="reviewing()"
+                        [disabled]="!comment.trim()"
+                        (onClick)="confirmPending()"
+                      />
+                    </div>
+                  } @else {
+                    @if (dirty()) {
+                      <small class="block text-color-secondary mb-2">
+                        <i class="pi pi-info-circle mr-1"></i>Les modifications des détails seront
+                        enregistrées avec la décision.
+                      </small>
+                    }
+                    <!-- One row of equal buttons, same style. The current status (already shown by the tag) is
+                     disabled unless there is something new to save with it: a comment or corrections. -->
+                    <div class="decision-buttons mt-2">
+                      @for (state of manualStates(); track state.id) {
+                        @let current = state.id === proof.state.id;
+                        <p-button
+                          [label]="state.name"
+                          [icon]="state.icon"
+                          [severity]="severity(state.color)"
+                          [fluid]="true"
+                          [disabled]="
+                            reviewing() || (current && !dirty() && comment.trim() === proof.comment)
+                          "
+                          (onClick)="setState(state)"
+                        />
+                      }
+                    </div>
+                  }
+                } @else if (proof.comment) {
+                  <p class="m-0 mb-2">
+                    <span class="text-color-secondary">Commentaire :</span> {{ proof.comment }}
+                  </p>
+                }
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="workspace__empty">
+            @if (selectedId() !== null && loading()) {
+              <p-progress-spinner />
+            } @else {
+              <i class="pi pi-file text-4xl mb-3"></i>
+              <span>Sélectionnez une dépense dans la liste pour la vérifier.</span>
+            }
+          </div>
+        }
+      </section>
+    }
   </div>
 </app-page-frame>
 
-<!-- Review workspace: the proof once, the details (read-only or edited in place) and the decision.
-     Wide: proof on the left, details and decision on the right. Narrower: tabs, decision below. -->
-<p-dialog
-  [visible]="detailsVisible()"
-  (visibleChange)="onDetailsVisibleChange($event)"
-  [header]="(editingInline() ? 'Modification · ' : '') + (selected()?.description ?? 'Détails')"
-  [closable]="!editingInline()"
-  [closeOnEscape]="!editingInline()"
-  styleClass="phone-fullscreen phone-fullscreen--xxl"
->
-  <!-- While editing, the × is hidden: leaving the edit goes through Annuler or Sauvegarder,
-       so the × can't be mistaken for « close the edit » and drop the whole review. -->
-  @if (selected(); as proof) {
-    @let compact = layout.isTablet();
-    @if (compact) {
-      <!-- What the review is about, visible on both tabs. -->
-      <div class="flex align-items-baseline justify-content-between gap-3 mb-2">
-        <span class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
-          {{ store.userName(proof.user_id) }}
-        </span>
-        <span class="text-xl font-bold text-primary white-space-nowrap">
-          {{ proof.amount | currency: 'EUR' }}
-        </span>
-      </div>
-      <p-selectbutton
-        [options]="tabs"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="tab()"
-        (ngModelChange)="tab.set($event)"
-        [allowEmpty]="false"
-        [fluid]="true"
-        class="mb-3"
-      />
-    }
-
-    <div class="review" [class.review--wide]="!compact">
-      @if (!compact || tab() === 'proof') {
-        <div class="review__proof">
-          <app-proof-viewer
-            [proofId]="proof.id"
-            [pageCount]="proof.page_count"
-            [height]="
-              compact
-                ? 'max(12rem, calc(100dvh - 24.5rem))'
-                : 'max(20rem, min(42rem, calc(90dvh - 9rem)))'
-            "
-          />
-          <div class="flex align-items-center justify-content-between gap-2 mt-1">
-            <small class="text-color-secondary">
-              Molette ou pincement pour zoomer, glisser pour déplacer
-            </small>
-            <app-proof-original-button [proofId]="proof.id" />
-          </div>
+<!-- Decision toasts, with « Annuler » to put the proof back as it was. -->
+<p-toast key="review" position="bottom-center">
+  <ng-template #message let-message>
+    <div class="flex align-items-center gap-3 w-full">
+      <i class="pi pi-check-circle text-xl"></i>
+      <div class="flex-1 min-w-0">
+        <div class="font-semibold">{{ message.summary }}</div>
+        <div class="text-sm white-space-nowrap overflow-hidden text-overflow-ellipsis">
+          {{ message.detail }}
         </div>
-      }
-
-      @if (!compact || tab() === 'details') {
-        <div class="review__details">
-          @if (editingInline()) {
-            <app-proof-editor
-              [proof]="proof"
-              [framed]="false"
-              [cancellable]="true"
-              (saved)="onEdited($event)"
-              (cancelled)="editingInline.set(false)"
-            />
-          } @else {
-            <!-- Compact screens already show member and amount above the tabs. -->
-            @if (!compact) {
-              <div class="flex align-items-baseline justify-content-between gap-3 mb-2">
-                <span class="font-semibold">{{ store.userName(proof.user_id) }}</span>
-                <span class="text-2xl font-bold text-primary white-space-nowrap">
-                  {{ proof.amount | currency: 'EUR' }}
-                </span>
-              </div>
-            }
-            <div class="flex flex-column gap-1">
-              @let department = store.departmentsById().get(proof.department_id);
-              @let type = store.expenseTypesById().get(proof.expense_type_id);
-              <span>{{ store.occurrenceLabel(proof.occurrence_id) }}</span>
-              <span>{{ proof.date | date: 'dd/MM/yyyy' }}</span>
-              <span>
-                <i class="pi {{ department?.icon }} mr-1"></i>{{ department?.name }}
-                <span class="text-color-secondary mx-1">·</span>
-                <i class="pi {{ type?.icon }} mr-1"></i>{{ type?.name }}
-              </span>
-              @if (proof.is_internal) {
-                <span class="text-color-secondary">Dépense interne</span>
-              }
-              @if (proof.is_locked) {
-                <span class="font-italic text-color-secondary">
-                  <i class="pi pi-lock mr-1"></i>Verrouillée · Note de frais {{ proof.report_id }}
-                </span>
-              }
-            </div>
-            @if (!proof.is_locked) {
-              <p-button
-                label="Modifier"
-                icon="pi pi-pencil"
-                severity="secondary"
-                size="small"
-                [outlined]="true"
-                styleClass="mt-3"
-                (onClick)="startEdit()"
-              />
-            }
-          }
-        </div>
-      }
-
-      <!-- Hidden while editing: the decision is about the saved values. -->
-      <div class="review__decision">
-        @if (editingInline()) {
-          <small class="block text-color-secondary">
-            <i class="pi pi-info-circle mr-1"></i>Enregistrez ou annulez la modification pour
-            valider ou changer de dépense.
-          </small>
-        } @else {
-          <div class="flex gap-2 align-items-center mb-3">
-            @if (canReview(proof)) {
-              <p-button
-                [icon]="proof.state.icon"
-                [severity]="severity(proof.state.color)"
-                [pTooltip]="proof.state.name"
-                [rounded]="true"
-                [disabled]="true"
-              />
-            }
-            <p-floatlabel variant="on" class="flex-1">
-              <input
-                pInputText
-                id="comment"
-                class="w-full"
-                autocomplete="off"
-                [(ngModel)]="comment"
-                [disabled]="!canReview(proof) || editingInline()"
-              />
-              <label for="comment">Commentaire</label>
-            </p-floatlabel>
-          </div>
-
-          <div class="flex justify-content-center align-items-center gap-3">
-            <p-button
-              icon="pi pi-chevron-left"
-              severity="secondary"
-              [outlined]="true"
-              pTooltip="Dépense précédente"
-              ariaLabel="Dépense précédente"
-              tooltipPosition="bottom"
-              [disabled]="editingInline()"
-              (onClick)="select(-1)"
-            />
-            @for (state of manualStates(); track state.id) {
-              <p-button
-                [icon]="state.icon"
-                [severity]="severity(state.color)"
-                [pTooltip]="state.name"
-                [ariaLabel]="state.name"
-                tooltipPosition="bottom"
-                [disabled]="!canReview(proof) || reviewing() || editingInline()"
-                (onClick)="setState(state)"
-              />
-            }
-            <p-button
-              icon="pi pi-chevron-right"
-              severity="secondary"
-              [outlined]="true"
-              pTooltip="Dépense suivante"
-              ariaLabel="Dépense suivante"
-              tooltipPosition="bottom"
-              [disabled]="editingInline()"
-              (onClick)="select(1)"
-            />
-          </div>
-        }
       </div>
+      @if (message.data) {
+        <p-button
+          label="Annuler"
+          icon="pi pi-undo"
+          size="small"
+          severity="secondary"
+          (onClick)="undo(message.data, 'review')"
+        />
+      }
     </div>
-  }
-</p-dialog>
+  </ng-template>
+</p-toast>
 
 <!-- Report generation result -->
 <p-dialog
@@ -303,3 +364,30 @@
     </div>
   }
 </p-dialog>
+
+<!-- The review's own top bar where it replaces the list: back, what it is, how much. -->
+<ng-template #detailBar>
+  @if (selected(); as proof) {
+    <p-button
+      icon="pi pi-arrow-left"
+      severity="secondary"
+      [text]="true"
+      [rounded]="true"
+      ariaLabel="Retour à la liste"
+      (onClick)="close()"
+    />
+    <div class="flex-1 min-w-0 line-height-2">
+      <div class="font-bold white-space-nowrap overflow-hidden text-overflow-ellipsis">
+        {{ proof.description }}
+      </div>
+      <div
+        class="text-sm text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis"
+      >
+        {{ store.userName(proof.user_id) }}
+      </div>
+    </div>
+    <span class="text-xl font-bold text-primary white-space-nowrap">
+      {{ proof.amount | currency: 'EUR' }}
+    </span>
+  }
+</ng-template>

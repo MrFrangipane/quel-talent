@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -23,6 +24,7 @@ import { OccurrenceResponse } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
 import { LayoutService } from '../../core/layout.service';
+import { PageHeaderService } from '../../core/page-header.service';
 import { OccurrenceSelectorComponent } from '../../shared/components/occurrence-selector.component';
 import { NAV_ITEMS, NavItem } from '../nav-items';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
@@ -38,6 +40,7 @@ function usesOccurrenceContext(route: ActivatedRouteSnapshot): boolean {
   selector: 'app-shell',
   imports: [
     NoTouchAutofocusDirective,
+    NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -58,6 +61,7 @@ export class AppShellComponent {
   readonly authService = inject(AuthService);
   readonly layout = inject(LayoutService);
   readonly current = inject(CurrentOccurrenceStore);
+  readonly header = inject(PageHeaderService);
   private readonly router = inject(Router);
 
   readonly drawerVisible = signal(false);
@@ -72,6 +76,11 @@ export class AppShellComponent {
       map(() => usesOccurrenceContext(this.router.routerState.snapshot.root)),
     ),
     { initialValue: usesOccurrenceContext(this.router.routerState.snapshot.root) },
+  );
+
+  /** Hamburger menu: too narrow for the links, or for the links and the event chip. */
+  readonly navCompact = computed(
+    () => this.layout.isCompact() || (this.showContext() && this.layout.isBelowFullHd()),
   );
 
   /** Picking an occurrence completes the choice: close the picker. */

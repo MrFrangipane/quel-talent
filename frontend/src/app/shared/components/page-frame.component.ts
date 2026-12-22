@@ -1,28 +1,48 @@
-import { Component, input } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input } from '@angular/core';
+
+import { PageHeaderService } from '../../core/page-header.service';
 
 /**
- * Page root: header block + content, centred with a max width (blueprint §5.6).
- * Every page shares the same width so titles and content edges line up across navigation.
+ * Page root: content centred with a max width (blueprint §5.6). The title is shown by the shell's
+ * top bar (and the browser tab); the page keeps it as its heading for screen readers.
+ * Every page shares the same width so content edges line up across navigation.
  */
 @Component({
   selector: 'app-page-frame',
   template: `
-    <div class="flex flex-column gap-4 mx-auto" style="max-width: 80rem">
+    <div class="mx-auto" [style.max-width]="wide() ? '110rem' : '80rem'">
       @if (title()) {
-        <div
-          class="flex-wrap gap-2 align-items-center justify-content-between"
-          [class]="titleOnPhone() ? 'flex' : 'hidden md:flex'"
-        >
-          <h1 class="text-2xl md:text-3xl font-bold m-0">{{ title() }}</h1>
-          <ng-content select="[pageActions]" />
-        </div>
+        <h1 class="sr-only">{{ title() }}</h1>
       }
-      <div><ng-content /></div>
+      <ng-content />
     </div>
+  `,
+  styles: `
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
   `,
 })
 export class PageFrameComponent {
+  private readonly header = inject(PageHeaderService);
+
   readonly title = input('');
-  /** False on pages whose context bar already says where you are (title from tablet up). */
-  readonly titleOnPhone = input(true);
+  /** Workspace pages (list beside a review panel) that need more than the common width. */
+  readonly wide = input(false);
+
+  constructor() {
+    effect(() => this.header.title.set(this.title()));
+    // Only clears its own title: the next page's frame may already have set its own.
+    inject(DestroyRef).onDestroy(() => {
+      if (this.header.title() === this.title()) this.header.title.set('');
+    });
+  }
 }
