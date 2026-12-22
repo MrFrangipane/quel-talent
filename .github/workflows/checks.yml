@@ -1,0 +1,53 @@
+# The README's checks, plus the migrations on PostgreSQL. build-images.yml runs them before every release.
+# To run them on a branch: Actions → Checks → Run workflow.
+name: Checks
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: ghcr.io/astral-sh/uv:python3.12-trixie-slim   # same base as backend/Dockerfile
+    services:
+      postgres:
+        image: postgres:18   # same major version as the VPS
+        env:
+          POSTGRES_PASSWORD: checks
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - run: uv sync --locked
+      - run: uv run ruff check app tests alembic
+      - run: uv run ruff format --check app tests alembic
+      - run: uv run pytest
+      - name: Migrate an empty PostgreSQL database and compare it with the models
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:checks@postgres/postgres
+          SECRET_KEY: only-for-the-checks
+          ALLOW_MOCK_LOGIN: 'true'
+        run: uv run alembic upgrade head && uv run alembic check
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22   # same as frontend/Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
