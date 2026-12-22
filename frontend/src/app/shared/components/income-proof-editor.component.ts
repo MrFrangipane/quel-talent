@@ -1,12 +1,10 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
 import { Observable } from 'rxjs';
 
 import {
@@ -17,53 +15,33 @@ import {
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
+import { IconSelectComponent } from './icon-select.component';
+import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
-import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
+import { ProofOccurrenceFieldsComponent } from './proof-occurrence-fields.component';
 
 /** Edit an income proof: the income counterpart of `app-proof-editor`. */
 @Component({
   selector: 'app-income-proof-editor',
   imports: [
-    NoTouchAutofocusDirective,
     FormsModule,
-    ButtonModule,
     DatePickerModule,
     IftaLabelModule,
     InputNumberModule,
     InputTextModule,
-    SelectModule,
+    IconSelectComponent,
+    ProofEditorActionsComponent,
     ProofEditorFrameComponent,
+    ProofOccurrenceFieldsComponent,
   ],
   template: `
     <app-proof-editor-frame [proofId]="proof().id" [pageCount]="proof().page_count" kind="income">
       <div class="flex flex-column gap-2 w-full">
-        <p-iftalabel>
-          <p-select
-            inputId="income-editor-event"
-            [options]="store.events()"
-            optionValue="id"
-            [ngModel]="eventId()"
-            (ngModelChange)="onEventChange($event)"
-            appendTo="body"
-            styleClass="w-full"
-          >
-            <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-            <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-          </p-select>
-          <label for="income-editor-event">Evènement</label>
-        </p-iftalabel>
-        <p-iftalabel>
-          <p-select
-            inputId="income-editor-occurrence"
-            [options]="occurrences()"
-            optionLabel="name"
-            optionValue="id"
-            [(ngModel)]="occurrenceId"
-            appendTo="body"
-            styleClass="w-full"
-          />
-          <label for="income-editor-occurrence">Occurrence</label>
-        </p-iftalabel>
+        <app-proof-occurrence-fields
+          idPrefix="income-editor"
+          [(eventId)]="eventId"
+          [(occurrenceId)]="occurrenceId"
+        />
         <p-iftalabel>
           <p-input-number
             inputId="income-editor-amount"
@@ -97,63 +75,31 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
           <label for="income-editor-date">Date</label>
         </p-iftalabel>
         <p-iftalabel>
-          <p-select
+          <app-icon-select
             inputId="income-editor-department"
             [options]="store.departments()"
-            optionValue="id"
-            [(ngModel)]="departmentId"
+            [(value)]="departmentId"
             [showClear]="true"
             placeholder="Recette générale"
-            appendTo="body"
-            styleClass="w-full"
-          >
-            <ng-template #selectedItem let-item
-              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-            >
-            <ng-template #item let-item
-              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-            >
-          </p-select>
+          />
           <label for="income-editor-department">Pôle</label>
         </p-iftalabel>
         <p-iftalabel>
-          <p-select
+          <app-icon-select
             inputId="income-editor-type"
             [options]="store.incomeTypes()"
-            optionValue="id"
-            [(ngModel)]="incomeTypeId"
-            appendTo="body"
-            styleClass="w-full"
-          >
-            <ng-template #selectedItem let-item
-              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-            >
-            <ng-template #item let-item
-              ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-            >
-          </p-select>
+            [(value)]="incomeTypeId"
+          />
           <label for="income-editor-type">Type de recette</label>
         </p-iftalabel>
 
-        <div class="flex flex-column-reverse gap-2">
-          <p-button
-            [label]="proof().is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
-            [icon]="proof().is_deleted ? 'pi pi-refresh' : 'pi pi-trash'"
-            [severity]="proof().is_deleted ? 'secondary' : 'danger'"
-            [outlined]="true"
-            [fluid]="true"
-            [loading]="saving()"
-            (onClick)="toggleDeleted()"
-          />
-          <p-button
-            label="Sauvegarder les modifications"
-            icon="pi pi-save"
-            [fluid]="true"
-            [loading]="saving()"
-            [disabled]="!occurrenceId || !incomeTypeId || !description.trim() || !date"
-            (onClick)="save()"
-          />
-        </div>
+        <app-proof-editor-actions
+          [deleted]="proof().is_deleted"
+          [valid]="!!occurrenceId && !!incomeTypeId && !!description.trim() && !!date"
+          [saving]="saving()"
+          (save)="save()"
+          (toggleDeleted)="toggleDeleted()"
+        />
       </div>
     </app-proof-editor-frame>
   `,
@@ -167,7 +113,6 @@ export class IncomeProofEditorComponent {
   readonly saved = output<IncomeProofResponse>();
 
   readonly eventId = signal<number | null>(null);
-  readonly occurrences = computed(() => this.store.occurrencesOf(this.eventId()));
   readonly saving = signal(false);
   occurrenceId: number | null = null;
   departmentId: number | null = null;
@@ -187,11 +132,6 @@ export class IncomeProofEditorComponent {
       this.description = proof.description;
       this.date = fromApiDate(proof.date);
     });
-  }
-
-  onEventChange(eventId: number): void {
-    this.eventId.set(eventId);
-    this.occurrenceId = this.store.occurrencesOf(eventId)[0]?.id ?? null;
   }
 
   save(): void {

@@ -4,7 +4,6 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { CheckboxModule } from 'primeng/checkbox';
-import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -19,7 +18,7 @@ import {
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
-import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
+import { EditDialogComponent } from '../shared/edit-dialog.component';
 
 interface UserForm {
   name: string;
@@ -37,16 +36,15 @@ const ROLE_LABELS: Record<Role, string> = {
 @Component({
   selector: 'app-users-card',
   imports: [
-    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     CardModule,
     CheckboxModule,
-    DialogModule,
     InputTextModule,
     TableModule,
     TagModule,
     ToggleSwitchModule,
+    EditDialogComponent,
   ],
   templateUrl: './users-card.component.html',
 })

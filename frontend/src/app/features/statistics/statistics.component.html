@@ -53,30 +53,12 @@
     </div>
   } @else {
     <!-- Headline numbers, compared with the season before. -->
-    <div class="kpi-grid mb-2">
-      @for (kpi of kpis(); track kpi.label) {
-        <div class="panel kpi" [pTooltip]="kpi.hint" tooltipPosition="top">
-          <span class="kpi-label">{{ kpi.label }}</span>
-          <span
-            class="kpi-value"
-            [class.text-green-600]="kpi.tone === 'positive'"
-            [class.text-red-600]="kpi.tone === 'negative'"
-            >{{ kpi.value }}</span
-          >
-          @if (kpi.delta; as delta) {
-            <span class="kpi-delta">
-              <i
-                class="pi"
-                [class.pi-arrow-up]="delta.direction === 'up'"
-                [class.pi-arrow-down]="delta.direction === 'down'"
-                [class.pi-equals]="delta.direction === 'flat'"
-              ></i>
-              {{ delta.text }} vs {{ previousSeason()?.label }}
-            </span>
-          }
-        </div>
-      }
-    </div>
+    <app-kpi-tiles
+      class="mb-2"
+      [totals]="totals()"
+      [previous]="previousTotals()"
+      [previousLabel]="previousSeason()?.label"
+    />
     @if (previousTotals() && seasonInProgress()) {
       <p class="note mt-0 mb-4">
         Saison en cours : elle est comparée à la saison {{ previousSeason()?.label }} complète.
@@ -147,88 +129,7 @@
       <header class="section-header">
         <h2>Détail</h2>
       </header>
-      <p-table [value]="sortedItems()" dataKey="key" size="small" styleClass="detail-table">
-        <ng-template #header>
-          <tr>
-            <th pSortableColumn="label">
-              {{
-                mode() === 'Par occurrence'
-                  ? 'Occurrence'
-                  : mode() === 'Par projet'
-                    ? 'Projet'
-                    : 'Saison'
-              }}
-              <p-sortIcon field="label" />
-            </th>
-            @if (mode() === 'Par occurrence') {
-              <th pSortableColumn="date" class="hidden md:table-cell">
-                Date <p-sortIcon field="date" />
-              </th>
-            }
-            <th pSortableColumn="earned" class="num hidden md:table-cell">
-              Récolté <p-sortIcon field="earned" />
-            </th>
-            <th pSortableColumn="spent" class="num hidden md:table-cell">
-              Dépensé <p-sortIcon field="spent" />
-            </th>
-            <th pSortableColumn="balance" class="num">Balance <p-sortIcon field="balance" /></th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-item>
-          <tr>
-            <td>
-              @if (item.occurrenceId !== null) {
-                <!-- A real link: opens in place, Ctrl/Cmd-click or middle-click for a new tab. -->
-                <a
-                  routerLink="/event-dashboard"
-                  [queryParams]="{ occurrence_id: item.occurrenceId }"
-                  class="item-link"
-                  >{{ item.label }}</a
-                >
-              } @else {
-                {{ item.label }}
-              }
-              @if (mode() === 'Par occurrence') {
-                <div class="note md:hidden">{{ item.date | date: 'd MMM yyyy' }}</div>
-              }
-            </td>
-            @if (mode() === 'Par occurrence') {
-              <td class="hidden md:table-cell">{{ item.date | date: 'yyyy-MM-dd' }}</td>
-            }
-            <td class="num hidden md:table-cell">{{ formatEuro(item.earned) }}</td>
-            <td class="num hidden md:table-cell">{{ formatEuro(item.spent) }}</td>
-            <td
-              class="num font-semibold"
-              [class.text-green-600]="item.balance > 0"
-              [class.text-red-600]="item.balance < 0"
-            >
-              <i
-                class="pi text-xs"
-                [class.pi-arrow-up]="item.balance > 0"
-                [class.pi-arrow-down]="item.balance < 0"
-              ></i>
-              {{ formatSignedEuro(item.balance) }}
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #footer>
-          <tr>
-            <td>Total</td>
-            @if (mode() === 'Par occurrence') {
-              <td class="hidden md:table-cell"></td>
-            }
-            <td class="num hidden md:table-cell">{{ formatEuro(totals().earned) }}</td>
-            <td class="num hidden md:table-cell">{{ formatEuro(totals().spent) }}</td>
-            <td
-              class="num"
-              [class.text-green-600]="totals().balance > 0"
-              [class.text-red-600]="totals().balance < 0"
-            >
-              {{ formatSignedEuro(totals().balance) }}
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+      <app-statistics-table [items]="sortedItems()" [mode]="mode()" />
     </section>
   }
 </app-page-frame>

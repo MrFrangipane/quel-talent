@@ -1,6 +1,6 @@
 # Migration notes: legacy → new architecture
 
-The new app has the same features as `legacy/`, rebuilt along `ARCHITECTURE_BLUEPRINT.md`.
+The new app has the same features as the legacy one, rebuilt as described in [architecture.md](architecture.md).
 This page maps the features and lists the deliberate behaviour changes.
 
 ## Feature map
@@ -70,4 +70,5 @@ Legacy data is imported from a backup of the legacy app (`backup-JJ-MM-AAAA.zip`
   exports are not copied.
 
 The import is written for the last legacy schema (Alembic revision `338838c1da00`); another revision is
-imported with a warning. nginx accepts up to 4 GB on this one route (`frontend/nginx.conf`).
+imported with a warning. Locally, nginx accepts up to 4 GB on this one route
+(`frontend/nginx.local.conf`).

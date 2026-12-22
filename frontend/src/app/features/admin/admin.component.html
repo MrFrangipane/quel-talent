@@ -31,15 +31,15 @@
       <!-- ── DEPARTMENTS ───── -->
       <p-tabpanel value="departments">
         @for (version of [dataVersion()]; track version) {
-          <app-departments-card />
+          <app-icon-items-card kind="department" />
         }
       </p-tabpanel>
       <!-- ── FINANCE REFERENCE DATA ───── -->
       <p-tabpanel value="finance">
         @for (version of [dataVersion()]; track version) {
           <div class="flex flex-column gap-3 md:gap-4">
-            <app-types-card kind="expense" />
-            <app-types-card kind="income" />
+            <app-icon-items-card kind="expense" />
+            <app-icon-items-card kind="income" />
             <app-proof-states-card />
           </div>
         }

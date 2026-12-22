@@ -66,57 +66,42 @@
   </p-table>
 </p-card>
 
-<p-dialog
+<app-edit-dialog
   [header]="editing()?.email || 'Utilisateur importé'"
-  [modal]="true"
-  [visible]="dialogVisible()"
-  (visibleChange)="dialogVisible.set($event)"
-  [style]="{ width: '28rem' }"
+  [(visible)]="dialogVisible"
+  width="28rem"
+  [saving]="saving()"
+  (save)="save()"
 >
-  <div class="flex flex-column gap-3">
-    <label class="flex flex-column gap-1">
-      <span>Prénom</span>
-      <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
-    </label>
-    <label class="flex flex-column gap-1">
-      <span>Nom</span>
-      <input
-        pInputText
-        [ngModel]="form().surname"
-        (ngModelChange)="updateForm('surname', $event)"
-      />
-    </label>
-    <div class="flex flex-wrap gap-3">
-      @for (role of roles; track role) {
-        <div class="flex align-items-center">
-          <p-checkbox
-            [inputId]="'role-' + role"
-            [binary]="true"
-            [ngModel]="form().roles.includes(role)"
-            (ngModelChange)="toggleRole(role, $event)"
-            [disabled]="isSelf() && role === 'admin'"
-          />
-          <label [for]="'role-' + role" class="ml-2">{{ roleLabels[role] }}</label>
-        </div>
-      }
-    </div>
-    <div class="flex align-items-center gap-2">
-      <p-toggleswitch
-        inputId="user-active"
-        [ngModel]="form().isActive"
-        (ngModelChange)="updateForm('isActive', $event)"
-        [disabled]="isSelf()"
-      />
-      <label for="user-active">Compte actif</label>
-    </div>
+  <label class="flex flex-column gap-1">
+    <span>Prénom</span>
+    <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
+  </label>
+  <label class="flex flex-column gap-1">
+    <span>Nom</span>
+    <input pInputText [ngModel]="form().surname" (ngModelChange)="updateForm('surname', $event)" />
+  </label>
+  <div class="flex flex-wrap gap-3">
+    @for (role of roles; track role) {
+      <div class="flex align-items-center">
+        <p-checkbox
+          [inputId]="'role-' + role"
+          [binary]="true"
+          [ngModel]="form().roles.includes(role)"
+          (ngModelChange)="toggleRole(role, $event)"
+          [disabled]="isSelf() && role === 'admin'"
+        />
+        <label [for]="'role-' + role" class="ml-2">{{ roleLabels[role] }}</label>
+      </div>
+    }
   </div>
-  <ng-template #footer>
-    <p-button
-      label="Annuler"
-      severity="secondary"
-      [text]="true"
-      (onClick)="dialogVisible.set(false)"
+  <div class="flex align-items-center gap-2">
+    <p-toggleswitch
+      inputId="user-active"
+      [ngModel]="form().isActive"
+      (ngModelChange)="updateForm('isActive', $event)"
+      [disabled]="isSelf()"
     />
-    <p-button label="Enregistrer" [loading]="saving()" (onClick)="save()" />
-  </ng-template>
-</p-dialog>
+    <label for="user-active">Compte actif</label>
+  </div>
+</app-edit-dialog>

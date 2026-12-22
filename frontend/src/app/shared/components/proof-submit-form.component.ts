@@ -13,15 +13,8 @@ import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
-import { DatePickerModule } from 'primeng/datepicker';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
-import { FloatLabelModule } from 'primeng/floatlabel';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
 import { ListboxModule } from 'primeng/listbox';
-import { MessageModule } from 'primeng/message';
-import { SelectModule } from 'primeng/select';
 
 import {
   EventResponse,
@@ -36,7 +29,8 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { showAlert } from '../../core/utils/alert';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { toApiDate } from '../../core/utils/dates';
-import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
+import { ProofDraft } from './proof-draft';
+import { ProofDraftFieldsComponent } from './proof-draft-fields.component';
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -44,20 +38,13 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 @Component({
   selector: 'app-proof-submit-form',
   imports: [
-    NoTouchAutofocusDirective,
     CurrencyPipe,
     FormsModule,
     AccordionModule,
     ButtonModule,
-    CheckboxModule,
-    DatePickerModule,
     FileUploadModule,
-    FloatLabelModule,
-    InputNumberModule,
-    InputTextModule,
     ListboxModule,
-    MessageModule,
-    SelectModule,
+    ProofDraftFieldsComponent,
   ],
   template: `
     <p-accordion [(value)]="activePanel">
@@ -106,105 +93,16 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
           <div class="flex justify-content-between align-items-center gap-3 w-full mr-2">
             <span>Détails</span>
             <span class="text-color-secondary text-right">
-              {{ description }}
-              @if (amount) {
-                ({{ amount | currency: 'EUR' }})
+              {{ draft().description }}
+              @if (draft().amount) {
+                ({{ draft().amount | currency: 'EUR' }})
               }
             </span>
           </div>
         </p-accordion-header>
         <p-accordion-content>
           <div class="flex flex-column gap-4 pt-4">
-            <p-floatlabel>
-              <input pInputText id="submit-description" class="w-full" [(ngModel)]="description" />
-              <label for="submit-description">Description</label>
-            </p-floatlabel>
-            <div class="grid">
-              <div class="col-12 md:col-6 pt-4">
-                <p-floatlabel>
-                  <p-select
-                    inputId="submit-department"
-                    [options]="store.departments()"
-                    optionValue="id"
-                    [(ngModel)]="departmentId"
-                    [showClear]="kind() === 'income'"
-                    appendTo="body"
-                    styleClass="w-full"
-                  >
-                    <ng-template #selectedItem let-item
-                      ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-                    >
-                    <ng-template #item let-item
-                      ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-                    >
-                  </p-select>
-                  <label for="submit-department">
-                    {{ kind() === 'income' ? 'Pôle (optionnel)' : 'Pôle' }}
-                  </label>
-                </p-floatlabel>
-                @if (kind() === 'income') {
-                  <small class="block mt-1 text-color-secondary">
-                    Vide : recette générale (billetterie, subvention…). Un pôle seulement s'il peut
-                    réutiliser cet argent (merch, bar…).
-                  </small>
-                }
-              </div>
-              <div class="col-12 md:col-6 pt-4">
-                <p-floatlabel>
-                  <p-select
-                    inputId="submit-type"
-                    [options]="types()"
-                    optionValue="id"
-                    [(ngModel)]="typeId"
-                    appendTo="body"
-                    styleClass="w-full"
-                  >
-                    <ng-template #selectedItem let-item
-                      ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-                    >
-                    <ng-template #item let-item
-                      ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
-                    >
-                  </p-select>
-                  <label for="submit-type">Type</label>
-                </p-floatlabel>
-              </div>
-              <div class="col-12 md:col-6 pt-4">
-                <p-floatlabel>
-                  <p-input-number
-                    inputId="submit-amount"
-                    [(ngModel)]="amount"
-                    mode="currency"
-                    currency="EUR"
-                    locale="fr-FR"
-                    [fluid]="true"
-                  />
-                  <label for="submit-amount">Montant</label>
-                </p-floatlabel>
-              </div>
-              <div class="col-12 md:col-6 pt-4">
-                <p-floatlabel>
-                  <p-date-picker
-                    inputId="submit-date"
-                    [(ngModel)]="date"
-                    [readonlyInput]="true"
-                    [showButtonBar]="true"
-                    dateFormat="dd/mm/yy"
-                    appendTo="body"
-                    [fluid]="true"
-                  />
-                  <label for="submit-date">Date</label>
-                </p-floatlabel>
-              </div>
-            </div>
-            @if (kind() === 'expense') {
-              <div class="flex align-items-center">
-                <p-checkbox inputId="submit-internal" [binary]="true" [(ngModel)]="isInternal" />
-                <label for="submit-internal" class="ml-2">
-                  Dépense interne (faite avec le compte de l'asso)
-                </label>
-              </div>
-            }
+            <app-proof-draft-fields [draft]="draft()" [kind]="kind()" />
             <p-fileupload
               #fileUpload
               mode="basic"
@@ -250,18 +148,10 @@ export class ProofSubmitFormComponent implements OnInit {
   readonly event = this.current.event;
   readonly occurrence = this.current.occurrence;
   readonly occurrences = computed(() => this.store.occurrencesOf(this.event()?.id));
-  readonly types = computed(() =>
-    this.kind() === 'expense' ? this.store.expenseTypes() : this.store.incomeTypes(),
-  );
   readonly sending = signal(false);
 
   activePanel: string | number | null = 'event';
-  description = '';
-  departmentId: number | null = null;
-  typeId: number | null = null;
-  amount: number | null = null;
-  date: Date | null = null;
-  isInternal = false;
+  readonly draft = signal(new ProofDraft());
   file: File | null = null;
 
   constructor() {
@@ -295,13 +185,7 @@ export class ProofSubmitFormComponent implements OnInit {
     const missing = [
       !this.event() && 'Évènement',
       !this.occurrence() && 'Occurrence',
-      (!this.description.trim() ||
-        (!this.departmentId && this.kind() === 'expense') ||
-        !this.typeId ||
-        !this.amount ||
-        this.amount <= 0 ||
-        !this.date) &&
-        'Détails',
+      !this.draft().isComplete(this.kind()) && 'Détails',
       !this.file && 'Fichier justificatif',
     ].filter(Boolean);
     if (missing.length) {
@@ -314,29 +198,30 @@ export class ProofSubmitFormComponent implements OnInit {
     }
 
     const file = { data: this.file!, fileName: this.file!.name };
-    const date = toApiDate(this.date!);
+    const draft = this.draft();
+    const date = toApiDate(draft.date!);
     const request: Observable<unknown> =
       this.kind() === 'expense'
         ? this.expenseClient.submit_expense_proof(
             this.event()!.id,
             this.occurrence()!.id,
-            this.departmentId!,
-            this.typeId!,
-            this.amount!,
+            draft.departmentId!,
+            draft.typeId!,
+            draft.amount!,
             date,
-            this.description.trim(),
+            draft.description.trim(),
             file,
-            this.isInternal,
+            draft.isInternal,
           )
         : this.incomeClient.submit_income_proof(
             this.event()!.id,
             this.occurrence()!.id,
-            this.typeId!,
-            this.amount!,
+            draft.typeId!,
+            draft.amount!,
             date,
-            this.description.trim(),
+            draft.description.trim(),
             file,
-            this.departmentId,
+            draft.departmentId,
           );
 
     this.sending.set(true);
@@ -361,12 +246,7 @@ export class ProofSubmitFormComponent implements OnInit {
   /** Ready for the next proof of the same occurrence. */
   private reset(): void {
     this.activePanel = this.occurrence() ? 'details' : 'event';
-    this.description = '';
-    this.departmentId = null;
-    this.typeId = null;
-    this.amount = null;
-    this.date = null;
-    this.isInternal = false;
+    this.draft.set(new ProofDraft());
     this.file = null;
     this.fileUpload()?.clear();
   }

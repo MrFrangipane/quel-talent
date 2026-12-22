@@ -14,16 +14,12 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
-import { TooltipModule } from 'primeng/tooltip';
 
 import { ExpenseProofResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { StateBadgeComponent } from './state-badge.component';
-
-interface ProofRow {
-  proof: ExpenseProofResponse;
-  search: string;
-}
+import { ProofCompactCellsComponent } from './proof-compact-cells.component';
+import { ProofFullCellsComponent } from './proof-full-cells.component';
+import { balanceDue, ProofRow, proofSearchText } from './proof-rows';
 
 /** Expense proofs list (legacy `app-proof-table`), `user` or `accountant` mode. */
 @Component({
@@ -35,8 +31,8 @@ interface ProofRow {
     InputIconModule,
     InputTextModule,
     TableModule,
-    TooltipModule,
-    StateBadgeComponent,
+    ProofCompactCellsComponent,
+    ProofFullCellsComponent,
   ],
   template: `
     <div class="flex flex-wrap gap-2 align-items-center justify-content-end mb-2 text-sm">
@@ -114,99 +110,23 @@ interface ProofRow {
         @if (compact()) {
           <!-- Narrow list (beside the review panel, or on phones): everything in one cell, the
                row opens it. The member's name leads in accountant mode, the description in user mode. -->
-          <tr [pSelectableRow]="row" [class.deleted]="proof.is_deleted" class="cursor-pointer">
-            <td>
-              <app-state-badge
-                [state]="proof.state"
-                [comment]="proof.comment"
-                [internal]="proof.is_internal"
-              />
-            </td>
-            <td style="max-width: 0">
-              @let event = store.eventsById().get(proof.event_id);
-              @let occurrence = store.occurrencesById().get(proof.occurrence_id);
-              @if (mode() === 'accountant') {
-                <div
-                  class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis"
-                >
-                  {{ store.userName(proof.user_id) }}
-                </div>
-                <div class="text-xs white-space-nowrap overflow-hidden text-overflow-ellipsis">
-                  {{ proof.description }}
-                </div>
-              } @else {
-                <div
-                  class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis"
-                >
-                  {{ proof.description }}
-                </div>
-              }
-              <div
-                class="text-xs font-italic text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis"
-              >
-                @if (proof.report_id) {
-                  <i class="pi pi-lock text-xs mr-1"></i>
-                }
-                {{ event?.emoji }} {{ occurrence?.name }}
-              </div>
-            </td>
-            <td class="text-right font-bold white-space-nowrap">
-              {{ proof.amount | currency: 'EUR' }}
-            </td>
-          </tr>
+          <tr
+            appProofCompactCells
+            [proof]="proof"
+            [mode]="mode()"
+            [pSelectableRow]="row"
+            [class.deleted]="proof.is_deleted"
+            class="cursor-pointer"
+          ></tr>
         } @else {
-          <tr [pSelectableRow]="row" [class.deleted]="proof.is_deleted">
-            <td>
-              <app-state-badge
-                [state]="proof.state"
-                [comment]="proof.comment"
-                [internal]="proof.is_internal"
-              />
-            </td>
-            <td>
-              @let occurrence = store.occurrencesById().get(proof.occurrence_id);
-              @let event = store.eventsById().get(proof.event_id);
-              <div class="font-bold">{{ event?.emoji }} {{ event?.name }}</div>
-              <div class="text-xs font-italic">{{ occurrence?.name }}</div>
-            </td>
-            @if (mode() === 'accountant') {
-              <td>{{ store.userName(proof.user_id) }}</td>
-            }
-            <td>
-              <div class="font-bold">{{ proof.amount | currency: 'EUR' }}</div>
-              <div class="text-xs font-italic">{{ proof.description }}</div>
-            </td>
-            @if (mode() === 'accountant') {
-              <td>
-                @if (proof.report_id) {
-                  <i
-                    class="pi pi-lock"
-                    [pTooltip]="'Note de frais ' + proof.report_id"
-                    tooltipPosition="left"
-                  ></i>
-                }
-              </td>
-              <td>
-                @let department = store.departmentsById().get(proof.department_id);
-                @let type = store.expenseTypesById().get(proof.expense_type_id);
-                <div><i class="pi {{ department?.icon }} mr-2"></i>{{ department?.name }}</div>
-                <div class="text-xs font-italic">
-                  <i class="pi {{ type?.icon }} mr-2"></i>{{ type?.name }}
-                </div>
-              </td>
-            }
-            <td pFrozenColumn alignFrozen="right">
-              <p-button
-                icon="pi pi-search"
-                severity="secondary"
-                size="small"
-                [outlined]="true"
-                pTooltip="Détails"
-                ariaLabel="Détails"
-                (onClick)="$event.stopPropagation(); details.emit(proof)"
-              />
-            </td>
-          </tr>
+          <tr
+            appProofFullCells
+            [proof]="proof"
+            [mode]="mode()"
+            [pSelectableRow]="row"
+            [class.deleted]="proof.is_deleted"
+            (details)="details.emit(proof)"
+          ></tr>
         }
       </ng-template>
       <ng-template #emptymessage>
@@ -215,12 +135,6 @@ interface ProofRow {
         </tr>
       </ng-template>
     </p-table>
-  `,
-  styles: `
-    .deleted td {
-      text-decoration: line-through;
-      opacity: 0.5;
-    }
   `,
 })
 export class ProofTableComponent {
@@ -252,7 +166,10 @@ export class ProofTableComponent {
 
   readonly rows = computed<ProofRow[]>(() => {
     const term = this.search().trim().toLowerCase();
-    const rows = this.proofs().map((proof) => ({ proof, search: this.searchText(proof) }));
+    const rows = this.proofs().map((proof) => ({
+      proof,
+      search: proofSearchText(proof, this.store),
+    }));
     return term ? rows.filter((row) => row.search.includes(term)) : rows;
   });
   /** Sorted here too (the table sorts the same way), so the shown order can be told to the host. */
@@ -270,18 +187,7 @@ export class ProofTableComponent {
     return selected ? (this.rows().find((row) => row.proof.id === selected.id) ?? null) : null;
   });
 
-  /** Still owed to the member(s): non-internal proofs ready for a report and not yet paid. */
-  readonly balance = computed(() =>
-    this.proofs()
-      .filter(
-        (proof) =>
-          !proof.is_deleted &&
-          !proof.is_internal &&
-          proof.state.valid_for_budget &&
-          !proof.state.mark_as_paid,
-      )
-      .reduce((total, proof) => total + proof.amount, 0),
-  );
+  readonly balance = computed(() => balanceDue(this.proofs()));
 
   onSort(event: { field?: string; order?: number }): void {
     if (event.field) this.sortField.set(event.field);
@@ -290,26 +196,5 @@ export class ProofTableComponent {
 
   onRowSelect(row: ProofRow | ProofRow[] | undefined): void {
     if (row && !Array.isArray(row)) this.select.emit(row.proof);
-  }
-
-  private searchText(proof: ExpenseProofResponse): string {
-    // Amount as typed in French or English: "12,5", "12,50", "12.5", "12.50".
-    const amount = String(proof.amount);
-    const fixed = proof.amount.toFixed(2);
-    return [
-      amount,
-      amount.replace('.', ','),
-      fixed,
-      fixed.replace('.', ','),
-      this.store.occurrenceLabel(proof.occurrence_id),
-      proof.description,
-      proof.comment,
-      proof.state.name,
-      this.store.userName(proof.user_id),
-      this.store.departmentsById().get(proof.department_id)?.name,
-      this.store.expenseTypesById().get(proof.expense_type_id)?.name,
-    ]
-      .join(' ')
-      .toLowerCase();
   }
 }

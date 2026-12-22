@@ -1,16 +1,15 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
+import { Observable } from 'rxjs';
 
 import { EventRequest, EventResponse, EventsClient } from '../../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../../core/utils/api-error';
-import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
+import { EditDialogComponent } from '../shared/edit-dialog.component';
+import { CardTexts, EditableCard } from '../shared/editable-card';
 
 interface EventForm {
   name: string;
@@ -20,13 +19,12 @@ interface EventForm {
 @Component({
   selector: 'app-events-card',
   imports: [
-    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     CardModule,
-    DialogModule,
     InputTextModule,
     TableModule,
+    EditDialogComponent,
   ],
   template: `
     <p-card header="Évènements">
@@ -56,119 +54,59 @@ interface EventForm {
       </p-table>
     </p-card>
 
-    <p-dialog
+    <app-edit-dialog
       [header]="dialogHeader()"
-      [modal]="true"
-      [visible]="dialogVisible()"
-      (visibleChange)="dialogVisible.set($event)"
-      [style]="{ width: '26rem' }"
+      [(visible)]="dialogVisible"
+      [saving]="saving()"
+      [valid]="!!form().name.trim() && !!form().emoji.trim()"
+      (save)="save()"
     >
-      <div class="flex flex-column gap-3">
-        <label class="flex flex-column gap-1">
-          <span>Emoji</span>
-          <input
-            pInputText
-            [ngModel]="form().emoji"
-            (ngModelChange)="updateForm('emoji', $event)"
-          />
-        </label>
-        <label class="flex flex-column gap-1">
-          <span>Nom</span>
-          <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
-        </label>
-      </div>
-      <ng-template #footer>
-        <p-button
-          label="Annuler"
-          severity="secondary"
-          [text]="true"
-          (onClick)="dialogVisible.set(false)"
-        />
-        <p-button
-          label="Enregistrer"
-          [loading]="saving()"
-          [disabled]="!form().name.trim() || !form().emoji.trim()"
-          (onClick)="save()"
-        />
-      </ng-template>
-    </p-dialog>
+      <label class="flex flex-column gap-1">
+        <span>Emoji</span>
+        <input pInputText [ngModel]="form().emoji" (ngModelChange)="updateForm('emoji', $event)" />
+      </label>
+      <label class="flex flex-column gap-1">
+        <span>Nom</span>
+        <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
+      </label>
+    </app-edit-dialog>
   `,
 })
-export class EventsCardComponent implements OnInit {
+export class EventsCardComponent extends EditableCard<EventResponse, EventForm> {
   private readonly client = inject(EventsClient);
   private readonly store = inject(ReferenceDataStore);
-  private readonly messageService = inject(MessageService);
 
-  readonly items = signal<EventResponse[]>([]);
-  readonly loading = signal(false);
-  readonly saving = signal(false);
-  readonly dialogVisible = signal(false);
-  readonly editing = signal<EventResponse | null>(null);
-  readonly form = signal<EventForm>({ name: '', emoji: '' });
   readonly dialogHeader = computed(() =>
     this.editing() ? "Modifier l'évènement" : 'Nouvel évènement',
   );
 
-  ngOnInit(): void {
-    this.load();
+  protected texts(): CardTexts {
+    return {
+      loadFailed: 'Impossible de charger les évènements',
+      created: 'Évènement créé',
+      updated: 'Évènement mis à jour',
+      saveFailed: "Impossible d'enregistrer l'évènement",
+    };
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.client.get_events().subscribe({
-      next: (items) => {
-        this.items.set(items);
-        this.store.events.set(items);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.toast('error', apiErrorMessage(error, 'Impossible de charger les évènements'));
-      },
-    });
+  protected emptyForm(): EventForm {
+    return { name: '', emoji: '' };
   }
 
-  openNew(): void {
-    this.editing.set(null);
-    this.form.set({ name: '', emoji: '' });
-    this.dialogVisible.set(true);
+  protected toForm(item: EventResponse): EventForm {
+    return { name: item.name, emoji: item.emoji };
   }
 
-  openEdit(item: EventResponse): void {
-    this.editing.set(item);
-    this.form.set({ name: item.name, emoji: item.emoji });
-    this.dialogVisible.set(true);
+  protected fetch(): Observable<EventResponse[]> {
+    return this.client.get_events();
   }
 
-  updateForm<K extends keyof EventForm>(field: K, value: EventForm[K]): void {
-    this.form.update((form) => ({ ...form, [field]: value }));
+  protected send(form: EventForm, editing: EventResponse | null): Observable<EventResponse> {
+    const body = new EventRequest({ name: form.name.trim(), emoji: form.emoji.trim() });
+    return editing ? this.client.update_event(editing.id, body) : this.client.create_event(body);
   }
 
-  save(): void {
-    const body = new EventRequest({
-      name: this.form().name.trim(),
-      emoji: this.form().emoji.trim(),
-    });
-    const editing = this.editing();
-    this.saving.set(true);
-    (editing
-      ? this.client.update_event(editing.id, body)
-      : this.client.create_event(body)
-    ).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.dialogVisible.set(false);
-        this.toast('success', editing ? 'Évènement mis à jour' : 'Évènement créé');
-        this.load();
-      },
-      error: (error) => {
-        this.saving.set(false);
-        this.toast('error', apiErrorMessage(error, "Impossible d'enregistrer l'évènement"));
-      },
-    });
-  }
-
-  private toast(severity: 'success' | 'error', summary: string): void {
-    this.messageService.add({ severity, summary, life: 3000 });
+  protected override onLoaded(items: EventResponse[]): void {
+    this.store.events.set(items);
   }
 }

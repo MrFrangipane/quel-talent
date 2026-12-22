@@ -7,32 +7,16 @@ import { CardModule } from 'primeng/card';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
-import { TableModule } from 'primeng/table';
 
 import { environment } from '../../../../../environments/environment';
 import { ILegacyImportResponse } from '../../../../core/api/api-client';
 import { CurrentOccurrenceStore } from '../../../../core/current-occurrence.store';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
+import { LegacyImportReportComponent } from './legacy-import-report.component';
 
 /** The endpoint is called with HttpClient rather than the generated `LegacyImportClient`, which
  * cannot report upload progress; the JSON body is the generated response shape. */
 type LegacyImportResponse = ILegacyImportResponse;
-
-const TABLE_LABELS: Record<string, string> = {
-  events: 'Évènements',
-  event_occurrences: 'Occurrences',
-  departments: 'Pôles',
-  department_budgets: 'Budgets de pôle',
-  expense_types: 'Types de dépense',
-  income_types: 'Types de recette',
-  expense_proofs: 'Justificatifs de dépense',
-  income_proofs: 'Justificatifs de recette',
-  expense_reports: 'Notes de frais',
-  attendee_teams: 'Équipes',
-  attendees: 'Participants (staff, équipes)',
-  surveys: 'Questionnaires',
-  survey_responses: 'Réponses aux questionnaires',
-};
 
 type Step = 'idle' | 'uploading' | 'processing' | 'done';
 
@@ -45,7 +29,7 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
     FileUploadModule,
     MessageModule,
     ProgressBarModule,
-    TableModule,
+    LegacyImportReportComponent,
   ],
   template: `
     <p-card header="Importer une sauvegarde de l'ancienne application">
@@ -106,31 +90,7 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
         }
 
         @if (result(); as report) {
-          <p-message severity="success" icon="pi pi-check">
-            Sauvegarde importée : {{ report.files_restored }} fichiers restaurés,
-            {{ report.users_created }} utilisateur(s) créé(s).
-          </p-message>
-          @for (warning of report.warnings; track warning) {
-            <p-message severity="warn" icon="pi pi-info-circle">{{ warning }}</p-message>
-          }
-          <p-table [value]="rows()" size="small" [stripedRows]="true">
-            <ng-template #header>
-              <tr>
-                <th>Données</th>
-                <th class="text-right">Lignes importées</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-row>
-              <tr>
-                <td>{{ row.label }}</td>
-                <td class="text-right">{{ row.count }}</td>
-              </tr>
-            </ng-template>
-          </p-table>
-          <small class="text-color-secondary">
-            Version de l'ancienne application : {{ report.legacy_commit || 'inconnue' }} (révision
-            de base {{ report.legacy_revision || 'inconnue' }})
-          </small>
+          <app-legacy-import-report [report]="report" />
         }
       </div>
     </p-card>
@@ -162,12 +122,6 @@ export class LegacyImportCardComponent {
   readonly result = signal<LegacyImportResponse | null>(null);
   readonly busy = computed(() => this.step() === 'uploading' || this.step() === 'processing');
   readonly totalMb = computed(() => (this.file()?.size ?? 0) / 1024 / 1024);
-  readonly rows = computed(() =>
-    Object.entries(this.result()?.rows ?? {}).map(([table, count]) => ({
-      label: TABLE_LABELS[table] ?? table,
-      count,
-    })),
-  );
 
   onSelect(event: FileSelectEvent): void {
     this.file.set(event.currentFiles[0] ?? null);

@@ -62,6 +62,10 @@ deliberate exceptions read or write the other contexts' tables directly: `report
 | `features/` | One folder per page, loaded on demand (`app.routes.ts`) |
 | `shared/` | Components used by several pages |
 
+A page or tab component loads the data and hands it to small components next to it; calculations and chart
+settings live in plain `.ts` files (see `features/event-dashboard/departments/`). The admin cards extend
+`EditableCard`, which does the loading, saving and messages.
+
 Components are standalone and keep their state in signals. `core/api/api-client.ts` is generated from the
 backend: see [API client](../README.md#api-client).
 

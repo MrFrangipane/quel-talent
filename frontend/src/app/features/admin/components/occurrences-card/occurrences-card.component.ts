@@ -1,13 +1,9 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { DatePickerModule } from 'primeng/datepicker';
-import { DialogModule } from 'primeng/dialog';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -24,14 +20,9 @@ import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../../../core/utils/dates';
 import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
-
-interface OccurrenceForm {
-  name: string;
-  date: Date | null;
-  attendanceLimit: number;
-  ticketPrice: number;
-  margin: number;
-}
+import { EditDialogComponent } from '../shared/edit-dialog.component';
+import { CardTexts, EditableCard } from '../shared/editable-card';
+import { OccurrenceFieldsComponent, OccurrenceForm } from './occurrence-fields.component';
 
 @Component({
   selector: 'app-occurrences-card',
@@ -42,13 +33,11 @@ interface OccurrenceForm {
     FormsModule,
     ButtonModule,
     CardModule,
-    DatePickerModule,
-    DialogModule,
-    InputNumberModule,
-    InputTextModule,
     SelectModule,
     TableModule,
     TagModule,
+    EditDialogComponent,
+    OccurrenceFieldsComponent,
   ],
   template: `
     <p-card header="Occurrences">
@@ -129,97 +118,31 @@ interface OccurrenceForm {
       </p-table>
     </p-card>
 
-    <p-dialog
+    <app-edit-dialog
       [header]="dialogHeader()"
-      [modal]="true"
-      [visible]="dialogVisible()"
-      (visibleChange)="dialogVisible.set($event)"
-      [style]="{ width: '28rem' }"
+      [(visible)]="dialogVisible"
+      width="28rem"
+      [saving]="saving()"
+      [valid]="!!form().name.trim() && !!form().date"
+      (save)="save()"
     >
-      <div class="flex flex-column gap-3">
-        <label class="flex flex-column gap-1">
-          <span>Nom</span>
-          <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
-        </label>
-        <label class="flex flex-column gap-1">
-          <span>Date</span>
-          <p-date-picker
-            [ngModel]="form().date"
-            (ngModelChange)="updateForm('date', $event)"
-            dateFormat="dd/mm/yy"
-            appendTo="body"
-            [fluid]="true"
-          />
-        </label>
-        @if (editing()) {
-          <label class="flex flex-column gap-1">
-            <span>Jauge (places)</span>
-            <p-input-number
-              [ngModel]="form().attendanceLimit"
-              (ngModelChange)="updateForm('attendanceLimit', $event ?? 0)"
-              [min]="0"
-              [fluid]="true"
-            />
-          </label>
-          <label class="flex flex-column gap-1">
-            <span>Prix du billet</span>
-            <p-input-number
-              [ngModel]="form().ticketPrice"
-              (ngModelChange)="updateForm('ticketPrice', $event ?? 0)"
-              mode="currency"
-              currency="EUR"
-              locale="fr-FR"
-              [min]="0"
-              [fluid]="true"
-            />
-          </label>
-          <label class="flex flex-column gap-1">
-            <span>Marge de sécurité du budget (%)</span>
-            <p-input-number
-              [ngModel]="form().margin"
-              (ngModelChange)="updateForm('margin', $event ?? 0)"
-              [min]="0"
-              [max]="100"
-              [fluid]="true"
-            />
-          </label>
-        }
-      </div>
-      <ng-template #footer>
-        <p-button
-          label="Annuler"
-          severity="secondary"
-          [text]="true"
-          (onClick)="dialogVisible.set(false)"
-        />
-        <p-button
-          label="Enregistrer"
-          [loading]="saving()"
-          [disabled]="!form().name.trim() || !form().date"
-          (onClick)="save()"
-        />
-      </ng-template>
-    </p-dialog>
+      <app-occurrence-fields [(form)]="form" [isNew]="!editing()" />
+    </app-edit-dialog>
   `,
 })
-export class OccurrencesCardComponent {
+export class OccurrencesCardComponent extends EditableCard<OccurrenceResponse, OccurrenceForm> {
   readonly store = inject(ReferenceDataStore);
   private readonly client = inject(OccurrencesClient);
-  private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly event = signal<EventResponse | null>(null);
-  readonly items = signal<OccurrenceResponse[]>([]);
-  readonly loading = signal(false);
-  readonly saving = signal(false);
-  readonly dialogVisible = signal(false);
-  readonly editing = signal<OccurrenceResponse | null>(null);
-  readonly form = signal<OccurrenceForm>(this.emptyForm());
+
   readonly dialogHeader = computed(() =>
     this.editing() ? "Modifier l'occurrence" : 'Nouvelle occurrence',
   );
 
   constructor() {
+    super();
     this.store.load();
     effect(() => {
       if (this.event()) this.load();
@@ -227,48 +150,41 @@ export class OccurrencesCardComponent {
     });
   }
 
-  load(): void {
-    const event = this.event();
-    if (!event) return;
-    this.loading.set(true);
-    this.client.get_occurrences(event.id, true).subscribe({
-      next: (items) => {
-        this.items.set(items);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.toast('error', apiErrorMessage(error, 'Impossible de charger les occurrences'));
-      },
-    });
+  /** Nothing to load before an event is picked. */
+  override ngOnInit(): void {}
+
+  protected texts(): CardTexts {
+    return {
+      loadFailed: 'Impossible de charger les occurrences',
+      created: 'Occurrence créée',
+      updated: 'Occurrence mise à jour',
+      saveFailed: "Impossible d'enregistrer l'occurrence",
+    };
   }
 
-  openNew(): void {
-    this.editing.set(null);
-    this.form.set(this.emptyForm());
-    this.dialogVisible.set(true);
+  protected emptyForm(): OccurrenceForm {
+    return { name: '', date: null, attendanceLimit: 0, ticketPrice: 0, margin: 10 };
   }
 
-  openEdit(item: OccurrenceResponse): void {
-    this.editing.set(item);
-    this.form.set({
+  protected toForm(item: OccurrenceResponse): OccurrenceForm {
+    return {
       name: item.name,
       date: fromApiDate(item.date),
       attendanceLimit: item.attendance_limit,
       ticketPrice: item.ticket_price,
       margin: item.budget_security_margin_percent,
-    });
-    this.dialogVisible.set(true);
+    };
   }
 
-  updateForm<K extends keyof OccurrenceForm>(field: K, value: OccurrenceForm[K]): void {
-    this.form.update((form) => ({ ...form, [field]: value }));
+  protected fetch(): Observable<OccurrenceResponse[]> {
+    return this.client.get_occurrences(this.event()!.id, true);
   }
 
-  save(): void {
-    const form = this.form();
-    const editing = this.editing();
-    const request = editing
+  protected send(
+    form: OccurrenceForm,
+    editing: OccurrenceResponse | null,
+  ): Observable<OccurrenceResponse> {
+    return editing
       ? this.client.update_occurrence(
           editing.id,
           new UpdateOccurrenceRequest({
@@ -284,20 +200,10 @@ export class OccurrencesCardComponent {
           this.event()!.id,
           new CreateOccurrenceRequest({ name: form.name.trim(), date: toApiDate(form.date!) }),
         );
-    this.saving.set(true);
-    request.subscribe({
-      next: (occurrence) => {
-        this.saving.set(false);
-        this.dialogVisible.set(false);
-        this.toast('success', editing ? 'Occurrence mise à jour' : 'Occurrence créée');
-        this.store.upsertOccurrence(occurrence);
-        this.load();
-      },
-      error: (error) => {
-        this.saving.set(false);
-        this.toast('error', apiErrorMessage(error, "Impossible d'enregistrer l'occurrence"));
-      },
-    });
+  }
+
+  protected override onSaved(occurrence: OccurrenceResponse): void {
+    this.store.upsertOccurrence(occurrence);
   }
 
   confirmDelete(item: OccurrenceResponse): void {
@@ -325,13 +231,5 @@ export class OccurrencesCardComponent {
       },
       error: (error) => this.toast('error', apiErrorMessage(error)),
     });
-  }
-
-  private emptyForm(): OccurrenceForm {
-    return { name: '', date: null, attendanceLimit: 0, ticketPrice: 0, margin: 10 };
-  }
-
-  private toast(severity: 'success' | 'error', summary: string): void {
-    this.messageService.add({ severity, summary, life: 3000 });
   }
 }

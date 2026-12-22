@@ -1,0 +1,149 @@
+<!-- Custom sort: after an allocation is edited inline, rows keep their place until the user
+     sorts again, instead of jumping as their "Reste" changes. -->
+<p-table
+  [value]="rows()"
+  [loading]="loading()"
+  sortField="remaining"
+  [sortOrder]="1"
+  [customSort]="true"
+  (sortFunction)="order.sort($event)"
+  styleClass="text-sm departments-table"
+>
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="name">Pôle <p-sortIcon field="name" /></th>
+      <th pSortableColumn="chief">Équipe <p-sortIcon field="chief" /></th>
+      <th pSortableColumn="allocated" class="text-right">
+        Alloué <p-sortIcon field="allocated" />
+      </th>
+      @if (hasDepartmentIncome()) {
+        <th
+          pSortableColumn="earned"
+          class="text-right"
+          pTooltip="Recettes que le pôle peut réutiliser (merch, bar…)"
+          tooltipPosition="top"
+        >
+          Recettes <p-sortIcon field="earned" />
+        </th>
+      }
+      <th pSortableColumn="spent" class="text-right">Dépensé <p-sortIcon field="spent" /></th>
+      <th pSortableColumn="consumption">Consommation <p-sortIcon field="consumption" /></th>
+      <th
+        pSortableColumn="remaining"
+        class="text-right"
+        [pTooltip]="hasDepartmentIncome() ? 'Alloué + recettes − dépensé' : 'Alloué − dépensé'"
+        tooltipPosition="top"
+      >
+        Reste <p-sortIcon field="remaining" />
+      </th>
+      <th></th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-row>
+    <tr [class.departments-table__idle]="row.idle">
+      <td class="departments-table__name font-semibold white-space-nowrap">
+        <i class="pi {{ row.department.icon }} mr-2 text-color-secondary"></i>{{ row.name }}
+      </td>
+      <td class="departments-table__team">
+        @if (row.chief) {
+          <span>{{ row.chief }}</span>
+          @if (row.deputies.length) {
+            <span
+              class="departments-table__deputies"
+              [pTooltip]="'Adjoint·es : ' + row.deputies.join(', ')"
+              tooltipPosition="top"
+              >+{{ row.deputies.length }}</span
+            >
+          }
+        } @else {
+          <p-tag value="Aucun responsable" severity="warn" styleClass="text-xs" />
+        }
+      </td>
+      <td class="departments-table__allocated text-right num" data-label="Alloué">
+        @if (editingId() === row.department.id) {
+          <p-input-number
+            [(ngModel)]="draftAllocated"
+            mode="currency"
+            currency="EUR"
+            locale="fr-FR"
+            [min]="0"
+            [maxFractionDigits]="0"
+            [autofocus]="true"
+            size="small"
+            inputStyleClass="allocated-input text-right"
+            [ariaLabel]="'Budget alloué à ' + row.name"
+            (onKeyDown)="onAllocatedKey($event, row)"
+            (onBlur)="commitAllocated(row)"
+          />
+        } @else if (canEditAllocatedInline()) {
+          <button
+            type="button"
+            class="allocated-cell num"
+            [class.allocated-cell--saving]="savingId() === row.department.id"
+            [attr.aria-label]="'Modifier le budget alloué à ' + row.name"
+            (click)="editAllocated(row)"
+          >
+            {{ row.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
+          </button>
+        } @else {
+          {{ row.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        }
+      </td>
+      @if (hasDepartmentIncome()) {
+        <td class="departments-table__earned text-right num" data-label="Recettes">
+          {{ row.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        </td>
+      }
+      <td class="departments-table__spent text-right num" data-label="Dépensé">
+        {{ row.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__consumption">
+        @if (row.consumption === null) {
+          <span class="text-color-secondary font-italic">Aucun mouvement</span>
+        } @else {
+          <app-consumption-bar [value]="row.consumption" />
+        }
+      </td>
+      <td
+        class="departments-table__remaining text-right num font-bold white-space-nowrap"
+        [class.text-red-600]="row.remaining < 0"
+      >
+        @if (row.remaining < 0) {
+          <i class="pi pi-exclamation-triangle mr-1" aria-label="Dépassement"></i>
+        }
+        {{ row.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </td>
+      <td class="departments-table__actions">
+        <div class="flex gap-1 justify-content-end">
+          @if (authService.isAccountant()) {
+            <p-button
+              icon="pi pi-euro"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              pTooltip="Détails budget"
+              ariaLabel="Détails budget"
+              tooltipPosition="left"
+              (onClick)="showItems.emit(row)"
+            />
+          }
+          <p-button
+            icon="pi pi-pencil"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            pTooltip="Modifier"
+            ariaLabel="Modifier"
+            tooltipPosition="left"
+            (onClick)="edit.emit(row)"
+          />
+        </div>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td [attr.colspan]="hasDepartmentIncome() ? 8 : 7" class="font-italic">Aucun pôle</td>
+    </tr>
+  </ng-template>
+</p-table>

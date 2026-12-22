@@ -12,51 +12,17 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
-import { Role } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
 import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
+import { WIDGET_ALIASES, WIDGETS } from './dashboard-widgets';
 import { DepartmentsWidgetComponent } from './departments/departments-widget.component';
 import { HelloAssoWidgetComponent } from './helloasso/helloasso-widget.component';
 import { SalesWidgetComponent } from './sales/sales-widget.component';
 import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
 import { TeamsWidgetComponent } from './teams/teams-widget.component';
-
-interface WidgetDefinition {
-  id: string;
-  name: string;
-  icon: string;
-  /** Hidden from users without these roles (the API would refuse anyway). */
-  roles: Role[];
-}
-
-/** Tabs that were merged into another one, so old links still land somewhere sensible. */
-const WIDGET_ALIASES: Record<string, string> = { budget: 'departments' };
-
-const WIDGETS: WidgetDefinition[] = [
-  {
-    id: 'departments',
-    name: 'Budget & pôles',
-    icon: 'pi pi-euro',
-    roles: [Role.Staff, Role.Accountant],
-  },
-  { id: 'tickets-sold', name: 'Ventes', icon: 'pi pi-ticket', roles: [Role.Accountant] },
-  {
-    id: 'teams-assignation',
-    name: 'Equipes',
-    icon: 'pi pi-users',
-    roles: [Role.Staff, Role.Accountant],
-  },
-  { id: 'hello-asso', name: 'HelloAsso', icon: 'pi pi-link', roles: [Role.Accountant] },
-  {
-    id: 'surveys',
-    name: 'Questionnaires',
-    icon: 'pi pi-question',
-    roles: [Role.Staff, Role.Accountant],
-  },
-];
 
 @Component({
   selector: 'app-event-dashboard',

@@ -1,0 +1,114 @@
+@let proof = this.proof();
+<!-- Status on the left, moving through the list on the right. -->
+<div class="flex align-items-center gap-2 mb-3">
+  <p-tag
+    [value]="proof.state.name"
+    [icon]="'pi ' + proof.state.icon"
+    [severity]="tagSeverity(proof.state.color)"
+  />
+  @if (proof.is_internal) {
+    <p-tag value="Interne" severity="secondary" />
+  }
+  <span class="flex-1"></span>
+  <p-button
+    icon="pi pi-chevron-left"
+    severity="secondary"
+    [text]="true"
+    [rounded]="true"
+    size="small"
+    pTooltip="Dépense précédente"
+    ariaLabel="Dépense précédente"
+    tooltipPosition="top"
+    [disabled]="!queue.neighbour(-1) || reviewing()"
+    (onClick)="move.emit(-1)"
+  />
+  @if (queue.position(); as position) {
+    <small class="text-color-secondary white-space-nowrap">
+      {{ position.index }} / {{ position.total }}
+    </small>
+  }
+  <p-button
+    icon="pi pi-chevron-right"
+    severity="secondary"
+    [text]="true"
+    [rounded]="true"
+    size="small"
+    pTooltip="Dépense suivante"
+    ariaLabel="Dépense suivante"
+    tooltipPosition="top"
+    [disabled]="!queue.neighbour(1) || reviewing()"
+    (onClick)="move.emit(1)"
+  />
+</div>
+
+@if (canReview()) {
+  @let pending = pendingState();
+  <p-floatlabel variant="on" class="block mb-1">
+    <input
+      #commentInput
+      pInputText
+      id="comment"
+      class="w-full"
+      autocomplete="off"
+      [class.ng-invalid]="pending && !comment.trim()"
+      [class.ng-dirty]="pending && !comment.trim()"
+      [(ngModel)]="comment"
+      (keydown.enter)="confirmPending()"
+    />
+    <label for="comment">
+      {{ pending ? 'Commentaire requis pour « ' + pending.name + ' »' : 'Commentaire' }}
+    </label>
+  </p-floatlabel>
+
+  @if (pending) {
+    <small class="block text-color-secondary mb-3">
+      Expliquez la décision au membre, puis confirmez.
+    </small>
+    <div class="flex gap-2">
+      <p-button
+        label="Annuler"
+        severity="secondary"
+        [text]="true"
+        class="flex-1"
+        [fluid]="true"
+        (onClick)="pendingState.set(null)"
+      />
+      <p-button
+        [label]="'Confirmer « ' + pending.name + ' »'"
+        [icon]="pending.icon"
+        [severity]="buttonSeverity(pending.color)"
+        class="flex-1"
+        [fluid]="true"
+        [loading]="reviewing()"
+        [disabled]="!comment.trim()"
+        (onClick)="confirmPending()"
+      />
+    </div>
+  } @else {
+    @if (dirty()) {
+      <small class="block text-color-secondary mb-2">
+        <i class="pi pi-info-circle mr-1"></i>Les modifications des détails seront enregistrées avec
+        la décision.
+      </small>
+    }
+    <!-- One row of equal buttons, same style. The current status (already shown by the tag) is
+     disabled unless there is something new to save with it: a comment or corrections. -->
+    <div class="decision-buttons mt-2">
+      @for (state of manualStates(); track state.id) {
+        @let current = state.id === proof.state.id;
+        <p-button
+          [label]="state.name"
+          [icon]="state.icon"
+          [severity]="buttonSeverity(state.color)"
+          [fluid]="true"
+          [disabled]="reviewing() || (current && !dirty() && comment.trim() === proof.comment)"
+          (onClick)="setState(state)"
+        />
+      }
+    </div>
+  }
+} @else if (proof.comment) {
+  <p class="m-0 mb-2">
+    <span class="text-color-secondary">Commentaire :</span> {{ proof.comment }}
+  </p>
+}

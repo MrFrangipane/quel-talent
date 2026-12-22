@@ -1,0 +1,24 @@
+.note {
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+}
+
+/* Amounts right-aligned with tabular figures, so the digits line up. */
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .detail-table th.num .p-datatable-column-header-content {
+  justify-content: flex-end;
+}
+
+.item-link {
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}

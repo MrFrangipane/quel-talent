@@ -1,0 +1,82 @@
+@let proof = this.proof();
+@let split = layout.isSplit();
+@let compact = layout.isTablet();
+<!-- What the review is about (narrower screens: in the review's own top bar). -->
+@if (split) {
+  <div class="flex align-items-center gap-2 mb-2">
+    <div class="flex-1 min-w-0">
+      <div class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
+        {{ store.userName(proof.user_id) }}
+      </div>
+      <div
+        class="text-sm text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis"
+      >
+        {{ proof.description }}
+      </div>
+    </div>
+    <span class="text-2xl font-bold text-primary white-space-nowrap">
+      {{ proof.amount | currency: 'EUR' }}
+    </span>
+  </div>
+}
+
+@if (compact) {
+  <p-selectbutton
+    [options]="tabs()"
+    optionLabel="label"
+    optionValue="value"
+    [ngModel]="tab()"
+    (ngModelChange)="tab.set($event)"
+    [allowEmpty]="false"
+    [fluid]="true"
+    class="mb-3"
+  />
+}
+
+<div class="review" [class.review--wide]="!compact" [class.review--bounded]="split">
+  @if (!compact || tab() === 'proof') {
+    <div class="review__proof">
+      <app-proof-viewer
+        [proofId]="proof.id"
+        [pageCount]="proof.page_count"
+        [height]="
+          split
+            ? 'max(20rem, calc(100dvh - 18rem))'
+            : compact
+              ? 'max(12rem, calc(100dvh - 26rem))'
+              : 'max(20rem, calc(100dvh - 12rem))'
+        "
+      />
+      <div class="flex align-items-center justify-content-between gap-2 mt-1">
+        <!-- One line, worded for the device: touch or mouse. -->
+        <small class="zoom-hint text-color-secondary">
+          <span class="zoom-hint--mouse">Molette pour zoomer, glisser pour déplacer</span>
+          <span class="zoom-hint--touch">Pincer pour zoomer</span>
+        </small>
+        <app-proof-original-button [proofId]="proof.id" />
+      </div>
+    </div>
+  }
+
+  <div class="review__side">
+    <!-- Hidden rather than removed on the proof tab: unsaved changes survive the switch. -->
+    <div class="review__details" [class.hidden]="compact && tab() !== 'details'">
+      <app-proof-editor
+        [proof]="proof"
+        [framed]="false"
+        [inline]="true"
+        (saved)="queue.replace($event)"
+      />
+    </div>
+
+    <div class="review__decision">
+      <app-review-decision
+        [proof]="proof"
+        [dirty]="dirty()"
+        [reviewing]="reviewing()"
+        (move)="move.emit($event)"
+        (decide)="decide.emit($event)"
+      />
+    </div>
+  </div>
+</div>

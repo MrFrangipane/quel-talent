@@ -5,13 +5,12 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TabsModule } from 'primeng/tabs';
 import { ToastModule } from 'primeng/toast';
 
-import { DepartmentsCardComponent } from './components/departments-card/departments-card.component';
 import { EventsCardComponent } from './components/events-card/events-card.component';
 import { BackupExportCardComponent } from './components/backup-export-card/backup-export-card.component';
+import { IconItemsCardComponent } from './components/icon-items-card/icon-items-card.component';
 import { LegacyImportCardComponent } from './components/legacy-import-card/legacy-import-card.component';
 import { OccurrencesCardComponent } from './components/occurrences-card/occurrences-card.component';
 import { ProofStatesCardComponent } from './components/proof-states-card/proof-states-card.component';
-import { TypesCardComponent } from './components/types-card/types-card.component';
 import { UsersCardComponent } from './components/users-card/users-card.component';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 
@@ -21,13 +20,12 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
     ConfirmDialogModule,
     TabsModule,
     ToastModule,
-    DepartmentsCardComponent,
     EventsCardComponent,
     BackupExportCardComponent,
+    IconItemsCardComponent,
     LegacyImportCardComponent,
     OccurrencesCardComponent,
     ProofStatesCardComponent,
-    TypesCardComponent,
     UsersCardComponent,
     PageFrameComponent,
   ],

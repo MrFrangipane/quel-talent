@@ -2,56 +2,9 @@
      the panel in place of the list (back returns to it). The reviewed proof is in the URL. -->
 <app-page-frame title="Revue des dépenses" [wide]="true">
   @let split = layout.isSplit();
-  @let compact = layout.isTablet();
-  @let showList = split || !selected();
+  @let showList = split || !queue.selected();
   @if (showList) {
-    <p-toolbar styleClass="mb-3">
-      <ng-template #start>
-        <!-- The event filter is the shell's current event; "Tous" lifts it for this page only. -->
-        <div class="flex flex-wrap gap-3 align-items-center">
-          <div class="flex align-items-center">
-            <p-checkbox
-              inputId="all-events"
-              [binary]="true"
-              [ngModel]="allEvents()"
-              (ngModelChange)="allEvents.set($event)"
-            />
-            <label for="all-events" class="ml-2 cursor-pointer">Tous les évènements</label>
-          </div>
-          <p-select
-            [options]="members()"
-            [ngModel]="member()"
-            (ngModelChange)="member.set($event)"
-            optionLabel="display_name"
-            placeholder="Membre"
-            [showClear]="true"
-            [filter]="true"
-            filterBy="display_name,email"
-            appendTo="body"
-            size="small"
-            styleClass="w-full md:w-15rem"
-          />
-          <div class="flex align-items-center">
-            <p-checkbox
-              inputId="paid-rejected"
-              [binary]="true"
-              [ngModel]="showPaidRejected()"
-              (ngModelChange)="showPaidRejected.set($event)"
-            />
-            <label for="paid-rejected" class="ml-2 cursor-pointer">Payées / Rejetées</label>
-          </div>
-          <div class="flex align-items-center">
-            <p-checkbox
-              inputId="internal"
-              [binary]="true"
-              [ngModel]="showInternal()"
-              (ngModelChange)="showInternal.set($event)"
-            />
-            <label for="internal" class="ml-2 cursor-pointer">Internes</label>
-          </div>
-        </div>
-      </ng-template>
-    </p-toolbar>
+    <app-review-filters class="block mb-3" />
   }
 
   <div class="workspace" [class.workspace--split]="split">
@@ -61,223 +14,32 @@
           mode="accountant"
           [compact]="split || layout.isMobile()"
           [height]="split ? 'max(20rem, calc(100dvh - 19rem))' : 'max(20rem, calc(100dvh - 17rem))'"
-          [proofs]="proofs()"
-          [loading]="loading()"
-          [selected]="selected()"
+          [proofs]="queue.proofs()"
+          [loading]="queue.loading()"
+          [selected]="queue.selected()"
           (select)="open($event)"
           (details)="open($event)"
-          (refresh)="load()"
-          (order)="onTableOrder($event)"
+          (refresh)="queue.load()"
+          (order)="queue.onTableOrder($event)"
         />
-        <p-button
-          icon="pi pi-file-pdf"
-          severity="contrast"
-          styleClass="mt-3 w-full"
-          [label]="reportLabel()"
-          [disabled]="!member() || !occurrence() || reportableCount() === 0"
-          [loading]="generating()"
-          (onClick)="generateReport()"
-        />
+        <app-report-generator />
       </section>
     }
 
-    @if (split || selected()) {
+    @if (split || queue.selected()) {
       <section class="workspace__review">
-        @if (selected(); as proof) {
-          <!-- What the review is about (narrower screens: in the review's own top bar). -->
-          @if (split) {
-            <div class="flex align-items-center gap-2 mb-2">
-              <div class="flex-1 min-w-0">
-                <div
-                  class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis"
-                >
-                  {{ store.userName(proof.user_id) }}
-                </div>
-                <div
-                  class="text-sm text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis"
-                >
-                  {{ proof.description }}
-                </div>
-              </div>
-              <span class="text-2xl font-bold text-primary white-space-nowrap">
-                {{ proof.amount | currency: 'EUR' }}
-              </span>
-            </div>
-          }
-
-          @if (compact) {
-            <p-selectbutton
-              [options]="tabs()"
-              optionLabel="label"
-              optionValue="value"
-              [ngModel]="tab()"
-              (ngModelChange)="tab.set($event)"
-              [allowEmpty]="false"
-              [fluid]="true"
-              class="mb-3"
-            />
-          }
-
-          <div class="review" [class.review--wide]="!compact" [class.review--bounded]="split">
-            @if (!compact || tab() === 'proof') {
-              <div class="review__proof">
-                <app-proof-viewer
-                  [proofId]="proof.id"
-                  [pageCount]="proof.page_count"
-                  [height]="
-                    split
-                      ? 'max(20rem, calc(100dvh - 18rem))'
-                      : compact
-                        ? 'max(12rem, calc(100dvh - 26rem))'
-                        : 'max(20rem, calc(100dvh - 12rem))'
-                  "
-                />
-                <div class="flex align-items-center justify-content-between gap-2 mt-1">
-                  <!-- One line, worded for the device: touch or mouse. -->
-                  <small class="zoom-hint text-color-secondary">
-                    <span class="zoom-hint--mouse">Molette pour zoomer, glisser pour déplacer</span>
-                    <span class="zoom-hint--touch">Pincer pour zoomer</span>
-                  </small>
-                  <app-proof-original-button [proofId]="proof.id" />
-                </div>
-              </div>
-            }
-
-            <div class="review__side">
-              <!-- Hidden rather than removed on the proof tab: unsaved changes survive the switch. -->
-              <div class="review__details" [class.hidden]="compact && tab() !== 'details'">
-                <app-proof-editor
-                  [proof]="proof"
-                  [framed]="false"
-                  [inline]="true"
-                  (saved)="onEdited($event)"
-                />
-              </div>
-
-              <div class="review__decision">
-                <!-- Status on the left, moving through the list on the right. -->
-                <div class="flex align-items-center gap-2 mb-3">
-                  <p-tag
-                    [value]="proof.state.name"
-                    [icon]="'pi ' + proof.state.icon"
-                    [severity]="tagSeverity(proof.state.color)"
-                  />
-                  @if (proof.is_internal) {
-                    <p-tag value="Interne" severity="secondary" />
-                  }
-                  <span class="flex-1"></span>
-                  <p-button
-                    icon="pi pi-chevron-left"
-                    severity="secondary"
-                    [text]="true"
-                    [rounded]="true"
-                    size="small"
-                    pTooltip="Dépense précédente"
-                    ariaLabel="Dépense précédente"
-                    tooltipPosition="top"
-                    [disabled]="!hasNeighbour(-1) || reviewing()"
-                    (onClick)="select(-1)"
-                  />
-                  @if (position(); as position) {
-                    <small class="text-color-secondary white-space-nowrap">
-                      {{ position.index }} / {{ position.total }}
-                    </small>
-                  }
-                  <p-button
-                    icon="pi pi-chevron-right"
-                    severity="secondary"
-                    [text]="true"
-                    [rounded]="true"
-                    size="small"
-                    pTooltip="Dépense suivante"
-                    ariaLabel="Dépense suivante"
-                    tooltipPosition="top"
-                    [disabled]="!hasNeighbour(1) || reviewing()"
-                    (onClick)="select(1)"
-                  />
-                </div>
-
-                @if (canReview(proof)) {
-                  @let pending = pendingState();
-                  <p-floatlabel variant="on" class="block mb-1">
-                    <input
-                      #commentInput
-                      pInputText
-                      id="comment"
-                      class="w-full"
-                      autocomplete="off"
-                      [class.ng-invalid]="pending && !comment.trim()"
-                      [class.ng-dirty]="pending && !comment.trim()"
-                      [(ngModel)]="comment"
-                      (keydown.enter)="confirmPending()"
-                    />
-                    <label for="comment">
-                      {{
-                        pending ? 'Commentaire requis pour « ' + pending.name + ' »' : 'Commentaire'
-                      }}
-                    </label>
-                  </p-floatlabel>
-
-                  @if (pending) {
-                    <small class="block text-color-secondary mb-3">
-                      Expliquez la décision au membre, puis confirmez.
-                    </small>
-                    <div class="flex gap-2">
-                      <p-button
-                        label="Annuler"
-                        severity="secondary"
-                        [text]="true"
-                        class="flex-1"
-                        [fluid]="true"
-                        (onClick)="pendingState.set(null)"
-                      />
-                      <p-button
-                        [label]="'Confirmer « ' + pending.name + ' »'"
-                        [icon]="pending.icon"
-                        [severity]="severity(pending.color)"
-                        class="flex-1"
-                        [fluid]="true"
-                        [loading]="reviewing()"
-                        [disabled]="!comment.trim()"
-                        (onClick)="confirmPending()"
-                      />
-                    </div>
-                  } @else {
-                    @if (dirty()) {
-                      <small class="block text-color-secondary mb-2">
-                        <i class="pi pi-info-circle mr-1"></i>Les modifications des détails seront
-                        enregistrées avec la décision.
-                      </small>
-                    }
-                    <!-- One row of equal buttons, same style. The current status (already shown by the tag) is
-                     disabled unless there is something new to save with it: a comment or corrections. -->
-                    <div class="decision-buttons mt-2">
-                      @for (state of manualStates(); track state.id) {
-                        @let current = state.id === proof.state.id;
-                        <p-button
-                          [label]="state.name"
-                          [icon]="state.icon"
-                          [severity]="severity(state.color)"
-                          [fluid]="true"
-                          [disabled]="
-                            reviewing() || (current && !dirty() && comment.trim() === proof.comment)
-                          "
-                          (onClick)="setState(state)"
-                        />
-                      }
-                    </div>
-                  }
-                } @else if (proof.comment) {
-                  <p class="m-0 mb-2">
-                    <span class="text-color-secondary">Commentaire :</span> {{ proof.comment }}
-                  </p>
-                }
-              </div>
-            </div>
-          </div>
+        @if (queue.selected(); as proof) {
+          <app-review-panel
+            class="flex-1"
+            [proof]="proof"
+            [reviewing]="reviewing()"
+            [(tab)]="tab"
+            (move)="move($event)"
+            (decide)="decide(proof, $event)"
+          />
         } @else {
           <div class="workspace__empty">
-            @if (selectedId() !== null && loading()) {
+            @if (queue.selectedId() !== null && queue.loading()) {
               <p-progress-spinner />
             } @else {
               <i class="pi pi-file text-4xl mb-3"></i>
@@ -314,69 +76,9 @@
   </ng-template>
 </p-toast>
 
-<!-- Report generation result -->
-<p-dialog
-  [visible]="reportDialogVisible()"
-  (visibleChange)="reportDialogVisible.set($event)"
-  [header]="
-    generating()
-      ? 'Veuillez patienter'
-      : 'Note de frais ' + (generatedReport()?.report_number ?? '') + ' générée !'
-  "
-  [modal]="true"
-  [closable]="!generating()"
-  [style]="{ width: '45rem' }"
->
-  @if (generating()) {
-    <p>Génération et envoi de la note de frais...</p>
-    <div class="flex justify-content-center"><p-progress-spinner /></div>
-  } @else if (generatedReport(); as report) {
-    @if (report.email_sent) {
-      <p>La note de frais a été générée et envoyée aux adresses suivantes :</p>
-    } @else {
-      <p-message severity="warn" icon="pi pi-exclamation-triangle">
-        La note de frais est enregistrée, mais son email n'a pas pu être envoyé aux adresses
-        suivantes :
-      </p-message>
-    }
-    <ul>
-      @for (email of report.target_emails; track email) {
-        <li>{{ email }}</li>
-      }
-    </ul>
-    @if (!report.email_sent) {
-      <app-report-email-button [reportId]="report.report.id" (sent)="onReportEmailed(report)" />
-    }
-    <p class="text-center">
-      Le montant total est de <b>{{ report.amount | currency: 'EUR' }}</b>
-    </p>
-    <div class="flex flex-column gap-2 align-items-center mb-4">
-      <p class="m-0">Suggestion d'intitulé pour le virement</p>
-      <code class="surface-200 px-2 py-1">{{ report.suggested_money_transfer_label }}</code>
-      <p-button
-        label="Copier"
-        icon="pi pi-copy"
-        size="small"
-        severity="secondary"
-        (onClick)="copy(report.suggested_money_transfer_label)"
-      />
-    </div>
-    <div class="flex justify-content-end gap-2">
-      <p-button
-        label="Voir le PDF"
-        icon="pi pi-file-pdf"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="openReportPdf(report.report.id)"
-      />
-      <p-button label="OK" (onClick)="reportDialogVisible.set(false)" />
-    </div>
-  }
-</p-dialog>
-
 <!-- The review's own top bar where it replaces the list: back, what it is, how much. -->
 <ng-template #detailBar>
-  @if (selected(); as proof) {
+  @if (queue.selected(); as proof) {
     <p-button
       icon="pi pi-arrow-left"
       severity="secondary"

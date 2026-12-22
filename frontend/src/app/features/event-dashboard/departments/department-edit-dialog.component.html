@@ -1,0 +1,50 @@
+<p-dialog
+  [modal]="true"
+  [visible]="!!row()"
+  (visibleChange)="!$event && closed.emit()"
+  [header]="row()?.department?.name ?? ''"
+  [style]="{ width: '26rem' }"
+>
+  <div class="flex flex-column gap-4 pt-2">
+    <div class="flex gap-2 align-items-center">
+      <span>Budget alloué</span>
+      @if (authService.isAccountant()) {
+        <p-input-number
+          [(ngModel)]="allocatedBudget"
+          mode="currency"
+          currency="EUR"
+          locale="fr-FR"
+          [min]="0"
+          size="small"
+        />
+      } @else {
+        <span
+          class="font-semibold num"
+          pTooltip="Seuls les comptables peuvent modifier le budget alloué"
+          tooltipPosition="top"
+          >{{ allocatedBudget | currency: 'EUR' }}</span
+        >
+      }
+    </div>
+    @for (field of peopleFields; track field.key) {
+      <p-floatlabel>
+        <p-select
+          [inputId]="field.key"
+          [options]="staffMembers()"
+          optionLabel="display_name"
+          optionValue="id"
+          [(ngModel)]="people[field.key]"
+          [showClear]="true"
+          [filter]="true"
+          appendTo="body"
+          size="small"
+          styleClass="w-full"
+        />
+        <label [for]="field.key">{{ field.label }}</label>
+      </p-floatlabel>
+    }
+    <div class="flex justify-content-center">
+      <p-button label="Enregistrer" [loading]="saving()" (onClick)="save()" />
+    </div>
+  </div>
+</p-dialog>

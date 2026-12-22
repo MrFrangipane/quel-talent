@@ -1,6 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { RadioButtonModule } from 'primeng/radiobutton';
@@ -9,6 +8,8 @@ import { TextareaModule } from 'primeng/textarea';
 
 import { SurveyQuestion, SurveyQuestionOption } from '../../../../core/api/api-client';
 import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
+import { HelpButtonComponent } from './help-button.component';
+import { RankAnswerComponent } from './rank-answer.component';
 
 /** One survey question; emits the new answer and tooltip requests. */
 @Component({
@@ -16,12 +17,13 @@ import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touc
   imports: [
     NoTouchAutofocusDirective,
     FormsModule,
-    ButtonModule,
     CheckboxModule,
     InputTextModule,
     RadioButtonModule,
     SelectModule,
     TextareaModule,
+    HelpButtonComponent,
+    RankAnswerComponent,
   ],
   template: `
     @let q = question();
@@ -39,16 +41,7 @@ import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touc
           }
         </span>
         @if (q.tooltip) {
-          <p-button
-            type="button"
-            icon="pi pi-question"
-            severity="info"
-            size="small"
-            [rounded]="true"
-            [outlined]="true"
-            ariaLabel="Afficher l'information"
-            (onClick)="tooltip.emit(q.tooltip)"
-          />
+          <app-help-button label="Afficher l'information" (help)="tooltip.emit(q.tooltip)" />
         }
       </label>
 
@@ -105,15 +98,7 @@ import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touc
                 option.label
               }}</label>
               @if (option.tooltip) {
-                <p-button
-                  type="button"
-                  icon="pi pi-question"
-                  severity="info"
-                  size="small"
-                  [rounded]="true"
-                  [outlined]="true"
-                  (onClick)="tooltip.emit(option.tooltip)"
-                />
+                <app-help-button (help)="tooltip.emit(option.tooltip)" />
               }
             </div>
           }
@@ -132,15 +117,7 @@ import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touc
                 option.label
               }}</label>
               @if (option.tooltip) {
-                <p-button
-                  type="button"
-                  icon="pi pi-question"
-                  severity="info"
-                  size="small"
-                  [rounded]="true"
-                  [outlined]="true"
-                  (onClick)="tooltip.emit(option.tooltip)"
-                />
+                <app-help-button (help)="tooltip.emit(option.tooltip)" />
               }
             </div>
           }
@@ -158,49 +135,13 @@ import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touc
           </div>
         }
         @case ('rank') {
-          <div class="flex flex-column gap-1">
-            @for (
-              option of ranked();
-              track option.value;
-              let index = $index, first = $first, last = $last
-            ) {
-              <div class="flex align-items-center gap-2 p-2 border-1 surface-border border-round">
-                <span class="font-bold text-primary" style="width: 1.5rem">{{ index + 1 }}</span>
-                <span class="flex-grow-1">{{ option.label }}</span>
-                @if (option.tooltip) {
-                  <p-button
-                    type="button"
-                    icon="pi pi-question"
-                    severity="info"
-                    size="small"
-                    [rounded]="true"
-                    [outlined]="true"
-                    (onClick)="tooltip.emit(option.tooltip)"
-                  />
-                }
-                <p-button
-                  type="button"
-                  icon="pi pi-arrow-up"
-                  severity="secondary"
-                  size="small"
-                  [text]="true"
-                  [rounded]="true"
-                  [disabled]="first || disabled()"
-                  (onClick)="move(index, -1)"
-                />
-                <p-button
-                  type="button"
-                  icon="pi pi-arrow-down"
-                  severity="secondary"
-                  size="small"
-                  [text]="true"
-                  [rounded]="true"
-                  [disabled]="last || disabled()"
-                  (onClick)="move(index, 1)"
-                />
-              </div>
-            }
-          </div>
+          <app-rank-answer
+            [options]="options()"
+            [order]="selected()"
+            [disabled]="disabled()"
+            (orderChange)="answerChange.emit($event)"
+            (tooltip)="tooltip.emit($event)"
+          />
         }
       }
     </div>
@@ -220,25 +161,8 @@ export class SurveyQuestionComponent {
     Array.isArray(this.answer()) ? (this.answer() as string[]) : [],
   );
 
-  /** Options in the respondent's order; unranked options are appended in definition order. */
-  readonly ranked = computed<SurveyQuestionOption[]>(() => {
-    const order = this.selected();
-    const options = this.options();
-    const known = order
-      .map((value) => options.find((option) => option.value === value))
-      .filter((option): option is SurveyQuestionOption => !!option);
-    return [...known, ...options.filter((option) => !order.includes(option.value))];
-  });
-
   toggle(value: string, checked: boolean): void {
     const current = this.selected().filter((item) => item !== value);
     this.answerChange.emit(checked ? [...current, value] : current);
-  }
-
-  move(index: number, offset: number): void {
-    const values = this.ranked().map((option) => option.value);
-    const [item] = values.splice(index, 1);
-    values.splice(index + offset, 0, item);
-    this.answerChange.emit(values);
   }
 }

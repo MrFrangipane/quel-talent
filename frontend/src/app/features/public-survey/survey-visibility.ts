@@ -68,3 +68,15 @@ export function isAnswered(question: SurveyQuestion, answer: unknown): boolean {
   if (Array.isArray(answer)) return answer.length > 0;
   return answer !== undefined && answer !== null && String(answer).trim() !== '';
 }
+
+/** Rank questions always hold every option (definition order until the respondent reorders). */
+export function withRankDefaults(definition: SurveyDefinition, answers: Answers): Answers {
+  for (const question of allQuestions(definition)) {
+    if (question.type !== SurveyQuestionType.Rank) continue;
+    const values = (question.options ?? []).map((option) => option.value);
+    const current = Array.isArray(answers[question.key]) ? (answers[question.key] as string[]) : [];
+    const ranked = current.filter((value) => values.includes(value));
+    answers[question.key] = [...ranked, ...values.filter((value) => !ranked.includes(value))];
+  }
+  return answers;
+}

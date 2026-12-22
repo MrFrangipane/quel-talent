@@ -2,14 +2,14 @@
   <p-toast position="top-center" />
   <p-card [style]="{ width: '100%', maxWidth: '48rem' }">
     <div class="flex flex-column gap-4">
-      @if (survey(); as survey) {
+      @if (store.survey(); as survey) {
         <div>
           <h1 class="text-3xl font-bold text-primary m-0 text-center">{{ survey.title }}</h1>
           @if (survey.definition.description) {
             <p class="white-space-pre-line">{{ survey.definition.description }}</p>
           }
         </div>
-        @if (locked()) {
+        @if (store.locked()) {
           <p-message
             severity="warn"
             text="Les réponses à ce questionnaire sont verrouillées : vous pouvez les consulter mais plus les modifier."
@@ -17,144 +17,28 @@
         }
       }
 
-      @if (loading()) {
+      @if (store.loading()) {
         <div>
           <p class="mb-2">Veuillez patienter...</p>
           <p-progress-bar mode="indeterminate" [style]="{ height: '6px' }" />
         </div>
-      } @else if (loadError()) {
-        <p-message severity="error" [text]="loadError()" />
+      } @else if (store.loadError()) {
+        <p-message severity="error" [text]="store.loadError()" />
       } @else {
-        @switch (step()) {
+        @switch (store.step()) {
           <!-- ── ORDER ───── -->
           @case ('order') {
-            <p-image
-              src="media/numero-commande-hello-asso.png"
-              alt="Où trouver votre numéro de commande"
-              [preview]="true"
-              imageClass="w-full"
-            />
-            <p class="m-0">
-              Entrez votre <b>numéro de commande HelloAsso</b> pour accéder au questionnaire.
-            </p>
-            <p class="m-0">Il se trouve dans le <b>mail adressé par HelloAsso</b>.</p>
-            <input
-              pInputText
-              inputmode="numeric"
-              placeholder="Exemple : 123456789"
-              autocomplete="on"
-              [(ngModel)]="orderId"
-              (keyup.enter)="lookupOrder()"
-            />
-            <div class="flex justify-content-end">
-              <p-button
-                label="Continuer"
-                icon="pi pi-arrow-right"
-                iconPos="right"
-                [disabled]="!orderId.trim()"
-                (onClick)="lookupOrder()"
-              />
-            </div>
+            <app-survey-order-step />
           }
 
           <!-- ── ATTENDEE ───── -->
           @case ('attendee') {
-            <h2 class="m-0">Qui êtes-vous ?</h2>
-            <p class="m-0 text-color-secondary">Sélectionnez votre nom</p>
-            <div class="flex flex-column gap-2">
-              @for (attendee of attendees(); track attendee.attendee_id) {
-                <div class="flex align-items-center gap-2">
-                  <p-radiobutton
-                    name="attendee"
-                    [inputId]="'attendee-' + attendee.attendee_id"
-                    [value]="attendee.attendee_id"
-                    [(ngModel)]="attendeeId"
-                  />
-                  <label [for]="'attendee-' + attendee.attendee_id" class="cursor-pointer">{{
-                    attendee.display_name
-                  }}</label>
-                </div>
-              }
-            </div>
-            <div class="flex">
-              <p-button
-                label="Retour"
-                severity="secondary"
-                icon="pi pi-arrow-left"
-                (onClick)="backToOrder()"
-              />
-              <span class="flex-grow-1"></span>
-              <p-button
-                label="Suivant"
-                icon="pi pi-arrow-right"
-                iconPos="right"
-                [disabled]="!attendeeId"
-                (onClick)="selectAttendee()"
-              />
-            </div>
+            <app-survey-attendee-step />
           }
 
           <!-- ── ANSWERS ───── -->
           @case ('answers') {
-            @if (currentPage(); as page) {
-              <section class="flex flex-column gap-3">
-                @if (page.title) {
-                  <h2 class="m-0">{{ page.title }}</h2>
-                }
-                @if (page.description) {
-                  <p class="m-0 white-space-pre-line text-color-secondary">
-                    {{ page.description }}
-                  </p>
-                }
-                <p class="m-0 font-italic text-color-secondary">
-                  Page {{ pageIndex() + 1 }} / {{ visiblePages().length }}
-                  @if (selectedAttendee(); as attendee) {
-                    — vous répondez en tant que <strong>{{ attendee.display_name }}</strong>.
-                  }
-                </p>
-                @if (previousAnswersLoaded() && pageIndex() === 0) {
-                  <p-message severity="info" text="Vos réponses précédentes ont été rechargées." />
-                }
-                <p-divider />
-                @for (question of page.questions ?? []; track question.key) {
-                  @if (isQuestionVisible(question)) {
-                    <app-survey-question
-                      [question]="question"
-                      [answer]="answers()[question.key]"
-                      [disabled]="locked()"
-                      (answerChange)="setAnswer(question.key, $event)"
-                      (tooltip)="tooltipText.set($event)"
-                    />
-                    <p-divider />
-                  }
-                }
-              </section>
-            }
-            <div class="flex">
-              <p-button
-                [label]="isFirstPage() ? 'Retour' : 'Précédent'"
-                severity="secondary"
-                icon="pi pi-arrow-left"
-                (onClick)="previousPage()"
-              />
-              <span class="flex-grow-1"></span>
-              @if (!isLastPage()) {
-                <p-button
-                  [label]="locked() ? 'Continuer' : 'Enregistrer et continuer'"
-                  icon="pi pi-arrow-right"
-                  iconPos="right"
-                  [loading]="saving()"
-                  (onClick)="nextPage()"
-                />
-              } @else if (!locked()) {
-                <p-button
-                  label="Enregistrer"
-                  icon="pi pi-check"
-                  [loading]="saving()"
-                  (onClick)="submit()"
-                />
-              }
-            </div>
+            <app-survey-answers-step />
           }
 
           <!-- ── DONE ───── -->
@@ -174,24 +58,4 @@
       }
     </div>
   </p-card>
-
-  <p-dialog
-    header="Information"
-    [modal]="true"
-    [draggable]="false"
-    [resizable]="false"
-    [visible]="tooltipText() !== null"
-    (visibleChange)="!$event && tooltipText.set(null)"
-    [style]="{ width: 'min(90vw, 32rem)' }"
-  >
-    <p class="white-space-pre-line m-0">{{ tooltipText() }}</p>
-    <ng-template #footer>
-      <p-button
-        label="Fermer"
-        icon="pi pi-times"
-        severity="secondary"
-        (onClick)="tooltipText.set(null)"
-      />
-    </ng-template>
-  </p-dialog>
 </div>

@@ -1,0 +1,50 @@
+.overview {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    color: var(--p-text-color);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--p-content-hover-background);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: -2px;
+    }
+  }
+
+  &__body {
+    padding: 0 1rem 1rem;
+  }
+}
+
+.share {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+
+  &__chart {
+    margin: 0;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .share {
+    grid-template-columns: 1fr 1fr;
+  }
+}

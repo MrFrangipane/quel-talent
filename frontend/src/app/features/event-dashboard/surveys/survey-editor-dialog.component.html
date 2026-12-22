@@ -1,0 +1,63 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [modal]="true"
+  [header]="
+    survey()?.slug
+      ? 'Modifier le questionnaire \'' + survey()?.slug + '\''
+      : 'Nouveau questionnaire'
+  "
+  appBackCloses
+  styleClass="phone-fullscreen phone-fullscreen--xl"
+>
+  <div class="flex flex-column gap-3">
+    <label class="flex flex-column gap-1">
+      <span class="text-sm font-medium">Slug</span>
+      <input
+        pInputText
+        [(ngModel)]="slug"
+        [disabled]="!!survey()"
+        placeholder="summer-event-feedback"
+      />
+    </label>
+    <label class="flex flex-column gap-1">
+      <span class="text-sm font-medium">Titre</span>
+      <input pInputText [(ngModel)]="title" placeholder="Summer Event Feedback" />
+    </label>
+    <label class="flex flex-column gap-1">
+      <span class="text-sm font-medium">JSON</span>
+      <textarea
+        pTextarea
+        [(ngModel)]="json"
+        rows="16"
+        class="font-mono text-sm"
+        spellcheck="false"
+      ></textarea>
+    </label>
+    @if (error()) {
+      <p class="m-0 text-sm text-red-500">{{ error() }}</p>
+    }
+    <div class="flex flex-wrap justify-content-end gap-2">
+      <p-button
+        label="Formater JSON"
+        icon="pi pi-code"
+        severity="secondary"
+        (onClick)="formatJson()"
+      />
+      <p-button
+        label="Annuler"
+        icon="pi pi-times"
+        severity="secondary"
+        [disabled]="saving()"
+        (onClick)="visible.set(false)"
+      />
+      <p-button
+        [label]="survey()?.slug ? 'Enregistrer' : 'Créer'"
+        [icon]="survey()?.slug ? 'pi pi-save' : 'pi pi-plus'"
+        [loading]="saving()"
+        [disabled]="!slug.trim() || !title.trim()"
+        (onClick)="save()"
+      />
+    </div>
+  </div>
+</p-dialog>

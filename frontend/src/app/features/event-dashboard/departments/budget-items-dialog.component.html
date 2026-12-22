@@ -1,0 +1,90 @@
+<!-- Ledger -->
+<p-dialog
+  [modal]="true"
+  [visible]="!!listing()"
+  (visibleChange)="!$event && closed.emit()"
+  [header]="listing()?.title ?? ''"
+  appBackCloses
+  styleClass="phone-fullscreen phone-fullscreen--xl"
+  [focusOnShow]="false"
+>
+  <p-table
+    [value]="items()"
+    [loading]="itemsLoading()"
+    [stripedRows]="true"
+    styleClass="text-sm budget-items"
+  >
+    <ng-template #header>
+      <tr>
+        <th>Date</th>
+        <th>Membre</th>
+        <th>Description</th>
+        <th class="text-right">Montant</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr [class]="item.is_deleted ? 'line-through opacity-50' : ''">
+        <td class="budget-items__date">{{ item.date | date: 'dd/MM/yyyy' }}</td>
+        <td class="budget-items__member">{{ item.member_label }}</td>
+        <td class="budget-items__description">{{ item.description }}</td>
+        <td
+          class="budget-items__amount text-right font-bold white-space-nowrap"
+          [class.text-red-600]="item.amount < 0"
+          [class.text-green-600]="item.amount >= 0"
+        >
+          {{ item.amount | currency: 'EUR' }}
+        </td>
+        <td class="budget-items__action">
+          @if (item.expense_proof_id || item.income_proof_id) {
+            <div class="flex gap-1 justify-content-end">
+              <p-button
+                icon="pi pi-pencil"
+                severity="secondary"
+                size="small"
+                [outlined]="true"
+                [loading]="editLoadingKey() === itemKey(item)"
+                pTooltip="Modifier"
+                ariaLabel="Modifier"
+                (onClick)="editItem(item)"
+              />
+              <p-button
+                [icon]="item.is_deleted ? 'pi pi-undo' : 'pi pi-times'"
+                [severity]="item.is_deleted ? 'info' : 'danger'"
+                size="small"
+                [outlined]="true"
+                [pTooltip]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+                [ariaLabel]="item.is_deleted ? 'Restaurer' : 'Marquer comme supprimé'"
+                (onClick)="toggleItem(item)"
+              />
+            </div>
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr class="budget-items__empty">
+        <td colspan="5" class="font-italic">Aucune ligne</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<!-- Proof editor dialog: the same editors as « Mes dépenses » -->
+<p-dialog
+  [header]="editingProof()?.kind === 'income' ? 'Recette' : 'Dépense'"
+  [modal]="true"
+  appBackCloses
+  [unsavedChanges]="proofEditor()?.dirty() ?? false"
+  styleClass="phone-fullscreen phone-fullscreen--proof"
+  [visible]="!!editingProof()"
+  (visibleChange)="!$event && editingProof.set(null)"
+>
+  @if (editingProof(); as edit) {
+    @if (edit.kind === 'expense') {
+      <app-proof-editor [proof]="edit.proof" (saved)="onProofSaved()" />
+    } @else {
+      <app-income-proof-editor [proof]="edit.proof" (saved)="onProofSaved()" />
+    }
+  }
+</p-dialog>

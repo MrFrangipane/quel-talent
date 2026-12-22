@@ -1,14 +1,9 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { Component, computed, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { CheckboxModule } from 'primeng/checkbox';
-import { DialogModule } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { Observable } from 'rxjs';
 
 import {
   ProofStateRequest,
@@ -16,50 +11,20 @@ import {
   ProofStatesClient,
 } from '../../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../../core/utils/api-error';
-import { ICON_NAMES, SEVERITIES } from '../../../../shared/icons';
-import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
-
-type Severity =
-  'success' | 'info' | 'warn' | 'danger' | 'help' | 'primary' | 'secondary' | 'contrast';
-
-interface ProofStateForm {
-  name: string;
-  description: string;
-  icon: string;
-  color: string;
-  allowManualAssignation: boolean;
-  requireComment: boolean;
-  validForBudget: boolean;
-  validForReport: boolean;
-  markAsPaid: boolean;
-  isDefault: boolean;
-  editableByOwner: boolean;
-}
-
-const FLAGS: { key: keyof ProofStateForm; label: string }[] = [
-  { key: 'allowManualAssignation', label: 'Assignable manuellement' },
-  { key: 'requireComment', label: 'Commentaire obligatoire' },
-  { key: 'validForBudget', label: 'Compte dans le budget' },
-  { key: 'validForReport', label: 'Peut aller en note de frais' },
-  { key: 'markAsPaid', label: 'État « payé » (note de frais générée)' },
-  { key: 'isDefault', label: 'État par défaut des nouvelles dépenses' },
-  { key: 'editableByOwner', label: 'Modifiable par le déclarant' },
-];
+import { buttonSeverity } from '../../../../shared/severities';
+import { EditDialogComponent } from '../shared/edit-dialog.component';
+import { CardTexts, EditableCard } from '../shared/editable-card';
+import { ProofStateFieldsComponent, ProofStateForm } from './proof-state-fields.component';
 
 @Component({
   selector: 'app-proof-states-card',
   imports: [
-    NoTouchAutofocusDirective,
-    FormsModule,
     ButtonModule,
     CardModule,
-    CheckboxModule,
-    DialogModule,
-    InputTextModule,
-    SelectModule,
     TableModule,
     TagModule,
+    EditDialogComponent,
+    ProofStateFieldsComponent,
   ],
   template: `
     <p-card header="États des justificatifs">
@@ -125,199 +90,36 @@ const FLAGS: { key: keyof ProofStateForm; label: string }[] = [
       </p-table>
     </p-card>
 
-    <p-dialog
+    <app-edit-dialog
       [header]="dialogHeader()"
-      [modal]="true"
-      [visible]="dialogVisible()"
-      (visibleChange)="dialogVisible.set($event)"
-      [style]="{ width: '30rem' }"
+      [(visible)]="dialogVisible"
+      width="30rem"
+      [saving]="saving()"
+      [valid]="!!form().name.trim()"
+      (save)="save()"
     >
-      <div class="flex flex-column gap-3">
-        <label class="flex flex-column gap-1">
-          <span>Nom</span>
-          <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
-        </label>
-        <label class="flex flex-column gap-1">
-          <span>Description</span>
-          <input
-            pInputText
-            [ngModel]="form().description"
-            (ngModelChange)="updateForm('description', $event)"
-          />
-        </label>
-        <div class="flex gap-2">
-          <label class="flex flex-column gap-1 flex-1">
-            <span>Icône</span>
-            <p-select
-              [options]="icons"
-              [ngModel]="form().icon.replace('pi ', '')"
-              (ngModelChange)="updateForm('icon', 'pi ' + $event)"
-              [filter]="true"
-              appendTo="body"
-              styleClass="w-full"
-            >
-              <ng-template #selectedItem let-icon
-                ><i class="pi {{ icon }} mr-2"></i>{{ icon }}</ng-template
-              >
-              <ng-template #item let-icon><i class="pi {{ icon }} mr-2"></i>{{ icon }}</ng-template>
-            </p-select>
-          </label>
-          <label class="flex flex-column gap-1 flex-1">
-            <span>Couleur</span>
-            <p-select
-              [options]="severities"
-              [ngModel]="form().color"
-              (ngModelChange)="updateForm('color', $event)"
-              appendTo="body"
-              styleClass="w-full"
-            >
-              <ng-template #selectedItem let-color
-                ><p-tag [value]="color" [severity]="tagSeverity(color)"
-              /></ng-template>
-              <ng-template #item let-color
-                ><p-tag [value]="color" [severity]="tagSeverity(color)"
-              /></ng-template>
-            </p-select>
-          </label>
-        </div>
-        @for (flag of flags; track flag.key) {
-          <div class="flex align-items-center">
-            <p-checkbox
-              [inputId]="'flag-' + flag.key"
-              [binary]="true"
-              [ngModel]="form()[flag.key]"
-              (ngModelChange)="updateForm(flag.key, $event)"
-            />
-            <label [for]="'flag-' + flag.key" class="ml-2">{{ flag.label }}</label>
-          </div>
-        }
-      </div>
-      <ng-template #footer>
-        <p-button
-          label="Annuler"
-          severity="secondary"
-          [text]="true"
-          (onClick)="dialogVisible.set(false)"
-        />
-        <p-button
-          label="Enregistrer"
-          [loading]="saving()"
-          [disabled]="!form().name.trim()"
-          (onClick)="save()"
-        />
-      </ng-template>
-    </p-dialog>
+      <app-proof-state-fields [(form)]="form" />
+    </app-edit-dialog>
   `,
 })
-export class ProofStatesCardComponent implements OnInit {
+export class ProofStatesCardComponent extends EditableCard<ProofStateResponse, ProofStateForm> {
   private readonly client = inject(ProofStatesClient);
   private readonly store = inject(ReferenceDataStore);
-  private readonly messageService = inject(MessageService);
 
-  readonly icons = ICON_NAMES;
-  readonly severities = SEVERITIES;
-  readonly flags = FLAGS;
-  readonly items = signal<ProofStateResponse[]>([]);
-  readonly loading = signal(false);
-  readonly saving = signal(false);
-  readonly dialogVisible = signal(false);
-  readonly editing = signal<ProofStateResponse | null>(null);
-  readonly form = signal<ProofStateForm>(this.emptyForm());
+  protected readonly severity = buttonSeverity;
+
   readonly dialogHeader = computed(() => (this.editing() ? "Modifier l'état" : 'Nouvel état'));
 
-  ngOnInit(): void {
-    this.load();
+  protected texts(): CardTexts {
+    return {
+      loadFailed: 'Impossible de charger les états',
+      created: 'État créé',
+      updated: 'État mis à jour',
+      saveFailed: "Impossible d'enregistrer l'état",
+    };
   }
 
-  tagSeverity(color: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
-    if (color === 'help') return 'info';
-    if (color === 'primary') return 'contrast';
-    return this.severity(color) as
-      'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
-  }
-
-  severity(color: string): Severity {
-    return (color || 'secondary') as Severity;
-  }
-
-  load(): void {
-    this.loading.set(true);
-    this.client.get_proof_states(false).subscribe({
-      next: (items) => {
-        this.items.set(items);
-        this.store.proofStates.set(items);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.toast('error', apiErrorMessage(error, 'Impossible de charger les états'));
-      },
-    });
-  }
-
-  openNew(): void {
-    this.editing.set(null);
-    this.form.set(this.emptyForm());
-    this.dialogVisible.set(true);
-  }
-
-  openEdit(item: ProofStateResponse): void {
-    this.editing.set(item);
-    this.form.set({
-      name: item.name,
-      description: item.description,
-      icon: item.icon,
-      color: item.color,
-      allowManualAssignation: item.allow_manual_assignation,
-      requireComment: item.require_comment,
-      validForBudget: item.valid_for_budget,
-      validForReport: item.valid_for_report,
-      markAsPaid: item.mark_as_paid,
-      isDefault: item.is_default,
-      editableByOwner: item.editable_by_owner,
-    });
-    this.dialogVisible.set(true);
-  }
-
-  updateForm<K extends keyof ProofStateForm>(field: K, value: ProofStateForm[K]): void {
-    this.form.update((form) => ({ ...form, [field]: value }));
-  }
-
-  save(): void {
-    const form = this.form();
-    const body = new ProofStateRequest({
-      name: form.name.trim(),
-      description: form.description.trim(),
-      icon: form.icon,
-      color: form.color,
-      allow_manual_assignation: form.allowManualAssignation,
-      require_comment: form.requireComment,
-      valid_for_budget: form.validForBudget,
-      valid_for_report: form.validForReport,
-      mark_as_paid: form.markAsPaid,
-      is_default: form.isDefault,
-      editable_by_owner: form.editableByOwner,
-    });
-    const editing = this.editing();
-    this.saving.set(true);
-    (editing
-      ? this.client.update_proof_state(editing.id, body)
-      : this.client.create_proof_state(body)
-    ).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.dialogVisible.set(false);
-        this.toast('success', editing ? 'État mis à jour' : 'État créé');
-        this.load();
-      },
-      error: (error) => {
-        this.saving.set(false);
-        this.toast('error', apiErrorMessage(error, "Impossible d'enregistrer l'état"));
-      },
-    });
-  }
-
-  private emptyForm(): ProofStateForm {
+  protected emptyForm(): ProofStateForm {
     return {
       name: '',
       description: '',
@@ -333,7 +135,49 @@ export class ProofStatesCardComponent implements OnInit {
     };
   }
 
-  private toast(severity: 'success' | 'error', summary: string): void {
-    this.messageService.add({ severity, summary, life: 3000 });
+  protected toForm(item: ProofStateResponse): ProofStateForm {
+    return {
+      name: item.name,
+      description: item.description,
+      icon: item.icon,
+      color: item.color,
+      allowManualAssignation: item.allow_manual_assignation,
+      requireComment: item.require_comment,
+      validForBudget: item.valid_for_budget,
+      validForReport: item.valid_for_report,
+      markAsPaid: item.mark_as_paid,
+      isDefault: item.is_default,
+      editableByOwner: item.editable_by_owner,
+    };
+  }
+
+  protected fetch(): Observable<ProofStateResponse[]> {
+    return this.client.get_proof_states(false);
+  }
+
+  protected send(
+    form: ProofStateForm,
+    editing: ProofStateResponse | null,
+  ): Observable<ProofStateResponse> {
+    const body = new ProofStateRequest({
+      name: form.name.trim(),
+      description: form.description.trim(),
+      icon: form.icon,
+      color: form.color,
+      allow_manual_assignation: form.allowManualAssignation,
+      require_comment: form.requireComment,
+      valid_for_budget: form.validForBudget,
+      valid_for_report: form.validForReport,
+      mark_as_paid: form.markAsPaid,
+      is_default: form.isDefault,
+      editable_by_owner: form.editableByOwner,
+    });
+    return editing
+      ? this.client.update_proof_state(editing.id, body)
+      : this.client.create_proof_state(body);
+  }
+
+  protected override onLoaded(items: ProofStateResponse[]): void {
+    this.store.proofStates.set(items);
   }
 }

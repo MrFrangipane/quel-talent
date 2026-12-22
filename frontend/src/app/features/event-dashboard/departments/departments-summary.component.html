@@ -1,0 +1,103 @@
+@let total = totals();
+<div class="summary">
+  <!-- What the pôles may spend: allocations (+ their own income), never the general income. -->
+  <section class="summary__block">
+    <h3 class="summary__title">Budget des pôles</h3>
+    <dl class="summary__figures">
+      <div>
+        <dt>Alloué</dt>
+        <dd class="num">{{ total.allocated | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+      </div>
+      @if (hasDepartmentIncome()) {
+        <div>
+          <dt
+            pTooltip="Recettes que les pôles peuvent réutiliser (merch, bar…)"
+            tooltipPosition="top"
+          >
+            Recettes pôles
+          </dt>
+          <dd class="num">{{ total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+        </div>
+      }
+      <div>
+        <dt>Dépensé</dt>
+        <dd class="num">{{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}</dd>
+      </div>
+      <div>
+        <dt pTooltip="Ce qu'il reste à dépenser, dépassements déduits" tooltipPosition="top">
+          Reste
+        </dt>
+        <dd class="num font-bold" [class.text-red-600]="total.remaining < 0">
+          {{ total.remaining | currency: 'EUR' : 'symbol' : '1.0-0' }}
+        </dd>
+      </div>
+    </dl>
+    @if (total.consumption !== null) {
+      <app-consumption-bar class="mt-2" [value]="total.consumption" />
+    }
+    @if (allocationShare(); as share) {
+      <p
+        class="summary__note"
+        [class.text-red-600]="share > 1"
+        pTooltip="Budget alloué aux pôles, rapporté à toutes les recettes encaissées"
+        tooltipPosition="top"
+      >
+        Alloué = {{ share | percent: '1.0-0' }} des recettes
+        @if (share > 1) {
+          ({{ total.allocated - income() | currency: 'EUR' : 'symbol' : '1.0-0' }} de plus)
+        }
+      </p>
+    }
+    @if (total.overrun < 0) {
+      <p class="summary__note text-red-600">
+        <i class="pi pi-exclamation-triangle text-xs"></i>
+        {{ overBudgetCount() }} pôle{{ overBudgetCount() > 1 ? 's' : '' }} en dépassement :
+        {{ total.overrun | currency: 'EUR' : 'symbol' : '1.0-0' }}
+      </p>
+    }
+  </section>
+
+  <!-- Money of the whole event (ticket sales, grants…): in the result, in no pôle's budget. -->
+  <section class="summary__block">
+    <h3 class="summary__title">Recettes générales</h3>
+    <p class="summary__big num">{{ generalEarned() | currency: 'EUR' : 'symbol' : '1.0-0' }}</p>
+    <p class="summary__note">Billetterie, subventions… hors budget des pôles</p>
+    @if (authService.isAccountant()) {
+      <p-button
+        label="Détail"
+        icon="pi pi-list"
+        size="small"
+        severity="secondary"
+        [text]="true"
+        class="summary__action"
+        (onClick)="showGeneralIncome.emit()"
+      />
+    }
+  </section>
+
+  <section class="summary__block">
+    <h3 class="summary__title">Résultat</h3>
+    <p
+      class="summary__big num"
+      [class.text-red-600]="result() < 0"
+      [class.text-green-600]="result() > 0"
+    >
+      {{ result() > 0 ? '+' : '' }}{{ result() | currency: 'EUR' : 'symbol' : '1.0-0' }}
+    </p>
+    <p class="summary__note">
+      Recettes {{ generalEarned() + total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }} −
+      dépenses {{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
+    </p>
+    @if (authService.isAccountant()) {
+      <p-button
+        label="Exporter (.csv)"
+        icon="pi pi-download"
+        size="small"
+        severity="secondary"
+        [text]="true"
+        class="summary__action"
+        (onClick)="exportCsv.emit()"
+      />
+    }
+  </section>
+</div>

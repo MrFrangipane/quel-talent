@@ -1,0 +1,77 @@
+// Takes the height the host gives (split view: the panel is the screen's height).
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+// Review panel ----------------------------------------------------------------------------------
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+// Proof on the left, details then decision on the right.
+.review--wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  column-gap: 1.5rem;
+}
+
+.review__side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.review__details {
+  flex: 1;
+}
+
+// The decision stays in view while the details scroll (with the page, or inside the panel).
+.review__decision {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 1rem 0 0.25rem;
+  border-top: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+}
+
+// Split view: the panel is the screen's height, the details scroll inside it.
+.review--bounded {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+
+  .review__details {
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 0.25rem;
+  }
+}
+
+// Zoom hint under the proof: a single line, the touch wording on touch screens.
+.zoom-hint {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zoom-hint--touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .zoom-hint--mouse {
+    display: none;
+  }
+
+  .zoom-hint--touch {
+    display: inline;
+  }
+}

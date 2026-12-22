@@ -1,0 +1,53 @@
+<div class="overview mb-3">
+  <button
+    type="button"
+    class="overview__toggle"
+    [attr.aria-expanded]="shareOpen()"
+    aria-controls="departments-share"
+    (click)="shareOpen.set(!shareOpen())"
+  >
+    <i class="pi" [class.pi-chevron-right]="!shareOpen()" [class.pi-chevron-down]="shareOpen()"></i>
+    <span class="font-semibold">Répartition par pôle</span>
+  </button>
+  @if (shareOpen()) {
+    <div id="departments-share" class="overview__body share">
+      @for (chart of shareCharts(); track chart.title) {
+        <figure class="share__chart">
+          <figcaption class="text-sm text-color-secondary mb-2">{{ chart.title }}</figcaption>
+          <p-chart type="doughnut" [data]="chart.data" [options]="shareOptions" height="20rem" />
+        </figure>
+      }
+    </div>
+  }
+</div>
+
+<div class="overview mb-3">
+  <button
+    type="button"
+    class="overview__toggle"
+    [attr.aria-expanded]="overviewOpen()"
+    aria-controls="departments-overview"
+    (click)="overviewOpen.set(!overviewOpen())"
+  >
+    <i
+      class="pi"
+      [class.pi-chevron-right]="!overviewOpen()"
+      [class.pi-chevron-down]="overviewOpen()"
+    ></i>
+    <span class="font-semibold">Reste sur budget par pôle</span>
+    @if (overBudgetCount()) {
+      <span class="text-red-600 text-sm">
+        <i class="pi pi-exclamation-triangle text-xs"></i>
+        {{ overBudgetCount() }} en dépassement
+      </span>
+    }
+  </button>
+  @if (overviewOpen()) {
+    <div id="departments-overview" class="overview__body">
+      <p class="text-sm text-color-secondary mt-0 mb-2">
+        Ce qu'il reste à dépenser à chaque pôle, les pôles en dépassement en premier
+      </p>
+      <p-chart type="bar" [data]="barData()" [options]="barOptions" [height]="barHeight()" />
+    </div>
+  }
+</div>

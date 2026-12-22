@@ -1,0 +1,79 @@
+@if (currentPage(); as page) {
+  <section class="flex flex-column gap-3">
+    @if (page.title) {
+      <h2 class="m-0">{{ page.title }}</h2>
+    }
+    @if (page.description) {
+      <p class="m-0 white-space-pre-line text-color-secondary">
+        {{ page.description }}
+      </p>
+    }
+    <p class="m-0 font-italic text-color-secondary">
+      Page {{ store.pageIndex() + 1 }} / {{ store.visiblePages().length }}
+      @if (selectedAttendee(); as attendee) {
+        — vous répondez en tant que <strong>{{ attendee.display_name }}</strong>.
+      }
+    </p>
+    @if (store.previousAnswersLoaded() && store.pageIndex() === 0) {
+      <p-message severity="info" text="Vos réponses précédentes ont été rechargées." />
+    }
+    <p-divider />
+    @for (question of page.questions ?? []; track question.key) {
+      @if (isQuestionVisible(question)) {
+        <app-survey-question
+          [question]="question"
+          [answer]="store.answers()[question.key]"
+          [disabled]="store.locked()"
+          (answerChange)="store.setAnswer(question.key, $event)"
+          (tooltip)="tooltipText.set($event)"
+        />
+        <p-divider />
+      }
+    }
+  </section>
+}
+<div class="flex">
+  <p-button
+    [label]="isFirstPage() ? 'Retour' : 'Précédent'"
+    severity="secondary"
+    icon="pi pi-arrow-left"
+    (onClick)="previousPage()"
+  />
+  <span class="flex-grow-1"></span>
+  @if (!isLastPage()) {
+    <p-button
+      [label]="store.locked() ? 'Continuer' : 'Enregistrer et continuer'"
+      icon="pi pi-arrow-right"
+      iconPos="right"
+      [loading]="store.saving()"
+      (onClick)="nextPage()"
+    />
+  } @else if (!store.locked()) {
+    <p-button
+      label="Enregistrer"
+      icon="pi pi-check"
+      [loading]="store.saving()"
+      (onClick)="submit()"
+    />
+  }
+</div>
+
+<p-dialog
+  header="Information"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [visible]="tooltipText() !== null"
+  (visibleChange)="!$event && tooltipText.set(null)"
+  [style]="{ width: 'min(90vw, 32rem)' }"
+>
+  <p class="white-space-pre-line m-0">{{ tooltipText() }}</p>
+  <ng-template #footer>
+    <p-button
+      label="Fermer"
+      icon="pi pi-times"
+      severity="secondary"
+      (onClick)="tooltipText.set(null)"
+    />
+  </ng-template>
+</p-dialog>

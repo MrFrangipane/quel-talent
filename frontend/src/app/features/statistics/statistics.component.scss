@@ -12,35 +12,6 @@
   gap: 0.75rem;
 }
 
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
-}
-
-.kpi-label {
-  color: var(--p-text-muted-color);
-  font-size: 0.875rem;
-}
-
-.kpi-value {
-  font-size: 1.6rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.kpi-delta {
-  color: var(--p-text-muted-color);
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-
-  .pi {
-    font-size: 0.7rem;
-  }
-}
-
 .note {
   color: var(--p-text-muted-color);
   font-size: 0.8rem;
@@ -80,25 +51,5 @@
   .pi {
     font-size: 2rem;
     color: var(--p-text-muted-color);
-  }
-}
-
-/* Amounts right-aligned with tabular figures, so the digits line up. */
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-:host ::ng-deep .detail-table th.num .p-datatable-column-header-content {
-  justify-content: flex-end;
-}
-
-.item-link {
-  text-decoration: none;
-
-  &:hover,
-  &:focus-visible {
-    text-decoration: underline;
   }
 }
