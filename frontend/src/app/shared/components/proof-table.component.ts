@@ -10,6 +10,8 @@ import {
   untracked,
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
@@ -29,6 +31,8 @@ interface ProofRow {
   imports: [
     CurrencyPipe,
     ButtonModule,
+    IconFieldModule,
+    InputIconModule,
     InputTextModule,
     TableModule,
     TooltipModule,
@@ -40,13 +44,25 @@ interface ProofRow {
         {{ mode() === 'user' ? 'Solde' : 'A rembourser' }} : {{ balance() | currency: 'EUR' }}
       </span>
       <span class="flex-grow-1"></span>
-      <input
-        pInputText
-        placeholder="Recherche"
-        class="p-inputtext-sm"
-        style="max-width: 10rem"
-        (input)="search.set($any($event.target).value)"
-      />
+      <p-iconfield iconPosition="right" style="max-width: 10rem">
+        <input
+          pInputText
+          placeholder="Recherche"
+          class="p-inputtext-sm w-full"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+        @if (search()) {
+          <p-inputicon
+            styleClass="pi pi-times cursor-pointer"
+            role="button"
+            tabindex="0"
+            aria-label="Effacer la recherche"
+            (click)="search.set('')"
+            (keydown.enter)="search.set('')"
+          />
+        }
+      </p-iconfield>
       <ng-content />
       <p-button icon="pi pi-refresh" severity="contrast" size="small" (onClick)="refresh.emit()" />
     </div>
