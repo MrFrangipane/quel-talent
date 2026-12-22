@@ -24,9 +24,9 @@ export const NAV_ITEMS: NavItem[] = [
     roles: [Role.Accountant],
   },
   {
-    path: '/statistics',
-    label: 'Statistiques',
-    icon: 'pi pi-chart-bar',
+    path: '/event-dashboard',
+    label: 'Gérer un évènement',
+    icon: 'pi pi-calendar',
     roles: [Role.Staff, Role.Accountant],
   },
   {
@@ -36,9 +36,9 @@ export const NAV_ITEMS: NavItem[] = [
     roles: [Role.Accountant],
   },
   {
-    path: '/event-dashboard',
-    label: 'Gérer un évènement',
-    icon: 'pi pi-calendar',
+    path: '/statistics',
+    label: 'Statistiques',
+    icon: 'pi pi-chart-bar',
     roles: [Role.Staff, Role.Accountant],
   },
   { path: '/admin', label: 'Configuration', icon: 'pi pi-cog', roles: [] },
