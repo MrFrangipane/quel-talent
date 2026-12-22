@@ -35,7 +35,7 @@ interface ProofRow {
     StateBadgeComponent,
   ],
   template: `
-    <div class="flex flex-wrap gap-2 align-items-center mb-2 text-sm">
+    <div class="flex flex-wrap gap-2 align-items-center justify-content-end mb-2 text-sm">
       <span>
         {{ mode() === 'user' ? 'Solde' : 'A rembourser' }} : {{ balance() | currency: 'EUR' }}
       </span>
@@ -278,7 +278,14 @@ export class ProofTableComponent {
   }
 
   private searchText(proof: ExpenseProofResponse): string {
+    // Amount as typed in French or English: "12,5", "12,50", "12.5", "12.50".
+    const amount = String(proof.amount);
+    const fixed = proof.amount.toFixed(2);
     return [
+      amount,
+      amount.replace('.', ','),
+      fixed,
+      fixed.replace('.', ','),
       this.store.occurrenceLabel(proof.occurrence_id),
       proof.description,
       proof.comment,

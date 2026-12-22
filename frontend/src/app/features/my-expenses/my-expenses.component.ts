@@ -1,5 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
 import { ExpenseProofResponse, ExpenseProofsClient } from '../../core/api/api-client';
@@ -14,10 +16,12 @@ import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-auto
   selector: 'app-my-expenses',
   imports: [
     NoTouchAutofocusDirective,
+    ButtonModule,
     DialogModule,
     PageFrameComponent,
     ProofEditorComponent,
     ProofTableComponent,
+    RouterLink,
   ],
   template: `
     <app-page-frame title="Mes dépenses">
@@ -28,7 +32,14 @@ import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-auto
         (details)="selected.set($event)"
         (select)="selected.set($event)"
         (refresh)="load()"
-      ></app-proof-table>
+      >
+        <p-button
+          label="Ajouter une dépense"
+          icon="pi pi-plus"
+          size="small"
+          routerLink="/submit-expense"
+        />
+      </app-proof-table>
     </app-page-frame>
 
     <p-dialog
