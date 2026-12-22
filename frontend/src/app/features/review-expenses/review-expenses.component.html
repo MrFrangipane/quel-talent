@@ -59,14 +59,13 @@
       <section class="workspace__list">
         <app-proof-table
           mode="accountant"
-          [compact]="split"
+          [compact]="split || layout.isMobile()"
           [height]="split ? 'max(20rem, calc(100dvh - 19rem))' : 'max(20rem, calc(100dvh - 17rem))'"
           [proofs]="proofs()"
           [loading]="loading()"
           [selected]="selected()"
           (select)="open($event)"
           (details)="open($event)"
-          (edit)="edit($event)"
           (refresh)="load()"
           (order)="onTableOrder($event)"
         />

@@ -246,23 +246,18 @@ export class ReviewExpensesComponent implements OnInit {
   }
 
   /** A row of the list: opens it in the review panel (beside the list, or in its place). */
-  open(proof: ExpenseProofResponse, tab: 'proof' | 'details' = 'proof'): void {
+  open(proof: ExpenseProofResponse): void {
     if (proof.id === this.selectedId()) {
-      this.tab.set(tab);
+      this.tab.set('proof');
       return;
     }
     this.confirmDiscard(() => {
-      this.tab.set(tab);
+      this.tab.set('proof');
       // Over the list (narrow screens), opening adds a history entry so back returns to the list.
       const push = !this.layout.isSplit() && this.selectedId() === null;
       if (push) this.openedByPush = true;
       this.navigate(proof.id, !push);
     });
-  }
-
-  /** The table's edit action: the same panel, on the details tab on narrow screens. */
-  edit(proof: ExpenseProofResponse): void {
-    this.open(proof, 'details');
   }
 
   /** Back to the list (narrow screens), asking before dropping unsaved changes. */

@@ -6,6 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 
 import { ExpenseProofResponse, ExpenseProofsClient } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { LayoutService } from '../../core/layout.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
@@ -29,6 +30,7 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
     <app-page-frame title="Mes dépenses">
       <app-proof-table
         mode="user"
+        [compact]="layout.isMobile()"
         [proofs]="proofs()"
         [loading]="loading()"
         (details)="selected.set($event)"
@@ -63,6 +65,7 @@ export class MyExpensesComponent implements OnInit {
   private readonly client = inject(ExpenseProofsClient);
   private readonly store = inject(ReferenceDataStore);
   private readonly messageService = inject(MessageService);
+  readonly layout = inject(LayoutService);
 
   readonly proofs = signal<ExpenseProofResponse[]>([]);
   readonly loading = signal(false);

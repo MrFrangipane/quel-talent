@@ -103,7 +103,6 @@ interface ProofRow {
             @if (mode() === 'accountant') {
               <th style="width: 2rem"></th>
               <th>Pôle</th>
-              <th style="width: 3rem"></th>
             }
             <!-- Frozen so the details button stays on screen when the table scrolls sideways. -->
             <th style="width: 3rem" pFrozenColumn alignFrozen="right"></th>
@@ -113,7 +112,8 @@ interface ProofRow {
       <ng-template #body let-row>
         @let proof = row.proof;
         @if (compact()) {
-          <!-- Narrow list beside the review panel: everything in one cell, the row opens it. -->
+          <!-- Narrow list (beside the review panel, or on phones): everything in one cell, the
+               row opens it. The member's name leads in accountant mode, the description in user mode. -->
           <tr [pSelectableRow]="row" [class.deleted]="proof.is_deleted" class="cursor-pointer">
             <td>
               <app-state-badge
@@ -125,12 +125,22 @@ interface ProofRow {
             <td style="max-width: 0">
               @let event = store.eventsById().get(proof.event_id);
               @let occurrence = store.occurrencesById().get(proof.occurrence_id);
-              <div class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
-                {{ store.userName(proof.user_id) }}
-              </div>
-              <div class="text-xs white-space-nowrap overflow-hidden text-overflow-ellipsis">
-                {{ proof.description }}
-              </div>
+              @if (mode() === 'accountant') {
+                <div
+                  class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis"
+                >
+                  {{ store.userName(proof.user_id) }}
+                </div>
+                <div class="text-xs white-space-nowrap overflow-hidden text-overflow-ellipsis">
+                  {{ proof.description }}
+                </div>
+              } @else {
+                <div
+                  class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis"
+                >
+                  {{ proof.description }}
+                </div>
+              }
               <div
                 class="text-xs font-italic text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis"
               >
@@ -184,17 +194,6 @@ interface ProofRow {
                   <i class="pi {{ type?.icon }} mr-2"></i>{{ type?.name }}
                 </div>
               </td>
-              <td>
-                <p-button
-                  icon="pi pi-pencil"
-                  severity="secondary"
-                  size="small"
-                  [outlined]="true"
-                  pTooltip="Editer"
-                  ariaLabel="Editer"
-                  (onClick)="$event.stopPropagation(); edit.emit(proof)"
-                />
-              </td>
             }
             <td pFrozenColumn alignFrozen="right">
               <p-button
@@ -237,14 +236,14 @@ export class ProofTableComponent {
   readonly proofs = input.required<ExpenseProofResponse[]>();
   readonly mode = input<'user' | 'accountant'>('user');
   readonly loading = input(false);
-  /** One cell per proof, no action buttons: a narrow list where clicking a row opens it. */
+  /** One cell per proof, no action buttons: a narrow list where clicking a row opens it
+   *  (beside a panel, or on phones where the full columns would scroll sideways). */
   readonly compact = input(false);
   readonly height = input('calc(100vh - 220px)');
   readonly selected = input<ExpenseProofResponse | null>(null);
 
   readonly select = output<ExpenseProofResponse>();
   readonly details = output<ExpenseProofResponse>();
-  readonly edit = output<ExpenseProofResponse>();
   readonly refresh = output<void>();
   /** The proofs in the order shown (search and sort applied), e.g. for previous / next. */
   readonly order = output<ExpenseProofResponse[]>();
