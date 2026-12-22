@@ -1,0 +1,77 @@
+# Architecture
+
+One FastAPI backend, one Angular frontend, one database, and one folder of uploaded files.
+
+```
+browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLite in development)
+        └─► the rest ─► frontend (static)     ├──► uploads folder: proofs, expense report PDFs
+                                              └──► Auth0, HelloAsso, SMTP (each optional in development)
+```
+
+## Backend: one package per context
+
+| `backend/app/…` | Owns |
+|---|---|
+| `identity` | Users, roles, login |
+| `events` | Events and their occurrences |
+| `departments` | Departments (« pôles ») and their budget per occurrence |
+| `finance` | Expense and income proofs, review, expense reports |
+| `ticketing` | HelloAsso sales, attendees, teams |
+| `surveys` | Questionnaires and the public answer page |
+| `reporting` | Read-only: budgets and statistics |
+| `maintenance` | Backup download |
+| `legacy_import` | One-off import from the legacy app |
+| `mailing` | Brevo campaigns (command line only) |
+| `shared` | Database session, errors, email, templates, HelloAsso client |
+
+## Layers
+
+Every context has the same layers. Imports only go towards `domain`:
+
+```
+api ──► application ──► domain ◄── infrastructure
+```
+
+| Layer | Contains | Rule |
+|---|---|---|
+| `domain` | Models, and the interfaces of what they need (repositories, services) | No FastAPI, no SQLAlchemy |
+| `application` | One class per use case (`…Command`, `…Query`) with an `execute()` | Raises the errors of `shared/domain/errors.py`, never HTTP ones |
+| `infrastructure` | Implementations: SQLAlchemy, files, PDF, Auth0… | Database rows are converted to domain models |
+| `api` | Routers: read the request, check the role, run one use case | No business rule |
+
+`dependencies.py` connects the interfaces to their implementations, and `main.py` turns domain errors into
+HTTP statuses.
+
+**Between contexts.** A context's domain never imports another context. It declares what it needs
+(for example `FinanceDirectory`) and a class in `infrastructure/gateways/` asks the other context. Two
+deliberate exceptions read or write the other contexts' tables directly: `reporting` and `legacy_import`.
+
+## One request
+
+1. The router's guard (for example `require_accountant`) checks the token, then the user's roles. `admin` passes
+   every check.
+2. The use case works in a single transaction, saved when the request ends and cancelled on any error.
+3. An email cannot be taken back, so generating an expense report saves first (`UnitOfWork`), then sends.
+
+## Frontend
+
+| `frontend/src/app/…` | Contains |
+|---|---|
+| `core/` | API client, login, guards, and stores shared by the pages (current occurrence, reference data) |
+| `layout/` | Menu and page shell |
+| `features/` | One folder per page, loaded on demand (`app.routes.ts`) |
+| `shared/` | Components used by several pages |
+
+Components are standalone and keep their state in signals. `core/api/api-client.ts` is generated from the
+backend: see [API client](../README.md#api-client).
+
+## Adding a feature
+
+1. `domain`: the model and its repository interface.
+2. `infrastructure/persistence`: the table and the repository. Import a new table module in `alembic/env.py`,
+   then run `uv run migrate-create "message"` and review the result.
+3. `application`: one command or query per action.
+4. `api`: the route, with an `operation_id` (it names the method of the generated client). Include a new router
+   in `main.py`.
+5. A test in `backend/tests/`, going through the API.
+6. Regenerate the API client, then build the page in `features/`.

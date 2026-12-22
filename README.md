@@ -3,15 +3,18 @@
 Management app for the association: expense and income proofs, expense reports (PDF + email),
 event budgets, HelloAsso ticket sales, attendee teams and public questionnaires.
 
-This is the rewrite of `legacy/` following `ARCHITECTURE_BLUEPRINT.md`:
-
 | Part | Stack |
 |---|---|
 | `backend/` | FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic, uv, Python 3.12. Hexagonal bounded contexts. |
 | `frontend/` | Angular 21 (standalone, signals), PrimeNG 21 (Aura, pink preset), PrimeFlex, NSwag-generated client. |
 | `docker-compose.yml` | PostgreSQL 16 + backend + nginx-served frontend. |
 
-What changed compared with the legacy app is listed in [`docs/migration-notes.md`](docs/migration-notes.md).
+| Read | To |
+|---|---|
+| [`docs/architecture.md`](docs/architecture.md) | Find your way in the code, add a feature |
+| [`docs/deploy.md`](docs/deploy.md) | Release, roll back, install on a server |
+| [`docs/restore.md`](docs/restore.md) | Back up and restore |
+| [`docs/migration-notes.md`](docs/migration-notes.md) | See what changed since the legacy app, import its data |
 
 ## Run locally (development)
 
@@ -42,6 +45,9 @@ Without Auth0 settings the backend uses a mock login. Every mock account has the
 Without HelloAsso settings, ticketing uses demo events `demo-week-end` and `demo-soiree` (orders 1001–1005).
 Associate one of them with an occurrence in *Gérer un évènement → HelloAsso*. Without SMTP settings, emails
 are written to the backend log.
+
+A new database has no event, department or expense type: create them in *Configuration* before submitting an
+expense (see [First login](docs/deploy.md#first-login)).
 
 ## Tests and checks
 
@@ -74,11 +80,8 @@ cd ../frontend && npm run generate-api
 
 ## Production
 
-The app is deployed to the VPS managed by `MrFrangipane/infra-frangitron-vps`. Every pushed version tag
-(`git tag v1.2.0 && git push origin v1.2.0`) runs the checks above and, only if they pass, builds `ghcr.io/mrfrangipane/quel-talent-{api,web}` (`.github/workflows/build-images.yml`) and asks
-that repo to deploy them (needs the `INFRA_DISPATCH_TOKEN` secret). There, Caddy routes `/api/*` to
-the backend, the web image only serves the app (`frontend/nginx.conf`), and settings and secrets
-come from that repo's `vars.yml` and vault, not from a `.env` here.
+Pushing a version tag (`v1.2.0`) runs the checks above, then builds and deploys the app: see
+[`docs/deploy.md`](docs/deploy.md).
 
 ## Docker (local, all-in-one)
 
