@@ -34,13 +34,20 @@ api ──► application ──► domain ◄── infrastructure
 
 | Layer | Contains | Rule |
 |---|---|---|
-| `domain` | Models, and the interfaces of what they need (repositories, services) | No FastAPI, no SQLAlchemy |
+| `domain` | Models with their business rules, and the interfaces of what they need (repositories, services) | No FastAPI, no SQLAlchemy |
 | `application` | One class per use case (`…Command`, `…Query`) with an `execute()` | Raises the errors of `shared/domain/errors.py`, never HTTP ones |
 | `infrastructure` | Implementations: SQLAlchemy, files, PDF, Auth0… | Database rows are converted to domain models |
 | `api` | Routers: read the request, check the role, run one use case | No business rule |
 
 `dependencies.py` connects the interfaces to their implementations, and `main.py` turns domain errors into
 HTTP statuses.
+
+**Finance rules.** Who may edit an expense, what a review requires and what goes into an expense report are
+decided in `finance/domain/models/`, and tested alone in `tests/test_finance_rules.py`.
+
+**Amounts** are exact: `Decimal` in Python, `Numeric(12, 2)` in the database, never `float`. Use the types of
+`shared/application/money.py` in requests and responses, and `MONEY` for a column. HelloAsso ticket sales are
+the exception: they are computed for display and not stored.
 
 **Between contexts.** A context's domain never imports another context. It declares what it needs
 (for example `FinanceDirectory`) and a class in `infrastructure/gateways/` asks the other context. Two
