@@ -1517,6 +1517,7 @@
                   },
                   "amount": {
                     "type": "number",
+                    "exclusiveMinimum": 0.0,
                     "title": "Amount"
                   },
                   "date": {
@@ -1526,6 +1527,8 @@
                   },
                   "description": {
                     "type": "string",
+                    "maxLength": 2000,
+                    "minLength": 1,
                     "title": "Description"
                   },
                   "file": {
@@ -2020,6 +2023,7 @@
                   },
                   "amount": {
                     "type": "number",
+                    "exclusiveMinimum": 0.0,
                     "title": "Amount"
                   },
                   "date": {
@@ -2029,6 +2033,8 @@
                   },
                   "description": {
                     "type": "string",
+                    "maxLength": 2000,
+                    "minLength": 1,
                     "title": "Description"
                   },
                   "file": {
@@ -2482,6 +2488,54 @@
                     "$ref": "#/components/schemas/ExpenseReportResponse"
                   },
                   "title": "Response Get Expense Reports"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expense-reports/{report_id}/send-email": {
+      "post": {
+        "tags": [
+          "ExpenseReports"
+        ],
+        "summary": "Send Expense Report Email",
+        "description": "Send the report's email again, to the organization and the member.",
+        "operationId": "send_expense_report_email",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseReportEmailResponse"
                 }
               }
             }
@@ -4854,6 +4908,22 @@
         ],
         "title": "ExpenseProofResponse"
       },
+      "ExpenseReportEmailResponse": {
+        "properties": {
+          "target_emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Emails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_emails"
+        ],
+        "title": "ExpenseReportEmailResponse"
+      },
       "ExpenseReportResponse": {
         "properties": {
           "id": {
@@ -4931,6 +5001,10 @@
             },
             "type": "array",
             "title": "Target Emails"
+          },
+          "email_sent": {
+            "type": "boolean",
+            "title": "Email Sent"
           }
         },
         "type": "object",
@@ -4939,7 +5013,8 @@
           "report_number",
           "amount",
           "suggested_money_transfer_label",
-          "target_emails"
+          "target_emails",
+          "email_sent"
         ],
         "title": "GeneratedExpenseReportResponse"
       },

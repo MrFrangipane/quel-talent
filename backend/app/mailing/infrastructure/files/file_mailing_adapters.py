@@ -1,11 +1,17 @@
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from jinja2 import Template
 
 from app.mailing.domain.models.mailing import EmailAuthor, EmailTemplate
-from app.mailing.domain.services.mailing_ports import MailSender, StringTemplateEngine, TemplateSource
+from app.mailing.domain.services.mailing_ports import (
+    MailSender,
+    StringTemplateEngine,
+    SubscriberDirectory,
+    TemplateSource,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -32,6 +38,21 @@ class FolderTemplateSource(TemplateSource):
 class JinjaStringTemplateEngine(StringTemplateEngine):
     def render(self, template: str, variables: dict[str, Any]) -> str:
         return Template(template).render(**variables)
+
+
+class DryRunSubscriberDirectory(SubscriberDirectory):
+    """Never adds a contact. The real directory is only opened (read-only) to list the subscribers, so a
+    dry run with explicit recipients needs no API key."""
+
+    def __init__(self, open_directory: Callable[[], SubscriberDirectory]):
+        self._open_directory = open_directory
+
+    async def list_subscribers(self) -> list[str]:
+        return await self._open_directory().list_subscribers()
+
+    async def subscribe(self, email: str) -> bool:
+        _logger.info("Dry run: %s not added to the contacts", email)
+        return True
 
 
 class DryRunMailSender(MailSender):

@@ -9,6 +9,9 @@ class TicketingSurveyAudience(SurveyAudience):
         self._occurrence_repo = occurrence_repo
         self._catalog = catalog
 
+    async def occurrence_exists(self, occurrence_id: int) -> bool:
+        return await self._occurrence_repo.find_occurrence_by_id(occurrence_id) is not None
+
     async def list_holders(self, occurrence_id: int, order_id: int | None = None) -> list[TicketHolder]:
         occurrence = await self._occurrence_repo.find_occurrence_by_id(occurrence_id)
         if occurrence is None:

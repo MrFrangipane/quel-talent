@@ -1,5 +1,15 @@
-import pymupdf
+from typing import Annotated
 
+import pymupdf
+import pytest
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.finance.dependencies import get_document_storage
+from app.main import app
+from app.shared.dependencies import get_db_session, get_email_sender, get_unit_of_work
+from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.persistence.sqlalchemy_unit_of_work import SqlAlchemyUnitOfWork
 from tests.conftest import NEWCOMER, grant, png_bytes
 
 
@@ -269,3 +279,93 @@ async def test_reference_data_admin_only(client, admin, member):
     assert created.status_code == 201
     manual = (await client.get("/api/v1/proof-states?manually_assignable_only=true", headers=member)).json()
     assert "Payé" not in [s["name"] for s in manual] and "À compléter" in [s["name"] for s in manual]
+
+
+@pytest.mark.parametrize("invalid", [{"amount": 0}, {"amount": -5}, {"description": "x" * 2001}])
+async def test_invalid_submission_is_a_validation_error(client, member, setup_data, invalid):
+    assert (await submit_expense(client, member, setup_data, **invalid)).status_code == 422
+
+
+@pytest.mark.parametrize("filename", ["page000.jpg", "PAGE000s.JPG"])
+async def test_original_named_like_a_page_is_kept(client, member, setup_data, filename):
+    proof = (await submit_expense(client, member, setup_data, filename=filename)).json()
+    original = await client.get(f"/api/v1/expense-proofs/{proof['id']}/file", headers=member)
+    assert original.content == png_bytes()
+
+
+@pytest.mark.parametrize("filename", ["facture.pdf", "ticket.png"])
+async def test_unreadable_upload_leaves_no_files(client, tmp_path, filename):
+    storage = app.dependency_overrides[get_document_storage]()
+    with pytest.raises(BusinessRuleViolation):
+        await storage.store_proof(filename, b"not a document")
+    assert list((tmp_path / "uploads").iterdir()) == []
+
+
+async def _reportable(client, member, treasurer, setup_data) -> dict:
+    """A validated proof, and the request that puts it in a report."""
+    proof = (await submit_expense(client, member, setup_data)).json()
+    await client.put(f"/api/v1/expense-proofs/{proof['id']}/review", headers=treasurer, json={"state_id": 2})
+    me = (await client.get("/api/v1/auth/me", headers=member)).json()
+    return {"user_id": me["id"], "occurrence_id": setup_data["occurrence_id"]}
+
+
+class BrokenEmailSender:
+    async def send(self, message):
+        raise ConnectionError("smtp down")
+
+
+async def test_report_is_kept_when_the_email_fails_then_sent_again(
+    client, member, treasurer, setup_data, email_sender
+):
+    request = await _reportable(client, member, treasurer, setup_data)
+    app.dependency_overrides[get_email_sender] = BrokenEmailSender
+    generated = await client.post("/api/v1/expense-reports", headers=treasurer, json=request)
+    assert generated.status_code == 201 and generated.json()["email_sent"] is False
+    assert (await client.get("/api/v1/expense-proofs/mine", headers=member)).json()[0]["is_locked"]
+
+    url = f"/api/v1/expense-reports/{generated.json()['report']['id']}/send-email"
+    assert (await client.post(url, headers=treasurer)).status_code == 502
+    app.dependency_overrides[get_email_sender] = lambda: email_sender
+    assert (await client.post(url, headers=member)).status_code == 403
+    sent = await client.post(url, headers=treasurer)
+    assert sent.status_code == 200 and sent.json()["target_emails"] == generated.json()["target_emails"]
+    assert email_sender.sent[-1].attachments[0].content.startswith(b"%PDF")
+    missing = await client.post("/api/v1/expense-reports/999/send-email", headers=treasurer)
+    assert missing.status_code == 404
+
+
+async def test_no_email_leaves_when_the_report_cannot_be_saved(
+    client, member, treasurer, setup_data, email_sender
+):
+    class BrokenUnitOfWork:
+        async def commit(self):
+            raise ConnectionError("database down")
+
+    request = await _reportable(client, member, treasurer, setup_data)
+    app.dependency_overrides[get_unit_of_work] = BrokenUnitOfWork
+    with pytest.raises(ConnectionError):
+        await client.post("/api/v1/expense-reports", headers=treasurer, json=request)
+    assert email_sender.sent == []
+    assert not (await client.get("/api/v1/expense-proofs/mine", headers=member)).json()[0]["is_locked"]
+
+
+async def test_report_is_already_saved_when_the_email_leaves(client, member, treasurer, setup_data):
+    steps = []
+
+    class SpyUnitOfWork(SqlAlchemyUnitOfWork):
+        def __init__(self, session: Annotated[AsyncSession, Depends(get_db_session)]):
+            super().__init__(session)
+
+        async def commit(self):
+            await super().commit()
+            steps.append("saved")
+
+    class SpyEmailSender:
+        async def send(self, message):
+            steps.append("emailed")
+
+    request = await _reportable(client, member, treasurer, setup_data)
+    app.dependency_overrides[get_unit_of_work] = SpyUnitOfWork
+    app.dependency_overrides[get_email_sender] = SpyEmailSender
+    response = await client.post("/api/v1/expense-reports", headers=treasurer, json=request)
+    assert response.json()["email_sent"] is True and steps == ["saved", "emailed"]

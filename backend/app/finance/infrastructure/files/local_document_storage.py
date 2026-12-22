@@ -2,6 +2,7 @@ import json
 import logging
 import re
 import secrets
+import shutil
 import string
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +20,7 @@ _logger = logging.getLogger(__name__)
 THUMBNAIL_SIZE = 300
 FULL_RESOLUTION_SIZE = 2000
 REPORTS_FOLDER = "generated-reports"
+_PAGE_FILENAME = re.compile(r"page\d+s?\.jpg", re.IGNORECASE)
 
 
 def _page_filename(page: int, thumbnail: bool) -> str:
@@ -47,6 +49,8 @@ class LocalDocumentStorage(DocumentStorage):
         folder = self._root / folder_name
         folder.mkdir(parents=True, exist_ok=False)
         filename = safe_filename(original_filename)
+        if _PAGE_FILENAME.fullmatch(filename):  # the converted pages would overwrite it
+            filename = f"original-{filename}"
         source = folder / filename
         source.write_bytes(content)
 
@@ -59,6 +63,7 @@ class LocalDocumentStorage(DocumentStorage):
                 self._image_to_jpeg(source, folder / _page_filename(0, False), FULL_RESOLUTION_SIZE)
         except Exception as error:
             _logger.exception("Cannot convert upload %s", filename)
+            shutil.rmtree(folder, ignore_errors=True)
             raise BusinessRuleViolation(f"Impossible de lire le fichier : {error}") from error
 
         (folder / "metadata.json").write_text(
@@ -74,7 +79,8 @@ class LocalDocumentStorage(DocumentStorage):
 
     @staticmethod
     def _pdf_to_images(source: Path, folder: Path) -> int:
-        with pymupdf.open(source) as document:
+        # From memory: given a path, PyMuPDF keeps a broken file open, and Windows then refuses to delete it.
+        with pymupdf.open(stream=source.read_bytes(), filetype="pdf") as document:
             for number in range(document.page_count):
                 page = document.load_page(number)
                 longest_side_points = max(page.rect.width, page.rect.height)
@@ -117,6 +123,9 @@ class LocalDocumentStorage(DocumentStorage):
         folder = self._root / REPORTS_FOLDER
         folder.mkdir(parents=True, exist_ok=True)
         (folder / safe_filename(filename)).write_bytes(content)
+
+    async def delete_report(self, filename: str) -> None:
+        (self._root / REPORTS_FOLDER / safe_filename(filename)).unlink(missing_ok=True)
 
     async def read_report(self, filename: str) -> bytes | None:
         path = self._root / REPORTS_FOLDER / safe_filename(filename)

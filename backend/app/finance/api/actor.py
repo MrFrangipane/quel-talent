@@ -19,10 +19,17 @@ IMAGE_RESPONSES = {200: {"content": {"image/jpeg": {}, "image/png": {}}}}
 
 
 ORIGINAL_FILE_RESPONSES = {
-    200: {"content": {"application/pdf": {}, "image/jpeg": {}, "image/png": {}, "application/octet-stream": {}}}
+    200: {
+        "content": {"application/pdf": {}, "image/jpeg": {}, "image/png": {}, "application/octet-stream": {}}
+    }
 }
 
-_ORIGINAL_MEDIA_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+_ORIGINAL_MEDIA_TYPES = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+}
 
 
 def original_file_response(filename: str, content: bytes) -> Response:

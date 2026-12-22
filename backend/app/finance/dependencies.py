@@ -10,6 +10,7 @@ from app.departments.dependencies import get_department_repo
 from app.departments.domain.repositories.department_repository import DepartmentRepository
 from app.events.dependencies import get_event_repo, get_occurrence_repo
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.finance.application.expense_report_mailer import ExpenseReportMailer
 from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
 from app.finance.domain.repositories.proof_repository import ExpenseProofRepository, IncomeProofRepository
 from app.finance.domain.repositories.reference_repository import (
@@ -37,7 +38,9 @@ from app.finance.infrastructure.persistence.sqlalchemy_reference_repository impo
 )
 from app.identity.dependencies import get_user_repo
 from app.identity.domain.repositories.user_repository import UserRepository
-from app.shared.dependencies import get_db_session
+from app.shared.dependencies import get_db_session, get_email_sender, get_template_renderer
+from app.shared.domain.services.email_sender import EmailSender
+from app.shared.domain.services.template_renderer import TemplateRenderer
 
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 
@@ -85,3 +88,17 @@ _pdf_renderer: ExpenseReportRenderer = PyMuPdfExpenseReportRenderer()
 
 def get_expense_report_renderer() -> ExpenseReportRenderer:
     return _pdf_renderer
+
+
+def get_expense_report_mailer(
+    email_sender: Annotated[EmailSender, Depends(get_email_sender)],
+    template_renderer: Annotated[TemplateRenderer, Depends(get_template_renderer)],
+) -> ExpenseReportMailer:
+    return ExpenseReportMailer(
+        email_sender,
+        template_renderer,
+        settings.organization_email_address,
+        settings.home_url,
+        settings.logo_url,
+        f"[{settings.environment_label}] " if settings.environment_label else "",
+    )

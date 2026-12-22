@@ -31,5 +31,9 @@ class DocumentStorage(ABC):
         """Archive a generated expense report PDF."""
 
     @abstractmethod
+    async def delete_report(self, filename: str) -> None:
+        """Remove an archived report PDF, if it exists."""
+
+    @abstractmethod
     async def read_report(self, filename: str) -> bytes | None:
         """Bytes of an archived report PDF."""

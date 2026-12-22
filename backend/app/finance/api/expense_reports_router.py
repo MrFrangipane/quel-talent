@@ -4,14 +4,16 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
-from app.config import settings
 from app.finance.api.actor import actor_of
 from app.finance.application.commands.generate_expense_report import GenerateExpenseReportCommand
+from app.finance.application.commands.send_expense_report_email import SendExpenseReportEmailCommand
 from app.finance.application.dto.finance_dto import (
+    ExpenseReportEmailResponse,
     ExpenseReportResponse,
     GeneratedExpenseReportResponse,
     GenerateExpenseReportRequest,
 )
+from app.finance.application.expense_report_mailer import ExpenseReportMailer
 from app.finance.application.queries.get_expense_reports import (
     GetExpenseReportPdfQuery,
     GetExpenseReportsQuery,
@@ -19,6 +21,7 @@ from app.finance.application.queries.get_expense_reports import (
 from app.finance.dependencies import (
     get_document_storage,
     get_expense_proof_repo,
+    get_expense_report_mailer,
     get_expense_report_renderer,
     get_expense_report_repo,
     get_expense_type_repo,
@@ -33,9 +36,8 @@ from app.finance.domain.services.expense_report_renderer import ExpenseReportRen
 from app.finance.domain.services.finance_directory import FinanceDirectory
 from app.identity.dependencies import require_accountant, require_staff_or_accountant
 from app.identity.domain.models.user import User
-from app.shared.dependencies import get_email_sender, get_template_renderer
-from app.shared.domain.services.email_sender import EmailSender
-from app.shared.domain.services.template_renderer import TemplateRenderer
+from app.shared.dependencies import get_unit_of_work
+from app.shared.domain.services.unit_of_work import UnitOfWork
 
 router = APIRouter()
 
@@ -58,8 +60,8 @@ async def generate_expense_report(
     directory: Annotated[FinanceDirectory, Depends(get_finance_directory)],
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
     pdf_renderer: Annotated[ExpenseReportRenderer, Depends(get_expense_report_renderer)],
-    email_sender: Annotated[EmailSender, Depends(get_email_sender)],
-    template_renderer: Annotated[TemplateRenderer, Depends(get_template_renderer)],
+    mailer: Annotated[ExpenseReportMailer, Depends(get_expense_report_mailer)],
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
 ):
     result = await GenerateExpenseReportCommand(
         proof_repo,
@@ -69,15 +71,31 @@ async def generate_expense_report(
         directory,
         storage,
         pdf_renderer,
-        email_sender,
-        template_renderer,
-        settings.organization_email_address,
-        settings.home_url,
-        settings.logo_url,
-        f"[{settings.environment_label}] " if settings.environment_label else "",
+        mailer,
+        unit_of_work,
     ).execute(body.user_id, body.occurrence_id)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member or occurrence not found")
+    return result
+
+
+@router.post(
+    "/expense-reports/{report_id}/send-email",
+    response_model=ExpenseReportEmailResponse,
+    operation_id="send_expense_report_email",
+)
+async def send_expense_report_email(
+    report_id: int,
+    _: Annotated[User, Depends(require_accountant)],
+    report_repo: ReportRepo,
+    directory: Annotated[FinanceDirectory, Depends(get_finance_directory)],
+    storage: Annotated[DocumentStorage, Depends(get_document_storage)],
+    mailer: Annotated[ExpenseReportMailer, Depends(get_expense_report_mailer)],
+):
+    """Send the report's email again, to the organization and the member."""
+    result = await SendExpenseReportEmailCommand(report_repo, directory, storage, mailer).execute(report_id)
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense report not found")
     return result
 
 

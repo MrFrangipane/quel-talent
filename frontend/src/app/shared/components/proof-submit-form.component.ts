@@ -299,6 +299,7 @@ export class ProofSubmitFormComponent implements OnInit {
         (!this.departmentId && this.kind() === 'expense') ||
         !this.typeId ||
         !this.amount ||
+        this.amount <= 0 ||
         !this.date) &&
         'Détails',
       !this.file && 'Fichier justificatif',

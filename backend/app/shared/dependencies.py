@@ -1,13 +1,16 @@
 from collections.abc import AsyncGenerator
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.shared.domain.services.email_sender import EmailSender
 from app.shared.domain.services.template_renderer import TemplateRenderer
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
+from app.shared.domain.services.unit_of_work import UnitOfWork
 from app.shared.infrastructure.email.console_email_sender import ConsoleEmailSender
 from app.shared.infrastructure.email.smtp_email_sender import SmtpEmailSender
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog
@@ -15,6 +18,7 @@ from app.shared.infrastructure.helloasso.helloasso_catalog import HelloAssoCatal
 from app.shared.infrastructure.helloasso.helloasso_client import HelloAssoClient
 from app.shared.infrastructure.templates.jinja_template_renderer import JinjaTemplateRenderer
 from app.shared.persistence.sqlalchemy_database import async_session_factory
+from app.shared.persistence.sqlalchemy_unit_of_work import SqlAlchemyUnitOfWork
 
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
@@ -22,6 +26,10 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_factory() as session:
         async with session.begin():
             yield session
+
+
+async def get_unit_of_work(session: Annotated[AsyncSession, Depends(get_db_session)]) -> UnitOfWork:
+    return SqlAlchemyUnitOfWork(session)
 
 
 # ── Stateless adapters (module-level singletons) ──────────────

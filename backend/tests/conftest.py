@@ -6,6 +6,7 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite://"
 for _name in ("AUTH0_DOMAIN", "HELLOASSO_CLIENT_ID", "SMTP_HOST", "BREVO_API_KEY"):
     os.environ[_name] = ""
+os.environ["ORGANIZATION_EMAIL_ADDRESS"] = "tresorerie@quel-talent.local"  # not the one of a local .env
 
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
@@ -23,7 +24,7 @@ from app.main import app  # noqa: E402
 from app.shared.dependencies import get_db_session, get_email_sender, get_ticketing_catalog  # noqa: E402
 from app.shared.infrastructure.email.console_email_sender import ConsoleEmailSender  # noqa: E402
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog  # noqa: E402
-from app.shared.persistence.sqlalchemy_database import Base  # noqa: E402
+from app.shared.persistence.sqlalchemy_database import Base, enforce_sqlite_foreign_keys  # noqa: E402
 from app.surveys.dependencies import get_rate_limiter  # noqa: E402
 from app.surveys.infrastructure.rate_limiting.in_memory_rate_limiter import InMemoryRateLimiter  # noqa: E402
 
@@ -69,6 +70,7 @@ async def session_factory():
     engine = create_async_engine(
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
+    enforce_sqlite_foreign_keys(engine)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
     factory = async_sessionmaker(engine, expire_on_commit=False)

@@ -26,6 +26,7 @@ from app.shared.domain.errors import (
     AlreadyExists,
     BusinessRuleViolation,
     DomainError,
+    EmailDeliveryFailed,
     PermissionDenied,
     ResourceLocked,
     StateConflict,
@@ -83,6 +84,7 @@ _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     StateConflict: status.HTTP_409_CONFLICT,
     ResourceLocked: status.HTTP_423_LOCKED,
     TooManyRequests: status.HTTP_429_TOO_MANY_REQUESTS,
+    EmailDeliveryFailed: status.HTTP_502_BAD_GATEWAY,
 }
 
 

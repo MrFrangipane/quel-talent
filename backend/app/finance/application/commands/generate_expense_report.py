@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime
 
 from app.finance.application.dto.finance_dto import GeneratedExpenseReportResponse, to_report_response
+from app.finance.application.expense_report_mailer import ExpenseReportMailer
 from app.finance.domain.models.expense_report import ExpenseReport, ExpenseReportDocument, ExpenseReportLine
 from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
 from app.finance.domain.repositories.proof_repository import ExpenseProofRepository
@@ -11,8 +12,7 @@ from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.expense_report_renderer import ExpenseReportRenderer
 from app.finance.domain.services.finance_directory import FinanceDirectory
 from app.shared.domain.errors import BusinessRuleViolation
-from app.shared.domain.services.email_sender import EmailAttachment, EmailMessage, EmailSender
-from app.shared.domain.services.template_renderer import TemplateRenderer
+from app.shared.domain.services.unit_of_work import UnitOfWork
 
 _logger = logging.getLogger(__name__)
 
@@ -21,8 +21,8 @@ class GenerateExpenseReportCommand:
     """Build the « Note de frais » of a member for an occurrence.
 
     Takes every non-internal, non-deleted, unlocked proof whose state is valid for report and not yet
-    paid; locks them into a new report and moves them to the "paid" state; renders the PDF; archives it
-    and emails it to the organization and the member.
+    paid; locks them into a new report and moves them to the "paid" state; renders the PDF; archives it;
+    saves everything, then emails it to the organization and the member.
     """
 
     def __init__(
@@ -34,12 +34,8 @@ class GenerateExpenseReportCommand:
         directory: FinanceDirectory,
         storage: DocumentStorage,
         pdf_renderer: ExpenseReportRenderer,
-        email_sender: EmailSender,
-        template_renderer: TemplateRenderer,
-        organization_email: str,
-        home_url: str,
-        logo_url: str,
-        subject_prefix: str = "",
+        mailer: ExpenseReportMailer,
+        unit_of_work: UnitOfWork,
     ):
         self._proof_repo = proof_repo
         self._report_repo = report_repo
@@ -48,12 +44,8 @@ class GenerateExpenseReportCommand:
         self._directory = directory
         self._storage = storage
         self._pdf_renderer = pdf_renderer
-        self._email_sender = email_sender
-        self._template_renderer = template_renderer
-        self._organization_email = organization_email
-        self._home_url = home_url
-        self._logo_url = logo_url
-        self._subject_prefix = subject_prefix
+        self._mailer = mailer
+        self._unit_of_work = unit_of_work
 
     async def execute(self, user_id: uuid.UUID, occurrence_id: int) -> GeneratedExpenseReportResponse | None:
         member = await self._directory.find_member(user_id)
@@ -132,42 +124,28 @@ class GenerateExpenseReportCommand:
             f"{member.display_name}-{now.strftime('%Y%m%d%H%M%S')}.pdf"
         )
         await self._storage.store_report(report.pdf_filename, pdf)
-        report = await self._report_repo.save_expense_report(report)
+        try:
+            report = await self._report_repo.save_expense_report(report)
+            message = self._mailer.compose(report, member, label, pdf)
+        except Exception:  # the transaction is rolled back: do not keep the PDF of a cancelled report
+            await self._storage.delete_report(report.pdf_filename)
+            raise
 
-        # Step 4: email
-        recipients = list(dict.fromkeys([self._organization_email, member.email]))
-        html = self._template_renderer.render(
-            "expense-report-mail.html.j2",
-            {
-                "user": member,
-                "report_number": report.id,
-                "event_name": label.event_name,
-                "occurrence_name": label.occurrence_name,
-                "total_amount": document.total_amount,
-                "home_url": self._home_url,
-                "logo_url": self._logo_url,
-            },
-        )
-        await self._email_sender.send(
-            EmailMessage(
-                subject=(
-                    f"{self._subject_prefix}Note de Frais {report.id} - {member.display_name} - "
-                    f"{label.event_name} {label.occurrence_name}"
-                ),
-                html=html,
-                recipients=recipients,
-                attachments=[EmailAttachment(report.pdf_filename, pdf, "application/pdf")],
-            )
-        )
-        _logger.info("Expense report %s generated for %s (%s €)", report.id, user_id, document.total_amount)
+        # Step 4: save, then email. An email cannot be taken back, so it only leaves once the report is
+        # saved; if it fails, the report stays and the email can be sent again. When the commit itself
+        # fails, nobody knows whether the database applied it: the PDF is kept in case it did.
+        await self._unit_of_work.commit()
+        _logger.info("Expense report %s generated for %s (%s €)", report.id, user_id, report.total_amount)
+        email_sent = await self._mailer.send(message)
 
         return GeneratedExpenseReportResponse(
             report=to_report_response(report),
             report_number=report.id,
-            amount=document.total_amount,
+            amount=report.total_amount,
             suggested_money_transfer_label=(
                 f"NdF {report.id}: {label.event_name} {label.occurrence_name} - "
                 f"{member.name} {member.surname}"
             ),
-            target_emails=recipients,
+            target_emails=message.recipients,
+            email_sent=email_sent,
         )

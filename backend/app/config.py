@@ -7,12 +7,14 @@ from pydantic_settings import BaseSettings
 _logger = logging.getLogger(__name__)
 
 DEV_SECRET_KEY = "dev-secret-key-change-me"
+PLACEHOLDER_PREFIXES = ("change-me", "change_me")  # SECRET_KEY of the example files
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
     """Every setting has a default suitable for local development (SQLite, mock identity provider,
-    demo HelloAsso data, emails logged to the console)."""
+    demo HelloAsso data, emails logged to the console). On any other database than SQLite, the app
+    refuses to start with a public SECRET_KEY or, unless `allow_mock_login`, the mock login."""
 
     # ── Core ──────────────────────────────────────────────
     app_name: str = "Quel Talent !"
@@ -35,6 +37,8 @@ class Settings(BaseSettings):
     # When a user first logs in, copy the roles the legacy app assigned in Auth0 into the database
     # (see Auth0IdentityProvider). Auth0 itself is left untouched.
     auth0_migrate_roles: bool = True
+
+    allow_mock_login: bool = False  # local Docker only: accept the public mock accounts on Postgres
 
     # ── HelloAsso. Empty → in-memory demo data ────────────
     helloasso_domain: str = "api.helloasso.com"
@@ -62,13 +66,31 @@ class Settings(BaseSettings):
     resources_path: str = str(BACKEND_ROOT / "resources")
     max_upload_size_bytes: int = 15 * 1024 * 1024
 
-    model_config = {"env_file": ".env", "extra": "ignore"}
+    # Input hidden: a settings error must not print the secrets in the logs.
+    model_config = {"env_file": ".env", "extra": "ignore", "hide_input_in_errors": True}
 
     @model_validator(mode="after")
-    def _warn_on_dev_secret(self) -> "Settings":
-        if self.secret_key == DEV_SECRET_KEY:
-            _logger.warning("SECRET_KEY is the development default: never use it in production")
+    def _refuse_unsafe_defaults(self) -> "Settings":
+        is_development = self.database_url.startswith("sqlite")
+        if self._has_public_secret_key:
+            if not is_development:
+                raise ValueError(
+                    "SECRET_KEY is empty or a public example: set a random one (openssl rand -hex 32)"
+                )
+            _logger.warning("SECRET_KEY is a public default: never use it in production")
+        if not self.uses_auth0 and not is_development:
+            if not self.allow_mock_login:
+                raise ValueError(
+                    "Auth0 is not configured, so anyone could log in with the public mock accounts: set "
+                    "AUTH0_DOMAIN and AUTH0_CLIENT_ID (or ALLOW_MOCK_LOGIN=true, on your own machine only)"
+                )
+            _logger.warning("ALLOW_MOCK_LOGIN is on: anyone can log in with the public mock accounts")
         return self
+
+    @property
+    def _has_public_secret_key(self) -> bool:
+        key = self.secret_key.strip().lower()
+        return not key or key == DEV_SECRET_KEY or key.startswith(PLACEHOLDER_PREFIXES)
 
     @property
     def uses_auth0(self) -> bool:

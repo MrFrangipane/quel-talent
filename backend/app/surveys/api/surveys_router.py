@@ -84,8 +84,8 @@ async def get_surveys(
     status_code=status.HTTP_201_CREATED,
     operation_id="create_survey",
 )
-async def create_survey(body: CreateSurveyRequest, _: Staff, repo: Repo):
-    return await CreateSurveyCommand(repo).execute(body)
+async def create_survey(body: CreateSurveyRequest, _: Staff, repo: Repo, audience: Audience):
+    return await CreateSurveyCommand(repo, audience).execute(body)
 
 
 @surveys_router.get("/surveys/{slug}", response_model=SurveyResponse, operation_id="get_survey")
@@ -94,8 +94,8 @@ async def get_survey(slug: str, _: Staff, repo: Repo):
 
 
 @surveys_router.put("/surveys/{slug}", response_model=SurveyResponse, operation_id="update_survey")
-async def update_survey(slug: str, body: UpdateSurveyRequest, _: Staff, repo: Repo):
-    return _found(await UpdateSurveyCommand(repo).execute(slug, body))
+async def update_survey(slug: str, body: UpdateSurveyRequest, _: Staff, repo: Repo, audience: Audience):
+    return _found(await UpdateSurveyCommand(repo, audience).execute(slug, body))
 
 
 @surveys_router.put(

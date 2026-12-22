@@ -31,6 +31,8 @@ This page maps the features and lists the deliberate behaviour changes.
   is set only by generating an expense report. Proofs included in a report are locked.
 - **Expense report PDF.** Generated with PyMuPDF (embedded Noto Sans for € and accents) instead of Qt. The
   layout is the same: summary table, then one page per proof image.
+- **Expense report email.** Sent once the report is saved. If it fails, the report is kept and an accountant
+  sends it again with *Renvoyer l'email*, in the result dialog or on any expense locked in the report.
 - **Reads have no side effects.** GET endpoints no longer create missing rows. Department budgets and attendee
   assignments get default values on read and are saved on PUT.
 - **Statistics.** "Par projet" and "Par saison" are aggregated in the frontend from per-occurrence balances,

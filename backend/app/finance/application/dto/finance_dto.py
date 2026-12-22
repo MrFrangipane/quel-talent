@@ -146,6 +146,11 @@ class GeneratedExpenseReportResponse(BaseModel):
     amount: float
     suggested_money_transfer_label: str
     target_emails: list[str]
+    email_sent: bool  # False: the report is saved, its email must be sent again
+
+
+class ExpenseReportEmailResponse(BaseModel):
+    target_emails: list[str]
 
 
 # ── Mappers ───────────────────────────────────────────────

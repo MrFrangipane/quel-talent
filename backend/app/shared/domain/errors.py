@@ -30,3 +30,7 @@ class ResourceLocked(DomainError):
 
 class TooManyRequests(DomainError):
     """Rate limit exceeded (→ 429)."""
+
+
+class EmailDeliveryFailed(DomainError):
+    """The mail server did not accept the email (→ 502)."""

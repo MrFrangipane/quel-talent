@@ -130,3 +130,29 @@ async def test_order_lookup_is_rate_limited(client, member, setup_data):
         for n in range(12)
     ]
     assert statuses[:8] == [404] * 8 and statuses[-1] == 429
+
+
+async def test_rate_limit_ignores_made_up_forwarded_addresses(client, member, setup_data):
+    await create_survey(client, member, setup_data["occurrence_id"])
+    statuses = [
+        (
+            await client.post(
+                "/api/v1/public/surveys/inscription/lookup",
+                json={"order_id": n},
+                headers={"X-Forwarded-For": f"10.0.0.{n}, 203.0.113.7"},  # the proxy adds the last one
+            )
+        ).status_code
+        for n in range(12)
+    ]
+    assert statuses[-1] == 429
+
+
+async def test_survey_needs_an_existing_occurrence(client, member, setup_data):
+    assert (await create_survey(client, member, 999)).status_code == 400
+    await create_survey(client, member, setup_data["occurrence_id"])
+    moved = await client.put(
+        "/api/v1/surveys/inscription",
+        headers=member,
+        json={"title": "Inscription", "occurrence_id": 999, "definition": DEFINITION},
+    )
+    assert moved.status_code == 400

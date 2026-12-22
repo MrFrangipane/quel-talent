@@ -34,8 +34,9 @@ def get_rate_limiter() -> RateLimiter:
 
 
 def get_client_key(request: Request) -> str:
-    """Client IP, honouring the reverse proxy's X-Forwarded-For."""
+    """Client IP: the last X-Forwarded-For entry, the one our reverse proxy adds. The entries before it
+    (and `request.client`, which uvicorn reads from the first one) can be made up by the client."""
     forwarded_for = request.headers.get("x-forwarded-for")
     if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+        return forwarded_for.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"

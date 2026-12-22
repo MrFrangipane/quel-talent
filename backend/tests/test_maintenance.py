@@ -67,3 +67,10 @@ async def test_backup_download_rejects_bad_or_expired_tokens(client, admin, tmp_
     )
     link = await client.post("/api/v1/admin/backup/link", headers=admin)
     assert (await client.get(link.json()["url"])).status_code == 401
+
+
+async def test_backup_link_token_is_not_an_access_token(client, admin):
+    link = (await client.post("/api/v1/admin/backup/link", headers=admin)).json()
+    token = link["url"].split("token=")[1]
+    response = await client.get("/api/v1/users", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 401

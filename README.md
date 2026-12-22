@@ -84,6 +84,10 @@ cp .env.example .env      # fill in POSTGRES_PASSWORD, SECRET_KEY, Auth0, HelloA
 docker compose up --build -d
 ```
 
+The backend refuses to start on PostgreSQL with the placeholder `SECRET_KEY` (generate one with
+`openssl rand -hex 32`) or without Auth0. To try the app without Auth0, set `ALLOW_MOCK_LOGIN=true`:
+the mock accounts above are public, so never do it on a server.
+
 The frontend is served on port 80; nginx proxies `/api/` to the backend (`frontend/nginx.local.conf`,
 mounted over the image's config). The backend runs `alembic upgrade head` on start, as uid 10001.
 Uploaded proofs are stored in the `uploads` volume. Never commit `.env` files.

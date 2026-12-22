@@ -30,6 +30,7 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
+import { ReportEmailButtonComponent } from './report-email-button.component';
 import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
 /** Edit an expense proof (legacy `app-proof-editor`). Read-only when locked in a report, or for its
@@ -48,6 +49,7 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
     InputTextModule,
     SelectModule,
     ProofEditorFrameComponent,
+    ReportEmailButtonComponent,
   ],
   template: `
     @if (framed()) {
@@ -183,6 +185,11 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
             <i class="pi pi-lock mr-2"></i>Verrouillé car dans la note de frais
             {{ proof().report_id }}
           </div>
+          @if (auth.isAccountant() && proof().report_id; as reportId) {
+            <div class="text-center">
+              <app-report-email-button [reportId]="reportId" />
+            </div>
+          }
         } @else if (ownerLocked()) {
           <div class="mt-2 text-center font-italic line-height-3">
             <i class="pi pi-lock mr-2"></i>Déjà traité ({{ proof().state.name }}) : demandez à un
@@ -260,7 +267,7 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
 })
 export class ProofEditorComponent {
   readonly store = inject(ReferenceDataStore);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly client = inject(ExpenseProofsClient);
   private readonly messageService = inject(MessageService);
 

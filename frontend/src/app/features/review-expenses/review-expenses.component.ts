@@ -21,6 +21,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -52,6 +53,7 @@ import { ProofEditorComponent } from '../../shared/components/proof-editor.compo
 import { ProofOriginalButtonComponent } from '../../shared/components/proof-original-button.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
 import { ProofViewerComponent } from '../../shared/components/proof-viewer.component';
+import { ReportEmailButtonComponent } from '../../shared/components/report-email-button.component';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
 type Severity =
@@ -76,6 +78,7 @@ interface UndoData {
     DialogModule,
     FloatLabelModule,
     InputTextModule,
+    MessageModule,
     ProgressSpinnerModule,
     SelectModule,
     SelectButtonModule,
@@ -88,6 +91,7 @@ interface UndoData {
     ProofOriginalButtonComponent,
     ProofTableComponent,
     ProofViewerComponent,
+    ReportEmailButtonComponent,
   ],
   templateUrl: './review-expenses.component.html',
   styleUrl: './review-expenses.component.scss',
@@ -479,6 +483,10 @@ export class ReviewExpensesComponent implements OnInit {
           showAlert(this.confirmationService, 'Une erreur est survenue', apiErrorMessage(error));
         },
       });
+  }
+
+  onReportEmailed(report: GeneratedExpenseReportResponse): void {
+    this.generatedReport.set(new GeneratedExpenseReportResponse({ ...report, email_sent: true }));
   }
 
   openReportPdf(reportId: number): void {

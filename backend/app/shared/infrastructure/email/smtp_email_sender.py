@@ -43,7 +43,7 @@ class SmtpEmailSender(EmailSender):
             )
 
         _logger.info("Sending email '%s' to %s", message.subject, message.recipients)
-        with smtplib.SMTP(self._host, self._port) as server:
+        with smtplib.SMTP(self._host, self._port, timeout=30) as server:
             server.ehlo()
             server.starttls()
             server.ehlo()

@@ -3455,6 +3455,68 @@ export class ExpenseReportsClient {
     }
 
     /**
+     * Send Expense Report Email
+     * @return Successful Response
+     */
+    send_expense_report_email(report_id: number): Observable<ExpenseReportEmailResponse> {
+        let url_ = this.baseUrl + "/api/v1/expense-reports/{report_id}/send-email";
+        if (report_id === undefined || report_id === null)
+            throw new globalThis.Error("The parameter 'report_id' must be defined.");
+        url_ = url_.replace("{report_id}", encodeURIComponent("" + report_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSend_expense_report_email(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSend_expense_report_email(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ExpenseReportEmailResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ExpenseReportEmailResponse>;
+        }));
+    }
+
+    protected processSend_expense_report_email(response: HttpResponseBase): Observable<ExpenseReportEmailResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ExpenseReportEmailResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Get Expense Report Pdf
      * @return Successful Response
      */
@@ -7153,6 +7215,65 @@ export interface IExpenseProofResponse {
     [key: string]: any;
 }
 
+export class ExpenseReportEmailResponse implements IExpenseReportEmailResponse {
+    target_emails!: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IExpenseReportEmailResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.target_emails = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["target_emails"])) {
+                this.target_emails = [] as any;
+                for (let item of _data["target_emails"])
+                    this.target_emails!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): ExpenseReportEmailResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ExpenseReportEmailResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.target_emails)) {
+            data["target_emails"] = [];
+            for (let item of this.target_emails)
+                data["target_emails"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IExpenseReportEmailResponse {
+    target_emails: string[];
+
+    [key: string]: any;
+}
+
 export class ExpenseReportResponse implements IExpenseReportResponse {
     id!: number;
     user_id!: string;
@@ -7275,6 +7396,7 @@ export class GeneratedExpenseReportResponse implements IGeneratedExpenseReportRe
     amount!: number;
     suggested_money_transfer_label!: string;
     target_emails!: string[];
+    email_sent!: boolean;
 
     [key: string]: any;
 
@@ -7306,6 +7428,7 @@ export class GeneratedExpenseReportResponse implements IGeneratedExpenseReportRe
                 for (let item of _data["target_emails"])
                     this.target_emails!.push(item);
             }
+            this.email_sent = _data["email_sent"];
         }
     }
 
@@ -7331,6 +7454,7 @@ export class GeneratedExpenseReportResponse implements IGeneratedExpenseReportRe
             for (let item of this.target_emails)
                 data["target_emails"].push(item);
         }
+        data["email_sent"] = this.email_sent;
         return data;
     }
 }
@@ -7341,6 +7465,7 @@ export interface IGeneratedExpenseReportResponse {
     amount: number;
     suggested_money_transfer_label: string;
     target_emails: string[];
+    email_sent: boolean;
 
     [key: string]: any;
 }

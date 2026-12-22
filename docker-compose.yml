@@ -26,6 +26,7 @@ services:
       EXPOSE_DOCS: ${EXPOSE_DOCS:-false}
       HOME_URL: ${HOME_URL:-http://localhost}
       LOGO_URL: ${LOGO_URL:-http://localhost/logo.png}
+      ALLOW_MOCK_LOGIN: ${ALLOW_MOCK_LOGIN:-false}
       AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
       AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-}
       AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:-}

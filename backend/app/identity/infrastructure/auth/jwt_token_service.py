@@ -22,6 +22,8 @@ class JwtTokenService(TokenService):
     def decode_token(self, token: str) -> uuid.UUID | None:
         try:
             payload = jwt.decode(token, self._secret_key, algorithms=[_ALGORITHM])
+            if "purpose" in payload:  # signed for something else, e.g. a backup download link
+                return None
             return uuid.UUID(payload["sub"])
         except (JWTError, KeyError, ValueError):
             return None
