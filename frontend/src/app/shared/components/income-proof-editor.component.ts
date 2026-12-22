@@ -18,11 +18,13 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
+import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
 /** Edit an income proof: the income counterpart of `app-proof-editor`. */
 @Component({
   selector: 'app-income-proof-editor',
   imports: [
+    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     DatePickerModule,

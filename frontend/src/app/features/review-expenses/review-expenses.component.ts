@@ -35,6 +35,7 @@ import { ProofEditorComponent } from '../../shared/components/proof-editor.compo
 import { ProofOriginalButtonComponent } from '../../shared/components/proof-original-button.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
 import { ProofViewerComponent } from '../../shared/components/proof-viewer.component';
+import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
 type Severity =
   'success' | 'info' | 'warn' | 'danger' | 'help' | 'primary' | 'secondary' | 'contrast';
@@ -42,6 +43,7 @@ type Severity =
 @Component({
   selector: 'app-review-expenses',
   imports: [
+    NoTouchAutofocusDirective,
     CurrencyPipe,
     DatePipe,
     FormsModule,

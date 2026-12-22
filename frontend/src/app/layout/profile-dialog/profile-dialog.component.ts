@@ -9,11 +9,19 @@ import { FloatLabelModule } from 'primeng/floatlabel';
 import { AuthClient, UpdateMyProfileRequest } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
 /** Asks new users for their first and last name (used on expense reports). */
 @Component({
   selector: 'app-profile-dialog',
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, FloatLabelModule],
+  imports: [
+    NoTouchAutofocusDirective,
+    FormsModule,
+    ButtonModule,
+    DialogModule,
+    InputTextModule,
+    FloatLabelModule,
+  ],
   template: `
     <p-dialog
       header="Bienvenue !"

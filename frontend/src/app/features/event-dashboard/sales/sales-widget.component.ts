@@ -18,10 +18,12 @@ import {
 } from '../../../core/api/api-client';
 import { LayoutService } from '../../../core/layout.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
 
 @Component({
   selector: 'app-sales-widget',
   imports: [
+    NoTouchAutofocusDirective,
     CurrencyPipe,
     ButtonModule,
     ChartModule,

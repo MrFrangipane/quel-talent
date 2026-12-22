@@ -8,10 +8,12 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
+import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
 @Component({
   selector: 'app-my-expenses',
   imports: [
+    NoTouchAutofocusDirective,
     DialogModule,
     PageFrameComponent,
     ProofEditorComponent,

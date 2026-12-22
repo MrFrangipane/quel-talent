@@ -21,12 +21,14 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
+import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
 /** Edit an expense proof (legacy `app-proof-editor`). Read-only when locked in a report, or for its
  * owner once its state no longer allows them to edit it (validated, paid...): accountants still can. */
 @Component({
   selector: 'app-proof-editor',
   imports: [
+    NoTouchAutofocusDirective,
     NgTemplateOutlet,
     FormsModule,
     ButtonModule,

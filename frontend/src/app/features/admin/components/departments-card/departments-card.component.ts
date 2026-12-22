@@ -16,6 +16,7 @@ import {
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
 import { ICON_NAMES } from '../../../../shared/icons';
+import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 
 interface DepartmentForm {
   name: string;
@@ -25,6 +26,7 @@ interface DepartmentForm {
 @Component({
   selector: 'app-departments-card',
   imports: [
+    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     CardModule,

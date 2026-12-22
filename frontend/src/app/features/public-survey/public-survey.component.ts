@@ -26,6 +26,7 @@ import {
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { SurveyQuestionComponent } from './components/survey-question/survey-question.component';
 import { allQuestions, Answers, isAnswered, isConditionMet } from './survey-visibility';
+import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
 type Step = 'order' | 'attendee' | 'answers' | 'done';
 
@@ -40,6 +41,7 @@ interface SessionState {
 @Component({
   selector: 'app-public-survey',
   imports: [
+    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     CardModule,

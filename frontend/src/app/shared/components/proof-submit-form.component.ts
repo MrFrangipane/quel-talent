@@ -36,6 +36,7 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { showAlert } from '../../core/utils/alert';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { toApiDate } from '../../core/utils/dates';
+import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -43,6 +44,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 @Component({
   selector: 'app-proof-submit-form',
   imports: [
+    NoTouchAutofocusDirective,
     CurrencyPipe,
     FormsModule,
     AccordionModule,

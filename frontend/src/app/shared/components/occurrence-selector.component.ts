@@ -4,11 +4,12 @@ import { SelectModule } from 'primeng/select';
 
 import { EventResponse, OccurrenceResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
 /** Event + occurrence pickers, stacked full width (used in the shell's context picker). */
 @Component({
   selector: 'app-occurrence-selector',
-  imports: [FormsModule, SelectModule],
+  imports: [NoTouchAutofocusDirective, FormsModule, SelectModule],
   template: `
     <div class="flex flex-column gap-2">
       <p-select

@@ -38,6 +38,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadFile } from '../../../core/utils/files';
 import { IncomeProofEditorComponent } from '../../../shared/components/income-proof-editor.component';
 import { ProofEditorComponent } from '../../../shared/components/proof-editor.component';
+import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
 
 interface DepartmentRow {
   department: DepartmentResponse;
@@ -73,6 +74,7 @@ function cssColor(name: string): string {
 @Component({
   selector: 'app-departments-widget',
   imports: [
+    NoTouchAutofocusDirective,
     CurrencyPipe,
     DatePipe,
     PercentPipe,

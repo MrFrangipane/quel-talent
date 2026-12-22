@@ -10,6 +10,7 @@ import { TableModule } from 'primeng/table';
 import { EventRequest, EventResponse, EventsClient } from '../../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 
 interface EventForm {
   name: string;
@@ -18,7 +19,15 @@ interface EventForm {
 
 @Component({
   selector: 'app-events-card',
-  imports: [FormsModule, ButtonModule, CardModule, DialogModule, InputTextModule, TableModule],
+  imports: [
+    NoTouchAutofocusDirective,
+    FormsModule,
+    ButtonModule,
+    CardModule,
+    DialogModule,
+    InputTextModule,
+    TableModule,
+  ],
   template: `
     <p-card header="Évènements">
       <div class="flex justify-content-end mb-3">

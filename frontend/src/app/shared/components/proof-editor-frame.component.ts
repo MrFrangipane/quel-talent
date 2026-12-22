@@ -5,6 +5,7 @@ import { LayoutService } from '../../core/layout.service';
 import { ProofImageComponent } from './proof-image.component';
 import { ProofOriginalButtonComponent } from './proof-original-button.component';
 import { ProofViewerComponent } from './proof-viewer.component';
+import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
 /**
  * Layout of a proof editor: the form (projected) and its proof.
@@ -14,7 +15,13 @@ import { ProofViewerComponent } from './proof-viewer.component';
  */
 @Component({
   selector: 'app-proof-editor-frame',
-  imports: [DialogModule, ProofImageComponent, ProofOriginalButtonComponent, ProofViewerComponent],
+  imports: [
+    NoTouchAutofocusDirective,
+    DialogModule,
+    ProofImageComponent,
+    ProofOriginalButtonComponent,
+    ProofViewerComponent,
+  ],
   template: `
     <div class="frame" [class.frame--wide]="layout.isWide()">
       <div class="fields"><ng-content /></div>

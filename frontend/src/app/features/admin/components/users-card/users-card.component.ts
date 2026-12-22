@@ -19,6 +19,7 @@ import {
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 
 interface UserForm {
   name: string;
@@ -36,6 +37,7 @@ const ROLE_LABELS: Record<Role, string> = {
 @Component({
   selector: 'app-users-card',
   imports: [
+    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     CardModule,

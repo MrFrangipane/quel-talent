@@ -8,11 +8,13 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 
 import { SurveyQuestion, SurveyQuestionOption } from '../../../../core/api/api-client';
+import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 
 /** One survey question; emits the new answer and tooltip requests. */
 @Component({
   selector: 'app-survey-question',
   imports: [
+    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     CheckboxModule,

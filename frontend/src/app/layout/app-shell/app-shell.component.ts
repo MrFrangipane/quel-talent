@@ -26,6 +26,7 @@ import { LayoutService } from '../../core/layout.service';
 import { OccurrenceSelectorComponent } from '../../shared/components/occurrence-selector.component';
 import { NAV_ITEMS, NavItem } from '../nav-items';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
+import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
 /** Route `data.occurrenceContext` of the deepest active route. */
 function usesOccurrenceContext(route: ActivatedRouteSnapshot): boolean {
@@ -36,6 +37,7 @@ function usesOccurrenceContext(route: ActivatedRouteSnapshot): boolean {
 @Component({
   selector: 'app-shell',
   imports: [
+    NoTouchAutofocusDirective,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,

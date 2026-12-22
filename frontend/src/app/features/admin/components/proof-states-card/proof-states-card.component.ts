@@ -18,6 +18,7 @@ import {
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
 import { ICON_NAMES, SEVERITIES } from '../../../../shared/icons';
+import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 
 type Severity =
   'success' | 'info' | 'warn' | 'danger' | 'help' | 'primary' | 'secondary' | 'contrast';
@@ -49,6 +50,7 @@ const FLAGS: { key: keyof ProofStateForm; label: string }[] = [
 @Component({
   selector: 'app-proof-states-card',
   imports: [
+    NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
     CardModule,

@@ -23,6 +23,7 @@ import {
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../../../core/utils/dates';
+import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 
 interface OccurrenceForm {
   name: string;
@@ -35,6 +36,7 @@ interface OccurrenceForm {
 @Component({
   selector: 'app-occurrences-card',
   imports: [
+    NoTouchAutofocusDirective,
     CurrencyPipe,
     DatePipe,
     FormsModule,

@@ -21,6 +21,7 @@ import {
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
+import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
 type Mode = 'Par occurrence' | 'Par projet' | 'Par saison';
 
@@ -37,6 +38,7 @@ interface BalanceCard {
 @Component({
   selector: 'app-statistics',
   imports: [
+    NoTouchAutofocusDirective,
     CurrencyPipe,
     DatePipe,
     FormsModule,
