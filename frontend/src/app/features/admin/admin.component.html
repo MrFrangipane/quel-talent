@@ -2,7 +2,7 @@
 <p-confirmdialog />
 
 <app-page-frame title="Configuration de l'application">
-  <p-tabs value="users" [scrollable]="true">
+  <p-tabs [value]="tab()" (valueChange)="setTab($event)" [scrollable]="true">
     <p-tablist>
       <p-tab value="users"><i class="pi pi-users mr-2"></i>Utilisateurs</p-tab>
       <p-tab value="events"><i class="pi pi-calendar mr-2"></i>Évènements</p-tab>

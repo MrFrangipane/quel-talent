@@ -75,7 +75,8 @@ export class AuthService {
 
   logout(): void {
     this.clearSession();
-    this.router.navigate(['/login']);
+    // Replaces the page left: back from the login page must not reopen a signed-in page.
+    this.router.navigate(['/login'], { replaceUrl: true });
   }
 
   isAuthenticated(): boolean {

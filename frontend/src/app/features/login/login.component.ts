@@ -135,7 +135,8 @@ export class LoginComponent {
     this.authService.login(email.trim(), password).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigateByUrl(this.authService.getDefaultRoute());
+        // Replaces the login page: back must not land on it once signed in.
+        this.router.navigateByUrl(this.authService.getDefaultRoute(), { replaceUrl: true });
       },
       error: (error) => {
         this.loading.set(false);

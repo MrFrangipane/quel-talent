@@ -8,7 +8,7 @@ import {
   provideAppInitializer,
   provideZoneChangeDetection,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { catchError, of } from 'rxjs';
@@ -41,13 +41,20 @@ import {
 } from './core/api/api-client';
 import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { provideScrollRestoration } from './core/scroll-restoration';
 
 registerLocaleData(localeFr);
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      // Records the scroll positions; provideScrollRestoration() decides where to scroll.
+      withInMemoryScrolling({ scrollPositionRestoration: 'disabled' }),
+    ),
+    provideScrollRestoration(),
     provideHttpClient(withInterceptors([authInterceptor])),
     providePrimeNG({
       theme: { preset: QuelTalentPreset, options: { darkModeSelector: '.app-dark' } },

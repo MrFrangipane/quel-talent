@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TabsModule } from 'primeng/tabs';
@@ -59,6 +60,21 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
   `,
 })
 export class AdminComponent {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
   /** Bumped after a legacy import, to reload every card. */
   readonly dataVersion = signal(0);
+
+  /** In the URL (?tab=…): a reload, a shared link or back from another page reopens it. */
+  readonly tab = signal(this.route.snapshot.queryParamMap.get('tab') ?? 'users');
+
+  setTab(tab: string | number | undefined): void {
+    this.tab.set(String(tab ?? 'users'));
+    // Replaces the entry: switching tabs is not a page of its own, back leaves the admin page.
+    this.router.navigate([], {
+      queryParams: { tab: this.tab() === 'users' ? null : this.tab() },
+      replaceUrl: true,
+    });
+  }
 }

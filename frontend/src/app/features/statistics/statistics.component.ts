@@ -1,17 +1,16 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { ChartData, ChartOptions } from 'chart.js';
-import { MessageService } from 'primeng/api';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
-import { DividerModule } from 'primeng/divider';
-import { ProgressBarModule } from 'primeng/progressbar';
+import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { SkeletonModule } from 'primeng/skeleton';
+import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
-import { forkJoin, map, Observable } from 'rxjs';
+import { forkJoin, map, Observable, of, Subscription } from 'rxjs';
 
 import {
   OccurrenceBalanceResponse,
@@ -22,153 +21,258 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
+import {
+  balanceBarChart,
+  barValueLabels,
+  cumulativeChart,
+  dayMs,
+  formatEuro,
+  formatSignedEuro,
+  todayMs,
+} from './statistics-charts';
+import { restoreScrollWhenReady } from '../../core/scroll-restoration';
 
+/** Values kept as they were: they live in bookmarked URLs (?aggregate_mode=…). */
 type Mode = 'Par occurrence' | 'Par projet' | 'Par saison';
+type Sort = 'balance' | 'date';
 
-interface BalanceCard {
+/** One line of the comparison: an occurrence, a project or a season. */
+interface StatItem {
+  key: string;
   label: string;
-  date: string | null;
+  /** Occurrence date, first occurrence of a project, or season start: the chronological order. */
+  date: string;
   earned: number;
   spent: number;
   balance: number;
   occurrenceId: number | null;
-  chart: ChartData<'bar'>;
+}
+
+interface Totals {
+  earned: number;
+  spent: number;
+  balance: number;
+  /** Share of the income left after spending; null without income. */
+  margin: number | null;
+}
+
+interface Kpi {
+  label: string;
+  hint: string;
+  value: string;
+  tone: 'positive' | 'negative' | null;
+  delta: { direction: 'up' | 'down' | 'flat'; text: string } | null;
+}
+
+const percent = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 0 });
+const signedPercent = new Intl.NumberFormat('fr-FR', {
+  style: 'percent',
+  maximumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+});
+const signedPoints = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+});
+
+function totalsOf(items: { earned: number; spent: number }[]): Totals {
+  const earned = items.reduce((sum, item) => sum + item.earned, 0);
+  const spent = items.reduce((sum, item) => sum + item.spent, 0);
+  const balance = earned - spent;
+  return { earned, spent, balance, margin: earned > 0 ? balance / earned : null };
+}
+
+function direction(delta: number): 'up' | 'down' | 'flat' {
+  return delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
 }
 
 @Component({
   selector: 'app-statistics',
   imports: [
     NoTouchAutofocusDirective,
-    CurrencyPipe,
     DatePipe,
     FormsModule,
     ButtonModule,
-    CardModule,
     ChartModule,
-    DividerModule,
-    ProgressBarModule,
+    MessageModule,
     SelectModule,
+    SelectButtonModule,
+    SkeletonModule,
+    TableModule,
     TooltipModule,
     PageFrameComponent,
+    RouterLink,
   ],
-  template: `
-    <app-page-frame title="Statistiques">
-      <div class="flex flex-wrap gap-2 mb-2">
-        <p-select
-          [options]="modes"
-          [ngModel]="mode()"
-          (ngModelChange)="mode.set($event); refresh()"
-          size="small"
-        />
-        <p-select
-          [options]="seasons()"
-          [ngModel]="season()"
-          (ngModelChange)="season.set($event); refresh()"
-          optionLabel="label"
-          [disabled]="mode() === 'Par saison'"
-          size="small"
-        />
-        <p-button icon="pi pi-refresh" size="small" (onClick)="refresh()" />
-      </div>
-      <!-- Phones: one total per line; tablet and up: one row with dividers. -->
-      <div
-        class="flex flex-column gap-1 mb-3 md:flex-row md:flex-wrap md:gap-3 md:align-items-center"
-      >
-        <span
-          >Total récolté <b>{{ totalEarned() | currency: 'EUR' }}</b></span
-        >
-        <p-divider layout="vertical" styleClass="hidden md:flex" />
-        <span
-          >Total dépensé <b>{{ totalSpent() | currency: 'EUR' }}</b></span
-        >
-        <p-divider layout="vertical" styleClass="hidden md:flex" />
-        <span [class]="totalEarned() - totalSpent() >= 0 ? 'text-green-600' : 'text-red-600'">
-          Balance totale <b>{{ totalEarned() - totalSpent() | currency: 'EUR' }}</b>
-        </span>
-      </div>
-
-      @if (loading()) {
-        <p-progress-bar mode="indeterminate" [style]="{ height: '6px' }" />
-      } @else {
-        <div class="balance-grid">
-          @for (card of cards(); track card.label) {
-            <p-card styleClass="balance-card">
-              <ng-template #header>
-                <div class="flex align-items-center justify-content-between gap-2 px-3 pt-3">
-                  <span class="font-semibold">{{ card.label }}</span>
-                  @if (card.occurrenceId) {
-                    <p-button
-                      icon="pi pi-arrow-circle-right"
-                      severity="secondary"
-                      pTooltip="Ouvrir dans une nouvelle fenêtre"
-                      ariaLabel="Ouvrir dans une nouvelle fenêtre"
-                      (onClick)="openOccurrence(card.occurrenceId)"
-                    />
-                  }
-                </div>
-              </ng-template>
-              @if (card.date) {
-                <div class="text-sm font-italic">{{ card.date | date: 'yyyy-MM-dd' }}</div>
-              }
-              <div
-                class="text-center"
-                [class]="card.balance >= 0 ? 'text-green-600' : 'text-red-600'"
-              >
-                Balance <b>{{ card.balance | currency: 'EUR' }}</b>
-              </div>
-              <div class="flex justify-content-between gap-3">
-                <p>Récolté {{ card.earned | currency: 'EUR' }}</p>
-                <p>Dépensé {{ card.spent | currency: 'EUR' }}</p>
-              </div>
-              <p-chart type="bar" [data]="card.chart" [options]="chartOptions" />
-            </p-card>
-          } @empty {
-            <p class="font-italic">Aucune donnée pour cette période</p>
-          }
-        </div>
-      }
-    </app-page-frame>
-  `,
-  styles: `
-    /* Cards share the page width evenly: as many ~20rem columns as fit, one on phones. */
-    .balance-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-      gap: 1rem;
-    }
-    :host ::ng-deep .balance-card {
-      height: 100%;
-    }
-  `,
+  templateUrl: './statistics.component.html',
+  styleUrl: './statistics.component.scss',
 })
 export class StatisticsComponent implements OnInit {
   private readonly client = inject(ReportingClient);
   private readonly store = inject(ReferenceDataStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly messageService = inject(MessageService);
-  private readonly currency = new CurrencyPipe('fr-FR');
+  private request?: Subscription;
 
-  readonly modes: Mode[] = ['Par occurrence', 'Par projet', 'Par saison'];
+  protected readonly formatEuro = formatEuro;
+  protected readonly formatSignedEuro = formatSignedEuro;
+  protected readonly barValueLabels = [barValueLabels];
+
+  readonly modes: { label: string; value: Mode }[] = [
+    { label: 'Occurrences', value: 'Par occurrence' },
+    { label: 'Projets', value: 'Par projet' },
+    { label: 'Saisons', value: 'Par saison' },
+  ];
+  readonly sorts: { label: string; value: Sort }[] = [
+    { label: 'Balance', value: 'balance' },
+    { label: 'Chronologique', value: 'date' },
+  ];
+
   readonly mode = signal<Mode>('Par occurrence');
+  readonly sort = signal<Sort>('balance');
   readonly seasons = signal<SeasonResponse[]>([]);
   readonly season = signal<SeasonResponse | null>(null);
-  readonly cards = signal<BalanceCard[]>([]);
-  readonly loading = signal(false);
-  readonly totalEarned = computed(() => this.cards().reduce((sum, card) => sum + card.earned, 0));
-  readonly totalSpent = computed(() => this.cards().reduce((sum, card) => sum + card.spent, 0));
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
 
-  readonly chartOptions: ChartOptions<'bar'> = {
-    aspectRatio: 3,
-    indexAxis: 'y',
-    plugins: { legend: { display: false } },
-  };
+  /** Occurrences of the selected season, and of the season before it (for the comparisons). */
+  private readonly rows = signal<OccurrenceBalanceResponse[]>([]);
+  private readonly previousRows = signal<OccurrenceBalanceResponse[] | null>(null);
+  /** One item per season, in the "Saisons" mode. */
+  private readonly seasonItems = signal<StatItem[]>([]);
+
+  readonly previousSeason = computed(() => {
+    const seasons = this.seasons();
+    const index = seasons.findIndex((item) => item === this.season());
+    // Seasons come newest first: the previous one is the next in the list.
+    return index >= 0 ? (seasons[index + 1] ?? null) : null;
+  });
+
+  readonly seasonInProgress = computed(() => {
+    const season = this.season();
+    return !!season && this.inProgress(season);
+  });
+
+  readonly items = computed<StatItem[]>(() => {
+    switch (this.mode()) {
+      case 'Par occurrence':
+        return this.rows().map((row) => ({
+          key: `o${row.occurrence_id}`,
+          label: row.label,
+          date: row.date,
+          earned: row.earned,
+          spent: row.spent,
+          balance: row.balance,
+          occurrenceId: row.occurrence_id,
+        }));
+      case 'Par projet':
+        return this.byProject(this.rows());
+      default:
+        return this.seasonItems();
+    }
+  });
+
+  readonly sortedItems = computed(() => {
+    const items = [...this.items()];
+    return this.sort() === 'balance'
+      ? items.sort((a, b) => b.balance - a.balance)
+      : items.sort((a, b) => a.date.localeCompare(b.date));
+  });
+
+  readonly totals = computed(() => totalsOf(this.items()));
+
+  /** Null in the "Saisons" mode, where the chart already compares the seasons. */
+  readonly previousTotals = computed(() => {
+    const rows = this.previousRows();
+    return this.mode() !== 'Par saison' && rows?.length ? totalsOf(rows) : null;
+  });
+
+  readonly kpis = computed<Kpi[]>(() => {
+    const totals = this.totals();
+    const previous = this.previousTotals();
+    const change = (now: number, before: number): Kpi['delta'] =>
+      previous && before !== 0
+        ? {
+            direction: direction(now - before),
+            text: signedPercent.format((now - before) / before),
+          }
+        : null;
+    const margins = previous && totals.margin !== null && previous.margin !== null;
+    const marginDelta = margins ? Math.round((totals.margin! - previous.margin!) * 100) : 0;
+    const tone = (value: number) => (value > 0 ? 'positive' : value < 0 ? 'negative' : null);
+    return [
+      {
+        label: 'Récolté',
+        hint: 'Total des recettes',
+        value: formatEuro(totals.earned),
+        tone: null,
+        delta: change(totals.earned, previous?.earned ?? 0),
+      },
+      {
+        label: 'Dépensé',
+        hint: 'Total des dépenses',
+        value: formatEuro(totals.spent),
+        tone: null,
+        delta: change(totals.spent, previous?.spent ?? 0),
+      },
+      {
+        label: 'Balance',
+        hint: 'Récolté moins dépensé',
+        value: formatSignedEuro(totals.balance),
+        tone: tone(totals.balance),
+        delta: previous
+          ? {
+              direction: direction(totals.balance - previous.balance),
+              text: formatSignedEuro(totals.balance - previous.balance),
+            }
+          : null,
+      },
+      {
+        label: 'Marge',
+        hint: 'Part du récolté qui reste une fois les dépenses payées',
+        value: totals.margin === null ? '—' : percent.format(totals.margin),
+        tone: totals.margin === null ? null : tone(totals.margin),
+        delta: margins
+          ? { direction: direction(marginDelta), text: `${signedPoints.format(marginDelta)} pt` }
+          : null,
+      },
+    ];
+  });
+
+  readonly barChart = computed(() => {
+    const items = this.sortedItems();
+    return balanceBarChart(
+      items.map((item) => ({ ...item, openable: item.occurrenceId !== null })),
+      (index, newTab) => this.openOccurrence(items[index].occurrenceId!, newTab),
+    );
+  });
+
+  /** Running balance through the season; not in the "Saisons" mode. */
+  readonly timeChart = computed(() => {
+    const season = this.season();
+    if (this.mode() === 'Par saison' || !season || !this.rows().length) return null;
+    const previousSeason = this.previousSeason();
+    const previousRows = this.previousRows();
+    return cumulativeChart(
+      { label: this.seasonLabel(season), rows: this.rows(), start: season.start_date },
+      season.end_date,
+      previousSeason && previousRows?.length
+        ? { label: previousSeason.label, rows: previousRows, start: previousSeason.start_date }
+        : null,
+    );
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    // Back from an occurrence: the charts and the table arrive after the page opens.
+    restoreScrollWhenReady(computed(() => !this.loading()));
+  }
 
   ngOnInit(): void {
     this.store.load();
     const params = this.route.snapshot.queryParamMap;
     const mode = params.get('aggregate_mode') as Mode | null;
-    if (mode && this.modes.includes(mode)) this.mode.set(mode);
+    if (mode && this.modes.some((item) => item.value === mode)) this.mode.set(mode);
+    if (params.get('sort') === 'date') this.sort.set('date');
     this.client.get_seasons().subscribe({
       next: (seasons) => {
         this.seasons.set(seasons);
@@ -180,124 +284,131 @@ export class StatisticsComponent implements OnInit {
         );
         this.refresh();
       },
-      error: (error) =>
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) }),
+      error: (error) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(error));
+      },
     });
   }
 
+  setMode(mode: Mode): void {
+    this.mode.set(mode);
+    this.refresh();
+  }
+
+  setSeason(season: SeasonResponse): void {
+    this.season.set(season);
+    this.refresh();
+  }
+
+  setSort(sort: Sort): void {
+    this.sort.set(sort);
+    this.updateUrl();
+  }
+
   refresh(): void {
+    this.updateUrl();
+    this.request?.unsubscribe();
+    this.error.set(null);
     const season = this.season();
-    this.router.navigate([], {
-      queryParams: { aggregate_mode: this.mode(), season: season?.start_date.slice(0, 4) },
-      replaceUrl: true,
-    });
-    if (!season && this.mode() !== 'Par saison') {
-      this.cards.set([]);
+    if (!season) {
+      this.rows.set([]);
+      this.previousRows.set(null);
+      this.seasonItems.set([]);
+      this.loading.set(false);
       return;
     }
 
     this.loading.set(true);
-    let request: Observable<BalanceCard[]>;
-    switch (this.mode()) {
-      case 'Par occurrence':
-        request = this.balances(season!).pipe(
-          map((rows) =>
-            rows.map((row) =>
-              this.card(row.label, row.date, row.earned, row.spent, row.occurrence_id),
-            ),
+    let request: Observable<unknown>;
+    if (this.mode() === 'Par saison') {
+      request = forkJoin(
+        this.seasons().map((item) =>
+          this.balances(item).pipe(
+            map((rows): StatItem => {
+              const totals = totalsOf(rows);
+              return {
+                key: item.start_date,
+                label: this.seasonLabel(item),
+                date: item.start_date,
+                earned: totals.earned,
+                spent: totals.spent,
+                balance: totals.balance,
+                occurrenceId: null,
+              };
+            }),
           ),
-        );
-        break;
-      case 'Par projet':
-        request = this.balances(season!).pipe(map((rows) => this.byEvent(rows)));
-        break;
-      default:
-        request = forkJoin(
-          this.seasons().map((item) =>
-            this.balances(item).pipe(
-              map((rows) =>
-                this.card(
-                  item.label,
-                  null,
-                  rows.reduce((sum, row) => sum + row.earned, 0),
-                  rows.reduce((sum, row) => sum + row.spent, 0),
-                ),
-              ),
-            ),
-          ),
-        );
+        ),
+      ).pipe(map((items) => this.seasonItems.set(items)));
+    } else {
+      const previous = this.previousSeason();
+      request = forkJoin({
+        rows: this.balances(season),
+        previousRows: previous ? this.balances(previous) : of(null),
+      }).pipe(
+        map(({ rows, previousRows }) => {
+          this.rows.set(rows);
+          this.previousRows.set(previousRows);
+        }),
+      );
     }
-    request.subscribe({
-      next: (cards) => {
-        this.cards.set(cards);
-        this.loading.set(false);
-      },
+    this.request = request.subscribe({
+      next: () => this.loading.set(false),
       error: (error) => {
         this.loading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.error.set(apiErrorMessage(error));
       },
     });
   }
 
-  openOccurrence(occurrenceId: number): void {
-    const url = this.router.serializeUrl(
-      this.router.createUrlTree(['/event-dashboard'], {
-        queryParams: { occurrence_id: occurrenceId },
-      }),
-    );
-    window.open(url, '_blank');
+  /** A bar of the chart: in place like a link, in a new tab on Ctrl/Cmd-click. */
+  openOccurrence(occurrenceId: number, newTab: boolean): void {
+    const tree = this.router.createUrlTree(['/event-dashboard'], {
+      queryParams: { occurrence_id: occurrenceId },
+    });
+    if (newTab) window.open(this.router.serializeUrl(tree), '_blank');
+    else this.router.navigateByUrl(tree);
+  }
+
+  private updateUrl(): void {
+    this.router.navigate([], {
+      queryParams: {
+        aggregate_mode: this.mode(),
+        season: this.season()?.start_date.slice(0, 4),
+        sort: this.sort() === 'date' ? 'date' : null,
+      },
+      replaceUrl: true,
+    });
+  }
+
+  private inProgress(season: SeasonResponse): boolean {
+    const today = todayMs();
+    return dayMs(season.start_date) <= today && today <= dayMs(season.end_date);
+  }
+
+  private seasonLabel(season: SeasonResponse): string {
+    return this.inProgress(season) ? `${season.label} (en cours)` : season.label;
   }
 
   private balances(season: SeasonResponse): Observable<OccurrenceBalanceResponse[]> {
     return this.client.get_occurrence_balances(season.start_date, season.end_date);
   }
 
-  private byEvent(rows: OccurrenceBalanceResponse[]): BalanceCard[] {
+  private byProject(rows: OccurrenceBalanceResponse[]): StatItem[] {
     const groups = new Map<number, OccurrenceBalanceResponse[]>();
     for (const row of rows) groups.set(row.event_id, [...(groups.get(row.event_id) ?? []), row]);
     return [...groups.entries()].map(([eventId, items]) => {
       const event = this.store.eventsById().get(eventId);
-      return this.card(
-        event ? `${event.emoji} ${event.name}` : `#${eventId}`,
-        null,
-        items.reduce((sum, row) => sum + row.earned, 0),
-        items.reduce((sum, row) => sum + row.spent, 0),
-      );
+      const totals = totalsOf(items);
+      return {
+        key: `e${eventId}`,
+        label: event ? `${event.emoji} ${event.name}` : `#${eventId}`,
+        date: items.map((item) => item.date).sort()[0],
+        earned: totals.earned,
+        spent: totals.spent,
+        balance: totals.balance,
+        occurrenceId: null,
+      };
     });
-  }
-
-  private card(
-    label: string,
-    date: string | null,
-    earned: number,
-    spent: number,
-    occurrenceId: number | null = null,
-  ): BalanceCard {
-    const style = getComputedStyle(document.documentElement);
-    return {
-      label,
-      date,
-      earned,
-      spent,
-      balance: earned - spent,
-      occurrenceId,
-      chart: {
-        labels: [''],
-        datasets: [
-          {
-            label: `Récolté ${this.currency.transform(earned, 'EUR')}`,
-            backgroundColor: style.getPropertyValue('--p-lime-400'),
-            borderWidth: 0,
-            data: [earned],
-          },
-          {
-            label: `Dépensé ${this.currency.transform(spent, 'EUR')}`,
-            backgroundColor: style.getPropertyValue('--p-rose-400'),
-            borderWidth: 0,
-            data: [spent],
-          },
-        ],
-      },
-    };
   }
 }

@@ -1,0 +1,104 @@
+.panel {
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius, 6px);
+  padding: 1rem;
+}
+
+/* Four tiles in a row on wide screens, 2 × 2 on phones. */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.75rem;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.kpi-label {
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+}
+
+.kpi-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.kpi-delta {
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+
+  .pi {
+    font-size: 0.7rem;
+  }
+}
+
+.note {
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+}
+
+.text-muted {
+  color: var(--p-text-muted-color);
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.time-chart {
+  height: 16rem;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 3rem 1rem;
+  text-align: center;
+
+  .pi {
+    font-size: 2rem;
+    color: var(--p-text-muted-color);
+  }
+}
+
+/* Amounts right-aligned with tabular figures, so the digits line up. */
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .detail-table th.num .p-datatable-column-header-content {
+  justify-content: flex-end;
+}
+
+.item-link {
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
