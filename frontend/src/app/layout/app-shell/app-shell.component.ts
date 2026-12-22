@@ -78,11 +78,6 @@ export class AppShellComponent {
     { initialValue: usesOccurrenceContext(this.router.routerState.snapshot.root) },
   );
 
-  /** Hamburger menu: too narrow for the links, or for the links and the event chip. */
-  readonly navCompact = computed(
-    () => this.layout.isCompact() || (this.showContext() && this.layout.isBelowFullHd()),
-  );
-
   /** Picking an occurrence completes the choice: close the picker. */
   onPickerOccurrence(occurrence: OccurrenceResponse | null): void {
     this.current.selectOccurrence(occurrence);

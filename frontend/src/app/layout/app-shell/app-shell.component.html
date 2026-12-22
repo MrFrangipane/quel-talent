@@ -3,13 +3,14 @@
 <app-profile-dialog />
 
 <!-- ── TOP BAR ───── -->
-<!-- Logo › event › page. A detail screen may replace the whole bar with its own (back, what it
-     shows); with the navigation links visible, the active one names the page. -->
+<!-- Same layout on every page. Full HD: logo, links (the active one names the page), then the event.
+     Narrower: menu button, logo, page title, then the event. The event only shows on the pages that
+     use one. A detail screen may replace the whole bar with its own (back, what it shows). -->
 <header class="topbar">
   @if (header.bar(); as bar) {
     <ng-container [ngTemplateOutlet]="bar" />
   } @else {
-    @if (navCompact()) {
+    @if (layout.isCompact()) {
       <p-button
         icon="pi pi-bars"
         [text]="true"
@@ -20,12 +21,12 @@
     }
     <a routerLink="/" class="topbar__brand" aria-label="Quel Talent ! (accueil)">
       <img src="logo.png" alt="" class="topbar__logo" />
-      @if (!navCompact() || !header.title()) {
+      @if (!layout.isCompact() || !header.title()) {
         <span>Quel Talent !</span>
       }
     </a>
 
-    @if (navCompact()) {
+    @if (layout.isCompact()) {
       <div class="topbar__where" [class.topbar__where--stacked]="layout.isMobile()">
         @if (header.title()) {
           <span class="topbar__title">{{ header.title() }}</span>
@@ -35,9 +36,6 @@
         }
       </div>
     } @else {
-      @if (showContext()) {
-        <ng-container [ngTemplateOutlet]="eventChip" />
-      }
       <nav class="topbar__nav">
         @for (item of navItems(); track item.path) {
           <a
@@ -51,13 +49,13 @@
         }
       </nav>
       <span class="flex-grow-1"></span>
+      @if (showContext()) {
+        <ng-container [ngTemplateOutlet]="eventChip" />
+      }
     }
 
-    <button type="button" class="topbar__user" (click)="menu.toggle($event)">
+    <button type="button" class="topbar__user" [title]="userLabel()" (click)="menu.toggle($event)">
       <p-avatar [label]="userInitials()" shape="circle" styleClass="topbar__avatar" />
-      @if (!navCompact()) {
-        <span>{{ userLabel() }}</span>
-      }
       <i class="pi pi-angle-down"></i>
     </button>
   }

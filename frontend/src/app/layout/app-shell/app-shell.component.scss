@@ -27,9 +27,8 @@
 
   &__nav {
     display: flex;
+    flex-shrink: 0; // a long event name is shortened, never the links
     gap: 0.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   &__nav-link {
