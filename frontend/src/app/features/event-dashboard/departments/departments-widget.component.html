@@ -405,6 +405,7 @@
   [visible]="!!listing()"
   (visibleChange)="!$event && listing.set(null)"
   [header]="listing()?.title ?? ''"
+  appBackCloses
   styleClass="phone-fullscreen phone-fullscreen--xl"
   [focusOnShow]="false"
 >
@@ -474,6 +475,8 @@
 <p-dialog
   [header]="editingProof()?.kind === 'income' ? 'Recette' : 'Dépense'"
   [modal]="true"
+  appBackCloses
+  [unsavedChanges]="proofEditor()?.dirty() ?? false"
   styleClass="phone-fullscreen phone-fullscreen--proof"
   [visible]="!!editingProof()"
   (visibleChange)="!$event && editingProof.set(null)"

@@ -87,6 +87,7 @@
   [header]="
     editingSlug() ? 'Modifier le questionnaire \'' + editingSlug() + '\'' : 'Nouveau questionnaire'
   "
+  appBackCloses
   styleClass="phone-fullscreen phone-fullscreen--xl"
 >
   <div class="flex flex-column gap-3">
@@ -150,6 +151,7 @@
     (answersMode() === 'missing' ? 'Réponses manquantes - ' : 'Réponses - ') +
     (answersSurvey()?.slug ?? '')
   "
+  appBackCloses
   styleClass="phone-fullscreen phone-fullscreen--xxl"
 >
   <div class="flex flex-wrap justify-content-end gap-2 mb-3">

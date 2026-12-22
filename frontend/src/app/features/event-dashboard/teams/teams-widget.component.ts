@@ -26,6 +26,7 @@ import { LayoutService } from '../../../core/layout.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadFile } from '../../../core/utils/files';
 import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 
 interface AttendeeRow {
   attendee: AttendeeResponse;
@@ -36,6 +37,7 @@ interface AttendeeRow {
 @Component({
   selector: 'app-teams-widget',
   imports: [
+    BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     FormsModule,
     BadgeModule,

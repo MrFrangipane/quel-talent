@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, PercentPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ChartData, ChartOptions } from 'chart.js';
 import { MessageService } from 'primeng/api';
@@ -39,6 +39,7 @@ import { downloadFile } from '../../../core/utils/files';
 import { IncomeProofEditorComponent } from '../../../shared/components/income-proof-editor.component';
 import { ProofEditorComponent } from '../../../shared/components/proof-editor.component';
 import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 
 interface DepartmentRow {
   department: DepartmentResponse;
@@ -74,6 +75,7 @@ function cssColor(name: string): string {
 @Component({
   selector: 'app-departments-widget',
   imports: [
+    BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     CurrencyPipe,
     DatePipe,
@@ -187,6 +189,9 @@ export class DepartmentsWidgetComponent {
       .filter((row) => !row.idle)
       .sort((a, b) => a.remaining - b.remaining),
   );
+
+  /** The expense being edited: closing its dialog asks before dropping its edits. */
+  readonly proofEditor = viewChild(ProofEditorComponent);
 
   readonly overviewOpen = signal(false);
   readonly overBudgetCount = computed(

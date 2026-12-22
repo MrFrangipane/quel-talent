@@ -19,10 +19,12 @@ import {
 import { LayoutService } from '../../../core/layout.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 
 @Component({
   selector: 'app-sales-widget',
   imports: [
+    BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     CurrencyPipe,
     ButtonModule,
@@ -71,6 +73,7 @@ import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-a
       [draggable]="false"
       [visible]="optionsVisible()"
       (visibleChange)="optionsVisible.set($event)"
+      appBackCloses
       styleClass="phone-fullscreen"
     >
       <p-table [value]="options()">

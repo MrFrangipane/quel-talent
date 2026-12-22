@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -11,10 +11,12 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
+import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
 
 @Component({
   selector: 'app-my-expenses',
   imports: [
+    BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     ButtonModule,
     DialogModule,
@@ -45,6 +47,8 @@ import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-auto
     <p-dialog
       header="Détails"
       [modal]="true"
+      appBackCloses
+      [unsavedChanges]="editor()?.dirty() ?? false"
       styleClass="phone-fullscreen phone-fullscreen--proof"
       [visible]="!!selected()"
       (visibleChange)="!$event && selected.set(null)"
@@ -63,6 +67,8 @@ export class MyExpensesComponent implements OnInit {
   readonly proofs = signal<ExpenseProofResponse[]>([]);
   readonly loading = signal(false);
   readonly selected = signal<ExpenseProofResponse | null>(null);
+  /** The open proof's form: closing the dialog asks before dropping its edits. */
+  readonly editor = viewChild(ProofEditorComponent);
 
   ngOnInit(): void {
     this.store.load();

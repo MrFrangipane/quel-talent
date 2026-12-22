@@ -6,6 +6,7 @@ import { ProofImageComponent } from './proof-image.component';
 import { ProofOriginalButtonComponent } from './proof-original-button.component';
 import { ProofViewerComponent } from './proof-viewer.component';
 import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
+import { BackClosesDialogDirective } from '../directives/back-closes-dialog.directive';
 
 /**
  * Layout of a proof editor: the form (projected) and its proof.
@@ -16,6 +17,7 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
 @Component({
   selector: 'app-proof-editor-frame',
   imports: [
+    BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     DialogModule,
     ProofImageComponent,
@@ -75,6 +77,7 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
       (visibleChange)="fullscreen.set($event)"
       [maximizable]="false"
       [draggable]="false"
+      appBackCloses
       styleClass="phone-fullscreen phone-fullscreen--xxl"
       appendTo="body"
     >

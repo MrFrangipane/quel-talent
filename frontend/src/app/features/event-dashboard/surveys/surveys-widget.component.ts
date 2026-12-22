@@ -27,6 +27,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadCsv, downloadFile } from '../../../core/utils/files';
 import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 
 const DEFAULT_DEFINITION = {
   pages: [
@@ -41,6 +42,7 @@ const DEFAULT_DEFINITION = {
 @Component({
   selector: 'app-surveys-widget',
   imports: [
+    BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     FormsModule,
     ButtonModule,
