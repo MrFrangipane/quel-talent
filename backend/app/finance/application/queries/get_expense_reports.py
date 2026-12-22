@@ -1,8 +1,8 @@
 import uuid
 from dataclasses import dataclass
 
-from app.finance.application.actor import Actor
 from app.finance.application.dto.finance_dto import ExpenseReportResponse, to_report_response
+from app.finance.domain.models.actor import Actor
 from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
 from app.finance.domain.services.document_storage import DocumentStorage
 from app.shared.domain.errors import PermissionDenied

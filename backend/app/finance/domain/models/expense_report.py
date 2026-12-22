@@ -1,18 +1,13 @@
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 
-
-@dataclass
-class ExpenseReport:
-    """« Note de frais »: groups a member's validated proofs of one occurrence for reimbursement."""
-
-    user_id: uuid.UUID
-    occurrence_id: int
-    created_at: datetime
-    total_amount: float = 0.0
-    pdf_filename: str = ""
-    id: int | None = None
+from app.finance.domain.models.proof import ExpenseProof
+from app.finance.domain.models.proof_state import ProofStates
+from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.money import ZERO
 
 
 @dataclass(frozen=True)
@@ -34,13 +29,47 @@ class OccurrenceLabel:
     occurrence_name: str
 
 
+@dataclass
+class ExpenseReport:
+    """« Note de frais »: groups a member's validated proofs of one occurrence for reimbursement."""
+
+    user_id: uuid.UUID
+    occurrence_id: int
+    created_at: datetime
+    total_amount: Decimal = ZERO
+    pdf_filename: str = ""
+    id: int | None = None
+
+    def pdf_name(self, member: Member, label: OccurrenceLabel) -> str:
+        return (
+            f"Note de Frais {self.id:04d}-{label.event_name}-{label.occurrence_name}-"
+            f"{member.display_name}-{self.created_at.strftime('%Y%m%d%H%M%S')}.pdf"
+        )
+
+    def money_transfer_label(self, member: Member, label: OccurrenceLabel) -> str:
+        """What the treasurer writes on the bank transfer."""
+        return f"NdF {self.id}: {label.event_name} {label.occurrence_name} - {member.name} {member.surname}"
+
+
+def proofs_to_reimburse(proofs: Iterable[ExpenseProof], states: ProofStates) -> list[ExpenseProof]:
+    """The proofs that go into a member's next report, oldest first."""
+    selected = [proof for proof in proofs if proof.is_reimbursable(states)]
+    if not selected:
+        raise BusinessRuleViolation("Aucune dépense validée à rembourser pour ce membre et cette occurrence")
+    return sorted(selected, key=lambda proof: (proof.date, proof.id))
+
+
+def total_amount(items: Iterable["ExpenseProof | ExpenseReportLine"]) -> Decimal:
+    return sum((item.amount for item in items), ZERO)
+
+
 @dataclass(frozen=True)
 class ExpenseReportLine:
     date: date
     department_name: str
     expense_type_name: str
     description: str
-    amount: float
+    amount: Decimal
     comment: str
     page_images: list[bytes] = field(default_factory=list)
 
@@ -58,5 +87,5 @@ class ExpenseReportDocument:
     logo: bytes | None = None
 
     @property
-    def total_amount(self) -> float:
-        return round(sum(line.amount for line in self.lines), 2)
+    def total_amount(self) -> Decimal:
+        return total_amount(self.lines)

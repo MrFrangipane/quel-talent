@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
-from app.finance.domain.models.reference import ExpenseType, IncomeType, ProofState
+from app.finance.domain.models.proof_state import ProofState
+from app.finance.domain.models.reference import ExpenseType, IncomeType
 
 
 class ExpenseTypeRepository(ABC):

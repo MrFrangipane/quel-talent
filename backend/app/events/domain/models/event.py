@@ -1,5 +1,8 @@
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
+
+from app.shared.domain.money import ZERO
 
 
 @dataclass
@@ -20,7 +23,7 @@ class Occurrence:
     date: date
     helloasso_slugs: list[str] = field(default_factory=list)
     attendance_limit: int = 0
-    ticket_price: float = 0.0
+    ticket_price: Decimal = ZERO
     budget_security_margin_percent: int = 10
     is_deleted: bool = False
     id: int | None = None

@@ -1,9 +1,11 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, Uuid, false
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.shared.persistence.money_column import MONEY
 from app.shared.persistence.sqlalchemy_database import Base
 
 
@@ -47,7 +49,7 @@ class ExpenseReportORM(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False, index=True)
     occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    total_amount: Mapped[float] = mapped_column(Float, nullable=False, server_default="0")
+    total_amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False, server_default="0")
     pdf_filename: Mapped[str] = mapped_column(String(512), nullable=False, server_default="")
 
 
@@ -62,7 +64,7 @@ class ExpenseProofORM(Base):
     expense_type_id: Mapped[int] = mapped_column(ForeignKey("expense_types.id"), nullable=False)
     state_id: Mapped[int] = mapped_column(ForeignKey("proof_states.id"), nullable=False)
     report_id: Mapped[int | None] = mapped_column(ForeignKey("expense_reports.id"), nullable=True)
-    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     comment: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
@@ -83,7 +85,7 @@ class IncomeProofORM(Base):
     # NULL: general income of the occurrence, not part of any department's budget.
     department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"), nullable=True, index=True)
     income_type_id: Mapped[int] = mapped_column(ForeignKey("income_types.id"), nullable=False)
-    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())

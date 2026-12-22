@@ -1,6 +1,11 @@
 import uuid
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
+
+from app.finance.domain.models.actor import Actor
+from app.finance.domain.models.proof_state import ProofState, ProofStates
+from app.shared.domain.errors import BusinessRuleViolation, PermissionDenied, ResourceLocked
 
 
 @dataclass(frozen=True)
@@ -21,7 +26,7 @@ class ExpenseProof:
     occurrence_id: int
     department_id: int
     expense_type_id: int
-    amount: float
+    amount: Decimal
     date: date
     description: str
     file: StoredFile
@@ -36,6 +41,82 @@ class ExpenseProof:
     def is_locked(self) -> bool:
         """Proofs included in an expense report can no longer be edited."""
         return self.report_id is not None
+
+    def check_unlocked(self) -> None:
+        if self.is_locked:
+            raise ResourceLocked(
+                "Ce justificatif fait partie d'une note de frais et ne peut plus être modifié"
+            )
+
+    def check_editable_by(self, actor: Actor, states: ProofStates) -> None:
+        """Owners edit (or delete) their own proofs, in the states that allow it; managers any proof.
+        Nobody edits a proof included in a report."""
+        if not actor.can_edit(self.user_id):
+            raise PermissionDenied("Vous ne pouvez modifier que vos propres dépenses")
+        self.check_unlocked()
+        if not actor.is_manager and not states[self.state_id].editable_by_owner:
+            raise ResourceLocked(
+                "Ce justificatif a déjà été traité : demandez à un trésorier de le repasser en attente "
+                "pour le modifier"
+            )
+
+    def edit(
+        self,
+        actor: Actor,
+        states: ProofStates,
+        *,
+        event_id: int,
+        occurrence_id: int,
+        department_id: int,
+        expense_type_id: int,
+        amount: Decimal,
+        date: date,
+        description: str,
+        is_internal: bool,
+    ) -> None:
+        """Change the details. A proof fixed by its owner (e.g. once rejected) is to be reviewed again:
+        it goes back to the default state."""
+        self.check_editable_by(actor, states)
+        self.event_id = event_id
+        self.occurrence_id = occurrence_id
+        self.department_id = department_id
+        self.expense_type_id = expense_type_id
+        self.amount = amount
+        self.date = date
+        self.description = description.strip()
+        self.is_internal = is_internal
+        if not actor.is_manager and states.default is not None:
+            self.state_id = states.default.id
+
+    def review(self, state_id: int, comment: str, states: ProofStates) -> None:
+        """Give the state chosen by an accountant, with a comment when that state requires one."""
+        self.check_unlocked()
+        state = states.find(state_id)
+        if state is None or not state.allow_manual_assignation:
+            raise BusinessRuleViolation("Cet état ne peut pas être attribué manuellement")
+        if state.require_comment and not comment.strip():
+            raise BusinessRuleViolation(f"Un commentaire est requis pour l'état « {state.name} »")
+        self.state_id = state.id
+        self.comment = comment.strip()
+
+    def set_deleted(self, deleted: bool, actor: Actor, states: ProofStates) -> None:
+        """Soft delete or restore, under the same conditions as editing."""
+        self.check_editable_by(actor, states)
+        self.is_deleted = deleted
+
+    def is_reimbursable(self, states: ProofStates) -> bool:
+        """Validated, paid by the member, and not reimbursed yet."""
+        return (
+            not self.is_internal
+            and not self.is_deleted
+            and not self.is_locked
+            and states[self.state_id].is_reimbursable
+        )
+
+    def reimburse(self, report_id: int, paid: ProofState) -> None:
+        """Lock the proof into an expense report and mark it as paid."""
+        self.report_id = report_id
+        self.state_id = paid.id
 
 
 @dataclass
@@ -52,9 +133,15 @@ class IncomeProof:
     occurrence_id: int
     department_id: int | None
     income_type_id: int
-    amount: float
+    amount: Decimal
     date: date
     description: str
     file: StoredFile
     is_deleted: bool = False
     id: int | None = None
+
+    def set_deleted(self, deleted: bool, actor: Actor) -> None:
+        """Soft delete or restore."""
+        if not actor.can_edit(self.user_id):
+            raise PermissionDenied("Vous ne pouvez modifier que vos propres recettes")
+        self.is_deleted = deleted

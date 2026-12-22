@@ -4,14 +4,23 @@ from datetime import datetime
 
 from app.finance.application.dto.finance_dto import GeneratedExpenseReportResponse, to_report_response
 from app.finance.application.expense_report_mailer import ExpenseReportMailer
-from app.finance.domain.models.expense_report import ExpenseReport, ExpenseReportDocument, ExpenseReportLine
+from app.finance.domain.models.expense_report import (
+    ExpenseReport,
+    ExpenseReportDocument,
+    ExpenseReportLine,
+    Member,
+    OccurrenceLabel,
+    proofs_to_reimburse,
+    total_amount,
+)
+from app.finance.domain.models.proof import ExpenseProof
+from app.finance.domain.models.proof_state import ProofStates
 from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
 from app.finance.domain.repositories.proof_repository import ExpenseProofRepository
 from app.finance.domain.repositories.reference_repository import ExpenseTypeRepository, ProofStateRepository
 from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.expense_report_renderer import ExpenseReportRenderer
 from app.finance.domain.services.finance_directory import FinanceDirectory
-from app.shared.domain.errors import BusinessRuleViolation
 from app.shared.domain.services.unit_of_work import UnitOfWork
 
 _logger = logging.getLogger(__name__)
@@ -54,75 +63,29 @@ class GenerateExpenseReportCommand:
             return None
 
         # Step 1: eligible proofs
-        states = {s.id: s for s in await self._state_repo.get_all_states()}
-        paid_state = next((s for s in states.values() if s.mark_as_paid), None)
-        if paid_state is None:
-            raise BusinessRuleViolation("Aucun état « payé » n'est configuré")
-        proofs = [
-            p
-            for p in await self._proof_repo.find_all_expense_proofs(
-                occurrence_id, user_id, include_internal=False
-            )
-            if not p.is_deleted
-            and not p.is_locked
-            and states[p.state_id].valid_for_report
-            and not states[p.state_id].mark_as_paid
-        ]
-        if not proofs:
-            raise BusinessRuleViolation(
-                "Aucune dépense validée à rembourser pour ce membre et cette occurrence"
-            )
-        proofs.sort(key=lambda p: (p.date, p.id))
+        states = ProofStates(await self._state_repo.get_all_states())
+        paid = states.paid
+        proofs = proofs_to_reimburse(
+            await self._proof_repo.find_all_expense_proofs(occurrence_id, user_id, include_internal=False),
+            states,
+        )
 
         # Step 2: report row, proofs locked and paid
-        now = datetime.now()
         report = await self._report_repo.save_expense_report(
             ExpenseReport(
                 user_id=user_id,
                 occurrence_id=occurrence_id,
-                created_at=now,
-                total_amount=round(sum(p.amount for p in proofs), 2),
+                created_at=datetime.now(),
+                total_amount=total_amount(proofs),
             )
         )
         for proof in proofs:
-            proof.report_id = report.id
-            proof.state_id = paid_state.id
+            proof.reimburse(report.id, paid)
             await self._proof_repo.save_expense_proof(proof)
 
         # Step 3: PDF
-        departments = await self._directory.department_names()
-        expense_types = {t.id: t.name for t in await self._type_repo.get_all_expense_types()}
-        lines = []
-        for proof in proofs:
-            images = []
-            for page in range(proof.file.page_count):
-                image = await self._storage.read_proof_page(proof.file, page, thumbnail=False)
-                images.append(image or await self._storage.missing_page_placeholder())
-            lines.append(
-                ExpenseReportLine(
-                    date=proof.date,
-                    department_name=departments.get(proof.department_id, ""),
-                    expense_type_name=expense_types.get(proof.expense_type_id, ""),
-                    description=proof.description,
-                    amount=proof.amount,
-                    comment=proof.comment,
-                    page_images=images,
-                )
-            )
-        document = ExpenseReportDocument(
-            report_number=report.id,
-            generated_at=now,
-            member_name=member.display_name,
-            event_name=label.event_name,
-            occurrence_name=label.occurrence_name,
-            lines=lines,
-            logo=await self._storage.read_logo(),
-        )
-        pdf = self._pdf_renderer.render(document)
-        report.pdf_filename = (
-            f"Note de Frais {report.id:04d}-{label.event_name}-{label.occurrence_name}-"
-            f"{member.display_name}-{now.strftime('%Y%m%d%H%M%S')}.pdf"
-        )
+        pdf = self._pdf_renderer.render(await self._document(report, member, label, proofs))
+        report.pdf_filename = report.pdf_name(member, label)
         await self._storage.store_report(report.pdf_filename, pdf)
         try:
             report = await self._report_repo.save_expense_report(report)
@@ -142,10 +105,39 @@ class GenerateExpenseReportCommand:
             report=to_report_response(report),
             report_number=report.id,
             amount=report.total_amount,
-            suggested_money_transfer_label=(
-                f"NdF {report.id}: {label.event_name} {label.occurrence_name} - "
-                f"{member.name} {member.surname}"
-            ),
+            suggested_money_transfer_label=report.money_transfer_label(member, label),
             target_emails=message.recipients,
             email_sent=email_sent,
+        )
+
+    async def _document(
+        self, report: ExpenseReport, member: Member, label: OccurrenceLabel, proofs: list[ExpenseProof]
+    ) -> ExpenseReportDocument:
+        departments = await self._directory.department_names()
+        expense_types = {t.id: t.name for t in await self._type_repo.get_all_expense_types()}
+        lines = []
+        for proof in proofs:
+            images = []
+            for page in range(proof.file.page_count):
+                image = await self._storage.read_proof_page(proof.file, page, thumbnail=False)
+                images.append(image or await self._storage.missing_page_placeholder())
+            lines.append(
+                ExpenseReportLine(
+                    date=proof.date,
+                    department_name=departments.get(proof.department_id, ""),
+                    expense_type_name=expense_types.get(proof.expense_type_id, ""),
+                    description=proof.description,
+                    amount=proof.amount,
+                    comment=proof.comment,
+                    page_images=images,
+                )
+            )
+        return ExpenseReportDocument(
+            report_number=report.id,
+            generated_at=report.created_at,
+            member_name=member.display_name,
+            event_name=label.event_name,
+            occurrence_name=label.occurrence_name,
+            lines=lines,
+            logo=await self._storage.read_logo(),
         )

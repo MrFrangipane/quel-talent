@@ -2,6 +2,8 @@ import datetime
 
 from pydantic import BaseModel
 
+from app.shared.application.money import Money
+
 
 class SeasonResponse(BaseModel):
     label: str
@@ -14,30 +16,30 @@ class OccurrenceBalanceResponse(BaseModel):
     event_id: int
     label: str
     date: datetime.date
-    earned: float
-    spent: float
-    balance: float
+    earned: Money
+    spent: Money
+    balance: Money
 
 
 class DepartmentBalanceResponse(BaseModel):
     department_id: int
     name: str
     icon: str
-    allocated: float
-    earned: float
-    spent: float
-    balance: float
-    allocated_balance: float
+    allocated: Money
+    earned: Money
+    spent: Money
+    balance: Money
+    allocated_balance: Money
 
 
 class OccurrenceBudgetResponse(BaseModel):
     occurrence_id: int
-    allocated: float
+    allocated: Money
     # All income; general_earned is the part attached to no department (ticket sales...).
-    earned: float
-    general_earned: float
-    spent: float
-    balance: float
+    earned: Money
+    general_earned: Money
+    spent: Money
+    balance: Money
     departments: list[DepartmentBalanceResponse]
 
 
@@ -45,7 +47,7 @@ class BudgetItemResponse(BaseModel):
     date: datetime.date
     member_label: str
     description: str
-    amount: float
+    amount: Money
     is_deleted: bool
     expense_proof_id: int | None
     income_proof_id: int | None

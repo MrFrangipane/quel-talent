@@ -1,5 +1,8 @@
 import uuid
 from dataclasses import dataclass
+from decimal import Decimal
+
+from app.shared.domain.money import ZERO
 
 
 @dataclass
@@ -20,7 +23,7 @@ class DepartmentBudget:
 
     department_id: int
     occurrence_id: int
-    allocated_budget: float = 0.0
+    allocated_budget: Decimal = ZERO
     chief_user_id: uuid.UUID | None = None
     deputy_chief_user_id: uuid.UUID | None = None
     deputy_chief_2_user_id: uuid.UUID | None = None

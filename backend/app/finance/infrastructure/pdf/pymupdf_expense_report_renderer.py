@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pymupdf
 
 from app.finance.domain.models.expense_report import ExpenseReportDocument, ExpenseReportLine
@@ -22,7 +24,7 @@ def _new_page(pdf: pymupdf.Document) -> pymupdf.Page:
     return page
 
 
-def _euros(amount: float) -> str:
+def _euros(amount: Decimal) -> str:
     return f"{amount:.2f} €"
 
 

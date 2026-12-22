@@ -1,12 +1,12 @@
 import uuid
 
-from app.finance.application.actor import Actor
 from app.finance.application.dto.finance_dto import (
     ExpenseProofResponse,
     IncomeProofResponse,
     to_expense_proof_response,
     to_income_proof_response,
 )
+from app.finance.domain.models.actor import Actor
 from app.finance.domain.models.proof import StoredFile
 from app.finance.domain.repositories.proof_repository import ExpenseProofRepository, IncomeProofRepository
 from app.finance.domain.repositories.reference_repository import ProofStateRepository

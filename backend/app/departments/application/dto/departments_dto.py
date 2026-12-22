@@ -3,6 +3,7 @@ import uuid
 from pydantic import BaseModel, Field
 
 from app.departments.domain.models.department import Department, DepartmentBudget
+from app.shared.application.money import Money, PositiveOrZeroMoney
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -12,7 +13,7 @@ class DepartmentRequest(BaseModel):
 
 
 class DepartmentBudgetRequest(BaseModel):
-    allocated_budget: float = Field(ge=0)
+    allocated_budget: PositiveOrZeroMoney
     chief_user_id: uuid.UUID | None = None
     deputy_chief_user_id: uuid.UUID | None = None
     deputy_chief_2_user_id: uuid.UUID | None = None
@@ -28,7 +29,7 @@ class DepartmentResponse(BaseModel):
 class DepartmentBudgetResponse(BaseModel):
     department_id: int
     occurrence_id: int
-    allocated_budget: float
+    allocated_budget: Money
     chief_user_id: uuid.UUID | None
     deputy_chief_user_id: uuid.UUID | None
     deputy_chief_2_user_id: uuid.UUID | None

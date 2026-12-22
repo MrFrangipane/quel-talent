@@ -77,9 +77,13 @@ class GetOccurrenceBudgetQuery:
         writer = csv.writer(buffer, delimiter=";")
         writer.writerow(["pole", "alloue", "recettes", "depenses", "solde", "reste_alloue"])
         for d in budget.departments:
-            writer.writerow([d.name, d.allocated, d.earned, d.spent, d.balance, d.allocated_balance])
-        writer.writerow(["RECETTES GENERALES", "", budget.general_earned, "", budget.general_earned, ""])
-        writer.writerow(["TOTAL", budget.allocated, budget.earned, budget.spent, budget.balance, ""])
+            writer.writerow(
+                [d.name, *map(float, (d.allocated, d.earned, d.spent, d.balance, d.allocated_balance))]
+            )
+        general = float(budget.general_earned)
+        writer.writerow(["RECETTES GENERALES", "", general, "", general, ""])
+        totals = (budget.allocated, budget.earned, budget.spent, budget.balance)
+        writer.writerow(["TOTAL", *map(float, totals), ""])
         return buffer.getvalue()
 
 

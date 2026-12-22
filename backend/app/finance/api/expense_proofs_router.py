@@ -42,6 +42,7 @@ from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.finance_directory import FinanceDirectory
 from app.identity.dependencies import require_accountant, require_staff, require_staff_or_accountant
 from app.identity.domain.models.user import User
+from app.shared.application.money import PositiveMoney
 
 router = APIRouter()
 
@@ -62,7 +63,7 @@ async def submit_expense_proof(
     occurrence_id: Annotated[int, Form()],
     department_id: Annotated[int, Form()],
     expense_type_id: Annotated[int, Form()],
-    amount: Annotated[float, Form(gt=0)],
+    amount: Annotated[PositiveMoney, Form()],
     date: Annotated[datetime.date, Form()],
     description: Annotated[str, Form(min_length=1, max_length=2000)],
     file: Annotated[UploadFile, File()],

@@ -22,6 +22,7 @@ from app.reporting.domain.finance_report import (
 from app.reporting.domain.report_query import PeriodQuery
 from app.reporting.domain.reporting_read_model import ReportingReadModel
 from app.reporting.infrastructure.persistence.sql_functions import season_start_year
+from app.shared.domain.money import ZERO
 
 
 def _member_label(name: str | None, email: str | None, *, internal: bool) -> str:
@@ -101,8 +102,8 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
                 event_name=row[2],
                 occurrence_name=row[3],
                 date=row[4],
-                earned=round(float(row[5]), 2),
-                spent=round(float(row[6]), 2),
+                earned=row[5],
+                spent=row[6],
             )
             for row in rows
         ]
@@ -150,15 +151,15 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
         )
         return OccurrenceBudget(
             occurrence_id=occurrence_id,
-            general_earned=round(float(general_earned or 0), 2),
+            general_earned=general_earned or ZERO,
             departments=[
                 DepartmentBalance(
                     department_id=row[0],
                     name=row[1],
                     icon=row[2],
-                    allocated=round(float(row[3]), 2),
-                    earned=round(float(row[4]), 2),
-                    spent=round(float(row[5]), 2),
+                    allocated=row[3],
+                    earned=row[4],
+                    spent=row[5],
                 )
                 for row in rows
             ],

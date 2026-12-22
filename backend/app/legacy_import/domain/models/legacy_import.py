@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 # Rows of the legacy database, by legacy table name, as read from its dump.
@@ -14,7 +15,7 @@ SUPPORTED_LEGACY_REVISION = "338838c1da00"
 @dataclass(frozen=True)
 class LegacyReportFile:
     filename: str  # as served once restored
-    total: float | None  # the TOTAL printed in the PDF, None when unreadable
+    total: Decimal | None  # the TOTAL printed in the PDF, None when unreadable
 
 
 @dataclass(frozen=True)

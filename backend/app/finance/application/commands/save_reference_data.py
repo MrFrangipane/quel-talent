@@ -6,13 +6,14 @@ from app.finance.application.dto.finance_dto import (
     to_state_response,
     to_type_response,
 )
-from app.finance.domain.models.reference import ExpenseType, IncomeType, ProofState
+from app.finance.domain.models.proof_state import ProofState
+from app.finance.domain.models.reference import ExpenseType, IncomeType
 from app.finance.domain.repositories.reference_repository import (
     ExpenseTypeRepository,
     IncomeTypeRepository,
     ProofStateRepository,
 )
-from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation
+from app.shared.domain.errors import AlreadyExists
 
 
 class SaveExpenseTypeCommand:
@@ -70,8 +71,7 @@ class SaveProofStateCommand:
         homonym = await self._repo.find_state_by_name(body.name.strip())
         if homonym and homonym.id != state_id:
             raise AlreadyExists("Un état porte déjà ce nom")
-        if state.is_default and not body.is_default:
-            raise BusinessRuleViolation("Choisissez un autre état par défaut plutôt que de retirer celui-ci")
+        state.check_default_kept(body.is_default)
         for attribute, value in body.model_dump().items():
             setattr(state, attribute, value)
         state.name = body.name.strip()

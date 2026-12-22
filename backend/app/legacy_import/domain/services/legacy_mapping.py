@@ -14,10 +14,12 @@ import json
 import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any
 
 from app.legacy_import.domain.models.legacy_import import LegacyReportFile, LegacyTables, TargetRows
 from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.money import ZERO, to_cents
 
 REQUIRED_TABLES = (
     "events",
@@ -179,7 +181,7 @@ class _Mapper:
             "date": _date(self._required(row, "date", label)),
             "helloasso_slugs": [slugs] if isinstance(slugs, str) else list(slugs or []),
             "attendance_limit": row.get("attendance_limit") or 0,
-            "ticket_price": float(row.get("ticket_price") or 0),
+            "ticket_price": to_cents(row.get("ticket_price") or 0),
             "budget_security_margin_percent": row.get("budget_security_margin_as_percent") or 0,
             "is_deleted": bool(row.get("marked_as_deleted")),
         }
@@ -190,7 +192,7 @@ class _Mapper:
             "id": row["id"],
             "department_id": self._required(row, "department_id", label),
             "occurrence_id": self._required(row, "occurrence_id", label),
-            "allocated_budget": float(row.get("allocated_budget") or 0),
+            "allocated_budget": to_cents(row.get("allocated_budget") or 0),
             "chief_user_id": self._optional_user(row.get("chief_user_id")),
             "deputy_chief_user_id": self._optional_user(row.get("deputy_chief_user_id")),
             "deputy_chief_2_user_id": self._optional_user(row.get("deputy_chief_2_user_id")),
@@ -198,10 +200,10 @@ class _Mapper:
 
     # ── Finance ───────────────────────────────────────────
     def _reports(self) -> list[dict[str, Any]]:
-        totals: dict[int, float] = defaultdict(float)
+        totals: dict[int, Decimal] = defaultdict(lambda: ZERO)
         for proof in self._tables.get("expense_proofs", []):
             if proof.get("report_id") is not None:
-                totals[proof["report_id"]] += proof.get("amount") or 0
+                totals[proof["report_id"]] += to_cents(proof.get("amount") or 0)
         rows = []
         for row in self._rows("expense_reports"):
             file = self._report_files.get(row["id"])
@@ -212,7 +214,7 @@ class _Mapper:
                     "user_id": self._user(row.get("user_id"), f"note de frais {row['id']}"),
                     "occurrence_id": row["occurrence_id"],
                     "created_at": _timestamp(row["date"]),
-                    "total_amount": round(total or 0, 2),
+                    "total_amount": total or ZERO,
                     "pdf_filename": file.filename if file else "",
                 }
             )
@@ -225,7 +227,7 @@ class _Mapper:
             "event_id": self._required(row, "event_id", label),
             "occurrence_id": self._required(row, "occurrence_id", label),
             "department_id": self._required(row, "department_id", label),
-            "amount": float(self._required(row, "amount", label) or 0),
+            "amount": to_cents(self._required(row, "amount", label) or 0),
             "date": _date(self._required(row, "date", label)),
             "description": row.get("description") or "",
             "is_deleted": bool(row.get("marked_as_deleted")),

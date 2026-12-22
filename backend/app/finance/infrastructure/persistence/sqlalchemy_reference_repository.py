@@ -1,7 +1,8 @@
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.finance.domain.models.reference import ExpenseType, IncomeType, ProofState
+from app.finance.domain.models.proof_state import ProofState
+from app.finance.domain.models.reference import ExpenseType, IncomeType
 from app.finance.domain.repositories.reference_repository import (
     ExpenseTypeRepository,
     IncomeTypeRepository,
@@ -98,12 +99,12 @@ class SqlAlchemyProofStateRepository(ProofStateRepository):
         return self._to_domain(row) if row else None
 
     async def save_state(self, state: ProofState) -> ProofState:
+        if state.is_default:
+            await self._session.execute(update(ProofStateORM).values(is_default=False))
         orm = await self._session.get(ProofStateORM, state.id) if state.id else None
         if orm is None:
             orm = ProofStateORM()
             self._session.add(orm)
-        if state.is_default:
-            await self._session.execute(update(ProofStateORM).values(is_default=False))
         for attribute in (
             "name",
             "description",

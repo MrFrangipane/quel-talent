@@ -369,3 +369,17 @@ async def test_report_is_already_saved_when_the_email_leaves(client, member, tre
     app.dependency_overrides[get_email_sender] = SpyEmailSender
     response = await client.post("/api/v1/expense-reports", headers=treasurer, json=request)
     assert response.json()["email_sent"] is True and steps == ["saved", "emailed"]
+
+
+@pytest.mark.parametrize("amount", ["inf", "nan", "0.001", "1e30", "10000000000"])
+async def test_amounts_that_cannot_be_stored_are_refused(client, member, setup_data, amount):
+    assert (await submit_expense(client, member, setup_data, amount=amount)).status_code == 422
+
+
+async def test_new_state_can_be_the_default_one(client, admin):
+    created = await client.post(
+        "/api/v1/proof-states", headers=admin, json={"name": "Nouveau", "is_default": True}
+    )
+    assert created.status_code == 201, created.text
+    states = (await client.get("/api/v1/proof-states", headers=admin)).json()
+    assert [s["name"] for s in states if s["is_default"]] == ["Nouveau"]

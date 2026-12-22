@@ -1,8 +1,10 @@
 from datetime import date
+from decimal import Decimal
 
-from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, UniqueConstraint, false
+from sqlalchemy import JSON, Boolean, Date, ForeignKey, Integer, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.shared.persistence.money_column import MONEY
 from app.shared.persistence.sqlalchemy_database import Base
 
 
@@ -24,6 +26,6 @@ class OccurrenceORM(Base):
     date: Mapped[date] = mapped_column(Date, nullable=False)
     helloasso_slugs: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     attendance_limit: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
-    ticket_price: Mapped[float] = mapped_column(Float, nullable=False, server_default="0")
+    ticket_price: Mapped[Decimal] = mapped_column(MONEY, nullable=False, server_default="0")
     budget_security_margin_percent: Mapped[int] = mapped_column(Integer, nullable=False, server_default="10")
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())

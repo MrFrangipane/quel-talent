@@ -3,6 +3,7 @@ import datetime
 from pydantic import BaseModel, Field
 
 from app.events.domain.models.event import Event, Occurrence
+from app.shared.application.money import Money, PositiveOrZeroMoney
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -21,7 +22,7 @@ class UpdateOccurrenceRequest(BaseModel):
     date: datetime.date
     helloasso_slugs: list[str] = []
     attendance_limit: int = Field(default=0, ge=0)
-    ticket_price: float = Field(default=0, ge=0)
+    ticket_price: PositiveOrZeroMoney = Field(default=0, validate_default=True)
     budget_security_margin_percent: int = Field(default=10, ge=0, le=100)
 
 
@@ -43,7 +44,7 @@ class OccurrenceResponse(BaseModel):
     date: datetime.date
     helloasso_slugs: list[str]
     attendance_limit: int
-    ticket_price: float
+    ticket_price: Money
     budget_security_margin_percent: int
     is_deleted: bool
 

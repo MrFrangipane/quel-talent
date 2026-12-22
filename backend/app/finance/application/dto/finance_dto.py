@@ -5,7 +5,9 @@ from pydantic import BaseModel, Field
 
 from app.finance.domain.models.expense_report import ExpenseReport
 from app.finance.domain.models.proof import ExpenseProof, IncomeProof
-from app.finance.domain.models.reference import ExpenseType, IncomeType, ProofState
+from app.finance.domain.models.proof_state import ProofState
+from app.finance.domain.models.reference import ExpenseType, IncomeType
+from app.shared.application.money import Money, PositiveMoney
 
 Severity = str
 
@@ -38,7 +40,7 @@ class ProofSubmission(BaseModel):
     # Required for expenses; optional for incomes (none: general income).
     department_id: int | None
     type_id: int
-    amount: float = Field(gt=0)
+    amount: PositiveMoney
     date: datetime.date
     description: str = Field(min_length=1, max_length=2000)
     is_internal: bool = False
@@ -49,7 +51,7 @@ class UpdateExpenseProofRequest(BaseModel):
     occurrence_id: int
     department_id: int
     expense_type_id: int
-    amount: float = Field(gt=0)
+    amount: PositiveMoney
     date: datetime.date
     description: str = Field(min_length=1, max_length=2000)
     is_internal: bool = False
@@ -65,7 +67,7 @@ class UpdateIncomeProofRequest(BaseModel):
     occurrence_id: int
     department_id: int | None = None
     income_type_id: int
-    amount: float = Field(gt=0)
+    amount: PositiveMoney
     date: datetime.date
     description: str = Field(min_length=1, max_length=2000)
 
@@ -104,7 +106,7 @@ class ExpenseProofResponse(BaseModel):
     occurrence_id: int
     department_id: int
     expense_type_id: int
-    amount: float
+    amount: Money
     date: datetime.date
     description: str
     comment: str
@@ -124,7 +126,7 @@ class IncomeProofResponse(BaseModel):
     occurrence_id: int
     department_id: int | None
     income_type_id: int
-    amount: float
+    amount: Money
     date: datetime.date
     description: str
     is_deleted: bool
@@ -137,13 +139,13 @@ class ExpenseReportResponse(BaseModel):
     user_id: uuid.UUID
     occurrence_id: int
     created_at: datetime.datetime
-    total_amount: float
+    total_amount: Money
 
 
 class GeneratedExpenseReportResponse(BaseModel):
     report: ExpenseReportResponse
     report_number: int
-    amount: float
+    amount: Money
     suggested_money_transfer_label: str
     target_emails: list[str]
     email_sent: bool  # False: the report is saved, its email must be sent again

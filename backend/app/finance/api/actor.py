@@ -3,7 +3,7 @@ from urllib.parse import quote
 
 from fastapi import Response
 
-from app.finance.application.actor import Actor
+from app.finance.domain.models.actor import Actor
 from app.identity.domain.models.user import Role, User
 
 

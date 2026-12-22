@@ -3,6 +3,7 @@ import re
 import shutil
 import tempfile
 import zipfile
+from decimal import Decimal
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
@@ -14,6 +15,7 @@ from app.legacy_import.domain.models.legacy_import import LegacyReportFile, Lega
 from app.legacy_import.domain.services.ports import LegacyBackupArchive
 from app.legacy_import.infrastructure.pg_dump_parser import parse_pg_dump_inserts
 from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.money import to_cents
 
 _logger = logging.getLogger(__name__)
 
@@ -159,7 +161,7 @@ class ZipLegacyBackupArchive(LegacyBackupArchive):
         return None
 
 
-def _pdf_total(content: bytes) -> float | None:
+def _pdf_total(content: bytes) -> Decimal | None:
     """The amount after "TOTAL" in a legacy expense report PDF (e.g. "1 234.56 €")."""
     try:
         with pymupdf.open(stream=content, filetype="pdf") as document:
@@ -170,4 +172,4 @@ def _pdf_total(content: bytes) -> float | None:
     match = _REPORT_TOTAL.search(text)
     if match is None:
         return None
-    return float(re.sub(r"[   ]", "", match.group(1)).replace(",", "."))
+    return to_cents(re.sub(r"[   ]", "", match.group(1)).replace(",", "."))
