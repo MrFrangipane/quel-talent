@@ -28,6 +28,10 @@ COPY resources/ resources/
 COPY app/ app/
 RUN uv sync --frozen --no-dev
 
+# Release tag (v1.2.0) passed by the CI, to check which build runs (`docker exec … env`).
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 # The venv's commands (alembic, uvicorn, backup, send-mailing...) run directly, without `uv run`,
 # which would try to write to the venv and uv's cache as the unprivileged user.
 ENV PATH="/app/.venv/bin:$PATH" \

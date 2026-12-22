@@ -71,8 +71,8 @@ cd ../frontend && npm run generate-api
 
 ## Production
 
-The app is deployed to the VPS managed by `MrFrangipane/infra-frangitron-vps`. Every push to `main`
-builds `ghcr.io/mrfrangipane/quel-talent-{api,web}` (`.github/workflows/build-images.yml`) and asks
+The app is deployed to the VPS managed by `MrFrangipane/infra-frangitron-vps`. Every pushed version tag
+(`git tag v1.2.0 && git push origin v1.2.0`) builds `ghcr.io/mrfrangipane/quel-talent-{api,web}` (`.github/workflows/build-images.yml`) and asks
 that repo to deploy them (needs the `INFRA_DISPATCH_TOKEN` secret). There, Caddy routes `/api/*` to
 the backend, the web image only serves the app (`frontend/nginx.conf`), and settings and secrets
 come from that repo's `vars.yml` and vault, not from a `.env` here.

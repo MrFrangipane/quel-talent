@@ -18,6 +18,7 @@ import { MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
 import { filter, map } from 'rxjs';
 
+import { APP_VERSION } from '../../../environments/version';
 import { OccurrenceResponse } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
@@ -104,6 +105,9 @@ export class AppShellComponent {
       label: this.userLabel(),
       items: [
         { label: 'Déconnexion', icon: 'pi pi-sign-out', command: () => this.authService.logout() },
+        { separator: true },
+        // Lets users tell which release they run (e.g. when reporting a problem).
+        { label: `Version ${APP_VERSION}`, icon: 'pi pi-info-circle', disabled: true },
       ],
     },
   ]);

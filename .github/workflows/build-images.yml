@@ -1,10 +1,13 @@
 # Builds the -api (backend/) and -web (frontend/) images, pushes them to GHCR, then asks the infra
 # repo (MrFrangipane/infra-frangitron-vps) to deploy this app.
+# Runs only on version tags, to save CI minutes: check builds locally with `docker compose build --pull`.
+# Release: git tag v1.2.0 && git push origin v1.2.0
 name: Build images
 
 on:
   push:
-    branches: [main]
+    tags: ['v*']
+  # Manual re-run: pick a v* tag in "Use workflow from" (a branch is skipped).
   workflow_dispatch:
 
 env:
@@ -14,6 +17,7 @@ env:
 
 jobs:
   build:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -40,9 +44,12 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: true
-          # :latest is what the VPS deploys; :<sha> lets the infra repo pin or roll back.
+          # Shown in the web app's user menu.
+          build-args: APP_VERSION=${{ github.ref_name }}
+          # :latest is what the VPS deploys; :<version> and :<sha> let the infra repo pin or roll back.
           tags: |
             ${{ env.IMAGE_PREFIX }}/${{ env.APP }}-${{ matrix.component }}:latest
+            ${{ env.IMAGE_PREFIX }}/${{ env.APP }}-${{ matrix.component }}:${{ github.ref_name }}
             ${{ env.IMAGE_PREFIX }}/${{ env.APP }}-${{ matrix.component }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}

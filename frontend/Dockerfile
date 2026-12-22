@@ -3,6 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Release tag (v1.2.0) passed by the CI, shown in the user menu.
+ARG APP_VERSION=dev
+RUN echo "export const APP_VERSION = '${APP_VERSION}';" > src/environments/version.ts
 RUN npm run build -- --configuration production
 
 FROM nginx:alpine
