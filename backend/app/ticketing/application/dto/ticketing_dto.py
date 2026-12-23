@@ -1,6 +1,7 @@
 import datetime
+from typing import Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.shared.domain.models.ticketing import TicketedEvent
 from app.ticketing.domain.models.attendee import Attendee, OptionSales, Team, TicketSales
@@ -10,6 +11,23 @@ from app.ticketing.domain.models.attendee import Attendee, OptionSales, Team, Ti
 class AttendeeAssignmentRequest(BaseModel):
     is_staff: bool
     team_id: int | None = None
+
+
+class BulkAssignmentRequest(BaseModel):
+    """One change applied to several attendees. What is left out stays as it is for each of them."""
+
+    attendee_ids: list[str] = Field(min_length=1)
+    team_id: int | None = None
+    remove_from_team: bool = False
+    is_staff: bool | None = None
+
+    @model_validator(mode="after")
+    def _one_clear_change(self) -> Self:
+        if self.team_id is not None and self.remove_from_team:
+            raise ValueError("team_id and remove_from_team are mutually exclusive")
+        if self.team_id is None and not self.remove_from_team and self.is_staff is None:
+            raise ValueError("Nothing to change")
+        return self
 
 
 class TeamRequest(BaseModel):

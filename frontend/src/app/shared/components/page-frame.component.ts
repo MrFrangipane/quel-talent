@@ -9,6 +9,8 @@ import { PageHeaderService } from '../../core/page-header.service';
  */
 @Component({
   selector: 'app-page-frame',
+  // `title="…"` also lands on the element, where the browser shows it as a tooltip on the whole page.
+  host: { '[attr.title]': 'null' },
   template: `
     <div class="mx-auto" [style.max-width]="wide() ? '110rem' : '80rem'">
       @if (title()) {

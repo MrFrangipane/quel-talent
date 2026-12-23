@@ -10,6 +10,9 @@ from app.identity.infrastructure.auth.mock_identity_provider import MockIdentity
 from app.legacy_import.dependencies import get_upload_root
 from app.legacy_import.infrastructure.pg_dump_parser import parse_pg_dump_inserts
 from app.main import app
+from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
+    SqlAlchemyAttendeeAssignmentRepository,
+)
 from tests.conftest import ADMIN, TREASURER, login, png_bytes
 
 LEGACY_SUB = "google-oauth2|1234"  # a legacy member who never logged into the new app
@@ -112,7 +115,9 @@ async def _import(client, headers, content: bytes):
     )
 
 
-async def test_import_replaces_data_with_the_legacy_backup(client, admin, setup_data, upload_root):
+async def test_import_replaces_data_with_the_legacy_backup(
+    client, admin, setup_data, upload_root, session_factory
+):
     await login(client, TREASURER)  # exists before the import: reused, not duplicated
 
     response = await _import(client, admin, legacy_backup())
@@ -175,7 +180,13 @@ async def test_import_replaces_data_with_the_legacy_backup(client, admin, setup_
     assert catering["chief_user_id"] == legacy_user["id"]
 
     teams = (await client.get("/api/v1/occurrences/20/teams", headers=admin)).json()
-    assert [(t["id"], t["name"], t["headcount"]) for t in teams] == [(5, "Amperion", 1)]
+    assert [(t["id"], t["name"]) for t in teams] == [(5, "Amperion")]
+    async with session_factory() as session:
+        assignments = await SqlAlchemyAttendeeAssignmentRepository(session).get_all_assignments(20)
+    assert sorted((a.attendee_id, a.is_staff, a.team_id) for a in assignments) == [
+        ("hash-a", False, 5),
+        ("hash-b", True, None),
+    ]
 
     # Ids continue after the imported ones.
     created = await client.post("/api/v1/events", headers=admin, json={"name": "Nouveau", "emoji": "✨"})

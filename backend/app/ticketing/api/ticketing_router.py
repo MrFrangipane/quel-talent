@@ -12,6 +12,7 @@ from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.commands.assign_attendees import (
     AssignRandomTeamsCommand,
     UpdateAttendeeCommand,
+    UpdateAttendeesCommand,
 )
 from app.ticketing.application.commands.save_team import (
     CreateTeamCommand,
@@ -21,6 +22,7 @@ from app.ticketing.application.commands.save_team import (
 from app.ticketing.application.dto.ticketing_dto import (
     AttendeeAssignmentRequest,
     AttendeeResponse,
+    BulkAssignmentRequest,
     OptionSalesResponse,
     TeamRequest,
     TeamResponse,
@@ -90,6 +92,24 @@ async def update_attendee(
     return _found(result, HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attendee not found"))
 
 
+@attendees_router.patch(
+    "/occurrences/{occurrence_id}/attendees",
+    response_model=list[AttendeeResponse],
+    operation_id="update_attendees",
+)
+async def update_attendees(
+    occurrence_id: int,
+    body: BulkAssignmentRequest,
+    _: Staff,
+    directory: Directory,
+    catalog: Catalog,
+    repo: AssignmentRepo,
+    team_repo: TeamRepo,
+):
+    command = UpdateAttendeesCommand(directory, catalog, repo, team_repo)
+    return _found(await command.execute(occurrence_id, body))
+
+
 @attendees_router.post(
     "/occurrences/{occurrence_id}/attendees/assign-random-teams",
     response_model=list[AttendeeResponse],
@@ -102,8 +122,11 @@ async def assign_random_teams(
     catalog: Catalog,
     repo: AssignmentRepo,
     team_repo: TeamRepo,
+    reshuffle: bool = False,
 ):
-    return _found(await AssignRandomTeamsCommand(directory, catalog, repo, team_repo).execute(occurrence_id))
+    """Fill the teams with the attendees who have none, or reassign everyone with `reshuffle`."""
+    command = AssignRandomTeamsCommand(directory, catalog, repo, team_repo)
+    return _found(await command.execute(occurrence_id, reshuffle))
 
 
 @attendees_router.get(
@@ -132,8 +155,15 @@ async def export_attendees_csv(
 @teams_router.get(
     "/occurrences/{occurrence_id}/teams", response_model=list[TeamResponse], operation_id="get_teams"
 )
-async def get_teams(occurrence_id: int, _: Staff, repo: TeamRepo, assignment_repo: AssignmentRepo):
-    return await GetTeamsQuery(repo, assignment_repo).execute(occurrence_id)
+async def get_teams(
+    occurrence_id: int,
+    _: Staff,
+    directory: Directory,
+    catalog: Catalog,
+    repo: TeamRepo,
+    assignment_repo: AssignmentRepo,
+):
+    return _found(await GetTeamsQuery(directory, catalog, repo, assignment_repo).execute(occurrence_id))
 
 
 @teams_router.post(
@@ -149,9 +179,15 @@ async def create_team(occurrence_id: int, body: TeamRequest, _: Staff, directory
 
 @teams_router.put("/teams/{team_id}", response_model=TeamResponse, operation_id="update_team")
 async def update_team(
-    team_id: int, body: TeamRequest, _: Staff, repo: TeamRepo, assignment_repo: AssignmentRepo
+    team_id: int,
+    body: TeamRequest,
+    _: Staff,
+    directory: Directory,
+    catalog: Catalog,
+    repo: TeamRepo,
+    assignment_repo: AssignmentRepo,
 ):
-    result = await UpdateTeamCommand(repo, assignment_repo).execute(team_id, body)
+    result = await UpdateTeamCommand(directory, catalog, repo, assignment_repo).execute(team_id, body)
     return _found(result, HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found"))
 
 

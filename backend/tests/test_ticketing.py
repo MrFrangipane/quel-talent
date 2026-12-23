@@ -1,4 +1,5 @@
 import random
+from collections import Counter
 from datetime import date, datetime
 
 import pytest
@@ -7,6 +8,7 @@ from app.shared.domain.models.ticketing import TicketedEvent, TicketOption, Tick
 from app.ticketing.domain.models.attendee import AttendeeAssignment
 from app.ticketing.domain.services.sales_statistics import compute_ticket_sales, merge_ticket_sales
 from app.ticketing.domain.services.team_assignment import TeamAssignmentError, assign_random_teams
+from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_orm import AttendeeAssignmentORM
 
 
 def test_random_teams_are_balanced_per_group():
@@ -18,10 +20,33 @@ def test_random_teams_are_balanced_per_group():
     assert sorted(staff) == [1, 2, 3]
 
 
-def test_random_teams_refuse_overfilled_teams():
-    people = [AttendeeAssignment(f"a{i}", 1, team_id=1 if i < 3 else None) for i in range(4)]
+def test_random_teams_spread_the_remainder():
+    people = [AttendeeAssignment(f"a{i}", 1, is_staff=i < 13) for i in range(163)]
+    teams = list(range(1, 9))
+    assign_random_teams(people, teams, random.Random(1))
+    for group in (people, [p for p in people if p.is_staff], [p for p in people if not p.is_staff]):
+        counts = Counter(p.team_id for p in group)
+        assert set(counts) == set(teams)
+        assert max(counts.values()) - min(counts.values()) == 1
+
+
+def test_random_teams_keep_members_even_in_an_overfilled_team():
+    people = [AttendeeAssignment(f"a{i}", 1, team_id=1 if i < 5 else None) for i in range(8)]
+    assign_random_teams(people, [1, 2, 3], random.Random(1))
+    assert all(p.team_id == 1 for p in people[:5])
+    assert sorted(Counter(p.team_id for p in people[5:]).items()) in ([(2, 1), (3, 2)], [(2, 2), (3, 1)])
+
+
+def test_random_teams_reshuffle_everyone():
+    people = [AttendeeAssignment(f"a{i}", 1, is_staff=i == 0, team_id=1) for i in range(9)]
+    assign_random_teams(people, [1, 2, 3], random.Random(1), reshuffle=True)
+    assert sorted(Counter(p.team_id for p in people).values()) == [3, 3, 3]
+    assert [p.is_staff for p in people] == [True] + [False] * 8
+
+
+def test_random_teams_need_a_team():
     with pytest.raises(TeamAssignmentError):
-        assign_random_teams(people, [1, 2])
+        assign_random_teams([AttendeeAssignment("a", 1)], [])
 
 
 def test_ticket_sales_are_cumulative_and_merge_carries_last_value():
@@ -91,6 +116,70 @@ async def test_attendees_teams_and_csv(client, member, treasurer, setup_data):
     assert (await client.delete(f"/api/v1/teams/{red['id']}", headers=member)).status_code == 204
     attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=member)).json()
     assert red["id"] not in [a["team_id"] for a in attendees]
+
+
+async def test_reshuffle_rename_and_headcount_without_refunded_attendees(
+    client, member, setup_data, session_factory
+):
+    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    teams = [
+        (await client.post(f"{base}/teams", headers=member, json={"name": name, "color": "#ff0000"})).json()
+        for name in ("Bleue", "Rouge")
+    ]
+    async with session_factory() as session, session.begin():
+        session.add(
+            AttendeeAssignmentORM(
+                attendee_id="refunded", occurrence_id=setup_data["occurrence_id"], team_id=teams[0]["id"]
+            )
+        )
+    for attendee in (await client.get(f"{base}/attendees", headers=member)).json():
+        await client.put(
+            f"{base}/attendees/{attendee['id']}",
+            headers=member,
+            json={"is_staff": False, "team_id": teams[0]["id"]},
+        )
+
+    async def headcounts() -> list[int]:
+        return [t["headcount"] for t in (await client.get(f"{base}/teams", headers=member)).json()]
+
+    url = f"{base}/attendees/assign-random-teams"
+    assert await headcounts() == [5, 0]
+    assert (await client.post(url, headers=member)).status_code == 200
+    assert await headcounts() == [5, 0]  # nobody was left to assign
+    assert (await client.post(url, headers=member, params={"reshuffle": True})).status_code == 200
+    assert sorted(await headcounts()) == [2, 3]
+
+    renamed = await client.put(
+        f"/api/v1/teams/{teams[0]['id']}", headers=member, json={"name": "Azur", "color": "#00ffff"}
+    )
+    assert (renamed.json()["name"], renamed.json()["headcount"]) == ("Azur", (await headcounts())[0])
+
+
+async def test_bulk_update_changes_only_what_is_asked(client, member, setup_data):
+    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    team = (
+        await client.post(f"{base}/teams", headers=member, json={"name": "Rouge", "color": "#ff0000"})
+    ).json()
+    ids = [a["id"] for a in (await client.get(f"{base}/attendees", headers=member)).json()]
+
+    async def patch(**body):
+        return await client.patch(f"{base}/attendees", headers=member, json=body)
+
+    def state(response) -> list[tuple]:
+        return [(a["is_staff"], a["team_id"]) for a in response.json()]
+
+    nobody = (False, None)
+    staffed = await patch(attendee_ids=ids[:2], is_staff=True)
+    assert state(staffed) == [(True, None)] * 2 + [nobody] * 3
+    assigned = await patch(attendee_ids=[*ids[1:3], "refunded"], team_id=team["id"])
+    assert state(assigned) == [(True, None), (True, team["id"]), (False, team["id"]), nobody, nobody]
+    removed = await patch(attendee_ids=ids, remove_from_team=True)
+    assert state(removed) == [(True, None)] * 2 + [nobody] * 3
+
+    assert (await patch(attendee_ids=ids, team_id=999)).status_code in (400, 422)
+    assert (await patch(attendee_ids=ids)).status_code == 422
+    assert (await patch(attendee_ids=ids, team_id=team["id"], remove_from_team=True)).status_code == 422
+    assert (await patch(attendee_ids=[], is_staff=True)).status_code == 422
 
 
 async def test_helloasso_sales(client, member, treasurer, setup_data):

@@ -1,99 +1,306 @@
-<p-fieldset
-  [legend]="'Assigner les participants à des équipes — Participants : ' + attendees().length"
->
-  <p-table
-    [value]="rows()"
-    [loading]="loading()"
-    [scrollable]="true"
-    scrollHeight="30rem"
-    [stripedRows]="true"
-    [size]="layout.isMobile() ? 'small' : undefined"
-    styleClass="text-sm"
-  >
-    <ng-template #header>
-      <tr>
-        <th pSortableColumn="attendee.name">prénom <p-sortIcon field="attendee.name" /></th>
-        <th pSortableColumn="attendee.surname">nom <p-sortIcon field="attendee.surname" /></th>
-        @if (!layout.isMobile()) {
-          <th pSortableColumn="attendee.email">email <p-sortIcon field="attendee.email" /></th>
-        }
-        <th pSortableColumn="teamName">équipe <p-sortIcon field="teamName" /></th>
-        <th pSortableColumn="attendee.is_staff" style="width: 5rem">
-          staff <p-sortIcon field="attendee.is_staff" />
-        </th>
-        @if (!layout.isMobile()) {
-          <th pSortableColumn="options">options <p-sortIcon field="options" /></th>
-        }
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td>{{ row.attendee.name }}</td>
-        <td>{{ row.attendee.surname }}</td>
-        @if (!layout.isMobile()) {
-          <td>{{ row.attendee.email }}</td>
-        }
-        <td>
-          <p-select
-            [options]="teams()"
-            optionLabel="name"
-            optionValue="id"
-            [ngModel]="row.attendee.team_id"
-            (ngModelChange)="updateAttendee(row.attendee, { teamId: $event })"
-            [showClear]="true"
-            placeholder="-"
-            appendTo="body"
-            size="small"
-            styleClass="w-full"
-          >
-            <ng-template #selectedItem let-team>
-              <span class="team-dot" [style.background]="team.color"></span>{{ team.name }}
-            </ng-template>
-            <ng-template #item let-team>
-              <span class="team-dot" [style.background]="team.color"></span>{{ team.name }} ({{
-                team.headcount
-              }})
-            </ng-template>
-          </p-select>
-        </td>
-        <td>
-          <p-checkbox
-            [binary]="true"
-            [ngModel]="row.attendee.is_staff"
-            (ngModelChange)="updateAttendee(row.attendee, { isStaff: $event })"
-          />
-        </td>
-        @if (!layout.isMobile()) {
-          <td>{{ row.options }}</td>
-        }
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="6" class="font-italic">
-          Aucun participant (vérifiez l'association HelloAsso de l'occurrence)
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+<p-fieldset legend="Assigner les participants à des équipes">
+  <div class="flex flex-column gap-3">
+    <app-team-cards [rows]="rows()" [teams]="teams()" [(filter)]="teamFilter" />
 
-  <div class="flex flex-wrap gap-2 mt-2">
-    <p-button
-      label="Assigner les équipes aléatoirement"
-      [loading]="assigning()"
-      [disabled]="!teams().length"
-      (onClick)="assignRandomTeams()"
-    />
-    @if (authService.isAccountant()) {
-      <p-button label="Télécharger au format CSV" severity="secondary" (onClick)="downloadCsv()" />
-    }
-    <p-button
-      label="Editer les équipes..."
-      severity="secondary"
-      (onClick)="teamsDialogVisible.set(true)"
-    />
+    <div class="flex flex-wrap align-items-center gap-2 text-sm">
+      <p-iconfield iconPosition="right" class="flex-grow-1 md:flex-grow-0" style="min-width: 14rem">
+        <input
+          pInputText
+          placeholder="Nom ou email"
+          aria-label="Rechercher un nom ou un email"
+          class="p-inputtext-sm w-full"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+        @if (search()) {
+          <p-inputicon
+            styleClass="pi pi-times cursor-pointer"
+            role="button"
+            tabindex="0"
+            aria-label="Effacer la recherche"
+            (click)="search.set('')"
+            (keydown.enter)="search.set('')"
+          />
+        }
+      </p-iconfield>
+      <p-select
+        [options]="staffChoices"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="staffFilter()"
+        (ngModelChange)="staffFilter.set($event)"
+        [showClear]="true"
+        placeholder="Staff ou non"
+        ariaLabel="Filtrer par staff"
+        appendTo="body"
+        size="small"
+      />
+      @if (optionChoices().length) {
+        <p-select
+          [options]="optionChoices()"
+          [ngModel]="optionFilter()"
+          (ngModelChange)="optionFilter.set($event)"
+          [showClear]="true"
+          placeholder="Toutes les options"
+          ariaLabel="Filtrer par option"
+          appendTo="body"
+          size="small"
+        />
+      }
+      @if (hasFilters()) {
+        <span class="text-color-secondary" aria-live="polite">
+          {{ filteredRows().length }} sur {{ rows().length }}
+        </span>
+        <p-button
+          label="Effacer"
+          ariaLabel="Effacer les filtres"
+          size="small"
+          [text]="true"
+          (onClick)="clearFilters()"
+        />
+      }
+    </div>
+
+    <div class="actions">
+      @if (selectedRows().length) {
+        <strong class="text-sm" aria-live="polite">
+          {{ selectedRows().length }} sélectionné{{ selectedRows().length > 1 ? 's' : '' }}
+          @if (hiddenSelectedCount()) {
+            (dont {{ hiddenSelectedCount() }} hors filtre)
+          }
+        </strong>
+        <p-button
+          label="Assigner à..."
+          icon="pi pi-users"
+          size="small"
+          [loading]="assigning()"
+          [disabled]="!teams().length"
+          (onClick)="assignMenuPopup.toggle($event)"
+        />
+        <p-button
+          label="Retirer de l'équipe"
+          size="small"
+          severity="secondary"
+          [disabled]="assigning()"
+          (onClick)="updateSelected({ remove_from_team: true })"
+        />
+        <p-button
+          label="Marquer staff"
+          size="small"
+          severity="secondary"
+          [disabled]="assigning()"
+          (onClick)="updateSelected({ is_staff: true })"
+        />
+        <p-button
+          label="Retirer du staff"
+          size="small"
+          severity="secondary"
+          [disabled]="assigning()"
+          (onClick)="updateSelected({ is_staff: false })"
+        />
+        <p-button
+          label="Désélectionner"
+          size="small"
+          [text]="true"
+          [disabled]="assigning()"
+          (onClick)="clearSelection()"
+        />
+      } @else {
+        <p-button
+          [label]="
+            unassignedCount()
+              ? 'Répartir les participants sans équipe (' + unassignedCount() + ')'
+              : 'Tous les participants ont une équipe'
+          "
+          size="small"
+          [loading]="assigning()"
+          [disabled]="!teams().length || !unassignedCount()"
+          (onClick)="fillTeams()"
+        />
+        <p-button
+          label="Tout remélanger..."
+          size="small"
+          severity="secondary"
+          [disabled]="assigning() || !teams().length || !attendees().length"
+          (onClick)="reshuffleTeams()"
+        />
+        @if (authService.isAccountant()) {
+          <p-button
+            label="Télécharger au format CSV"
+            size="small"
+            severity="secondary"
+            (onClick)="downloadCsv()"
+          />
+        }
+        <p-button
+          label="Editer les équipes..."
+          size="small"
+          severity="secondary"
+          (onClick)="editedTeamId.set(null); teamsDialogVisible.set(true)"
+        />
+      }
+    </div>
+
+    <p-table
+      [value]="filteredRows()"
+      [rowTrackBy]="trackRow"
+      [loading]="loading() || assigning()"
+      [scrollable]="true"
+      [scrollHeight]="
+        layout.isMobile() ? 'max(20rem, calc(100dvh - 8rem))' : 'max(24rem, calc(100dvh - 25rem))'
+      "
+      [stripedRows]="true"
+      size="small"
+      styleClass="text-sm"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 3rem">
+            <p-checkbox
+              [binary]="true"
+              ariaLabel="Sélectionner tous les participants affichés"
+              [ngModel]="allShownSelected()"
+              [indeterminate]="someShownSelected()"
+              [disabled]="!filteredRows().length"
+              (ngModelChange)="select(filteredRows(), $event)"
+            />
+          </th>
+          @if (layout.isMobile()) {
+            <th pSortableColumn="attendee.name">
+              participant <p-sortIcon field="attendee.name" />
+            </th>
+            <th pSortableColumn="teamName">équipe <p-sortIcon field="teamName" /></th>
+          } @else {
+            <th pSortableColumn="attendee.name">prénom <p-sortIcon field="attendee.name" /></th>
+            <th pSortableColumn="attendee.surname">nom <p-sortIcon field="attendee.surname" /></th>
+            <th pSortableColumn="attendee.email">email <p-sortIcon field="attendee.email" /></th>
+            <th pSortableColumn="teamName" style="width: 11rem">
+              équipe <p-sortIcon field="teamName" />
+            </th>
+            <th pSortableColumn="attendee.is_staff" style="width: 6rem" class="white-space-nowrap">
+              staff <p-sortIcon field="attendee.is_staff" />
+            </th>
+            <th pSortableColumn="options">options <p-sortIcon field="options" /></th>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td>
+            <p-checkbox
+              [binary]="true"
+              [ariaLabel]="'Sélectionner ' + row.attendee.name + ' ' + row.attendee.surname"
+              [ngModel]="isSelected(row)"
+              (ngModelChange)="select([row], $event)"
+            />
+          </td>
+          @if (layout.isMobile()) {
+            @let opened = openedId() === row.attendee.id;
+            <td colspan="2">
+              <button
+                type="button"
+                class="attendee-toggle flex align-items-center gap-2 py-1"
+                [attr.aria-expanded]="opened"
+                (click)="openedId.set(opened ? null : row.attendee.id)"
+              >
+                <span class="flex-grow-1">
+                  {{ row.attendee.name }} {{ row.attendee.surname }}
+                  @if (row.attendee.is_staff) {
+                    <strong class="text-xs text-primary">staff</strong>
+                  }
+                </span>
+                @if (row.team) {
+                  <span>
+                    <span class="team-dot" [style.background]="row.team.color"></span
+                    >{{ row.team.name }}
+                  </span>
+                } @else {
+                  <span class="text-color-secondary">-</span>
+                }
+                <i class="pi text-xs" [class]="opened ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+              </button>
+              @if (opened) {
+                <div class="flex flex-column gap-2 py-2">
+                  <span class="text-color-secondary" style="overflow-wrap: anywhere">
+                    {{ row.attendee.email }}
+                  </span>
+                  @if (row.options) {
+                    <span>{{ row.options }}</span>
+                  }
+                  <ng-container *ngTemplateOutlet="teamField; context: { $implicit: row }" />
+                  <label class="flex align-items-center gap-2">
+                    <ng-container *ngTemplateOutlet="staffField; context: { $implicit: row }" />
+                    staff
+                  </label>
+                </div>
+              }
+            </td>
+          } @else {
+            <td>{{ row.attendee.name }}</td>
+            <td>{{ row.attendee.surname }}</td>
+            <td>{{ row.attendee.email }}</td>
+            <td><ng-container *ngTemplateOutlet="teamField; context: { $implicit: row }" /></td>
+            <td><ng-container *ngTemplateOutlet="staffField; context: { $implicit: row }" /></td>
+            <td>{{ row.options }}</td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td [attr.colspan]="layout.isMobile() ? 3 : 7" class="font-italic">
+            {{
+              hasFilters()
+                ? 'Aucun participant ne correspond aux filtres'
+                : "Aucun participant (vérifiez l'association HelloAsso de l'occurrence)"
+            }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
   </div>
 </p-fieldset>
+
+<p-menu #assignMenuPopup [model]="assignMenu()" [popup]="true" appendTo="body">
+  <ng-template #item let-item>
+    <a class="p-menu-item-link">
+      <span class="team-dot" [style.background]="item.color"></span>{{ item.label }}
+    </a>
+  </ng-template>
+</p-menu>
+
+<ng-template #teamField let-row>
+  <p-select
+    [options]="teams()"
+    optionLabel="name"
+    optionValue="id"
+    [ngModel]="row.attendee.team_id"
+    (ngModelChange)="updateAttendee(row.attendee, { teamId: $event })"
+    [showClear]="true"
+    placeholder="-"
+    [ariaLabel]="'Équipe de ' + row.attendee.name + ' ' + row.attendee.surname"
+    appendTo="body"
+    size="small"
+    styleClass="w-full"
+  >
+    <ng-template #selectedItem let-team>
+      <span class="team-dot" [style.background]="team.color"></span>{{ team.name }}
+    </ng-template>
+    <ng-template #item let-team>
+      <span class="team-dot" [style.background]="team.color"></span>{{ team.name }} ({{
+        headcount(team)
+      }})
+    </ng-template>
+  </p-select>
+</ng-template>
+
+<ng-template #staffField let-row>
+  <p-checkbox
+    [binary]="true"
+    [ariaLabel]="row.attendee.name + ' ' + row.attendee.surname + ' est staff'"
+    [ngModel]="row.attendee.is_staff"
+    (ngModelChange)="updateAttendee(row.attendee, { isStaff: $event })"
+  />
+</ng-template>
 
 <p-dialog
   header="Equipes"
@@ -123,16 +330,53 @@
     </div>
     @for (team of teams(); track team.id) {
       <div class="flex align-items-center gap-2 p-2 border-1 surface-border border-round">
-        <span class="team-dot" [style.background]="team.color"></span>
-        <span class="flex-grow-1">{{ team.name }}</span>
-        <span class="text-color-secondary">({{ team.headcount }})</span>
-        <p-button
-          icon="pi pi-times"
-          size="small"
-          severity="secondary"
-          [outlined]="true"
-          (onClick)="removeTeam(team)"
-        />
+        @if (editedTeamId() === team.id) {
+          <p-colorpicker [(ngModel)]="editedTeamColor" appendTo="body" />
+          <input
+            pInputText
+            class="flex-grow-1 p-inputtext-sm"
+            style="min-width: 0"
+            aria-label="Nom de l'équipe"
+            [(ngModel)]="editedTeamName"
+            (keyup.enter)="saveTeam()"
+          />
+          <p-button
+            icon="pi pi-check"
+            size="small"
+            ariaLabel="Enregistrer"
+            [loading]="savingTeam()"
+            [disabled]="!editedTeamName.trim()"
+            (onClick)="saveTeam()"
+          />
+          <p-button
+            icon="pi pi-undo"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            ariaLabel="Annuler"
+            (onClick)="editedTeamId.set(null)"
+          />
+        } @else {
+          <span class="team-dot" [style.background]="team.color"></span>
+          <span class="flex-grow-1">{{ team.name }}</span>
+          <span class="text-color-secondary">({{ headcount(team) }})</span>
+          <p-button
+            icon="pi pi-pencil"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            [ariaLabel]="'Modifier ' + team.name"
+            (onClick)="editTeam(team)"
+          />
+          <p-button
+            icon="pi pi-times"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            [ariaLabel]="'Supprimer ' + team.name"
+            (onClick)="removeTeam(team)"
+          />
+        }
       </div>
     } @empty {
       <p class="font-italic">Aucune équipe</p>

@@ -2645,6 +2645,65 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Attendees"
+        ],
+        "summary": "Update Attendees",
+        "operationId": "update_attendees",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttendeeResponse"
+                  },
+                  "title": "Response Update Attendees"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/occurrences/{occurrence_id}/attendees/{attendee_id}": {
@@ -2719,6 +2778,7 @@
           "Attendees"
         ],
         "summary": "Assign Random Teams",
+        "description": "Fill the teams with the attendees who have none, or reassign everyone with `reshuffle`.",
         "operationId": "assign_random_teams",
         "security": [
           {
@@ -2733,6 +2793,16 @@
             "schema": {
               "type": "integer",
               "title": "Occurrence Id"
+            }
+          },
+          {
+            "name": "reshuffle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Reshuffle"
             }
           }
         ],
@@ -4530,6 +4600,39 @@
           "income_proof_id"
         ],
         "title": "BudgetItemResponse"
+      },
+      "BulkAssignmentRequest": {
+        "properties": {
+          "attendee_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Attendee Ids"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "remove_from_team": {
+            "type": "boolean",
+            "title": "Remove From Team",
+            "default": false
+          },
+          "is_staff": {
+            "title": "Is Staff",
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_ids"
+        ],
+        "title": "BulkAssignmentRequest",
+        "description": "One change applied to several attendees. What is left out stays as it is for each of them."
       },
       "CodeLoginRequest": {
         "properties": {

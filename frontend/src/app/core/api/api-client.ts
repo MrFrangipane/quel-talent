@@ -3664,6 +3664,79 @@ export class AttendeesClient {
     }
 
     /**
+     * Update Attendees
+     * @return Successful Response
+     */
+    update_attendees(occurrence_id: number, body: BulkAssignmentRequest): Observable<AttendeeResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("patch", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdate_attendees(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdate_attendees(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AttendeeResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AttendeeResponse[]>;
+        }));
+    }
+
+    protected processUpdate_attendees(response: HttpResponseBase): Observable<AttendeeResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(AttendeeResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Update Attendee
      * @return Successful Response
      */
@@ -3734,13 +3807,18 @@ export class AttendeesClient {
 
     /**
      * Assign Random Teams
+     * @param reshuffle (optional) 
      * @return Successful Response
      */
-    assign_random_teams(occurrence_id: number): Observable<AttendeeResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees/assign-random-teams";
+    assign_random_teams(occurrence_id: number, reshuffle?: boolean | undefined): Observable<AttendeeResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees/assign-random-teams?";
         if (occurrence_id === undefined || occurrence_id === null)
             throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
         url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        if (reshuffle === null)
+            throw new globalThis.Error("The parameter 'reshuffle' cannot be null.");
+        else if (reshuffle !== undefined)
+            url_ += "reshuffle=" + encodeURIComponent("" + reshuffle) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -6513,6 +6591,80 @@ export interface IBudgetItemResponse {
     is_deleted: boolean;
     expense_proof_id: number | undefined;
     income_proof_id: number | undefined;
+
+    [key: string]: any;
+}
+
+/** One change applied to several attendees. What is left out stays as it is for each of them. */
+export class BulkAssignmentRequest implements IBulkAssignmentRequest {
+    attendee_ids!: string[];
+    team_id?: number | undefined;
+    remove_from_team?: boolean;
+    is_staff?: boolean | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IBulkAssignmentRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.attendee_ids = [];
+            this.remove_from_team = false;
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["attendee_ids"])) {
+                this.attendee_ids = [] as any;
+                for (let item of _data["attendee_ids"])
+                    this.attendee_ids!.push(item);
+            }
+            this.team_id = _data["team_id"];
+            this.remove_from_team = _data["remove_from_team"] !== undefined ? _data["remove_from_team"] : false;
+            this.is_staff = _data["is_staff"];
+        }
+    }
+
+    static fromJS(data: any): BulkAssignmentRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new BulkAssignmentRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.attendee_ids)) {
+            data["attendee_ids"] = [];
+            for (let item of this.attendee_ids)
+                data["attendee_ids"].push(item);
+        }
+        data["team_id"] = this.team_id;
+        data["remove_from_team"] = this.remove_from_team;
+        data["is_staff"] = this.is_staff;
+        return data;
+    }
+}
+
+/** One change applied to several attendees. What is left out stays as it is for each of them. */
+export interface IBulkAssignmentRequest {
+    attendee_ids: string[];
+    team_id?: number | undefined;
+    remove_from_team?: boolean;
+    is_staff?: boolean | undefined;
 
     [key: string]: any;
 }

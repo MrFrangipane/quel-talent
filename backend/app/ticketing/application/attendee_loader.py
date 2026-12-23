@@ -1,3 +1,5 @@
+from collections import Counter
+
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.domain.models.attendee import Attendee, AttendeeAssignment
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository
@@ -26,3 +28,10 @@ async def load_attendees(
                 team_id=assignment.team_id,
             )
     return sorted(attendees.values(), key=lambda a: (a.name, a.surname))
+
+
+async def count_team_members(
+    occurrence: TicketedOccurrence, catalog: TicketingCatalog, repo: AttendeeAssignmentRepository
+) -> Counter[int | None]:
+    """Attendees per team id. Counts ticket holders, not stored assignments: those outlive a refund."""
+    return Counter(a.team_id for a in await load_attendees(occurrence, catalog, repo))
