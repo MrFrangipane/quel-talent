@@ -27,8 +27,16 @@ down, read its log on the server:
 docker logs --tail 50 quel-talent-api
 ```
 
-The deploy step needs the secret `INFRA_DISPATCH_TOKEN` in this repo: a GitHub token limited to the infra repo,
-with *Contents: read and write*. Without it, the images are built but not deployed.
+### The deploy token
+
+The deploy step needs the secret `INFRA_DISPATCH_TOKEN`. When it is missing or expired, the images are built but
+the `deploy` job fails. To create or renew it:
+
+1. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new): owner `MrFrangipane`,
+   *Only select repositories* → `infra-frangitron-vps`, permission *Contents: Read and write*.
+2. In this repo, *Settings → Secrets and variables → Actions*, save it as the repository secret
+   `INFRA_DISPATCH_TOKEN`.
+3. Open the failed run and re-run its `deploy` job. The images are not built again.
 
 ## Roll back
 

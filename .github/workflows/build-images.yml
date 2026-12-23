@@ -60,7 +60,7 @@ jobs:
 
   # Triggers the infra repo's Deploy workflow for this app only. Needs the secret
   # INFRA_DISPATCH_TOKEN: a fine-grained PAT limited to the infra repo, with
-  # "Contents: Read and write" (required by repository_dispatch). Skipped while it is missing.
+  # "Contents: Read and write" (required by repository_dispatch). Fails when it is missing or expired.
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -70,8 +70,8 @@ jobs:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::INFRA_DISPATCH_TOKEN is not set: images pushed, deploy not triggered."
-            exit 0
+            echo "::error::INFRA_DISPATCH_TOKEN is not set: images pushed, deploy not triggered. See docs/deploy.md."
+            exit 1
           fi
           gh api repos/MrFrangipane/infra-frangitron-vps/dispatches \
             -f event_type=deploy-app \
