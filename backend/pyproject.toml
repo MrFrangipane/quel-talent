@@ -3,6 +3,7 @@ name = "quel-talent-backend"
 version = "0.1.0"
 description = "Quel Talent ! API — expenses, incomes, events, ticketing and surveys for the association"
 requires-python = ">=3.12"
+license = "AGPL-3.0-only"
 dependencies = [
     "aiosqlite>=0.20",
     "alembic>=1.13",

@@ -41,7 +41,7 @@ app = FastAPI(
     title="Quel Talent ! API",
     version="1.0.0",
     docs_url="/api/docs" if settings.expose_docs else None,
-    # Under /api like every route: on the VPS only /api/* reaches this container.
+    # Under /api like every route: behind the reverse proxy, only /api/* reaches this container.
     openapi_url="/api/openapi.json",
 )
 app.add_middleware(

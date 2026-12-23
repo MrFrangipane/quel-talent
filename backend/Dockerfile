@@ -3,7 +3,7 @@
 FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim
 
 # pg_dump for the backup download and `backup`. Its major version must be >= the server's
-# (postgres:18 on the VPS): pg_dump refuses to dump a newer server. Debian only ships 17, so the
+# (postgres:18 in docker-compose.yml): pg_dump refuses to dump a newer server. Debian only ships 17, so the
 # client comes from the PostgreSQL project's apt repository.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
@@ -38,7 +38,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     UPLOAD_PATH=/app/uploads
 
-# /app/uploads is replaced by the host folder (VPS) or a named volume (local compose).
+# /app/uploads is replaced by a mounted host folder or a named volume (docker compose).
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
  && mkdir -p /app/uploads && chown app:app /app/uploads
 USER 10001

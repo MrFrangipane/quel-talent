@@ -23,7 +23,7 @@ def enforce_sqlite_foreign_keys(engine: AsyncEngine) -> None:
         cursor.close()
 
 
-# Postgres on the VPS allows 50 connections shared by every app: at most 5 per worker.
+# At most 5 connections per worker, as the Postgres server may be shared with other apps.
 _pool_options = {} if settings.database_url.startswith("sqlite") else {"pool_size": 5, "max_overflow": 0}
 engine = create_async_engine(settings.database_url, echo=False, **_pool_options)
 enforce_sqlite_foreign_keys(engine)
