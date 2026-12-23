@@ -1,69 +1,36 @@
 # Deploy
 
-- [Release a new version](#release-a-new-version) on the association's server
-- [Roll back](#roll-back)
-- [Install on another server](#install-on-another-server)
+- [Install on a server](#install-on-a-server)
 - [First login](#first-login)
+- [Update and roll back](#update-and-roll-back)
+- [Release a new version](#release-a-new-version) (maintainers)
 
-To restore data, see [restore.md](restore.md).
+To back up or restore data, see [restore.md](restore.md).
 
-## Release a new version
-
-The server is managed by the private repo `MrFrangipane/infra-frangitron-vps`, which holds the settings
-(`group_vars/all/vars.yml`) and the secrets (`vault.yml`, encrypted).
-
-```bash
-git tag v1.2.0 && git push origin v1.2.0
-```
-
-GitHub then runs the checks, builds the two images and asks the infra repo to deploy them. Nothing is built if a
-check fails. The version appears in the app's user menu. The backend updates the database when it starts.
-
-Then check that the backend is up: <https://quel-talent.frangitron.com/api/v1/health> must answer
-`{"status":"ok"}`. The infra repo only checks the home page, which loads even when the backend is down. If it is
-down, read its log on the server:
-
-```bash
-docker logs --tail 50 quel-talent-api
-```
-
-### The deploy token
-
-The deploy step needs the secret `INFRA_DISPATCH_TOKEN`. When it is missing or expired, the images are built but
-the `deploy` job fails. To create or renew it:
-
-1. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new): owner `MrFrangipane`,
-   *Only select repositories* → `infra-frangitron-vps`, permission *Contents: Read and write*.
-2. In this repo, *Settings → Secrets and variables → Actions*, save it as the repository secret
-   `INFRA_DISPATCH_TOKEN`.
-3. Open the failed run and re-run its `deploy` job. The images are not built again.
-
-## Roll back
-
-In the infra repo's `vars.yml`, replace `:latest` with the previous version (`:v1.1.0`) in both `api_image` and
-`web_image`, then push. Put `:latest` back for the next release.
-
-This does not undo database changes. If the newer version added a migration, the older backend will not start:
-[restore a backup](restore.md) made before the release as well.
-
-## Install on another server
+## Install on a server
 
 You need Docker, a domain name pointing to the server, a reverse proxy for HTTPS, and an
-[Auth0](https://auth0.com) application with the *Password* grant enabled.
+[Auth0](https://auth0.com) application.
 
-1. Clone this repo, then `cp .env.example .env` and fill it in:
+1. Set up the Auth0 application:
+
+   - Enable the *Password* grant, for the email and password login.
+   - For *Continuer avec Google*, also enable the *Authorization Code* grant and the `google-oauth2` connection,
+     and add `https://your.domain/login/callback` to its *Allowed Callback URLs*.
+
+2. Clone this repo, then `cp .env.example .env` and fill it in:
 
    | Setting | Value |
    |---|---|
    | `POSTGRES_PASSWORD`, `SECRET_KEY` | One `openssl rand -hex 32` for each |
    | `AUTH0_…` | From the Auth0 application. `AUTH0_REALM` is the name of its user database |
-   | `HOME_URL`, `LOGO_URL` | `https://your.domain` and `https://your.domain/logo.png` (used in emails) |
+   | `HOME_URL`, `LOGO_URL` | `https://your.domain` and `https://your.domain/logo.png` (used in emails and by the Google login) |
    | `SMTP_…`, `ORGANIZATION_EMAIL_ADDRESS` | Without `SMTP_HOST`, emails are only written to the log |
    | `HELLOASSO_…` | Empty: demo ticket sales |
 
    The backend refuses to start with an example `SECRET_KEY` or without Auth0.
 
-2. Create `docker-compose.override.yml`, so that only the proxy can reach the app:
+3. Create `docker-compose.override.yml`, so that only the proxy can reach the app:
 
    ```yaml
    services:
@@ -73,7 +40,7 @@ You need Docker, a domain name pointing to the server, a reverse proxy for HTTPS
        ports: !override ["127.0.0.1:8080:80"]
    ```
 
-3. Point the proxy at both. With [Caddy](https://caddyserver.com), which also gets the certificate:
+4. Point the proxy at both. With [Caddy](https://caddyserver.com), which also gets the certificate:
 
    ```
    your.domain {
@@ -86,15 +53,16 @@ You need Docker, a domain name pointing to the server, a reverse proxy for HTTPS
    }
    ```
 
-4. Start, now and after each update (`git pull`):
+5. Start the app:
 
    ```bash
    docker compose up --build -d
    ```
 
-5. Open `https://your.domain/api/v1/health`, then log in straight away (next section).
+6. Check that `https://your.domain/api/v1/health` answers `{"status":"ok"}`, then log in straight away (next
+   section). If it does not answer, read `docker compose logs backend`.
 
-6. Plan backups: nothing here makes them automatically. See [restore.md](restore.md#make-a-backup).
+7. Plan backups: nothing here makes them automatically. See [restore.md](restore.md#make-a-backup).
 
 ## First login
 
@@ -107,4 +75,29 @@ A new installation is empty. Before anyone can submit an expense, create in *Con
 2. at least one department (*Pôles*);
 3. at least one expense type (*Données comptables*).
 
-Coming from the legacy app? Import its backup instead: see [migration-notes.md](migration-notes.md#data).
+## Update and roll back
+
+[Make a backup](restore.md#make-a-backup) first. Then get the version you want and rebuild:
+
+```bash
+git fetch --tags && git checkout v1.2.0
+docker compose up --build -d
+```
+
+The backend updates the database when it starts.
+
+Going back to an older version works the same way, but does not undo database changes. If the newer version added
+a migration, the older backend will not start: [restore the backup](restore.md) made before the update as well.
+
+## Release a new version
+
+```bash
+git tag v1.2.0 && git push origin v1.2.0
+```
+
+GitHub then runs the checks and publishes two images, `quel-talent-api` and `quel-talent-web`, tagged `latest`,
+with the version and with the commit. Nothing is built if a check fails. The version appears in the app's user menu.
+
+The workflow can then ask another repo to deploy the images. This `deploy` job is skipped unless the repository
+variable `INFRA_REPO` (`owner/name`) is set. It sends that repo a `deploy-app` event, and needs the secret
+`INFRA_DISPATCH_TOKEN`: a fine-grained token limited to that repo, with *Contents: Read and write*.

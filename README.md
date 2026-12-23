@@ -7,14 +7,13 @@ event budgets, HelloAsso ticket sales, attendee teams and public questionnaires.
 |---|---|
 | `backend/` | FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic, uv, Python 3.12. Hexagonal bounded contexts. |
 | `frontend/` | Angular 21 (standalone, signals), PrimeNG 21 (Aura, pink preset), PrimeFlex, NSwag-generated client. |
-| `docker-compose.yml` | PostgreSQL 16 + backend + nginx-served frontend. |
+| `docker-compose.yml` | PostgreSQL 18 + backend + nginx-served frontend. |
 
 | Read | To |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | Find your way in the code, add a feature |
-| [`docs/deploy.md`](docs/deploy.md) | Release, roll back, install on a server |
-| [`docs/restore.md`](docs/restore.md) | Back up and restore |
-| [`docs/migration-notes.md`](docs/migration-notes.md) | See what changed since the legacy app, import its data |
+| [`docs/deploy.md`](docs/deploy.md) | Install on a server, update, release |
+| [`docs/restore.md`](docs/restore.md) | Back up, restore, import the legacy app's data |
 
 ## Run locally (development)
 
@@ -49,6 +48,16 @@ are written to the backend log.
 A new database has no event, department or expense type: create them in *Configuration* before submitting an
 expense (see [First login](docs/deploy.md#first-login)).
 
+## Run locally (Docker, all-in-one)
+
+```bash
+cp .env.example .env      # fill in POSTGRES_PASSWORD and SECRET_KEY, and Auth0 or ALLOW_MOCK_LOGIN=true
+docker compose up --build -d
+```
+
+The app is on <http://localhost>; nginx proxies `/api/` to the backend. `ALLOW_MOCK_LOGIN=true` accepts the mock
+accounts above, which are public: never use it on a server. Never commit `.env` files.
+
 ## Tests and checks
 
 ```bash
@@ -80,23 +89,8 @@ cd ../frontend && npm run generate-api
 
 ## Production
 
-Pushing a version tag (`v1.2.0`) runs the checks above, then builds and deploys the app: see
-[`docs/deploy.md`](docs/deploy.md).
+See [`docs/deploy.md`](docs/deploy.md) to install the app on a server or release a version.
 
-## Docker (local, all-in-one)
+## License
 
-```bash
-cp .env.example .env      # fill in POSTGRES_PASSWORD, SECRET_KEY, Auth0, HelloAsso, SMTP…
-docker compose up --build -d
-```
-
-The backend refuses to start on PostgreSQL with the placeholder `SECRET_KEY` (generate one with
-`openssl rand -hex 32`) or without Auth0. To try the app without Auth0, set `ALLOW_MOCK_LOGIN=true`:
-the mock accounts above are public, so never do it on a server.
-
-The frontend is served on port 80; nginx proxies `/api/` to the backend (`frontend/nginx.local.conf`,
-mounted over the image's config). The backend runs `alembic upgrade head` on start, as uid 10001.
-Uploaded proofs are stored in the `uploads` volume. Never commit `.env` files.
-
-To move from the legacy app, import its backup zip in *Configuration → Maintenance* (see
-[`docs/migration-notes.md`](docs/migration-notes.md#data)). It replaces the events, proofs and surveys.
+[GNU AGPL v3.0](LICENSE). If you run a modified version for others, you must offer them its source code.

@@ -45,6 +45,8 @@ HTTP statuses.
 **Finance rules.** Who may edit an expense, what a review requires and what goes into an expense report are
 decided in `finance/domain/models/`, and tested alone in `tests/test_finance_rules.py`.
 
+A proof becomes "Payé" only when an expense report is generated with it. From then on it is locked.
+
 **Amounts** are exact: `Decimal` in Python, `Numeric(12, 2)` in the database, never `float`. Use the types of
 `shared/application/money.py` in requests and responses, and `MONEY` for a column. HelloAsso ticket sales are
 the exception: they are computed for display and not stored.
@@ -52,6 +54,16 @@ the exception: they are computed for display and not stored.
 **Between contexts.** A context's domain never imports another context. It declares what it needs
 (for example `FinanceDirectory`) and a class in `infrastructure/gateways/` asks the other context. Two
 deliberate exceptions read or write the other contexts' tables directly: `reporting` and `legacy_import`.
+
+**Public questionnaires** need no account: participants identify themselves with their HelloAsso order number. These
+routes are rate-limited per client, and the server drops answers to questions the participant could not see.
+
+## Users and roles
+
+Auth0 checks the login (or a mock provider in development), then the backend issues its own token. Users and their
+roles (`staff`, `accountant`, `admin`) are in the app's database, and a user can have several roles. The first user
+to log in gets all of them, later ones get none until an administrator grants one. Administrators cannot remove
+their own `admin` role or deactivate themselves.
 
 ## One request
 

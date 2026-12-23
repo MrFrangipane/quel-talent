@@ -16,7 +16,7 @@ jobs:
     container: ghcr.io/astral-sh/uv:python3.12-trixie-slim   # same base as backend/Dockerfile
     services:
       postgres:
-        image: postgres:18   # same major version as the VPS
+        image: postgres:18   # same major version as docker-compose.yml
         env:
           POSTGRES_PASSWORD: checks
         options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
