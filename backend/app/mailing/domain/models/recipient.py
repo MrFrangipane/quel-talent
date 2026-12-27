@@ -85,6 +85,21 @@ class RecipientContext:
         }
 
 
+def example_recipient(occurrence: AudienceOccurrence) -> RecipientContext:
+    """Stands in for an attendee to preview a template before anyone has a ticket."""
+    return RecipientContext(
+        attendee_id="",
+        email="alice@example.org",
+        first_name="Alice",
+        last_name="Martin",
+        is_staff=False,
+        team=RecipientTeam(0, "Rouge", "#e11d48"),
+        options=("Repas du samedi",),
+        order_id=1001,
+        occurrence=occurrence,
+    )
+
+
 @dataclass(frozen=True)
 class Audience:
     """The attendees of an occurrence, sorted by name."""

@@ -12,6 +12,7 @@ from app.departments.infrastructure.persistence import sqlalchemy_department_orm
 from app.events.infrastructure.persistence import sqlalchemy_event_orm  # noqa: F401
 from app.finance.infrastructure.persistence import sqlalchemy_finance_orm  # noqa: F401
 from app.identity.infrastructure.persistence import sqlalchemy_user_orm  # noqa: F401
+from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
 from app.shared.persistence.sqlalchemy_database import Base
 from app.surveys.infrastructure.persistence import sqlalchemy_survey_orm  # noqa: F401
 from app.ticketing.infrastructure.persistence import sqlalchemy_attendee_orm  # noqa: F401

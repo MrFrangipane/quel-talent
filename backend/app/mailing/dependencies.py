@@ -2,21 +2,32 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.events.dependencies import get_event_repo, get_occurrence_repo
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailSender
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
+from app.mailing.infrastructure.persistence.sqlalchemy_template_repository import (
+    SqlAlchemyMailTemplateRepository,
+)
 from app.mailing.infrastructure.rendering.sandboxed_jinja_renderer import SandboxedJinjaRenderer
-from app.shared.dependencies import get_ticketing_catalog
+from app.shared.dependencies import get_db_session, get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.dependencies import get_attendee_assignment_repo, get_team_repo
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
+
+
+async def get_mail_template_repo(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MailTemplateRepository:
+    return SqlAlchemyMailTemplateRepository(session)
 
 
 async def get_mail_audience(

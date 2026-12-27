@@ -30,6 +30,7 @@ from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository imp
     SqlAlchemyAttendeeAssignmentRepository,
     SqlAlchemyTeamRepository,
 )
+from tests.conftest import ADMIN
 
 ALLOWED = {"first_name", "team", "options"}
 MAIL = OutgoingMail("asso@example.org", "Asso", "ada@example.org", "Bonjour", "<p>Hi</p>", "Hi")
@@ -298,3 +299,178 @@ async def test_audience_is_the_attendees_with_team_staff_options_and_order(
 
 async def test_audience_of_an_unknown_occurrence_is_none(client, admin, session_factory):
     assert await _load_audience(session_factory, 999) is None
+
+
+# ── Templates API ─────────────────────────────────────────
+
+TEMPLATE = {
+    "name": "Équipes",
+    "subject": "{{ event.name }} : ton équipe",
+    "body_html": "<p>Salut {{ first_name }}, {% if team %}tu es chez les {{ team.name }}"
+    "{% else %}pas d'équipe"
+    "{% endif %}.</p>",
+}
+
+
+async def test_template_crud(client, admin):
+    created = await client.post("/api/v1/mail-templates", headers=admin, json=TEMPLATE)
+    assert created.status_code == 201, created.text
+    template = created.json()
+    assert template["updated_by_email"] == ADMIN and template["updated_at"]
+
+    listed = (await client.get("/api/v1/mail-templates", headers=admin)).json()
+    assert [(t["id"], t["name"]) for t in listed] == [(template["id"], "Équipes")]
+    assert "body_html" not in listed[0]
+
+    url = f"/api/v1/mail-templates/{template['id']}"
+    updated = await client.put(
+        url, headers=admin, json={**TEMPLATE, "name": "  Équipes 2026 ", "subject": "Hop"}
+    )
+    assert updated.status_code == 200 and updated.json()["name"] == "Équipes 2026"
+    assert (await client.get(url, headers=admin)).json()["subject"] == "Hop"
+
+    assert (await client.delete(url, headers=admin)).status_code == 204
+    assert (await client.get(url, headers=admin)).status_code == 404
+    assert (await client.delete(url, headers=admin)).status_code == 404
+    assert (await client.put(url, headers=admin, json=TEMPLATE)).status_code == 404
+
+
+async def test_template_names_are_unique(client, admin):
+    first = (await client.post("/api/v1/mail-templates", headers=admin, json=TEMPLATE)).json()
+    assert (await client.post("/api/v1/mail-templates", headers=admin, json=TEMPLATE)).status_code == 409
+    other = (
+        await client.post("/api/v1/mail-templates", headers=admin, json={**TEMPLATE, "name": "B"})
+    ).json()
+    renamed = await client.put(f"/api/v1/mail-templates/{other['id']}", headers=admin, json=TEMPLATE)
+    assert renamed.status_code == 409
+    same = await client.put(f"/api/v1/mail-templates/{first['id']}", headers=admin, json=TEMPLATE)
+    assert same.status_code == 200  # keeping its own name
+
+
+async def test_invalid_template_is_not_saved(client, admin):
+    bad = {**TEMPLATE, "subject": "{{ nickname }}", "body_html": "{% if team %}oops"}
+    response = await client.post("/api/v1/mail-templates", headers=admin, json=bad)
+    assert response.status_code == 400
+    assert response.json()["detail"].split("\n")[0] == "Objet : variable inconnue « nickname »"
+    assert "Contenu, ligne 1" in response.json()["detail"]
+    assert (await client.get("/api/v1/mail-templates", headers=admin)).json() == []
+
+
+async def test_variables_are_listed(client, admin):
+    variables = (await client.get("/api/v1/mail-variables", headers=admin)).json()
+    assert [v["name"] for v in variables] == [v.name for v in MAIL_VARIABLES]
+    assert variables[1] == {
+        "name": "first_name",
+        "type": "texte",
+        "description": "Prénom",
+        "example": "Alice",
+    }
+
+
+async def test_only_admins_reach_templates(client, member, treasurer):
+    for headers in (member, treasurer):
+        assert (await client.get("/api/v1/mail-templates", headers=headers)).status_code == 403
+        assert (
+            await client.post("/api/v1/mail-templates", headers=headers, json=TEMPLATE)
+        ).status_code == 403
+        assert (await client.get("/api/v1/mail-variables", headers=headers)).status_code == 403
+
+
+# ── Preview API ───────────────────────────────────────────
+
+
+def _preview(occurrence_id: int, **overrides) -> dict:
+    return {
+        "subject": TEMPLATE["subject"],
+        "body_html": TEMPLATE["body_html"],
+        "occurrence_id": occurrence_id,
+    } | (overrides)
+
+
+async def test_preview_renders_for_the_first_attendee_by_default(client, admin, setup_data):
+    response = await client.post(
+        "/api/v1/mail-templates/preview", headers=admin, json=_preview(setup_data["occurrence_id"])
+    )
+    assert response.status_code == 200, response.text
+    preview = response.json()
+    assert preview["errors"] == [] and preview["subject"] == "Festival : ton équipe"
+    assert preview["recipient"]["full_name"] == "Alice Martin"
+    assert "<p>Salut Alice, pas d'équipe.</p>" in preview["html"]  # template text is not escaped
+    assert "Salut Alice, pas d'équipe." in preview["text"]
+
+
+async def test_preview_for_a_chosen_attendee_shows_their_team(client, admin, setup_data):
+    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    red = (
+        await client.post(f"{base}/teams", headers=admin, json={"name": "Rouge", "color": "#ff0000"})
+    ).json()
+    emma = next(
+        a for a in (await client.get(f"{base}/attendees", headers=admin)).json() if a["name"] == "Emma"
+    )
+    await client.put(
+        f"{base}/attendees/{emma['id']}", headers=admin, json={"is_staff": False, "team_id": red["id"]}
+    )
+
+    preview = (
+        await client.post(
+            "/api/v1/mail-templates/preview",
+            headers=admin,
+            json=_preview(setup_data["occurrence_id"], attendee_id=emma["id"]),
+        )
+    ).json()
+    assert preview["recipient"] == {
+        "attendee_id": emma["id"],
+        "full_name": "Emma Moreau",
+        "email": "emma@example.org",
+    }
+    assert "tu es chez les Rouge" in preview["text"]
+
+
+async def test_preview_returns_template_problems_instead_of_failing(client, admin, setup_data):
+    occurrence_id = setup_data["occurrence_id"]
+    unknown = (
+        await client.post(
+            "/api/v1/mail-templates/preview",
+            headers=admin,
+            json=_preview(occurrence_id, body_html="{{ nope }}"),
+        )
+    ).json()
+    assert unknown["errors"] == ["Contenu : variable inconnue « nope »"] and unknown["html"] == ""
+    no_team = (
+        await client.post(
+            "/api/v1/mail-templates/preview",
+            headers=admin,
+            json=_preview(occurrence_id, body_html="{{ team.name }}"),
+        )
+    ).json()
+    assert len(no_team["errors"]) == 1 and no_team["recipient"]["full_name"] == "Alice Martin"
+
+
+async def test_preview_without_attendees_uses_example_values(client, admin, setup_data):
+    occurrence = (
+        await client.post(
+            f"/api/v1/events/{setup_data['event_id']}/occurrences",
+            headers=admin,
+            json={"name": "2027", "date": "2027-03-13"},
+        )
+    ).json()
+    preview = (
+        await client.post("/api/v1/mail-templates/preview", headers=admin, json=_preview(occurrence["id"]))
+    ).json()
+    assert preview["recipient"] is None and "tu es chez les Rouge" in preview["text"]
+
+
+async def test_preview_of_unknown_occurrence_or_attendee(client, admin, setup_data):
+    url = "/api/v1/mail-templates/preview"
+    assert (await client.post(url, headers=admin, json=_preview(999))).status_code == 404
+    response = await client.post(
+        url, headers=admin, json=_preview(setup_data["occurrence_id"], attendee_id="x")
+    )
+    assert response.status_code == 400
+
+
+async def test_only_admins_preview(client, member, setup_data):
+    response = await client.post(
+        "/api/v1/mail-templates/preview", headers=member, json=_preview(setup_data["occurrence_id"])
+    )
+    assert response.status_code == 403
