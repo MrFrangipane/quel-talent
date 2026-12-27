@@ -234,6 +234,45 @@ async def test_link_an_invitee_to_a_ticket(client, admin, setup_data):
     assert unlinked.json()["has_ticket"] is False and unlinked.json()["linked_by_hand"] is False
 
 
+async def test_invite_ticket_holders(client, admin, setup_data):
+    """Chloé bought her ticket and David's with her email: only the first of the two joins the list."""
+    occurrence_id = setup_data["occurrence_id"]
+    await _import(client, admin, occurrence_id, "alice@example.org")
+    holders = {
+        h["full_name"]: h["attendee_id"]
+        for h in (await _invitees(client, admin, occurrence_id))["uninvited_holders"]
+    }
+    assert set(holders) == {"Bruno Durand", "Chloé Petit", "David Leroy", "Emma Moreau"}
+
+    ids = [holders[name] for name in ("Chloé Petit", "David Leroy", "Bruno Durand")]
+    response = await client.post(
+        f"/api/v1/occurrences/{occurrence_id}/invitees/from-holders",
+        headers=admin,
+        json={"attendee_ids": [*ids, "not-a-ticket"], "group": " Billetterie "},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {"added": 2, "skipped": 2}
+
+    listing = await _invitees(client, admin, occurrence_id)
+    invitees = _by_email(listing)
+    chloe, bruno = invitees["chloe@example.org"], invitees["bruno@example.org"]
+    assert (chloe["first_name"], chloe["last_name"], chloe["group"]) == ("Chloé", "Petit", "Billetterie")
+    assert chloe["linked_by_hand"] and chloe["person_attendee_id"] == holders["Chloé Petit"]
+    assert bruno["person_attendee_id"] == holders["Bruno Durand"]
+    assert {h["full_name"] for h in listing["uninvited_holders"]} == {"David Leroy", "Emma Moreau"}
+
+    again = await client.post(
+        f"/api/v1/occurrences/{occurrence_id}/invitees/from-holders",
+        headers=admin,
+        json={"attendee_ids": [holders["Bruno Durand"]]},
+    )
+    assert again.json() == {"added": 0, "skipped": 1}
+    missing = await client.post(
+        "/api/v1/occurrences/999/invitees/from-holders", headers=admin, json={"attendee_ids": ["x"]}
+    )
+    assert missing.status_code == 404
+
+
 async def test_delete_invitees(client, admin, setup_data):
     occurrence_id = setup_data["occurrence_id"]
     await _import(client, admin, occurrence_id, "alice@example.org\nzoe@example.org\nbob@example.org")

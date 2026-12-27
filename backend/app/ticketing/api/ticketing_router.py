@@ -18,6 +18,7 @@ from app.ticketing.application.commands.manage_invitees import (
     DeleteInviteeCommand,
     DeleteOccurrenceInviteesCommand,
     ImportInviteesCommand,
+    InviteHoldersCommand,
     LinkInviteeCommand,
     UpdateInviteeCommand,
 )
@@ -37,6 +38,8 @@ from app.ticketing.application.dto.ticketing_dto import (
     InviteesDeletedResponse,
     InviteesResponse,
     InviteeUpdateRequest,
+    InviteHoldersRequest,
+    InviteHoldersResponse,
     OptionSalesResponse,
     TeamRequest,
     TeamResponse,
@@ -278,6 +281,24 @@ async def import_invitees(
     occurrence_id: int, body: InviteeImportRequest, user: Admin, directory: Directory, repo: InviteeRepo
 ):
     return _found(await ImportInviteesCommand(directory, repo).execute(occurrence_id, body, user.email))
+
+
+@invitees_router.post(
+    "/occurrences/{occurrence_id}/invitees/from-holders",
+    response_model=InviteHoldersResponse,
+    operation_id="invite_holders",
+)
+async def invite_holders(
+    occurrence_id: int,
+    body: InviteHoldersRequest,
+    user: Admin,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    command = InviteHoldersCommand(directory, catalog, assignment_repo, repo)
+    return _found(await command.execute(occurrence_id, body, user.email))
 
 
 @invitees_router.delete(

@@ -143,6 +143,13 @@ class InviteeImportRequest(BaseModel):
     group: str = Field(default="", max_length=64)  # the pass or origin, e.g. "Vague 1"
 
 
+class InviteHoldersRequest(BaseModel):
+    """Ticket holders nobody invited, to add to the invite list (each linked to their own ticket)."""
+
+    attendee_ids: list[str] = Field(min_length=1, max_length=5000)
+    group: str = Field(default="", max_length=64)
+
+
 class InviteeUpdateRequest(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     first_name: str = Field(default="", max_length=255)
@@ -166,6 +173,13 @@ class InviteeImportResponse(BaseModel):
     added: int
     already_invited: int  # left unchanged
     rejected: list[RejectedLineResponse]
+
+
+class InviteHoldersResponse(BaseModel):
+    added: int
+    # Already someone's ticket, no longer a ticket, or bought with an email already on the list (a friend's
+    # ticket: link that invitee to it by hand instead).
+    skipped: int
 
 
 class InviteeTicketResponse(BaseModel):

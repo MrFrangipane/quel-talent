@@ -7,6 +7,8 @@ from app.ticketing.application.dto.ticketing_dto import (
     InviteeLinkRequest,
     InviteeResponse,
     InviteeUpdateRequest,
+    InviteHoldersRequest,
+    InviteHoldersResponse,
     RejectedLineResponse,
     to_invitee_response,
 )
@@ -90,6 +92,44 @@ class ImportInviteesCommand:
                 RejectedLineResponse(line=r.line, text=r.text, reason=r.reason) for r in parsed.rejected
             ],
         )
+
+
+class InviteHoldersCommand(_InviteeCommand):
+    """Adds ticket holders nobody invited to the list, e.g. after a legacy import or a sale outside the
+    invitations. Each new invitee is linked to its ticket, so it is that holder even among a group's tickets.
+    One email is on the list once: the second ticket bought with an email is skipped."""
+
+    async def execute(
+        self, occurrence_id: int, body: InviteHoldersRequest, user_email: str
+    ) -> InviteHoldersResponse | None:
+        occurrence = await self._directory.find_occurrence(occurrence_id)
+        if occurrence is None:
+            return None
+        attendees = await load_attendees(occurrence, self._catalog, self._assignment_repo)
+        invitees = await self._repo.get_invitees(occurrence_id)
+        uninvited = {holder.id: holder for holder in match_invitees(invitees, attendees).uninvited}
+        known = {invitee.email for invitee in invitees}
+        group = body.group.strip()
+        new: list[Invitee] = []
+        for attendee_id in dict.fromkeys(body.attendee_ids):
+            holder = uninvited.get(attendee_id)
+            email = normalize_email(holder.email) if holder else ""
+            if holder is None or not is_valid_email(email) or email in known:
+                continue
+            known.add(email)
+            new.append(
+                Invitee(
+                    occurrence_id=occurrence_id,
+                    email=email,
+                    first_name=holder.name.strip(),
+                    last_name=holder.surname.strip(),
+                    group=group,
+                    added_by_email=user_email,
+                    linked_attendee_id=holder.id,
+                )
+            )
+        await self._repo.add_invitees(new)
+        return InviteHoldersResponse(added=len(new), skipped=len(body.attendee_ids) - len(new))
 
 
 class UpdateInviteeCommand(_InviteeCommand):
