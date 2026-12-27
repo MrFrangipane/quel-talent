@@ -1,4 +1,6 @@
 import asyncio
+import json
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -20,10 +22,11 @@ from app.mailing.domain.models.recipient import (
     RecipientContext,
     RecipientTeam,
 )
-from app.mailing.domain.models.recipient_filter import RecipientFilter, StaffFilter
+from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
 from app.mailing.domain.services.html_to_text import html_to_text
 from app.mailing.domain.services.mail_renderer import MailRenderingError
 from app.mailing.domain.services.mail_sender import MailIdentity, MailSendingError, OutgoingMail
+from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
@@ -37,6 +40,7 @@ from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository imp
     SqlAlchemyAttendeeAssignmentRepository,
     SqlAlchemyTeamRepository,
 )
+from app.ticketing.infrastructure.persistence.sqlalchemy_invitee_repository import SqlAlchemyInviteeRepository
 from tests.conftest import ADMIN
 
 ALLOWED = {"first_name", "team", "options"}
@@ -170,6 +174,21 @@ async def test_brevo_sender_posts_the_email(monkeypatch):
     assert b'"to":[{"email":"ada@example.org"}]' in seen["body"].replace(b" ", b"")
 
 
+async def test_brevo_sender_passes_the_unsubscribe_headers(monkeypatch):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(201, json={"messageId": "1"})
+
+    headers = UnsubscribeLinks("https://qt.example.org").headers("tok")
+    await _brevo(monkeypatch, handler).send(replace(MAIL, headers=headers))
+    assert seen["body"]["headers"] == {
+        "List-Unsubscribe": "<https://qt.example.org/api/v1/public/unsubscribe/tok>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    }
+
+
 async def test_brevo_refusal_becomes_a_sending_error(monkeypatch):
     sender = _brevo(monkeypatch, lambda request: httpx.Response(400, json={"message": "sender not valid"}))
     with pytest.raises(MailSendingError, match="400.*sender not valid"):
@@ -186,21 +205,39 @@ async def test_brevo_unreachable_becomes_a_sending_error(monkeypatch):
 
 # ── Variables ─────────────────────────────────────────────
 
-OCCURRENCE = AudienceOccurrence(id=1, name="2026", date=date(2026, 3, 14), event_name="Festival")
+OCCURRENCE = AudienceOccurrence(
+    id=1, name="2026", date=date(2026, 3, 14), event_name="Festival", ticket_url="https://tickets.example.org"
+)
 RED = RecipientTeam(1, "Rouge", "#ff0000")
 
 
 def _recipient(attendee_id="a", team=RED, is_staff=False, options=("Repas",)) -> RecipientContext:
     return RecipientContext(
-        attendee_id=attendee_id,
+        contact_key=f"attendee:{attendee_id}",
         email=f"{attendee_id}@example.org",
         first_name="Alice",
         last_name="Martin",
+        occurrence=OCCURRENCE,
+        attendee_id=attendee_id,
+        has_ticket=True,
         is_staff=is_staff,
         team=team,
         options=tuple(options),
         order_id=1001,
+    )
+
+
+def _invitee(invitee_id: int, group: str = "", has_ticket: bool = False) -> RecipientContext:
+    return RecipientContext(
+        contact_key=f"invitee:{invitee_id}",
+        email=f"i{invitee_id}@example.org",
+        first_name="Zoé",
+        last_name="",
         occurrence=OCCURRENCE,
+        invitee_id=invitee_id,
+        is_invited=True,
+        has_ticket=has_ticket,
+        group=group,
     )
 
 
@@ -209,7 +246,7 @@ def test_every_listed_variable_is_provided_and_renders(renderer):
     assert renderer.check("x", body, ALLOWED_VARIABLE_NAMES) == []
     text = renderer.render("x", body, _recipient().variables()).text
     assert text == (
-        "a@example.org | Alice | Martin | Alice Martin | False"
+        "a@example.org | Alice | Martin | Alice Martin | True | https://tickets.example.org | False"
         " | {'name': 'Rouge', 'color': '#ff0000'} | Rouge | #ff0000"
         " | ['Repas'] | 1001 | 2026 | 14/03/2026 | Festival"
     )
@@ -226,6 +263,12 @@ def test_without_team_a_template_can_test_it_but_not_read_its_name(renderer):
         renderer.render("x", "{{ team.name }}", variables)
 
 
+def test_an_invitee_without_ticket_has_empty_ticket_values(renderer):
+    variables = _invitee(1).variables()
+    template = "{{ has_ticket }}|{{ order_id }}|{{ options }}|{% if team %}x{% endif %}|{{ ticket_url }}"
+    assert renderer.render("x", template, variables).text == "False||[]||https://tickets.example.org"
+
+
 # ── Recipient filter ──────────────────────────────────────
 
 BLUE = RecipientTeam(2, "Bleue", "#0000ff")
@@ -234,14 +277,34 @@ PEOPLE = [
     _recipient("blue-staff", team=BLUE, is_staff=True, options=("T-shirt",)),
     _recipient("none", team=None, options=()),
 ]
+INVITED = [_invitee(1, "Vague 1"), _invitee(2, "Vague 2"), _invitee(3, "Vague 1", has_ticket=True)]
 
 
-def _ids(recipient_filter: RecipientFilter) -> list[str]:
-    return [r.attendee_id for r in recipient_filter.select(PEOPLE)]
+def _ids(recipient_filter: RecipientFilter, people=PEOPLE) -> list[str]:
+    return [r.contact_key.split(":")[1] for r in recipient_filter.select(people)]
 
 
-def test_empty_filter_keeps_everyone():
+def test_empty_filter_keeps_every_ticket_holder():
     assert _ids(RecipientFilter(occurrence_id=1)) == ["red", "blue-staff", "none"]
+    assert _ids(RecipientFilter(occurrence_id=1), PEOPLE + INVITED) == ["red", "blue-staff", "none"]
+
+
+def test_filter_by_audience():
+    everyone = PEOPLE + INVITED
+    # Invitee 3 bought tickets for a group without being told apart: not a holder, but not "without ticket".
+    assert _ids(RecipientFilter(1, audience=AudienceKind.INVITED_WITHOUT_TICKET), everyone) == ["1", "2"]
+    assert _ids(RecipientFilter(1, audience=AudienceKind.INVITED), everyone) == ["1", "2", "3"]
+    assert len(_ids(RecipientFilter(1, audience=AudienceKind.EVERYONE), everyone)) == 6
+
+
+def test_filter_by_group_keeps_only_invitees_of_those_groups():
+    by_group = RecipientFilter(1, audience=AudienceKind.EVERYONE, groups=frozenset({"Vague 1"}))
+    assert _ids(by_group, PEOPLE + INVITED) == ["1", "3"]
+
+
+def test_ticket_criteria_keep_only_ticket_holders():
+    no_staff = RecipientFilter(1, audience=AudienceKind.EVERYONE, staff=StaffFilter.EXCLUDE)
+    assert _ids(no_staff, PEOPLE + INVITED) == ["red", "none"]
 
 
 def test_filter_by_team_and_without_team():
@@ -275,6 +338,7 @@ async def _load_audience(session_factory, occurrence_id: int):
             DemoHelloAssoCatalog(),
             SqlAlchemyAttendeeAssignmentRepository(session),
             SqlAlchemyTeamRepository(session),
+            SqlAlchemyInviteeRepository(session),
         ).load(occurrence_id)
 
 
@@ -294,9 +358,12 @@ async def test_audience_is_the_attendees_with_team_staff_options_and_order(
 
     audience = await _load_audience(session_factory, occurrence_id)
 
-    assert audience.occurrence == AudienceOccurrence(occurrence_id, "2026", date(2026, 3, 14), "Festival")
+    assert audience.occurrence == AudienceOccurrence(
+        occurrence_id, "2026", date(2026, 3, 14), "Festival", "https://www.helloasso.com/"
+    )
     assert [r.first_name for r in audience.recipients] == ["Alice", "Bruno", "Chloé", "David", "Emma"]
-    found = audience.find(bruno["id"])
+    assert all(r.has_ticket and r.is_holder and not r.is_invited for r in audience.recipients)
+    found = audience.find(f"attendee:{bruno['id']}")
     assert found.team == RecipientTeam(red["id"], "Rouge", "#ff0000") and found.is_staff
     assert found.options == ("Repas du samedi", "T-shirt") and found.order_id == 1002
     others = [r for r in audience.recipients if r.attendee_id != bruno["id"]]
@@ -423,11 +490,11 @@ async def test_preview_for_a_chosen_attendee_shows_their_team(client, admin, set
         await client.post(
             "/api/v1/mail-templates/preview",
             headers=admin,
-            json=_preview(setup_data["occurrence_id"], attendee_id=emma["id"]),
+            json=_preview(setup_data["occurrence_id"], contact_key=f"attendee:{emma['id']}"),
         )
     ).json()
     assert preview["recipient"] == {
-        "attendee_id": emma["id"],
+        "contact_key": f"attendee:{emma['id']}",
         "full_name": "Emma Moreau",
         "email": "emma@example.org",
     }
@@ -472,7 +539,7 @@ async def test_preview_of_unknown_occurrence_or_attendee(client, admin, setup_da
     url = "/api/v1/mail-templates/preview"
     assert (await client.post(url, headers=admin, json=_preview(999))).status_code == 404
     response = await client.post(
-        url, headers=admin, json=_preview(setup_data["occurrence_id"], attendee_id="x")
+        url, headers=admin, json=_preview(setup_data["occurrence_id"], contact_key="attendee:x")
     )
     assert response.status_code == 400
 
@@ -537,11 +604,14 @@ async def test_summary_lists_recipients_and_shared_addresses(client, admin, setu
     everyone = (await _summary(client, admin, ctx)).json()
     assert everyone["recipient_count"] == 5 and everyone["rendering_failures"] == []
     assert everyone["shared_email_count"] == 1  # Chloé and David, on one order
+    assert everyone["excluded_already_received"] == 0 and everyone["excluded_unsubscribed"] == 0
     bruno = next(r for r in everyone["recipients"] if r["full_name"] == "Bruno Durand")
     assert bruno == {
-        "attendee_id": ctx["people"]["Bruno"]["id"],
+        "contact_key": f"attendee:{ctx['people']['Bruno']['id']}",
         "full_name": "Bruno Durand",
         "email": "bruno@example.org",
+        "has_ticket": True,
+        "group": "",
         "team_name": "Rouge",
         "is_staff": True,
     }
@@ -594,7 +664,7 @@ async def test_test_mail_goes_only_to_the_admin(client, admin, setup_data, mail_
         json={
             "template_id": ctx["template_id"],
             "occurrence_id": ctx["occurrence_id"],
-            "attendee_id": ctx["people"]["Emma"]["id"],
+            "contact_key": f"attendee:{ctx['people']['Emma']['id']}",
         },
     )
     assert response.status_code == 200, response.text
@@ -637,11 +707,15 @@ async def test_campaign_freezes_the_rendered_emails(client, admin, setup_data, m
     }
     assert campaign["recipient_filter"] == {
         "occurrence_id": ctx["occurrence_id"],
+        "audience": "ticket_holders",
+        "groups": [],
         "team_ids": [ctx["red"]],
         "include_no_team": False,
         "staff": "all",
         "option_titles": [],
+        "not_received_series": [],
     }
+    assert campaign["series_id"] == campaign["id"]
     assert mail_sender.sent == []  # the background sender sends them
 
     await client.put(
@@ -812,7 +886,11 @@ class FlakySender(ConsoleMailSender):
 
 def _processor(session_factory, sender, max_attempts: int = 3) -> ProcessDeliveryQueueCommand:
     return ProcessDeliveryQueueCommand(
-        SqlAlchemyDeliveryQueue(session_factory), sender, IDENTITY, max_attempts
+        SqlAlchemyDeliveryQueue(session_factory),
+        sender,
+        IDENTITY,
+        max_attempts,
+        UnsubscribeLinks("https://qt.example.org"),
     )
 
 

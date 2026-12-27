@@ -1,0 +1,77 @@
+from app.mailing.application.dto.mailing_dto import (
+    MailContactResponse,
+    MailContactSeriesResponse,
+    MailContactsResponse,
+    MailSeriesResponse,
+    to_series_response,
+)
+from app.mailing.domain.models.campaign import best_statuses, group_series, merge_statuses
+from app.mailing.domain.models.recipient import attendee_contact_key
+from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
+from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
+from app.mailing.domain.services.mail_audience import MailAudience
+
+
+class GetMailSeriesQuery:
+    """The campaigns of an occurrence, one entry per series of passes, most recent first."""
+
+    def __init__(self, repo: MailCampaignRepository):
+        self._repo = repo
+
+    async def execute(self, occurrence_id: int) -> list[MailSeriesResponse]:
+        campaigns = await self._repo.get_occurrence_campaigns(occurrence_id)
+        return [to_series_response(series) for series in group_series(campaigns)]
+
+
+class GetMailContactsQuery:
+    """Everyone an occurrence's campaigns can reach, with what each of them received."""
+
+    def __init__(
+        self,
+        audience: MailAudience,
+        repo: MailCampaignRepository,
+        suppressions: MailSuppressionRepository,
+    ):
+        self._audience = audience
+        self._repo = repo
+        self._suppressions = suppressions
+
+    async def execute(self, occurrence_id: int) -> MailContactsResponse | None:
+        loaded = await self._audience.load(occurrence_id)
+        if loaded is None:
+            return None
+        campaigns = await self._repo.get_occurrence_campaigns(occurrence_id)
+        statuses = best_statuses(await self._repo.get_contact_deliveries(occurrence_id))
+        suppressed = await self._suppressions.find_suppressed({r.email for r in loaded.recipients})
+
+        contacts = []
+        for recipient in loaded.recipients:
+            by_series = merge_statuses(
+                statuses.get(recipient.contact_key, {}),
+                statuses.get(attendee_contact_key(recipient.attendee_id), {})
+                if recipient.attendee_id
+                else {},
+            )
+            contacts.append(
+                MailContactResponse(
+                    contact_key=recipient.contact_key,
+                    invitee_id=recipient.invitee_id,
+                    attendee_id=recipient.attendee_id,
+                    full_name=recipient.full_name,
+                    email=recipient.email,
+                    group=recipient.group,
+                    is_invited=recipient.is_invited,
+                    has_ticket=recipient.has_ticket,
+                    team_name=recipient.team.name if recipient.team else None,
+                    is_staff=recipient.is_staff,
+                    unsubscribed=recipient.email in suppressed,
+                    series=[
+                        MailContactSeriesResponse(series_id=series_id, status=status)
+                        for series_id, status in sorted(by_series.items())
+                    ],
+                )
+            )
+        contacts.sort(key=lambda c: (c.full_name.lower() or c.email, c.contact_key))
+        return MailContactsResponse(
+            series=[to_series_response(series) for series in group_series(campaigns)], contacts=contacts
+        )

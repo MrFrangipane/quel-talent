@@ -9,10 +9,12 @@ from app.mailing.domain.models.campaign import (
     Delivery,
     DeliveryCounts,
     DeliveryStatus,
+    MailSeries,
 )
 from app.mailing.domain.models.mail_template import MailTemplate
 from app.mailing.domain.models.recipient import MailVariable, RecipientContext
-from app.mailing.domain.models.recipient_filter import RecipientFilter, StaffFilter
+from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
+from app.mailing.domain.models.suppression import MailSuppression, SuppressionReason
 
 MAX_BODY_LENGTH = 200_000
 
@@ -48,18 +50,18 @@ class MailPreviewRequest(BaseModel):
     subject: str = Field(max_length=500)
     body_html: str = Field(max_length=MAX_BODY_LENGTH)
     occurrence_id: int
-    attendee_id: str | None = None  # default: the first attendee
+    contact_key: str | None = Field(default=None, max_length=80)  # default: the first contact
 
 
 class MailPreviewRecipientResponse(BaseModel):
-    attendee_id: str
+    contact_key: str
     full_name: str
     email: str
 
 
 class MailPreviewResponse(BaseModel):
     """The email as the recipient would get it. When `errors` is not empty the template cannot be rendered
-    and the other fields are empty. `recipient` is None when the occurrence has no attendee yet: the preview
+    and the other fields are empty. `recipient` is None when the occurrence has no contact yet: the preview
     then uses example values."""
 
     subject: str
@@ -71,14 +73,20 @@ class MailPreviewResponse(BaseModel):
 
 # ── Campaigns ─────────────────────────────────────────────
 class RecipientFilterDto(BaseModel):
-    """Each criterion left empty keeps everyone. Teams: in one of `team_ids`, or without a team when
-    `include_no_team`. Options: paid at least one of `option_titles`."""
+    """`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each
+    other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of
+    `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.
+    Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out
+    contacts who received (or are about to receive) a campaign of these series."""
 
     occurrence_id: int
+    audience: AudienceKind = AudienceKind.TICKET_HOLDERS
+    groups: list[str] = []
     team_ids: list[int] = []
     include_no_team: bool = False
     staff: StaffFilter = StaffFilter.ALL
     option_titles: list[str] = []
+    not_received_series: list[int] = []
 
 
 class MailRecipientsSummaryRequest(BaseModel):
@@ -87,15 +95,17 @@ class MailRecipientsSummaryRequest(BaseModel):
 
 
 class MailRecipientResponse(BaseModel):
-    attendee_id: str
+    contact_key: str
     full_name: str
     email: str
+    has_ticket: bool
+    group: str  # the invitee's group, empty for a ticket holder nobody invited
     team_name: str | None
     is_staff: bool
 
 
 class MailRenderingFailureResponse(BaseModel):
-    attendee_id: str
+    contact_key: str
     full_name: str
     error: str
 
@@ -103,10 +113,13 @@ class MailRenderingFailureResponse(BaseModel):
 class MailRecipientsSummaryResponse(BaseModel):
     """Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`
     is the number of addresses that would receive several emails (attendees on one order share an
-    address)."""
+    address). The excluded counts are contacts the filter selects but who already received one of its
+    series, or whose email is unsubscribed."""
 
     recipient_count: int
     shared_email_count: int
+    excluded_already_received: int
+    excluded_unsubscribed: int
     recipients: list[MailRecipientResponse]
     rendering_failures: list[MailRenderingFailureResponse]
 
@@ -114,7 +127,7 @@ class MailRecipientsSummaryResponse(BaseModel):
 class SendTestMailRequest(BaseModel):
     template_id: int
     occurrence_id: int
-    attendee_id: str | None = None  # whose values to use; default: the first attendee
+    contact_key: str | None = Field(default=None, max_length=80)  # whose values to use; default: the first
 
 
 class SendTestMailResponse(BaseModel):
@@ -138,6 +151,11 @@ class CreateMailCampaignRequest(BaseModel):
     client_request_id: str = Field(min_length=8, max_length=64)  # one per opened form, e.g. a UUID
 
 
+class CreateFollowUpRequest(BaseModel):
+    expected_recipient_count: int = Field(ge=1)  # as shown in the follow-up summary
+    client_request_id: str = Field(min_length=8, max_length=64)
+
+
 class MailDeliveryCountsResponse(BaseModel):
     queued: int
     sending: int
@@ -157,12 +175,14 @@ class MailCampaignResponse(BaseModel):
     status: CampaignStatus
     created_at: datetime.datetime | None
     created_by_email: str
+    series_id: int  # the id of the first pass
+    pass_number: int  # 1 for the first pass
     counts: MailDeliveryCountsResponse
 
 
 class MailDeliveryResponse(BaseModel):
     id: int
-    attendee_id: str
+    contact_key: str
     full_name: str
     email: str
     status: DeliveryStatus
@@ -182,6 +202,60 @@ class MailDeliveryContentResponse(MailDeliveryResponse):
     text: str
 
 
+class MailSeriesResponse(BaseModel):
+    """A campaign and the passes sent later to who had not received it."""
+
+    id: int  # the id of the first pass
+    template_name: str
+    subject_source: str
+    pass_count: int
+    first_sent_at: datetime.datetime | None
+    last_sent_at: datetime.datetime | None
+
+
+class MailContactSeriesResponse(BaseModel):
+    series_id: int
+    status: DeliveryStatus  # the best of the contact's deliveries in the series
+
+
+class MailContactResponse(BaseModel):
+    """An invitee, or a ticket holder nobody invited, with the campaigns they received."""
+
+    contact_key: str
+    invitee_id: int | None
+    attendee_id: str | None  # the ticket holder they are, when known
+    full_name: str
+    email: str
+    group: str
+    is_invited: bool
+    has_ticket: bool
+    team_name: str | None
+    is_staff: bool
+    unsubscribed: bool
+    series: list[MailContactSeriesResponse]  # only series with a delivery to them
+
+
+class MailContactsResponse(BaseModel):
+    series: list[MailSeriesResponse]
+    contacts: list[MailContactResponse]
+
+
+# ── Unsubscribe ───────────────────────────────────────────
+class UnsubscribeResponse(BaseModel):
+    email_masked: str  # a***@example.org
+    unsubscribed: bool  # already, for the page before confirming; true after confirming
+
+
+class MailSuppressionRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+
+
+class MailSuppressionResponse(BaseModel):
+    email: str
+    reason: SuppressionReason
+    created_at: datetime.datetime | None
+
+
 # ── Mapping ───────────────────────────────────────────────
 def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
     return RecipientFilter(
@@ -190,6 +264,9 @@ def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
         include_no_team=dto.include_no_team,
         staff=dto.staff,
         option_titles=frozenset(dto.option_titles),
+        audience=dto.audience,
+        groups=frozenset(group.strip() for group in dto.groups if group.strip()),
+        not_received_series=frozenset(dto.not_received_series),
     )
 
 
@@ -200,10 +277,15 @@ def to_recipient_filter_dto(recipient_filter: RecipientFilter) -> RecipientFilte
         include_no_team=recipient_filter.include_no_team,
         staff=recipient_filter.staff,
         option_titles=sorted(recipient_filter.option_titles),
+        audience=recipient_filter.audience,
+        groups=sorted(recipient_filter.groups),
+        not_received_series=sorted(recipient_filter.not_received_series),
     )
 
 
-def to_campaign_response(campaign: Campaign, counts: DeliveryCounts) -> MailCampaignResponse:
+def to_campaign_response(
+    campaign: Campaign, counts: DeliveryCounts, pass_number: int
+) -> MailCampaignResponse:
     return MailCampaignResponse(
         id=campaign.id,
         occurrence_id=campaign.occurrence_id,
@@ -214,6 +296,8 @@ def to_campaign_response(campaign: Campaign, counts: DeliveryCounts) -> MailCamp
         status=campaign.status,
         created_at=campaign.created_at,
         created_by_email=campaign.created_by_email,
+        series_id=campaign.series_id or campaign.id,
+        pass_number=pass_number,
         counts=MailDeliveryCountsResponse(**asdict(counts), total=counts.total),
     )
 
@@ -221,7 +305,7 @@ def to_campaign_response(campaign: Campaign, counts: DeliveryCounts) -> MailCamp
 def to_delivery_response(delivery: Delivery) -> MailDeliveryResponse:
     return MailDeliveryResponse(
         id=delivery.id,
-        attendee_id=delivery.attendee_id,
+        contact_key=delivery.contact_key,
         full_name=delivery.full_name,
         email=delivery.email,
         status=delivery.status,
@@ -233,9 +317,11 @@ def to_delivery_response(delivery: Delivery) -> MailDeliveryResponse:
 
 def to_recipient_response(recipient: RecipientContext) -> MailRecipientResponse:
     return MailRecipientResponse(
-        attendee_id=recipient.attendee_id,
+        contact_key=recipient.contact_key,
         full_name=recipient.full_name,
         email=recipient.email,
+        has_ticket=recipient.has_ticket,
+        group=recipient.group,
         team_name=recipient.team.name if recipient.team else None,
         is_staff=recipient.is_staff,
     )
@@ -258,4 +344,21 @@ def to_template_response(template: MailTemplate) -> MailTemplateResponse:
 def to_variable_response(variable: MailVariable) -> MailVariableResponse:
     return MailVariableResponse(
         name=variable.name, type=variable.type, description=variable.description, example=variable.example
+    )
+
+
+def to_series_response(series: MailSeries) -> MailSeriesResponse:
+    return MailSeriesResponse(
+        id=series.id,
+        template_name=series.template_name,
+        subject_source=series.subject_source,
+        pass_count=series.pass_count,
+        first_sent_at=series.first_sent_at,
+        last_sent_at=series.last_sent_at,
+    )
+
+
+def to_suppression_response(suppression: MailSuppression) -> MailSuppressionResponse:
+    return MailSuppressionResponse(
+        email=suppression.email, reason=suppression.reason, created_at=suppression.created_at
     )

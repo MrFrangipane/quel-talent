@@ -26,6 +26,12 @@ class MailRenderer(ABC):
         `allowed_variables` (top-level names, e.g. `team` for `{{ team.name }}`). Empty when valid."""
 
     @abstractmethod
-    def render(self, subject: str, body_html: str, variables: Mapping[str, Any]) -> RenderedMail:
-        """The complete email: subject, body inside the common layout, plain-text version. Raises
-        `MailRenderingError`."""
+    def render(
+        self,
+        subject: str,
+        body_html: str,
+        variables: Mapping[str, Any],
+        unsubscribe_url: str = "",
+    ) -> RenderedMail:
+        """The complete email: subject, body inside the common layout (with the unsubscribe link when
+        given), plain-text version. Raises `MailRenderingError`."""

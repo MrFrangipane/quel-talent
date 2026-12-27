@@ -53,7 +53,8 @@ For the association's move from its previous app only. An administrator imports 
 
 - **Replaced:** events, occurrences, departments, budgets, expense and income types, proofs, expense reports, teams,
   attendee assignments, surveys and their answers. Ids are kept, so survey links and report numbers still work.
-- **Kept:** users and proof states. A legacy proof state with no state of the same name here stops the import:
+- **Deleted:** email campaigns and their history, and invite lists: they belong to the replaced occurrences.
+- **Kept:** users, proof states and email templates. A legacy proof state with no state of the same name here stops the import:
   create it first.
 - **Added:** the users the legacy data refers to. Their names, emails and roles are read from Auth0 if its
   application may use the Management API (`read:users`, `read:roles`). Otherwise they are completed at first login.

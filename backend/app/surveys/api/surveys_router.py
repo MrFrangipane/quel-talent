@@ -6,6 +6,8 @@ from fastapi.responses import StreamingResponse
 
 from app.identity.dependencies import require_accountant, require_staff_or_accountant
 from app.identity.domain.models.user import User
+from app.shared.dependencies import get_client_key, get_rate_limiter
+from app.shared.domain.services.rate_limiter import RateLimiter
 from app.surveys.application.commands.answer_survey import (
     LoadAttendeeAnswersCommand,
     LookupOrderCommand,
@@ -36,9 +38,8 @@ from app.surveys.application.queries.get_survey_answers import (
     GetSurveyAnswersQuery,
 )
 from app.surveys.application.queries.get_surveys import GetPublicSurveyQuery, GetSurveyQuery, GetSurveysQuery
-from app.surveys.dependencies import get_client_key, get_rate_limiter, get_survey_audience, get_survey_repo
+from app.surveys.dependencies import get_survey_audience, get_survey_repo
 from app.surveys.domain.repositories.survey_repository import SurveyRepository
-from app.surveys.domain.services.rate_limiter import RateLimiter
 from app.surveys.domain.services.survey_audience import SurveyAudience
 
 surveys_router = APIRouter()

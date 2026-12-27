@@ -15,7 +15,8 @@ class GetMailCampaignsQuery:
     async def execute(self) -> list[MailCampaignResponse]:
         campaigns = await self._repo.get_all_campaigns()
         counts = await self._repo.count_deliveries([c.id for c in campaigns])
-        return [to_campaign_response(c, counts[c.id]) for c in campaigns]
+        passes = await self._repo.pass_numbers(campaigns)
+        return [to_campaign_response(c, counts[c.id], passes.get(c.id, 1)) for c in campaigns]
 
 
 class GetMailCampaignQuery:
@@ -27,8 +28,9 @@ class GetMailCampaignQuery:
         if campaign is None:
             return None
         counts = await self._repo.count_deliveries([campaign_id])
+        passes = await self._repo.pass_numbers([campaign])
         return MailCampaignDetailResponse(
-            **to_campaign_response(campaign, counts[campaign_id]).model_dump(),
+            **to_campaign_response(campaign, counts[campaign_id], passes.get(campaign_id, 1)).model_dump(),
             body_source=campaign.body_source,
             deliveries=[to_delivery_response(d) for d in await self._repo.get_deliveries(campaign_id)],
         )

@@ -21,6 +21,8 @@ class BrevoMailSender(MailSender):
             "htmlContent": mail.html,
             "textContent": mail.text,
         }
+        if mail.headers:
+            payload["headers"] = dict(mail.headers)
         try:
             async with httpx.AsyncClient(timeout=30, headers=self._headers) as http:
                 response = await http.post(self._url, json=payload)

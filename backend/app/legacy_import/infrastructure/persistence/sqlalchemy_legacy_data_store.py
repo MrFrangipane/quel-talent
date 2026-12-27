@@ -8,6 +8,7 @@ from app.finance.infrastructure.persistence import sqlalchemy_finance_orm  # noq
 from app.finance.infrastructure.persistence.sqlalchemy_finance_orm import ProofStateORM
 from app.legacy_import.domain.models.legacy_import import TargetRows
 from app.legacy_import.domain.services.ports import LegacyDataStore
+from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
 from app.shared.persistence.sqlalchemy_database import Base
 from app.surveys.infrastructure.persistence import sqlalchemy_survey_orm  # noqa: F401
 from app.ticketing.infrastructure.persistence import sqlalchemy_attendee_orm  # noqa: F401
@@ -29,6 +30,15 @@ REPLACED_TABLES = (
     "survey_responses",
 )
 
+# Emptied, never filled: they point to the occurrences the import replaces. Children first.
+# `invitees` is registered by `sqlalchemy_attendee_orm`, imported above.
+# `mail_templates` stays: a template does not depend on an occurrence.
+CLEARED_TABLES = (
+    "mail_deliveries",
+    "mail_campaigns",
+    "invitees",
+)
+
 
 class SqlAlchemyLegacyDataStore(LegacyDataStore):
     def __init__(self, session: AsyncSession):
@@ -42,7 +52,7 @@ class SqlAlchemyLegacyDataStore(LegacyDataStore):
         unknown = set(rows) - set(REPLACED_TABLES)
         if unknown:
             raise ValueError(f"Not replaceable by the legacy import: {sorted(unknown)}")
-        for name in reversed(REPLACED_TABLES):
+        for name in (*CLEARED_TABLES, *reversed(REPLACED_TABLES)):
             await self._session.execute(delete(self._table(name)))
         for name in REPLACED_TABLES:
             if rows.get(name):

@@ -15,16 +15,18 @@ class MailVariable:
 
 # The only values a template may use. `RecipientContext.variables()` provides exactly these.
 MAIL_VARIABLES: tuple[MailVariable, ...] = (
-    MailVariable("email", "texte", "Adresse email du participant", "alice@example.org"),
+    MailVariable("email", "texte", "Adresse email du destinataire", "alice@example.org"),
     MailVariable("first_name", "texte", "Prénom", "Alice"),
     MailVariable("last_name", "texte", "Nom", "Martin"),
     MailVariable("full_name", "texte", "Prénom et nom", "Alice Martin"),
+    MailVariable("has_ticket", "booléen", "A déjà un billet", "{% if has_ticket %}…{% endif %}"),
+    MailVariable("ticket_url", "texte", "Page HelloAsso de l'édition, vide si aucune", "https://www.helloasso.com/…"),
     MailVariable("is_staff", "booléen", "Le participant est staff", "{% if is_staff %}…{% endif %}"),
     MailVariable("team", "équipe ou vide", "Équipe, vide si aucune", "{% if team %}…{% endif %}"),
     MailVariable("team.name", "texte", "Nom de l'équipe", "Rouge"),
     MailVariable("team.color", "texte", "Couleur de l'équipe (#rrggbb)", "#e11d48"),
     MailVariable("options", "liste", "Options payées", "{% for option in options %}{{ option }}{% endfor %}"),
-    MailVariable("order_id", "texte", "Numéro de commande HelloAsso", "1001"),
+    MailVariable("order_id", "texte", "Numéro de commande HelloAsso, vide sans billet", "1001"),
     MailVariable("occurrence.name", "texte", "Nom de l'édition", "2026"),
     MailVariable("occurrence.date", "texte", "Date de l'édition (jj/mm/aaaa)", "14/03/2026"),
     MailVariable("event.name", "texte", "Nom de l'évènement", "Festival"),
@@ -47,21 +49,49 @@ class AudienceOccurrence:
     name: str
     date: date
     event_name: str
+    ticket_url: str = ""  # the HelloAsso page of the first linked HelloAsso event
+
+
+CONTACT_INVITEE = "invitee"
+CONTACT_ATTENDEE = "attendee"
+
+
+def invitee_contact_key(invitee_id: int) -> str:
+    return f"{CONTACT_INVITEE}:{invitee_id}"
+
+
+def attendee_contact_key(attendee_id: str) -> str:
+    return f"{CONTACT_ATTENDEE}:{attendee_id}"
 
 
 @dataclass(frozen=True)
 class RecipientContext:
-    """One attendee of an occurrence, with everything a template may say about them."""
+    """One contact of an occurrence, with everything a template may say about them. A contact is an
+    invitee (with or without a ticket) or a ticket holder nobody invited. `contact_key` identifies them
+    across campaigns, before and after they buy: `invitee:<id>` or `attendee:<id>`.
 
-    attendee_id: str
+    `attendee_id` is set when the contact is one specific ticket holder; team, staff, options and order
+    come from that ticket and stay empty otherwise. `has_ticket` is also true for an invitee who bought
+    tickets for a group without being told apart among them."""
+
+    contact_key: str
     email: str
     first_name: str
     last_name: str
-    is_staff: bool
-    team: RecipientTeam | None
-    options: tuple[str, ...]
-    order_id: int
     occurrence: AudienceOccurrence
+    attendee_id: str | None = None
+    invitee_id: int | None = None
+    is_invited: bool = False
+    has_ticket: bool = False
+    group: str = ""
+    is_staff: bool = False
+    team: RecipientTeam | None = None
+    options: tuple[str, ...] = ()
+    order_id: int | None = None
+
+    @property
+    def is_holder(self) -> bool:
+        return self.attendee_id is not None
 
     @property
     def full_name(self) -> str:
@@ -73,10 +103,12 @@ class RecipientContext:
             "first_name": self.first_name,
             "last_name": self.last_name,
             "full_name": self.full_name,
+            "has_ticket": self.has_ticket,
+            "ticket_url": self.occurrence.ticket_url,
             "is_staff": self.is_staff,
             "team": {"name": self.team.name, "color": self.team.color} if self.team else None,
             "options": list(self.options),
-            "order_id": str(self.order_id),
+            "order_id": str(self.order_id) if self.order_id is not None else "",
             "occurrence": {
                 "name": self.occurrence.name,
                 "date": self.occurrence.date.strftime("%d/%m/%Y"),
@@ -86,26 +118,28 @@ class RecipientContext:
 
 
 def example_recipient(occurrence: AudienceOccurrence) -> RecipientContext:
-    """Stands in for an attendee to preview a template before anyone has a ticket."""
+    """Stands in for a contact to preview a template before anyone is invited or has a ticket."""
     return RecipientContext(
-        attendee_id="",
+        contact_key="",
         email="alice@example.org",
         first_name="Alice",
         last_name="Martin",
-        is_staff=False,
+        occurrence=occurrence,
+        attendee_id="",
+        is_invited=True,
+        has_ticket=True,
         team=RecipientTeam(0, "Rouge", "#e11d48"),
         options=("Repas du samedi",),
         order_id=1001,
-        occurrence=occurrence,
     )
 
 
 @dataclass(frozen=True)
 class Audience:
-    """The attendees of an occurrence, sorted by name."""
+    """The contacts of an occurrence: invitees, then ticket holders nobody invited."""
 
     occurrence: AudienceOccurrence
     recipients: list[RecipientContext] = field(default_factory=list)
 
-    def find(self, attendee_id: str) -> RecipientContext | None:
-        return next((r for r in self.recipients if r.attendee_id == attendee_id), None)
+    def find(self, contact_key: str) -> RecipientContext | None:
+        return next((r for r in self.recipients if r.contact_key == contact_key), None)

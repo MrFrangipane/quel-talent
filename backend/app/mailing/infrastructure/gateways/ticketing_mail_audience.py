@@ -1,14 +1,26 @@
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
-from app.mailing.domain.models.recipient import Audience, AudienceOccurrence, RecipientContext, RecipientTeam
+from app.mailing.domain.models.recipient import (
+    Audience,
+    AudienceOccurrence,
+    RecipientContext,
+    RecipientTeam,
+    attendee_contact_key,
+    invitee_contact_key,
+)
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
+from app.ticketing.domain.models.attendee import Attendee
+from app.ticketing.domain.models.invitee import normalize_email
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
+from app.ticketing.domain.repositories.invitee_repository import InviteeRepository
+from app.ticketing.domain.services.invitee_matching import match_invitees
 from app.ticketing.domain.services.occurrence_directory import TicketedOccurrence
 
 
 class TicketingMailAudience(MailAudience):
-    """Attendees as the ticketing pages show them: ticket holders merged with their staff flag and team."""
+    """Contacts as the ticketing pages show them: the invite list matched with the ticket holders, who are
+    merged with their staff flag and team."""
 
     def __init__(
         self,
@@ -17,12 +29,14 @@ class TicketingMailAudience(MailAudience):
         catalog: TicketingCatalog,
         assignment_repo: AttendeeAssignmentRepository,
         team_repo: TeamRepository,
+        invitee_repo: InviteeRepository,
     ):
         self._event_repo = event_repo
         self._occurrence_repo = occurrence_repo
         self._catalog = catalog
         self._assignment_repo = assignment_repo
         self._team_repo = team_repo
+        self._invitee_repo = invitee_repo
 
     async def load(self, occurrence_id: int) -> Audience | None:
         occurrence = await self._occurrence_repo.find_occurrence_by_id(occurrence_id)
@@ -34,6 +48,7 @@ class TicketingMailAudience(MailAudience):
             name=occurrence.name,
             date=occurrence.date,
             event_name=event.name if event else "",
+            ticket_url=await self._ticket_url(list(occurrence.helloasso_slugs)),
         )
         ticketed = TicketedOccurrence(
             id=occurrence_id,
@@ -46,20 +61,49 @@ class TicketingMailAudience(MailAudience):
             for team in await self._team_repo.get_all_teams(occurrence_id)
         }
         attendees = await load_attendees(ticketed, self._catalog, self._assignment_repo)
-        return Audience(
-            occurrence=audience_occurrence,
-            recipients=[
+        matching = match_invitees(await self._invitee_repo.get_invitees(occurrence_id), attendees)
+
+        def ticket_fields(attendee: Attendee) -> dict:
+            return {
+                "attendee_id": attendee.id,
+                "has_ticket": True,
+                "is_staff": attendee.is_staff,
+                "team": teams.get(attendee.team_id) if attendee.team_id is not None else None,
+                "options": tuple(attendee.paid_options),
+                "order_id": attendee.order_id,
+            }
+
+        recipients: list[RecipientContext] = []
+        for match in matching.invitees:
+            invitee, person = match.invitee, match.person
+            assert invitee.id is not None
+            named = bool(invitee.first_name or invitee.last_name)
+            recipients.append(
                 RecipientContext(
-                    attendee_id=attendee.id,
-                    email=attendee.email.strip().lower(),
-                    first_name=attendee.name,
-                    last_name=attendee.surname,
-                    is_staff=attendee.is_staff,
-                    team=teams.get(attendee.team_id) if attendee.team_id is not None else None,
-                    options=tuple(attendee.paid_options),
-                    order_id=attendee.order_id,
+                    contact_key=invitee_contact_key(invitee.id),
+                    email=invitee.email,
+                    first_name=invitee.first_name if named or person is None else person.name,
+                    last_name=invitee.last_name if named or person is None else person.surname,
                     occurrence=audience_occurrence,
+                    invitee_id=invitee.id,
+                    is_invited=True,
+                    group=invitee.group,
+                    **(ticket_fields(person) if person else {"has_ticket": match.has_ticket}),
                 )
-                for attendee in attendees
-            ],
+            )
+        recipients.extend(
+            RecipientContext(
+                contact_key=attendee_contact_key(attendee.id),
+                email=normalize_email(attendee.email),
+                first_name=attendee.name,
+                last_name=attendee.surname,
+                occurrence=audience_occurrence,
+                **ticket_fields(attendee),
+            )
+            for attendee in matching.uninvited
         )
+        return Audience(occurrence=audience_occurrence, recipients=recipients)
+
+    async def _ticket_url(self, slugs: list[str]) -> str:
+        event = await self._catalog.get_event(slugs[0]) if slugs else None
+        return event.url if event else ""

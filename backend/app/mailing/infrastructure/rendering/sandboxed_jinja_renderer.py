@@ -42,14 +42,23 @@ class SandboxedJinjaRenderer(MailRenderer):
             ]
         return problems
 
-    def render(self, subject: str, body_html: str, variables: Mapping[str, Any]) -> RenderedMail:
+    def render(
+        self,
+        subject: str,
+        body_html: str,
+        variables: Mapping[str, Any],
+        unsubscribe_url: str = "",
+    ) -> RenderedMail:
         try:
             rendered_subject = self._subject_environment.from_string(subject).render(variables)
             body = self._body_environment.from_string(body_html).render(variables)
         except TemplateError as error:
             raise MailRenderingError(f"Modèle invalide : {error.message or error}") from error
         html = self._layout_environment.get_template(LAYOUT_TEMPLATE).render(
-            **self._layout_variables, subject=rendered_subject, body=Markup(body)
+            **self._layout_variables,
+            subject=rendered_subject,
+            body=Markup(body),
+            unsubscribe_url=unsubscribe_url,
         )
         one_line_subject = " ".join(rendered_subject.split())
         return RenderedMail(

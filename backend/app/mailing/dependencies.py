@@ -7,12 +7,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.events.dependencies import get_event_repo, get_occurrence_repo
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.mailing.application.campaign_planning import CampaignPlanner
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
+from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailIdentity, MailSender
+from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
@@ -20,6 +23,9 @@ from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository impor
     SqlAlchemyMailCampaignRepository,
 )
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
+from app.mailing.infrastructure.persistence.sqlalchemy_suppression_repository import (
+    SqlAlchemyMailSuppressionRepository,
+)
 from app.mailing.infrastructure.persistence.sqlalchemy_template_repository import (
     SqlAlchemyMailTemplateRepository,
 )
@@ -28,8 +34,9 @@ from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
 from app.shared.dependencies import get_db_session, get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.shared.persistence.sqlalchemy_database import async_session_factory
-from app.ticketing.dependencies import get_attendee_assignment_repo, get_team_repo
+from app.ticketing.dependencies import get_attendee_assignment_repo, get_invitee_repo, get_team_repo
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
+from app.ticketing.domain.repositories.invitee_repository import InviteeRepository
 
 
 async def get_mail_template_repo(
@@ -44,14 +51,34 @@ async def get_mail_campaign_repo(
     return SqlAlchemyMailCampaignRepository(session)
 
 
+async def get_mail_suppression_repo(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MailSuppressionRepository:
+    return SqlAlchemyMailSuppressionRepository(session)
+
+
 async def get_mail_audience(
     event_repo: Annotated[EventRepository, Depends(get_event_repo)],
     occurrence_repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
     catalog: Annotated[TicketingCatalog, Depends(get_ticketing_catalog)],
     assignment_repo: Annotated[AttendeeAssignmentRepository, Depends(get_attendee_assignment_repo)],
     team_repo: Annotated[TeamRepository, Depends(get_team_repo)],
+    invitee_repo: Annotated[InviteeRepository, Depends(get_invitee_repo)],
 ) -> MailAudience:
-    return TicketingMailAudience(event_repo, occurrence_repo, catalog, assignment_repo, team_repo)
+    return TicketingMailAudience(
+        event_repo, occurrence_repo, catalog, assignment_repo, team_repo, invitee_repo
+    )
+
+
+async def get_campaign_planner(
+    audience: Annotated[MailAudience, Depends(get_mail_audience)],
+    templates: Annotated[MailTemplateRepository, Depends(get_mail_template_repo)],
+    campaigns: Annotated[MailCampaignRepository, Depends(get_mail_campaign_repo)],
+    suppressions: Annotated[MailSuppressionRepository, Depends(get_mail_suppression_repo)],
+) -> CampaignPlanner:
+    return CampaignPlanner(
+        audience, templates, get_mail_renderer(), campaigns, suppressions, get_unsubscribe_links()
+    )
 
 
 # ── Stateless adapters (module-level singletons) ──────────────
@@ -80,6 +107,10 @@ def get_mail_renderer() -> MailRenderer:
     return _mail_renderer
 
 
+def get_unsubscribe_links() -> UnsubscribeLinks:
+    return UnsubscribeLinks(settings.home_url)
+
+
 def get_mail_identity() -> MailIdentity:
     return MailIdentity(
         email=settings.mailing_from_email, name=settings.mailing_from_name or settings.app_name
@@ -93,5 +124,6 @@ def build_delivery_worker() -> DeliveryWorker:
         get_mail_sender(),
         get_mail_identity(),
         settings.mailing_max_attempts,
+        get_unsubscribe_links(),
     )
     return DeliveryWorker(lambda: command.execute(max_items=1), settings.mailing_send_interval_seconds)

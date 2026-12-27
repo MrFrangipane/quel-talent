@@ -5,7 +5,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
-from app.identity.dependencies import require_accountant, require_staff_or_accountant
+from app.identity.dependencies import require_accountant, require_admin, require_staff_or_accountant
 from app.identity.domain.models.user import User
 from app.shared.dependencies import get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
@@ -13,6 +13,13 @@ from app.ticketing.application.commands.assign_attendees import (
     AssignRandomTeamsCommand,
     UpdateAttendeeCommand,
     UpdateAttendeesCommand,
+)
+from app.ticketing.application.commands.manage_invitees import (
+    DeleteInviteeCommand,
+    DeleteOccurrenceInviteesCommand,
+    ImportInviteesCommand,
+    LinkInviteeCommand,
+    UpdateInviteeCommand,
 )
 from app.ticketing.application.commands.save_team import (
     CreateTeamCommand,
@@ -23,6 +30,13 @@ from app.ticketing.application.dto.ticketing_dto import (
     AttendeeAssignmentRequest,
     AttendeeResponse,
     BulkAssignmentRequest,
+    InviteeImportRequest,
+    InviteeImportResponse,
+    InviteeLinkRequest,
+    InviteeResponse,
+    InviteesDeletedResponse,
+    InviteesResponse,
+    InviteeUpdateRequest,
     OptionSalesResponse,
     TeamRequest,
     TeamResponse,
@@ -30,27 +44,38 @@ from app.ticketing.application.dto.ticketing_dto import (
     TicketSalesResponse,
 )
 from app.ticketing.application.queries.get_attendees import ExportAttendeesCsvQuery, GetAttendeesQuery
+from app.ticketing.application.queries.get_invitees import GetInviteesQuery
 from app.ticketing.application.queries.get_sales import (
     GetOptionSalesQuery,
     GetTicketedEventsQuery,
     GetTicketSalesQuery,
 )
 from app.ticketing.application.queries.get_teams import GetTeamsQuery
-from app.ticketing.dependencies import get_attendee_assignment_repo, get_occurrence_directory, get_team_repo
+from app.ticketing.dependencies import (
+    get_attendee_assignment_repo,
+    get_invitee_repo,
+    get_occurrence_directory,
+    get_team_repo,
+)
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
+from app.ticketing.domain.repositories.invitee_repository import InviteeRepository
 from app.ticketing.domain.services.occurrence_directory import OccurrenceDirectory
 
 attendees_router = APIRouter()
 teams_router = APIRouter()
 helloasso_router = APIRouter()
+invitees_router = APIRouter()
 
 Directory = Annotated[OccurrenceDirectory, Depends(get_occurrence_directory)]
 Catalog = Annotated[TicketingCatalog, Depends(get_ticketing_catalog)]
 AssignmentRepo = Annotated[AttendeeAssignmentRepository, Depends(get_attendee_assignment_repo)]
 TeamRepo = Annotated[TeamRepository, Depends(get_team_repo)]
 Staff = Annotated[User, Depends(require_staff_or_accountant)]
+Admin = Annotated[User, Depends(require_admin)]
+InviteeRepo = Annotated[InviteeRepository, Depends(get_invitee_repo)]
 
 _OCCURRENCE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+_INVITEE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invitee not found")
 
 
 def _found(result, error: HTTPException = _OCCURRENCE_NOT_FOUND):
@@ -226,3 +251,78 @@ async def get_ticket_sales(
 )
 async def get_option_sales(occurrence_id: int, _: Staff, directory: Directory, catalog: Catalog):
     return _found(await GetOptionSalesQuery(directory, catalog).execute(occurrence_id))
+
+
+# ── Invitees ──────────────────────────────────────────────
+# Admins only, like mailing: the invite list is personal data of people who may never buy a ticket.
+@invitees_router.get(
+    "/occurrences/{occurrence_id}/invitees", response_model=InviteesResponse, operation_id="get_invitees"
+)
+async def get_invitees(
+    occurrence_id: int,
+    _: Admin,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    return _found(await GetInviteesQuery(directory, catalog, assignment_repo, repo).execute(occurrence_id))
+
+
+@invitees_router.post(
+    "/occurrences/{occurrence_id}/invitees/import",
+    response_model=InviteeImportResponse,
+    operation_id="import_invitees",
+)
+async def import_invitees(
+    occurrence_id: int, body: InviteeImportRequest, user: Admin, directory: Directory, repo: InviteeRepo
+):
+    return _found(await ImportInviteesCommand(directory, repo).execute(occurrence_id, body, user.email))
+
+
+@invitees_router.delete(
+    "/occurrences/{occurrence_id}/invitees",
+    response_model=InviteesDeletedResponse,
+    operation_id="delete_occurrence_invitees",
+)
+async def delete_occurrence_invitees(occurrence_id: int, _: Admin, directory: Directory, repo: InviteeRepo):
+    deleted = _found(await DeleteOccurrenceInviteesCommand(directory, repo).execute(occurrence_id))
+    return InviteesDeletedResponse(deleted=deleted)
+
+
+@invitees_router.put("/invitees/{invitee_id}", response_model=InviteeResponse, operation_id="update_invitee")
+async def update_invitee(
+    invitee_id: int,
+    body: InviteeUpdateRequest,
+    _: Admin,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    command = UpdateInviteeCommand(directory, catalog, assignment_repo, repo)
+    return _found(await command.execute(invitee_id, body), _INVITEE_NOT_FOUND)
+
+
+@invitees_router.put(
+    "/invitees/{invitee_id}/link", response_model=InviteeResponse, operation_id="link_invitee"
+)
+async def link_invitee(
+    invitee_id: int,
+    body: InviteeLinkRequest,
+    _: Admin,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    command = LinkInviteeCommand(directory, catalog, assignment_repo, repo)
+    return _found(await command.execute(invitee_id, body), _INVITEE_NOT_FOUND)
+
+
+@invitees_router.delete(
+    "/invitees/{invitee_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_invitee"
+)
+async def delete_invitee(invitee_id: int, _: Admin, repo: InviteeRepo):
+    if not await DeleteInviteeCommand(repo).execute(invitee_id):
+        raise _INVITEE_NOT_FOUND

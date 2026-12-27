@@ -17,4 +17,9 @@ class ConsoleMailSender(MailSender):
 
     async def send(self, mail: OutgoingMail) -> None:
         self.sent.append(mail)
-        _logger.warning("Brevo not configured, email NOT sent: subject='%s' to=%s", mail.subject, mail.to)
+        _logger.warning(
+            "Brevo not configured, email NOT sent: subject='%s' to=%s unsubscribe=%s",
+            mail.subject,
+            mail.to,
+            mail.headers.get("List-Unsubscribe", "-"),
+        )

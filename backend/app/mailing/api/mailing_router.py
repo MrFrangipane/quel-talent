@@ -4,10 +4,19 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.identity.dependencies import require_admin
 from app.identity.domain.models.user import User
+from app.mailing.application.campaign_planning import CampaignPlanner
 from app.mailing.application.commands.manage_campaign import (
     CancelMailCampaignCommand,
+    CreateFollowUpCampaignCommand,
     CreateMailCampaignCommand,
     RetryMailCampaignCommand,
+)
+from app.mailing.application.commands.manage_suppressions import (
+    AddMailSuppressionCommand,
+    GetMailSuppressionsQuery,
+    GetUnsubscribeQuery,
+    RemoveMailSuppressionCommand,
+    UnsubscribeCommand,
 )
 from app.mailing.application.commands.save_template import (
     CreateMailTemplateCommand,
@@ -16,28 +25,38 @@ from app.mailing.application.commands.save_template import (
 )
 from app.mailing.application.commands.send_test_mail import SendTestMailCommand
 from app.mailing.application.dto.mailing_dto import (
+    CreateFollowUpRequest,
     CreateMailCampaignRequest,
     MailCampaignDetailResponse,
     MailCampaignResponse,
+    MailContactsResponse,
     MailDeliveryContentResponse,
     MailPreviewRequest,
     MailPreviewResponse,
     MailRecipientsSummaryRequest,
     MailRecipientsSummaryResponse,
     MailSenderResponse,
+    MailSeriesResponse,
+    MailSuppressionRequest,
+    MailSuppressionResponse,
     MailTemplateRequest,
     MailTemplateResponse,
     MailTemplateSummaryResponse,
     MailVariableResponse,
     SendTestMailRequest,
     SendTestMailResponse,
+    UnsubscribeResponse,
 )
 from app.mailing.application.queries.get_campaigns import (
     GetMailCampaignQuery,
     GetMailCampaignsQuery,
     GetMailDeliveryQuery,
 )
-from app.mailing.application.queries.get_recipients_summary import GetMailRecipientsSummaryQuery
+from app.mailing.application.queries.get_contacts import GetMailContactsQuery, GetMailSeriesQuery
+from app.mailing.application.queries.get_recipients_summary import (
+    GetFollowUpSummaryQuery,
+    GetMailRecipientsSummaryQuery,
+)
 from app.mailing.application.queries.get_templates import (
     GetMailTemplateQuery,
     GetMailTemplatesQuery,
@@ -45,27 +64,36 @@ from app.mailing.application.queries.get_templates import (
 )
 from app.mailing.application.queries.preview_template import PreviewMailTemplateQuery
 from app.mailing.dependencies import (
+    get_campaign_planner,
     get_mail_audience,
     get_mail_campaign_repo,
     get_mail_identity,
     get_mail_renderer,
     get_mail_sender,
+    get_mail_suppression_repo,
     get_mail_template_repo,
+    get_unsubscribe_links,
 )
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
+from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailIdentity, MailSender
+from app.shared.dependencies import get_client_key, get_rate_limiter
+from app.shared.domain.services.rate_limiter import RateLimiter
 
 templates_router = APIRouter()
 campaigns_router = APIRouter()
+public_unsubscribe_router = APIRouter()  # no account: the link of an email
 
 Admin = Annotated[User, Depends(require_admin)]
 TemplateRepo = Annotated[MailTemplateRepository, Depends(get_mail_template_repo)]
 CampaignRepo = Annotated[MailCampaignRepository, Depends(get_mail_campaign_repo)]
 Renderer = Annotated[MailRenderer, Depends(get_mail_renderer)]
 Audience = Annotated[MailAudience, Depends(get_mail_audience)]
+Planner = Annotated[CampaignPlanner, Depends(get_campaign_planner)]
+SuppressionRepo = Annotated[MailSuppressionRepository, Depends(get_mail_suppression_repo)]
 Sender = Annotated[MailSender, Depends(get_mail_sender)]
 Identity = Annotated[MailIdentity, Depends(get_mail_identity)]
 
@@ -129,7 +157,10 @@ async def delete_mail_template(template_id: int, _: Admin, repo: TemplateRepo):
     "/mail-templates/preview", response_model=MailPreviewResponse, operation_id="preview_mail_template"
 )
 async def preview_mail_template(body: MailPreviewRequest, _: Admin, audience: Audience, renderer: Renderer):
-    return _found(await PreviewMailTemplateQuery(audience, renderer).execute(body), _OCCURRENCE_NOT_FOUND)
+    return _found(
+        await PreviewMailTemplateQuery(audience, renderer, get_unsubscribe_links()).execute(body),
+        _OCCURRENCE_NOT_FOUND,
+    )
 
 
 @templates_router.get(
@@ -141,6 +172,9 @@ async def get_mail_variables(_: Admin):
 
 # ── Campaigns ─────────────────────────────────────────────
 _CAMPAIGN_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+_CAMPAIGN_OR_OCCURRENCE_NOT_FOUND = HTTPException(
+    status_code=status.HTTP_404_NOT_FOUND, detail="Campaign or occurrence not found"
+)
 _TEMPLATE_OR_OCCURRENCE_NOT_FOUND = HTTPException(
     status_code=status.HTTP_404_NOT_FOUND, detail="Template or occurrence not found"
 )
@@ -154,12 +188,10 @@ _TEMPLATE_OR_OCCURRENCE_NOT_FOUND = HTTPException(
 async def get_mail_recipients_summary(
     body: MailRecipientsSummaryRequest,
     _: Admin,
-    audience: Audience,
-    templates: TemplateRepo,
-    renderer: Renderer,
+    planner: Planner,
 ):
     return _found(
-        await GetMailRecipientsSummaryQuery(audience, templates, renderer).execute(body),
+        await GetMailRecipientsSummaryQuery(planner).execute(body),
         _TEMPLATE_OR_OCCURRENCE_NOT_FOUND,
     )
 
@@ -183,7 +215,7 @@ async def send_test_mail(
     sender: Sender,
     identity: Identity,
 ):
-    command = SendTestMailCommand(audience, templates, renderer, sender, identity)
+    command = SendTestMailCommand(audience, templates, renderer, sender, identity, get_unsubscribe_links())
     return _found(await command.execute(body, user.email), _TEMPLATE_OR_OCCURRENCE_NOT_FOUND)
 
 
@@ -197,11 +229,9 @@ async def create_mail_campaign(
     body: CreateMailCampaignRequest,
     user: Admin,
     repo: CampaignRepo,
-    audience: Audience,
-    templates: TemplateRepo,
-    renderer: Renderer,
+    planner: Planner,
 ):
-    command = CreateMailCampaignCommand(repo, audience, templates, renderer)
+    command = CreateMailCampaignCommand(repo, planner)
     return _found(await command.execute(body, user.email), _TEMPLATE_OR_OCCURRENCE_NOT_FOUND)
 
 
@@ -249,3 +279,109 @@ async def retry_mail_campaign(campaign_id: int, _: Admin, repo: CampaignRepo):
 )
 async def cancel_mail_campaign(campaign_id: int, _: Admin, repo: CampaignRepo):
     return _found(await CancelMailCampaignCommand(repo).execute(campaign_id), _CAMPAIGN_NOT_FOUND)
+
+
+# ── Passes and contacts ───────────────────────────────────
+@campaigns_router.post(
+    "/mail-campaigns/{campaign_id}/follow-up/summary",
+    response_model=MailRecipientsSummaryResponse,
+    operation_id="get_mail_follow_up_summary",
+)
+async def get_mail_follow_up_summary(campaign_id: int, _: Admin, repo: CampaignRepo, planner: Planner):
+    """Who a new pass of the campaign's series would reach: its filter, minus who already received it."""
+    return _found(
+        await GetFollowUpSummaryQuery(repo, planner).execute(campaign_id), _CAMPAIGN_OR_OCCURRENCE_NOT_FOUND
+    )
+
+
+@campaigns_router.post(
+    "/mail-campaigns/{campaign_id}/follow-up",
+    response_model=MailCampaignResponse,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="create_mail_follow_up",
+)
+async def create_mail_follow_up(
+    campaign_id: int, body: CreateFollowUpRequest, user: Admin, repo: CampaignRepo, planner: Planner
+):
+    command = CreateFollowUpCampaignCommand(repo, planner)
+    return _found(await command.execute(campaign_id, body, user.email), _CAMPAIGN_OR_OCCURRENCE_NOT_FOUND)
+
+
+@campaigns_router.get(
+    "/occurrences/{occurrence_id}/mail-series",
+    response_model=list[MailSeriesResponse],
+    operation_id="get_mail_series",
+)
+async def get_mail_series(occurrence_id: int, _: Admin, repo: CampaignRepo):
+    return await GetMailSeriesQuery(repo).execute(occurrence_id)
+
+
+@campaigns_router.get(
+    "/occurrences/{occurrence_id}/mail-contacts",
+    response_model=MailContactsResponse,
+    operation_id="get_mail_contacts",
+)
+async def get_mail_contacts(
+    occurrence_id: int, _: Admin, audience: Audience, repo: CampaignRepo, suppressions: SuppressionRepo
+):
+    return _found(
+        await GetMailContactsQuery(audience, repo, suppressions).execute(occurrence_id),
+        HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found"),
+    )
+
+
+# ── Suppressions (admin) ──────────────────────────────────
+@campaigns_router.get(
+    "/mail-suppressions", response_model=list[MailSuppressionResponse], operation_id="get_mail_suppressions"
+)
+async def get_mail_suppressions(_: Admin, suppressions: SuppressionRepo):
+    return await GetMailSuppressionsQuery(suppressions).execute()
+
+
+@campaigns_router.post(
+    "/mail-suppressions",
+    response_model=MailSuppressionResponse,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="add_mail_suppression",
+)
+async def add_mail_suppression(body: MailSuppressionRequest, _: Admin, suppressions: SuppressionRepo):
+    return await AddMailSuppressionCommand(suppressions).execute(body)
+
+
+@campaigns_router.delete(
+    "/mail-suppressions/{email}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="remove_mail_suppression",
+)
+async def remove_mail_suppression(email: str, _: Admin, suppressions: SuppressionRepo):
+    if not await RemoveMailSuppressionCommand(suppressions).execute(email):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email not suppressed")
+
+
+# ── Unsubscribe (public, no account) ──────────────────────
+RateLimit = Annotated[RateLimiter, Depends(get_rate_limiter)]
+ClientKey = Annotated[str, Depends(get_client_key)]
+_UNKNOWN_LINK = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ce lien n'est pas valide")
+
+
+@public_unsubscribe_router.get(
+    "/public/unsubscribe/{token}", response_model=UnsubscribeResponse, operation_id="get_unsubscribe"
+)
+async def get_unsubscribe(
+    token: str, client: ClientKey, repo: CampaignRepo, suppressions: SuppressionRepo, rate_limiter: RateLimit
+):
+    return _found(
+        await GetUnsubscribeQuery(repo, suppressions, rate_limiter).execute(client, token), _UNKNOWN_LINK
+    )
+
+
+@public_unsubscribe_router.post(
+    "/public/unsubscribe/{token}", response_model=UnsubscribeResponse, operation_id="unsubscribe"
+)
+async def unsubscribe(
+    token: str, client: ClientKey, repo: CampaignRepo, suppressions: SuppressionRepo, rate_limiter: RateLimit
+):
+    """The page's button, and mail clients' one-click (`List-Unsubscribe=One-Click` form body, ignored)."""
+    return _found(
+        await UnsubscribeCommand(repo, suppressions, rate_limiter).execute(client, token), _UNKNOWN_LINK
+    )

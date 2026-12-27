@@ -23,6 +23,7 @@ from app.identity.api.auth_router import router as auth_router
 from app.identity.api.users_router import router as users_router
 from app.legacy_import.api.legacy_import_router import router as legacy_import_router
 from app.mailing.api.mailing_router import campaigns_router as mail_campaigns_router
+from app.mailing.api.mailing_router import public_unsubscribe_router
 from app.mailing.api.mailing_router import templates_router as mail_templates_router
 from app.mailing.dependencies import build_delivery_worker
 from app.maintenance.api.maintenance_router import router as maintenance_router
@@ -38,7 +39,12 @@ from app.shared.domain.errors import (
     TooManyRequests,
 )
 from app.surveys.api.surveys_router import public_surveys_router, surveys_router
-from app.ticketing.api.ticketing_router import attendees_router, helloasso_router, teams_router
+from app.ticketing.api.ticketing_router import (
+    attendees_router,
+    helloasso_router,
+    invitees_router,
+    teams_router,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -87,6 +93,7 @@ app.include_router(expense_reports_router, prefix="/api/v1", tags=["ExpenseRepor
 app.include_router(attendees_router, prefix="/api/v1", tags=["Attendees"])
 app.include_router(teams_router, prefix="/api/v1", tags=["Teams"])
 app.include_router(helloasso_router, prefix="/api/v1", tags=["HelloAsso"])
+app.include_router(invitees_router, prefix="/api/v1", tags=["Invitees"])
 app.include_router(surveys_router, prefix="/api/v1", tags=["Surveys"])
 app.include_router(public_surveys_router, prefix="/api/v1", tags=["PublicSurveys"])
 app.include_router(reporting_router, prefix="/api/v1", tags=["Reporting"])
@@ -94,6 +101,7 @@ app.include_router(legacy_import_router, prefix="/api/v1", tags=["LegacyImport"]
 app.include_router(maintenance_router, prefix="/api/v1", tags=["Maintenance"])
 app.include_router(mail_templates_router, prefix="/api/v1", tags=["MailTemplates"])
 app.include_router(mail_campaigns_router, prefix="/api/v1", tags=["MailCampaigns"])
+app.include_router(public_unsubscribe_router, prefix="/api/v1", tags=["PublicUnsubscribe"])
 
 
 # ── Domain errors → HTTP ──────────────────────────────────────

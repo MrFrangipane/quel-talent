@@ -1,11 +1,14 @@
 from dataclasses import dataclass, field
 
 from app.mailing.domain.models.mail_template import MailTemplate
-from app.mailing.domain.models.recipient import RecipientContext
+from app.mailing.domain.models.recipient import RecipientContext, attendee_contact_key
 from app.mailing.domain.models.recipient_filter import RecipientFilter
+from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
+from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer, MailRenderingError, RenderedMail
+from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks, new_unsubscribe_token
 
 
 @dataclass(frozen=True)
@@ -14,38 +17,79 @@ class RenderingFailure:
     error: str
 
 
+@dataclass(frozen=True)
+class PlannedMail:
+    recipient: RecipientContext
+    mail: RenderedMail
+    unsubscribe_token: str
+
+
 @dataclass
 class CampaignPlan:
-    """A template rendered for every selected attendee: what the summary shows and what creation saves."""
+    """A template rendered for every selected contact: what the summary shows and what creation saves.
+    Contacts who already received one of the filter's series, then unsubscribed emails, are left out and
+    counted."""
 
     template: MailTemplate
-    rendered: list[tuple[RecipientContext, RenderedMail]] = field(default_factory=list)
+    rendered: list[PlannedMail] = field(default_factory=list)
     failures: list[RenderingFailure] = field(default_factory=list)
+    excluded_already_received: int = 0
+    excluded_unsubscribed: int = 0
 
     @property
     def recipients(self) -> list[RecipientContext]:
-        return [r for r, _ in self.rendered] + [f.recipient for f in self.failures]
+        return [p.recipient for p in self.rendered] + [f.recipient for f in self.failures]
 
 
-async def plan_campaign(
-    audience: MailAudience,
-    templates: MailTemplateRepository,
-    renderer: MailRenderer,
-    template_id: int,
-    recipient_filter: RecipientFilter,
-) -> CampaignPlan | None:
-    """None when the template or the occurrence does not exist."""
-    template = await templates.find_template_by_id(template_id)
-    if template is None:
-        return None
-    loaded = await audience.load(recipient_filter.occurrence_id)
-    if loaded is None:
-        return None
-    plan = CampaignPlan(template=template)
-    for recipient in recipient_filter.select(loaded.recipients):
-        try:
-            mail = renderer.render(template.subject, template.body_html, recipient.variables())
-            plan.rendered.append((recipient, mail))
-        except MailRenderingError as error:
-            plan.failures.append(RenderingFailure(recipient, error.message))
-    return plan
+class CampaignPlanner:
+    def __init__(
+        self,
+        audience: MailAudience,
+        templates: MailTemplateRepository,
+        renderer: MailRenderer,
+        campaigns: MailCampaignRepository,
+        suppressions: MailSuppressionRepository,
+        links: UnsubscribeLinks,
+    ):
+        self._audience = audience
+        self._templates = templates
+        self._renderer = renderer
+        self._campaigns = campaigns
+        self._suppressions = suppressions
+        self._links = links
+
+    async def plan(self, template_id: int, recipient_filter: RecipientFilter) -> CampaignPlan | None:
+        """None when the template or the occurrence does not exist."""
+        template = await self._templates.find_template_by_id(template_id)
+        if template is None:
+            return None
+        loaded = await self._audience.load(recipient_filter.occurrence_id)
+        if loaded is None:
+            return None
+        plan = CampaignPlan(template=template)
+
+        selected = recipient_filter.select(loaded.recipients)
+        received = await self._campaigns.received_contact_keys(set(recipient_filter.not_received_series))
+        not_received = [r for r in selected if not _received(r, received)]
+        plan.excluded_already_received = len(selected) - len(not_received)
+        suppressed = await self._suppressions.find_suppressed({r.email for r in not_received})
+        recipients = [r for r in not_received if r.email not in suppressed]
+        plan.excluded_unsubscribed = len(not_received) - len(recipients)
+
+        for recipient in recipients:
+            token = new_unsubscribe_token()
+            try:
+                mail = self._renderer.render(
+                    template.subject, template.body_html, recipient.variables(), self._links.page_url(token)
+                )
+                plan.rendered.append(PlannedMail(recipient, mail, token))
+            except MailRenderingError as error:
+                plan.failures.append(RenderingFailure(recipient, error.message))
+        return plan
+
+
+def _received(recipient: RecipientContext, received: set[str]) -> bool:
+    """By contact key, or by ticket: a holder emailed before being added to the invite list counts."""
+    if recipient.contact_key in received:
+        return True
+    return recipient.attendee_id is not None and attendee_contact_key(recipient.attendee_id) in received

@@ -3,7 +3,7 @@ import time
 from collections import defaultdict, deque
 
 from app.shared.domain.errors import TooManyRequests
-from app.surveys.domain.services.rate_limiter import RateLimiter
+from app.shared.domain.services.rate_limiter import RateLimiter
 
 _logger = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ class InMemoryRateLimiter(RateLimiter):
         self._prune(attempts, self._attempt_window, now)
         self._prune(failures, self._failure_window, now)
         if len(attempts) >= self._max_attempts or len(failures) >= self._max_failures:
-            _logger.warning("Survey order lookup rate-limited for client %s", client_key)
+            _logger.warning("Public lookup rate-limited for client %s", client_key)
             raise TooManyRequests("Trop de tentatives, réessayez plus tard")
         attempts.append(now)
 
@@ -47,7 +47,7 @@ class InMemoryRateLimiter(RateLimiter):
         failures.append(time.monotonic())
         if len(failures) >= 3:
             _logger.warning(
-                "Suspicious repeated survey lookup failures: client=%s %s failure_count=%s",
+                "Suspicious repeated public lookup failures: client=%s %s failure_count=%s",
                 client_key,
                 context,
                 len(failures),

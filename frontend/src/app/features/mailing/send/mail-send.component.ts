@@ -202,7 +202,7 @@ const enum Step {
                     <app-template-preview
                       [preview]="preview()"
                       [occurrencePicker]="false"
-                      [(attendeeId)]="previewAttendeeId"
+                      [(contactKey)]="previewContactKey"
                     />
                     <div class="flex flex-wrap justify-content-between gap-2">
                       <p-button
@@ -273,7 +273,7 @@ export class MailSendComponent {
   readonly summaryLoading = signal(false);
   readonly summaryError = signal<string | null>(null);
 
-  readonly previewAttendeeId = signal<string | null>(null);
+  readonly previewContactKey = signal<string | null>(null);
   readonly preview = signal<MailPreviewResponse | null>(null);
   readonly testing = signal(false);
   readonly creating = signal(false);
@@ -316,7 +316,7 @@ export class MailSendComponent {
         this.options.set([]);
         this.teamIds.set([]);
         this.optionTitles.set([]);
-        this.previewAttendeeId.set(null);
+        this.previewContactKey.set(null);
         if (this.step() > Step.Recipients) this.step.set(Step.Recipients);
       });
       if (!occurrence) return;
@@ -360,7 +360,7 @@ export class MailSendComponent {
     const request = new SendTestMailRequest({
       template_id: template.id,
       occurrence_id: occurrence.id,
-      attendee_id: this.previewAttendeeId() ?? undefined,
+      contact_key: this.previewContactKey() ?? undefined,
     });
     this.campaignsClient.send_test_mail(request).subscribe({
       next: (result) => {
@@ -461,7 +461,7 @@ export class MailSendComponent {
         subject: template.subject,
         body_html: template.body_html,
         occurrence_id: occurrence.id,
-        attendee_id: this.previewAttendeeId() ?? undefined,
+        contact_key: this.previewContactKey() ?? undefined,
       });
     });
     toObservable(request)

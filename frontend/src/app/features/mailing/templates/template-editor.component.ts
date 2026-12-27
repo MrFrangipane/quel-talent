@@ -168,7 +168,7 @@ interface Draft {
             <app-template-preview
               [preview]="preview()"
               [showErrors]="false"
-              [(attendeeId)]="attendeeId"
+              [(contactKey)]="contactKey"
             />
           </div>
         </div>
@@ -200,7 +200,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
   readonly name = signal('');
   readonly subject = signal('');
   readonly body = signal(STARTER_BODY);
-  readonly attendeeId = signal<string | null>(null);
+  readonly contactKey = signal<string | null>(null);
   private readonly saved = signal<Draft>({ name: '', subject: '', body: STARTER_BODY });
 
   readonly saving = signal(false);
@@ -229,7 +229,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
       subject: this.subject(),
       body_html: this.body(),
       occurrence_id: occurrence.id,
-      attendee_id: this.attendeeId() ?? undefined,
+      contact_key: this.contactKey() ?? undefined,
     });
   });
 

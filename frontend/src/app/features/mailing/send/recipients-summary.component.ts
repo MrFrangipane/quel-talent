@@ -24,7 +24,7 @@ import { MailRecipientsSummaryResponse } from '../../../core/api/api-client';
               participant(s). Corrigez le modèle ou les filtres avant d'envoyer.
             </span>
             <ul class="m-0 pl-3">
-              @for (failure of data.rendering_failures; track failure.attendee_id) {
+              @for (failure of data.rendering_failures; track failure.contact_key) {
                 <li>{{ failure.full_name }} : {{ failure.error }}</li>
               }
             </ul>

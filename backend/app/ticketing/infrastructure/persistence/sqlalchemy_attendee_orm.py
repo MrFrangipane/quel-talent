@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, ForeignKey, Integer, String, UniqueConstraint, false
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.persistence.sqlalchemy_database import Base
@@ -25,3 +27,18 @@ class AttendeeAssignmentORM(Base):
     occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
     is_staff: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     team_id: Mapped[int | None] = mapped_column(ForeignKey("attendee_teams.id"), nullable=True)
+
+
+class InviteeORM(Base):
+    __tablename__ = "invitees"
+    __table_args__ = (UniqueConstraint("occurrence_id", "email", name="uq_invitees_occurrence_email"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    first_name: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
+    last_name: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
+    group: Mapped[str] = mapped_column("group_name", String(64), nullable=False, server_default="")
+    linked_attendee_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    added_by_email: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
+    added_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

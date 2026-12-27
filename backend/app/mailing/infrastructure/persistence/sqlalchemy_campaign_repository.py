@@ -6,13 +6,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
 from app.mailing.domain.models.campaign import (
+    RECEIVED_STATUSES,
     Campaign,
     CampaignStatus,
+    ContactDelivery,
     Delivery,
     DeliveryCounts,
     DeliveryStatus,
 )
-from app.mailing.domain.models.recipient_filter import RecipientFilter, StaffFilter
+from app.mailing.domain.models.recipient import attendee_contact_key
+from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
 from app.mailing.domain.repositories.campaign_repository import (
     DuplicateCampaignRequest,
     MailCampaignRepository,
@@ -35,16 +38,22 @@ class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
             created_by_email=campaign.created_by_email,
             client_request_id=campaign.client_request_id,
             status=campaign.status.value,
+            series_id=campaign.series_id or 0,  # a first pass gets its own id below
         )
         try:
             # Savepoint: a concurrent request with the same id only undoes this insert, not the request.
             async with self._session.begin_nested():
                 self._session.add(orm)
                 await self._session.flush()
+                if not orm.series_id:
+                    orm.series_id = orm.id
                 self._session.add_all(
                     MailDeliveryORM(
                         campaign_id=orm.id,
+                        contact_key=d.contact_key,
                         attendee_id=d.attendee_id,
+                        invitee_id=d.invitee_id,
+                        unsubscribe_token=d.unsubscribe_token,
                         email=d.email,
                         full_name=d.full_name,
                         subject=d.subject,
@@ -130,6 +139,83 @@ class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
         )
         return result.rowcount
 
+    async def received_contact_keys(self, series_ids: set[int]) -> set[str]:
+        if not series_ids:
+            return set()
+        result = await self._session.execute(
+            select(MailDeliveryORM.contact_key, MailDeliveryORM.attendee_id)
+            .join(MailCampaignORM, MailCampaignORM.id == MailDeliveryORM.campaign_id)
+            .where(
+                MailCampaignORM.series_id.in_(sorted(series_ids)),
+                MailDeliveryORM.status.in_([s.value for s in RECEIVED_STATUSES]),
+            )
+            .distinct()
+        )
+        keys: set[str] = set()
+        for contact_key, attendee_id in result.all():
+            keys.add(contact_key)
+            if attendee_id:
+                keys.add(attendee_contact_key(attendee_id))
+        return keys
+
+    async def lock_series(self, series_ids: set[int]) -> None:
+        if series_ids:
+            await self._session.execute(
+                select(MailCampaignORM.id)
+                .where(MailCampaignORM.id.in_(sorted(series_ids)))
+                .order_by(MailCampaignORM.id)
+                .with_for_update()
+            )
+
+    async def get_occurrence_campaigns(self, occurrence_id: int) -> list[Campaign]:
+        query = (
+            select(MailCampaignORM)
+            .where(MailCampaignORM.occurrence_id == occurrence_id)
+            .order_by(MailCampaignORM.id)
+        )
+        return [_to_campaign(orm) for orm in (await self._session.execute(query)).scalars()]
+
+    async def pass_numbers(self, campaigns: list[Campaign]) -> dict[int, int]:
+        series_ids = sorted({c.series_id for c in campaigns if c.series_id is not None})
+        if not series_ids:
+            return {}
+        result = await self._session.execute(
+            select(MailCampaignORM.id, MailCampaignORM.series_id)
+            .where(MailCampaignORM.series_id.in_(series_ids))
+            .order_by(MailCampaignORM.id)
+        )
+        numbers: dict[int, int] = {}
+        seen: dict[int, int] = {}
+        for campaign_id, series_id in result.all():
+            seen[series_id] = seen.get(series_id, 0) + 1
+            numbers[campaign_id] = seen[series_id]
+        return numbers
+
+    async def get_contact_deliveries(self, occurrence_id: int) -> list[ContactDelivery]:
+        result = await self._session.execute(
+            select(
+                MailCampaignORM.series_id,
+                MailDeliveryORM.contact_key,
+                MailDeliveryORM.attendee_id,
+                MailDeliveryORM.status,
+            )
+            .join(MailCampaignORM, MailCampaignORM.id == MailDeliveryORM.campaign_id)
+            .where(MailCampaignORM.occurrence_id == occurrence_id)
+        )
+        return [
+            ContactDelivery(series_id, contact_key, attendee_id, DeliveryStatus(status))
+            for series_id, contact_key, attendee_id, status in result.all()
+        ]
+
+    async def find_delivery_by_unsubscribe_token(self, token: str) -> Delivery | None:
+        query = (
+            select(MailDeliveryORM)
+            .options(defer(MailDeliveryORM.html), defer(MailDeliveryORM.text))
+            .where(MailDeliveryORM.unsubscribe_token == token)
+        )
+        orm = (await self._session.execute(query)).scalar_one_or_none()
+        return delivery_from_orm(orm, with_content=False) if orm else None
+
 
 # ── Mappers ───────────────────────────────────────────────
 def _filter_to_dict(recipient_filter: RecipientFilter) -> dict:
@@ -138,6 +224,9 @@ def _filter_to_dict(recipient_filter: RecipientFilter) -> dict:
         "include_no_team": recipient_filter.include_no_team,
         "staff": recipient_filter.staff.value,
         "option_titles": sorted(recipient_filter.option_titles),
+        "audience": recipient_filter.audience.value,
+        "groups": sorted(recipient_filter.groups),
+        "not_received_series": sorted(recipient_filter.not_received_series),
     }
 
 
@@ -148,6 +237,10 @@ def _filter_from_dict(occurrence_id: int, data: dict) -> RecipientFilter:
         include_no_team=bool(data.get("include_no_team", False)),
         staff=StaffFilter(data.get("staff", StaffFilter.ALL.value)),
         option_titles=frozenset(data.get("option_titles", [])),
+        # Filters stored before invite lists meant ticket holders.
+        audience=AudienceKind(data.get("audience", AudienceKind.TICKET_HOLDERS.value)),
+        groups=frozenset(data.get("groups", [])),
+        not_received_series=frozenset(data.get("not_received_series", [])),
     )
 
 
@@ -164,6 +257,7 @@ def _to_campaign(orm: MailCampaignORM) -> Campaign:
         client_request_id=orm.client_request_id,
         status=CampaignStatus(orm.status),
         created_at=orm.created_at,
+        series_id=orm.series_id,
     )
 
 
@@ -171,7 +265,10 @@ def delivery_from_orm(orm: MailDeliveryORM, with_content: bool) -> Delivery:
     return Delivery(
         id=orm.id,
         campaign_id=orm.campaign_id,
+        contact_key=orm.contact_key,
         attendee_id=orm.attendee_id,
+        invitee_id=orm.invitee_id,
+        unsubscribe_token=orm.unsubscribe_token,
         email=orm.email,
         full_name=orm.full_name,
         subject=orm.subject,

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from app.mailing.domain.models.campaign import Campaign, Delivery, DeliveryCounts
+from app.mailing.domain.models.campaign import Campaign, ContactDelivery, Delivery, DeliveryCounts
 
 
 class DuplicateCampaignRequest(Exception):
@@ -47,3 +47,29 @@ class MailCampaignRepository(ABC):
     @abstractmethod
     async def cancel_queued_deliveries(self, campaign_id: int) -> int:
         """Queued deliveries become cancelled. Returns how many."""
+
+    @abstractmethod
+    async def received_contact_keys(self, series_ids: set[int]) -> set[str]:
+        """Contacts with a delivery of these series that was sent, or is queued or being sent: their contact
+        keys, plus `attendee:<id>` of the ticket holder each went to (who may since be on the invite list)."""
+
+    @abstractmethod
+    async def lock_series(self, series_ids: set[int]) -> None:
+        """Until the transaction ends, other passes of these series wait (PostgreSQL row locks; SQLite
+        already lets one writer at a time)."""
+
+    @abstractmethod
+    async def get_occurrence_campaigns(self, occurrence_id: int) -> list[Campaign]:
+        """Every campaign of an occurrence, oldest first."""
+
+    @abstractmethod
+    async def pass_numbers(self, campaigns: list[Campaign]) -> dict[int, int]:
+        """Per campaign id, its rank in its series (1 for the first pass)."""
+
+    @abstractmethod
+    async def get_contact_deliveries(self, occurrence_id: int) -> list[ContactDelivery]:
+        """Every delivery of the occurrence's campaigns, without content."""
+
+    @abstractmethod
+    async def find_delivery_by_unsubscribe_token(self, token: str) -> Delivery | None:
+        """The email whose unsubscribe link carries this token, without content."""

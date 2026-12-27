@@ -5,16 +5,13 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 
-import {
-  AttendeeResponse,
-  AttendeesClient,
-  MailPreviewResponse,
-} from '../../../core/api/api-client';
+import { InviteesClient, MailPreviewResponse } from '../../../core/api/api-client';
 import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { MailFrameComponent } from '../mail-frame.component';
+import { ContactOption, contactOptions } from './contact-options';
 
-/** The template rendered for a real attendee of the current occurrence (or example values). */
+/** The template rendered for a real contact of the current occurrence (or example values). */
 @Component({
   selector: 'app-template-preview',
   imports: [
@@ -39,15 +36,15 @@ import { MailFrameComponent } from '../mail-frame.component';
           />
         }
         <p-select
-          [options]="attendees()"
-          [ngModel]="attendeeId()"
-          (ngModelChange)="attendeeId.set($event)"
-          optionValue="id"
+          [options]="contacts()"
+          [ngModel]="contactKey()"
+          (ngModelChange)="contactKey.set($event)"
+          optionValue="contactKey"
           [optionLabel]="'label'"
           [filter]="true"
           filterBy="label"
           [showClear]="true"
-          placeholder="Premier participant"
+          placeholder="Première personne"
           [disabled]="!current.occurrence()"
           size="small"
           appendTo="body"
@@ -105,39 +102,33 @@ import { MailFrameComponent } from '../mail-frame.component';
 export class TemplatePreviewComponent {
   readonly current = inject(CurrentOccurrenceStore);
   private readonly references = inject(ReferenceDataStore);
-  private readonly attendeesClient = inject(AttendeesClient);
+  private readonly inviteesClient = inject(InviteesClient);
 
   readonly preview = input<MailPreviewResponse | null>(null);
   /** Off when the page shows the template's errors itself (the editor, under the textarea). */
   readonly showErrors = input(true);
   /** Off when the occurrence is fixed by the page (the send wizard). */
   readonly occurrencePicker = input(true);
-  /** The attendee to render for; null: the first one. */
-  readonly attendeeId = model<string | null>(null);
+  /** The contact to render for (`invitee:<id>` or `attendee:<id>`); null: the first one. */
+  readonly contactKey = model<string | null>(null);
 
   readonly views = [
     { label: 'Email', value: 'html' },
     { label: 'Texte brut', value: 'text' },
   ];
   readonly view = signal<'html' | 'text'>('html');
-  readonly attendees = signal<(AttendeeResponse & { label: string })[]>([]);
+  readonly contacts = signal<ContactOption[]>([]);
 
   constructor() {
     this.references.load();
     effect(() => {
       const occurrence = this.current.occurrence();
-      this.attendeeId.set(null);
-      this.attendees.set([]);
+      this.contactKey.set(null);
+      this.contacts.set([]);
       if (!occurrence) return;
-      this.attendeesClient
-        .get_attendees(occurrence.id)
-        .subscribe((attendees) =>
-          this.attendees.set(
-            attendees.map((a) =>
-              Object.assign(a, { label: `${a.name} ${a.surname} · ${a.email}` }),
-            ),
-          ),
-        );
+      this.inviteesClient
+        .get_invitees(occurrence.id)
+        .subscribe((response) => this.contacts.set(contactOptions(response)));
     });
   }
 

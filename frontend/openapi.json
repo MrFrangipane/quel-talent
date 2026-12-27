@@ -3206,6 +3206,307 @@
         }
       }
     },
+    "/api/v1/occurrences/{occurrence_id}/invitees": {
+      "get": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Get Invitees",
+        "operationId": "get_invitees",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Delete Occurrence Invitees",
+        "operationId": "delete_occurrence_invitees",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesDeletedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/invitees/import": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Import Invitees",
+        "operationId": "import_invitees",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteeImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitees/{invitee_id}": {
+      "put": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Update Invitee",
+        "operationId": "update_invitee",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invitee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Invitee Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Delete Invitee",
+        "operationId": "delete_invitee",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invitee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Invitee Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitees/{invitee_id}/link": {
+      "put": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Link Invitee",
+        "operationId": "link_invitee",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invitee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Invitee Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/occurrences/{occurrence_id}/surveys": {
       "get": {
         "tags": [
@@ -5043,6 +5344,406 @@
         }
       }
     },
+    "/api/v1/mail-campaigns/{campaign_id}/follow-up/summary": {
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Follow Up Summary",
+        "description": "Who a new pass of the campaign's series would reach: its filter, minus who already received it.",
+        "operationId": "get_mail_follow_up_summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailRecipientsSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-campaigns/{campaign_id}/follow-up": {
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Create Mail Follow Up",
+        "operationId": "create_mail_follow_up",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFollowUpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/mail-series": {
+      "get": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Series",
+        "operationId": "get_mail_series",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailSeriesResponse"
+                  },
+                  "title": "Response Get Mail Series"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/mail-contacts": {
+      "get": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Contacts",
+        "operationId": "get_mail_contacts",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailContactsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-suppressions": {
+      "get": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Suppressions",
+        "operationId": "get_mail_suppressions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MailSuppressionResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Mail Suppressions"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Add Mail Suppression",
+        "operationId": "add_mail_suppression",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailSuppressionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSuppressionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-suppressions/{email}": {
+      "delete": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Remove Mail Suppression",
+        "operationId": "remove_mail_suppression",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Email"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/unsubscribe/{token}": {
+      "get": {
+        "tags": [
+          "PublicUnsubscribe"
+        ],
+        "summary": "Get Unsubscribe",
+        "operationId": "get_unsubscribe",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PublicUnsubscribe"
+        ],
+        "summary": "Unsubscribe",
+        "description": "The page's button, and mail clients' one-click (`List-Unsubscribe=One-Click` form body, ignored).",
+        "operationId": "unsubscribe",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -5202,6 +5903,16 @@
         ],
         "title": "AttendeeResponse"
       },
+      "AudienceKind": {
+        "type": "string",
+        "enum": [
+          "ticket_holders",
+          "invited_without_ticket",
+          "invited",
+          "everyone"
+        ],
+        "title": "AudienceKind"
+      },
       "AuthorizeUrlResponse": {
         "properties": {
           "url": {
@@ -5337,6 +6048,27 @@
           "code"
         ],
         "title": "CodeLoginRequest"
+      },
+      "CreateFollowUpRequest": {
+        "properties": {
+          "expected_recipient_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Recipient Count"
+          },
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Client Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected_recipient_count",
+          "client_request_id"
+        ],
+        "title": "CreateFollowUpRequest"
       },
       "CreateMailCampaignRequest": {
         "properties": {
@@ -5935,6 +6667,242 @@
         ],
         "title": "IncomeProofResponse"
       },
+      "InviteeImportRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500000,
+            "title": "Text"
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Group",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "InviteeImportRequest",
+        "description": "One person per line: `email`, `email;first name;last name` or `first name;last name;email`."
+      },
+      "InviteeImportResponse": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "already_invited": {
+            "type": "integer",
+            "title": "Already Invited"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedLineResponse"
+            },
+            "type": "array",
+            "title": "Rejected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "already_invited",
+          "rejected"
+        ],
+        "title": "InviteeImportResponse"
+      },
+      "InviteeLinkRequest": {
+        "properties": {
+          "attendee_id": {
+            "title": "Attendee Id",
+            "type": "string",
+            "maxLength": 64,
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "title": "InviteeLinkRequest",
+        "description": "The ticket holder who is this invitee (bought under another email or name); null to unlink."
+      },
+      "InviteeResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "title": "Last Name"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "added_at": {
+            "title": "Added At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "added_by_email": {
+            "type": "string",
+            "title": "Added By Email"
+          },
+          "has_ticket": {
+            "type": "boolean",
+            "title": "Has Ticket"
+          },
+          "person_attendee_id": {
+            "title": "Person Attendee Id",
+            "type": "string",
+            "nullable": true
+          },
+          "linked_by_hand": {
+            "type": "boolean",
+            "title": "Linked By Hand"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/InviteeTicketResponse"
+            },
+            "type": "array",
+            "title": "Tickets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "first_name",
+          "last_name",
+          "group",
+          "added_at",
+          "added_by_email",
+          "has_ticket",
+          "person_attendee_id",
+          "linked_by_hand",
+          "tickets"
+        ],
+        "title": "InviteeResponse"
+      },
+      "InviteeTicketResponse": {
+        "properties": {
+          "attendee_id": {
+            "type": "string",
+            "title": "Attendee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "is_staff": {
+            "type": "boolean",
+            "title": "Is Staff"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_id",
+          "full_name",
+          "team_id",
+          "is_staff"
+        ],
+        "title": "InviteeTicketResponse"
+      },
+      "InviteeUpdateRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "First Name",
+            "default": ""
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Last Name",
+            "default": ""
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Group",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "InviteeUpdateRequest"
+      },
+      "InviteesDeletedResponse": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "InviteesDeletedResponse"
+      },
+      "InviteesResponse": {
+        "properties": {
+          "invitees": {
+            "items": {
+              "$ref": "#/components/schemas/InviteeResponse"
+            },
+            "type": "array",
+            "title": "Invitees"
+          },
+          "uninvited_holders": {
+            "items": {
+              "$ref": "#/components/schemas/UninvitedHolderResponse"
+            },
+            "type": "array",
+            "title": "Uninvited Holders"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invitees",
+          "uninvited_holders",
+          "groups"
+        ],
+        "title": "InviteesResponse"
+      },
       "LegacyImportResponse": {
         "properties": {
           "legacy_commit": {
@@ -6040,6 +7008,14 @@
             "type": "string",
             "title": "Created By Email"
           },
+          "series_id": {
+            "type": "integer",
+            "title": "Series Id"
+          },
+          "pass_number": {
+            "type": "integer",
+            "title": "Pass Number"
+          },
           "counts": {
             "$ref": "#/components/schemas/MailDeliveryCountsResponse"
           },
@@ -6066,6 +7042,8 @@
           "status",
           "created_at",
           "created_by_email",
+          "series_id",
+          "pass_number",
           "counts",
           "body_source",
           "deliveries"
@@ -6111,6 +7089,14 @@
             "type": "string",
             "title": "Created By Email"
           },
+          "series_id": {
+            "type": "integer",
+            "title": "Series Id"
+          },
+          "pass_number": {
+            "type": "integer",
+            "title": "Pass Number"
+          },
           "counts": {
             "$ref": "#/components/schemas/MailDeliveryCountsResponse"
           }
@@ -6126,9 +7112,127 @@
           "status",
           "created_at",
           "created_by_email",
+          "series_id",
+          "pass_number",
           "counts"
         ],
         "title": "MailCampaignResponse"
+      },
+      "MailContactResponse": {
+        "properties": {
+          "contact_key": {
+            "type": "string",
+            "title": "Contact Key"
+          },
+          "invitee_id": {
+            "title": "Invitee Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "attendee_id": {
+            "title": "Attendee Id",
+            "type": "string",
+            "nullable": true
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "is_invited": {
+            "type": "boolean",
+            "title": "Is Invited"
+          },
+          "has_ticket": {
+            "type": "boolean",
+            "title": "Has Ticket"
+          },
+          "team_name": {
+            "title": "Team Name",
+            "type": "string",
+            "nullable": true
+          },
+          "is_staff": {
+            "type": "boolean",
+            "title": "Is Staff"
+          },
+          "unsubscribed": {
+            "type": "boolean",
+            "title": "Unsubscribed"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/MailContactSeriesResponse"
+            },
+            "type": "array",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contact_key",
+          "invitee_id",
+          "attendee_id",
+          "full_name",
+          "email",
+          "group",
+          "is_invited",
+          "has_ticket",
+          "team_name",
+          "is_staff",
+          "unsubscribed",
+          "series"
+        ],
+        "title": "MailContactResponse",
+        "description": "An invitee, or a ticket holder nobody invited, with the campaigns they received."
+      },
+      "MailContactSeriesResponse": {
+        "properties": {
+          "series_id": {
+            "type": "integer",
+            "title": "Series Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeliveryStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series_id",
+          "status"
+        ],
+        "title": "MailContactSeriesResponse"
+      },
+      "MailContactsResponse": {
+        "properties": {
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/MailSeriesResponse"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/MailContactResponse"
+            },
+            "type": "array",
+            "title": "Contacts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series",
+          "contacts"
+        ],
+        "title": "MailContactsResponse"
       },
       "MailDeliveryContentResponse": {
         "properties": {
@@ -6136,9 +7240,9 @@
             "type": "integer",
             "title": "Id"
           },
-          "attendee_id": {
+          "contact_key": {
             "type": "string",
-            "title": "Attendee Id"
+            "title": "Contact Key"
           },
           "full_name": {
             "type": "string",
@@ -6182,7 +7286,7 @@
         "type": "object",
         "required": [
           "id",
-          "attendee_id",
+          "contact_key",
           "full_name",
           "email",
           "status",
@@ -6239,9 +7343,9 @@
             "type": "integer",
             "title": "Id"
           },
-          "attendee_id": {
+          "contact_key": {
             "type": "string",
-            "title": "Attendee Id"
+            "title": "Contact Key"
           },
           "full_name": {
             "type": "string",
@@ -6273,7 +7377,7 @@
         "type": "object",
         "required": [
           "id",
-          "attendee_id",
+          "contact_key",
           "full_name",
           "email",
           "status",
@@ -6285,9 +7389,9 @@
       },
       "MailPreviewRecipientResponse": {
         "properties": {
-          "attendee_id": {
+          "contact_key": {
             "type": "string",
-            "title": "Attendee Id"
+            "title": "Contact Key"
           },
           "full_name": {
             "type": "string",
@@ -6300,7 +7404,7 @@
         },
         "type": "object",
         "required": [
-          "attendee_id",
+          "contact_key",
           "full_name",
           "email"
         ],
@@ -6322,9 +7426,10 @@
             "type": "integer",
             "title": "Occurrence Id"
           },
-          "attendee_id": {
-            "title": "Attendee Id",
+          "contact_key": {
+            "title": "Contact Key",
             "type": "string",
+            "maxLength": 80,
             "nullable": true
           }
         },
@@ -6371,13 +7476,13 @@
           "recipient"
         ],
         "title": "MailPreviewResponse",
-        "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the occurrence has no attendee yet: the preview\nthen uses example values."
+        "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the occurrence has no contact yet: the preview\nthen uses example values."
       },
       "MailRecipientResponse": {
         "properties": {
-          "attendee_id": {
+          "contact_key": {
             "type": "string",
-            "title": "Attendee Id"
+            "title": "Contact Key"
           },
           "full_name": {
             "type": "string",
@@ -6386,6 +7491,14 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "has_ticket": {
+            "type": "boolean",
+            "title": "Has Ticket"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
           },
           "team_name": {
             "title": "Team Name",
@@ -6399,9 +7512,11 @@
         },
         "type": "object",
         "required": [
-          "attendee_id",
+          "contact_key",
           "full_name",
           "email",
+          "has_ticket",
+          "group",
           "team_name",
           "is_staff"
         ],
@@ -6434,6 +7549,14 @@
             "type": "integer",
             "title": "Shared Email Count"
           },
+          "excluded_already_received": {
+            "type": "integer",
+            "title": "Excluded Already Received"
+          },
+          "excluded_unsubscribed": {
+            "type": "integer",
+            "title": "Excluded Unsubscribed"
+          },
           "recipients": {
             "items": {
               "$ref": "#/components/schemas/MailRecipientResponse"
@@ -6453,17 +7576,19 @@
         "required": [
           "recipient_count",
           "shared_email_count",
+          "excluded_already_received",
+          "excluded_unsubscribed",
           "recipients",
           "rendering_failures"
         ],
         "title": "MailRecipientsSummaryResponse",
-        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress)."
+        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress). The excluded counts are contacts the filter selects but who already received one of its\nseries, or whose email is unsubscribed."
       },
       "MailRenderingFailureResponse": {
         "properties": {
-          "attendee_id": {
+          "contact_key": {
             "type": "string",
-            "title": "Attendee Id"
+            "title": "Contact Key"
           },
           "full_name": {
             "type": "string",
@@ -6476,7 +7601,7 @@
         },
         "type": "object",
         "required": [
-          "attendee_id",
+          "contact_key",
           "full_name",
           "error"
         ],
@@ -6510,6 +7635,88 @@
         ],
         "title": "MailSenderResponse",
         "description": "Which service sends campaign emails, and from which address."
+      },
+      "MailSeriesResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "subject_source": {
+            "type": "string",
+            "title": "Subject Source"
+          },
+          "pass_count": {
+            "type": "integer",
+            "title": "Pass Count"
+          },
+          "first_sent_at": {
+            "title": "First Sent At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_sent_at": {
+            "title": "Last Sent At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "template_name",
+          "subject_source",
+          "pass_count",
+          "first_sent_at",
+          "last_sent_at"
+        ],
+        "title": "MailSeriesResponse",
+        "description": "A campaign and the passes sent later to who had not received it."
+      },
+      "MailSuppressionRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "MailSuppressionRequest"
+      },
+      "MailSuppressionResponse": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SuppressionReason"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "reason",
+          "created_at"
+        ],
+        "title": "MailSuppressionResponse"
       },
       "MailTemplateRequest": {
         "properties": {
@@ -7030,6 +8237,18 @@
             "type": "integer",
             "title": "Occurrence Id"
           },
+          "audience": {
+            "$ref": "#/components/schemas/AudienceKind",
+            "default": "ticket_holders"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Groups",
+            "default": []
+          },
           "team_ids": {
             "items": {
               "type": "integer"
@@ -7054,6 +8273,14 @@
             "type": "array",
             "title": "Option Titles",
             "default": []
+          },
+          "not_received_series": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Not Received Series",
+            "default": []
           }
         },
         "type": "object",
@@ -7061,7 +8288,30 @@
           "occurrence_id"
         ],
         "title": "RecipientFilterDto",
-        "description": "Each criterion left empty keeps everyone. Teams: in one of `team_ids`, or without a team when\n`include_no_team`. Options: paid at least one of `option_titles`."
+        "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series."
+      },
+      "RejectedLineResponse": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "text",
+          "reason"
+        ],
+        "title": "RejectedLineResponse"
       },
       "ReviewExpenseProofRequest": {
         "properties": {
@@ -7176,9 +8426,10 @@
             "type": "integer",
             "title": "Occurrence Id"
           },
-          "attendee_id": {
-            "title": "Attendee Id",
+          "contact_key": {
+            "title": "Contact Key",
             "type": "string",
+            "maxLength": 80,
             "nullable": true
           }
         },
@@ -7215,6 +8466,14 @@
           "exclude"
         ],
         "title": "StaffFilter"
+      },
+      "SuppressionReason": {
+        "type": "string",
+        "enum": [
+          "unsubscribed",
+          "admin"
+        ],
+        "title": "SuppressionReason"
       },
       "SurveyAnswersLockRequest": {
         "properties": {
@@ -7711,6 +8970,60 @@
           "icon"
         ],
         "title": "TypeResponse"
+      },
+      "UninvitedHolderResponse": {
+        "properties": {
+          "attendee_id": {
+            "type": "string",
+            "title": "Attendee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "bought_by_invitee_id": {
+            "title": "Bought By Invitee Id",
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_id",
+          "full_name",
+          "email",
+          "team_id",
+          "bought_by_invitee_id"
+        ],
+        "title": "UninvitedHolderResponse",
+        "description": "A ticket holder who is nobody on the invite list."
+      },
+      "UnsubscribeResponse": {
+        "properties": {
+          "email_masked": {
+            "type": "string",
+            "title": "Email Masked"
+          },
+          "unsubscribed": {
+            "type": "boolean",
+            "title": "Unsubscribed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email_masked",
+          "unsubscribed"
+        ],
+        "title": "UnsubscribeResponse"
       },
       "UpdateExpenseProofRequest": {
         "properties": {

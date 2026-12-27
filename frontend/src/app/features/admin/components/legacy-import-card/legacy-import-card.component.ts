@@ -42,9 +42,11 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
           <div class="line-height-3">
             Les évènements, occurrences, pôles, budgets, types de dépense et de recette,
             justificatifs, notes de frais, équipes, participants et questionnaires actuels seront
-            <strong>remplacés</strong> par ceux de la sauvegarde.<br />
-            Les utilisateurs et les états de justificatif sont conservés&nbsp;; les membres de
-            l'ancienne application qui ne se sont pas encore connectés sont créés avec leurs rôles.
+            <strong>remplacés</strong> par ceux de la sauvegarde, et l'historique des envois
+            d'emails et les listes d'invités sont <strong>supprimés</strong>.<br />
+            Les utilisateurs, les états de justificatif et les modèles d'email sont conservés&nbsp;;
+            les membres de l'ancienne application qui ne se sont pas encore connectés sont créés
+            avec leurs rôles.
           </div>
         </p-message>
 

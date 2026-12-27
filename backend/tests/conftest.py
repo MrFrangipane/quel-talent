@@ -22,12 +22,16 @@ from app.finance.infrastructure.persistence.sqlalchemy_finance_orm import Income
 from app.identity.dependencies import get_identity_provider  # noqa: E402
 from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD, MockIdentityProvider  # noqa: E402
 from app.main import app  # noqa: E402
-from app.shared.dependencies import get_db_session, get_email_sender, get_ticketing_catalog  # noqa: E402
+from app.shared.dependencies import (  # noqa: E402
+    get_db_session,
+    get_email_sender,
+    get_rate_limiter,  # noqa: E402
+    get_ticketing_catalog,
+)
 from app.shared.infrastructure.email.console_email_sender import ConsoleEmailSender  # noqa: E402
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog  # noqa: E402
+from app.shared.infrastructure.rate_limiting.in_memory_rate_limiter import InMemoryRateLimiter  # noqa: E402
 from app.shared.persistence.sqlalchemy_database import Base, enforce_sqlite_foreign_keys  # noqa: E402
-from app.surveys.dependencies import get_rate_limiter  # noqa: E402
-from app.surveys.infrastructure.rate_limiting.in_memory_rate_limiter import InMemoryRateLimiter  # noqa: E402
 
 
 def _reference_data() -> list:

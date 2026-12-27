@@ -1,5 +1,6 @@
 from app.shared.domain.errors import ResourceLocked
 from app.shared.domain.models.ticketing import TicketHolder
+from app.shared.domain.services.rate_limiter import RateLimiter
 from app.surveys.application.dto.surveys_dto import (
     AttendeeAnswersResponse,
     OrderLookupResponse,
@@ -9,7 +10,6 @@ from app.surveys.application.dto.surveys_dto import (
 )
 from app.surveys.domain.models.survey import Survey, SurveyAnswer
 from app.surveys.domain.repositories.survey_repository import SurveyRepository
-from app.surveys.domain.services.rate_limiter import RateLimiter
 from app.surveys.domain.services.survey_audience import SurveyAudience
 from app.surveys.domain.services.visibility import keep_visible_answers
 

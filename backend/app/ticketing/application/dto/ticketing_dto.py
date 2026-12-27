@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.shared.domain.models.ticketing import TicketedEvent
 from app.ticketing.domain.models.attendee import Attendee, OptionSales, Team, TicketSales
+from app.ticketing.domain.models.invitee import Invitee
+from app.ticketing.domain.services.invitee_matching import InviteeMatch, InviteeMatching
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -130,4 +132,122 @@ def to_sales_response(sales: TicketSales) -> TicketSalesResponse:
 def to_option_sales_response(sales: OptionSales) -> OptionSalesResponse:
     return OptionSalesResponse(
         option_id=sales.option_id, title=sales.title, price=sales.price, count=sales.count
+    )
+
+
+# ── Invitees ──────────────────────────────────────────────
+class InviteeImportRequest(BaseModel):
+    """One person per line: `email`, `email;first name;last name` or `first name;last name;email`."""
+
+    text: str = Field(max_length=500_000)
+    group: str = Field(default="", max_length=64)  # the pass or origin, e.g. "Vague 1"
+
+
+class InviteeUpdateRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    first_name: str = Field(default="", max_length=255)
+    last_name: str = Field(default="", max_length=255)
+    group: str = Field(default="", max_length=64)
+
+
+class InviteeLinkRequest(BaseModel):
+    """The ticket holder who is this invitee (bought under another email or name); null to unlink."""
+
+    attendee_id: str | None = Field(default=None, max_length=64)
+
+
+class RejectedLineResponse(BaseModel):
+    line: int
+    text: str
+    reason: str
+
+
+class InviteeImportResponse(BaseModel):
+    added: int
+    already_invited: int  # left unchanged
+    rejected: list[RejectedLineResponse]
+
+
+class InviteeTicketResponse(BaseModel):
+    attendee_id: str
+    full_name: str
+    team_id: int | None
+    is_staff: bool
+
+
+class InviteeResponse(BaseModel):
+    id: int
+    email: str
+    first_name: str
+    last_name: str
+    group: str
+    added_at: datetime.datetime | None
+    added_by_email: str
+    has_ticket: bool
+    person_attendee_id: str | None  # the holder who is this invitee, when it can be told
+    linked_by_hand: bool
+    tickets: list[InviteeTicketResponse]  # bought with the invitee's email (or linked by hand)
+
+
+class UninvitedHolderResponse(BaseModel):
+    """A ticket holder who is nobody on the invite list."""
+
+    attendee_id: str
+    full_name: str
+    email: str  # the buyer's email
+    team_id: int | None
+    bought_by_invitee_id: int | None  # an invitee bought this ticket (for a friend)
+
+
+class InviteesResponse(BaseModel):
+    invitees: list[InviteeResponse]
+    uninvited_holders: list[UninvitedHolderResponse]
+    groups: list[str]
+
+
+class InviteesDeletedResponse(BaseModel):
+    deleted: int
+
+
+def to_ticket_response(attendee: Attendee) -> InviteeTicketResponse:
+    return InviteeTicketResponse(
+        attendee_id=attendee.id,
+        full_name=f"{attendee.name} {attendee.surname}".strip(),
+        team_id=attendee.team_id,
+        is_staff=attendee.is_staff,
+    )
+
+
+def to_invitee_response(match: InviteeMatch) -> InviteeResponse:
+    invitee = match.invitee
+    assert invitee.id is not None
+    return InviteeResponse(
+        id=invitee.id,
+        email=invitee.email,
+        first_name=invitee.first_name,
+        last_name=invitee.last_name,
+        group=invitee.group,
+        added_at=invitee.added_at,
+        added_by_email=invitee.added_by_email,
+        has_ticket=match.has_ticket,
+        person_attendee_id=match.person.id if match.person else None,
+        linked_by_hand=match.is_linked_by_hand,
+        tickets=[to_ticket_response(ticket) for ticket in match.tickets],
+    )
+
+
+def to_invitees_response(invitees: list[Invitee], matching: InviteeMatching) -> InviteesResponse:
+    return InviteesResponse(
+        invitees=[to_invitee_response(match) for match in matching.invitees],
+        uninvited_holders=[
+            UninvitedHolderResponse(
+                attendee_id=attendee.id,
+                full_name=f"{attendee.name} {attendee.surname}".strip(),
+                email=attendee.email,
+                team_id=attendee.team_id,
+                bought_by_invitee_id=matching.buyer_by_attendee.get(attendee.id),
+            )
+            for attendee in matching.uninvited
+        ],
+        groups=sorted({invitee.group for invitee in invitees if invitee.group}, key=str.lower),
     )

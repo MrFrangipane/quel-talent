@@ -9,6 +9,11 @@ from app.identity.domain.services.identity_provider import IdpRole
 from app.identity.infrastructure.auth.mock_identity_provider import MockIdentityProvider
 from app.legacy_import.dependencies import get_upload_root
 from app.legacy_import.infrastructure.pg_dump_parser import parse_pg_dump_inserts
+from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import (
+    MailCampaignORM,
+    MailDeliveryORM,
+    MailTemplateORM,
+)
 from app.main import app
 from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
     SqlAlchemyAttendeeAssignmentRepository,
@@ -192,6 +197,56 @@ async def test_import_replaces_data_with_the_legacy_backup(
     created = await client.post("/api/v1/events", headers=admin, json={"name": "Nouveau", "emoji": "✨"})
     assert created.status_code == 201, created.text
     assert created.json()["id"] == 5
+
+
+async def test_import_deletes_campaigns_and_invitees_and_keeps_templates(
+    client, admin, setup_data, upload_root, session_factory
+):
+    """Campaigns and invite lists belong to occurrences the import replaces; templates do not depend on one."""
+    invited = await client.post(
+        f"/api/v1/occurrences/{setup_data['occurrence_id']}/invitees/import",
+        headers=admin,
+        json={"text": "zoe@example.org"},
+    )
+    assert invited.json()["added"] == 1
+    async with session_factory() as session, session.begin():
+        template = MailTemplateORM(name="Équipes", subject="Objet", body_html="<p>Bonjour</p>")
+        session.add(template)
+        await session.flush()
+        campaign = MailCampaignORM(
+            occurrence_id=setup_data["occurrence_id"],
+            template_id=template.id,
+            template_name="Équipes",
+            subject_source="Objet",
+            body_source="<p>Bonjour</p>",
+            recipient_filter={},
+            created_by_email=ADMIN,
+            client_request_id="legacy-import-test",
+            status="done",
+            series_id=0,
+        )
+        session.add(campaign)
+        await session.flush()
+        session.add(
+            MailDeliveryORM(
+                campaign_id=campaign.id,
+                contact_key="attendee:hash-a",
+                attendee_id="hash-a",
+                email="a@example.org",
+                full_name="A",
+                subject="Objet",
+                html="<p>Bonjour</p>",
+                text="Bonjour",
+                status="sent",
+            )
+        )
+
+    response = await _import(client, admin, legacy_backup())
+
+    assert response.status_code == 200, response.text
+    assert (await client.get("/api/v1/mail-campaigns", headers=admin)).json() == []
+    templates = (await client.get("/api/v1/mail-templates", headers=admin)).json()
+    assert [t["name"] for t in templates] == ["Équipes"]
 
 
 async def test_imported_user_without_profile_gets_it_at_first_login(

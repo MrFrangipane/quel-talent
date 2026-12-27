@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from app.mailing.domain.repositories.delivery_queue import DeliveryQueue
 from app.mailing.domain.services.mail_sender import MailIdentity, MailSender, MailSendingError, OutgoingMail
+from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 
 _logger = logging.getLogger(__name__)
 
@@ -13,11 +14,19 @@ class ProcessDeliveryQueueCommand:
     """Sends up to `max_items` queued emails, one at a time. A failure never stops the others: the email goes
     back to the queue until it used `max_attempts`. Called in a loop by the background sender."""
 
-    def __init__(self, queue: DeliveryQueue, sender: MailSender, identity: MailIdentity, max_attempts: int):
+    def __init__(
+        self,
+        queue: DeliveryQueue,
+        sender: MailSender,
+        identity: MailIdentity,
+        max_attempts: int,
+        links: UnsubscribeLinks,
+    ):
         self._queue = queue
         self._sender = sender
         self._identity = identity
         self._max_attempts = max_attempts
+        self._links = links
 
     async def execute(self, max_items: int) -> int:
         """Returns how many emails were attempted."""
@@ -38,6 +47,7 @@ class ProcessDeliveryQueueCommand:
                 subject=delivery.subject,
                 html=delivery.html,
                 text=delivery.text,
+                headers=self._links.headers(delivery.unsubscribe_token) if delivery.unsubscribe_token else {},
             )
             try:
                 await self._sender.send(mail)
