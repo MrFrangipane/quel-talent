@@ -1,16 +1,35 @@
+from datetime import date
 from pathlib import Path
 
 import httpx
 import pytest
 
 from app.config import settings
+from app.events.infrastructure.persistence.sqlalchemy_event_repository import (
+    SqlAlchemyEventRepository,
+    SqlAlchemyOccurrenceRepository,
+)
 from app.mailing.dependencies import get_mail_sender
+from app.mailing.domain.models.recipient import (
+    ALLOWED_VARIABLE_NAMES,
+    MAIL_VARIABLES,
+    AudienceOccurrence,
+    RecipientContext,
+    RecipientTeam,
+)
+from app.mailing.domain.models.recipient_filter import RecipientFilter, StaffFilter
 from app.mailing.domain.services.html_to_text import html_to_text
 from app.mailing.domain.services.mail_renderer import MailRenderingError
 from app.mailing.domain.services.mail_sender import MailSendingError, OutgoingMail
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
+from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
 from app.mailing.infrastructure.rendering.sandboxed_jinja_renderer import SandboxedJinjaRenderer
+from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog
+from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
+    SqlAlchemyAttendeeAssignmentRepository,
+    SqlAlchemyTeamRepository,
+)
 
 ALLOWED = {"first_name", "team", "options"}
 MAIL = OutgoingMail("asso@example.org", "Asso", "ada@example.org", "Bonjour", "<p>Hi</p>", "Hi")
@@ -154,3 +173,128 @@ async def test_brevo_unreachable_becomes_a_sending_error(monkeypatch):
 
     with pytest.raises(MailSendingError, match="unreachable"):
         await _brevo(monkeypatch, handler).send(MAIL)
+
+
+# ── Variables ─────────────────────────────────────────────
+
+OCCURRENCE = AudienceOccurrence(id=1, name="2026", date=date(2026, 3, 14), event_name="Festival")
+RED = RecipientTeam(1, "Rouge", "#ff0000")
+
+
+def _recipient(attendee_id="a", team=RED, is_staff=False, options=("Repas",)) -> RecipientContext:
+    return RecipientContext(
+        attendee_id=attendee_id,
+        email=f"{attendee_id}@example.org",
+        first_name="Alice",
+        last_name="Martin",
+        is_staff=is_staff,
+        team=team,
+        options=tuple(options),
+        order_id=1001,
+        occurrence=OCCURRENCE,
+    )
+
+
+def test_every_listed_variable_is_provided_and_renders(renderer):
+    body = " | ".join(f"{{{{ {v.name} }}}}" for v in MAIL_VARIABLES)
+    assert renderer.check("x", body, ALLOWED_VARIABLE_NAMES) == []
+    text = renderer.render("x", body, _recipient().variables()).text
+    assert text == (
+        "a@example.org | Alice | Martin | Alice Martin | False"
+        " | {'name': 'Rouge', 'color': '#ff0000'} | Rouge | #ff0000"
+        " | ['Repas'] | 1001 | 2026 | 14/03/2026 | Festival"
+    )
+    assert set(_recipient().variables()) == ALLOWED_VARIABLE_NAMES
+
+
+def test_without_team_a_template_can_test_it_but_not_read_its_name(renderer):
+    variables = _recipient(team=None).variables()
+    assert (
+        renderer.render("x", "{% if team %}{{ team.name }}{% else %}sans{% endif %}", variables).text
+        == "sans"
+    )
+    with pytest.raises(MailRenderingError):
+        renderer.render("x", "{{ team.name }}", variables)
+
+
+# ── Recipient filter ──────────────────────────────────────
+
+BLUE = RecipientTeam(2, "Bleue", "#0000ff")
+PEOPLE = [
+    _recipient("red", team=RED),
+    _recipient("blue-staff", team=BLUE, is_staff=True, options=("T-shirt",)),
+    _recipient("none", team=None, options=()),
+]
+
+
+def _ids(recipient_filter: RecipientFilter) -> list[str]:
+    return [r.attendee_id for r in recipient_filter.select(PEOPLE)]
+
+
+def test_empty_filter_keeps_everyone():
+    assert _ids(RecipientFilter(occurrence_id=1)) == ["red", "blue-staff", "none"]
+
+
+def test_filter_by_team_and_without_team():
+    assert _ids(RecipientFilter(1, team_ids=frozenset({2}))) == ["blue-staff"]
+    assert _ids(RecipientFilter(1, include_no_team=True)) == ["none"]
+    assert _ids(RecipientFilter(1, team_ids=frozenset({1}), include_no_team=True)) == ["red", "none"]
+
+
+def test_filter_by_staff():
+    assert _ids(RecipientFilter(1, staff=StaffFilter.ONLY)) == ["blue-staff"]
+    assert _ids(RecipientFilter(1, staff=StaffFilter.EXCLUDE)) == ["red", "none"]
+
+
+def test_filter_by_options_keeps_who_paid_any_of_them():
+    assert _ids(RecipientFilter(1, option_titles=frozenset({"T-shirt", "Parking"}))) == ["blue-staff"]
+
+
+def test_criteria_combine():
+    combined = RecipientFilter(1, team_ids=frozenset({1, 2}), staff=StaffFilter.EXCLUDE)
+    assert _ids(combined) == ["red"]
+
+
+# ── Audience from ticketing ───────────────────────────────
+
+
+async def _load_audience(session_factory, occurrence_id: int):
+    async with session_factory() as session:
+        return await TicketingMailAudience(
+            SqlAlchemyEventRepository(session),
+            SqlAlchemyOccurrenceRepository(session),
+            DemoHelloAssoCatalog(),
+            SqlAlchemyAttendeeAssignmentRepository(session),
+            SqlAlchemyTeamRepository(session),
+        ).load(occurrence_id)
+
+
+async def test_audience_is_the_attendees_with_team_staff_options_and_order(
+    client, member, setup_data, session_factory
+):
+    occurrence_id = setup_data["occurrence_id"]
+    base = f"/api/v1/occurrences/{occurrence_id}"
+    red = (
+        await client.post(f"{base}/teams", headers=member, json={"name": "Rouge", "color": "#ff0000"})
+    ).json()
+    attendees = (await client.get(f"{base}/attendees", headers=member)).json()
+    bruno = next(a for a in attendees if a["name"] == "Bruno")
+    await client.put(
+        f"{base}/attendees/{bruno['id']}", headers=member, json={"is_staff": True, "team_id": red["id"]}
+    )
+
+    audience = await _load_audience(session_factory, occurrence_id)
+
+    assert audience.occurrence == AudienceOccurrence(occurrence_id, "2026", date(2026, 3, 14), "Festival")
+    assert [r.first_name for r in audience.recipients] == ["Alice", "Bruno", "Chloé", "David", "Emma"]
+    found = audience.find(bruno["id"])
+    assert found.team == RecipientTeam(red["id"], "Rouge", "#ff0000") and found.is_staff
+    assert found.options == ("Repas du samedi", "T-shirt") and found.order_id == 1002
+    others = [r for r in audience.recipients if r.attendee_id != bruno["id"]]
+    assert all(r.team is None and not r.is_staff for r in others)
+    # Chloé and David are on the same order: one email address, one recipient each
+    assert [r.email for r in audience.recipients if r.order_id == 1003] == ["chloe@example.org"] * 2
+
+
+async def test_audience_of_an_unknown_occurrence_is_none(client, admin, session_factory):
+    assert await _load_audience(session_factory, 999) is None

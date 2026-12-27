@@ -32,6 +32,7 @@ class Attendee:
     paid_options: list[str]
     is_staff: bool
     team_id: int | None
+    order_id: int  # ticketing platform order, e.g. to identify oneself on a public questionnaire
 
 
 @dataclass(frozen=True)

@@ -26,6 +26,7 @@ async def load_attendees(
                 paid_options=list(holder.paid_options),
                 is_staff=assignment.is_staff,
                 team_id=assignment.team_id,
+                order_id=holder.order_id,
             )
     return sorted(attendees.values(), key=lambda a: (a.name, a.surname))
 
