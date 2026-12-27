@@ -25,6 +25,10 @@ class InviteeRepository(ABC):
         """Insert or update."""
 
     @abstractmethod
+    async def save_invitees(self, invitees: list[Invitee]) -> None:
+        """Update several existing invitees."""
+
+    @abstractmethod
     async def add_invitees(self, invitees: list[Invitee]) -> None:
         """Insert several new invitees."""
 

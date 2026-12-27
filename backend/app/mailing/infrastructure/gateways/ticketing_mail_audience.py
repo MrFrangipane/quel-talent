@@ -15,6 +15,7 @@ from app.ticketing.domain.models.invitee import normalize_email
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
 from app.ticketing.domain.repositories.invitee_repository import InviteeRepository
 from app.ticketing.domain.services.invitee_matching import match_invitees
+from app.ticketing.domain.services.invitee_waitlist import WAITING_STATES
 from app.ticketing.domain.services.occurrence_directory import TicketedOccurrence
 
 
@@ -73,11 +74,13 @@ class TicketingMailAudience(MailAudience):
                 "order_id": attendee.order_id,
             }
 
+        states = matching.states()
         recipients: list[RecipientContext] = []
         for match in matching.invitees:
             invitee, person = match.invitee, match.person
             assert invitee.id is not None
             named = bool(invitee.first_name or invitee.last_name)
+            state, position = states[invitee.id]
             recipients.append(
                 RecipientContext(
                     contact_key=invitee_contact_key(invitee.id),
@@ -88,6 +91,12 @@ class TicketingMailAudience(MailAudience):
                     invitee_id=invitee.id,
                     is_invited=True,
                     group=invitee.group,
+                    invitee_state=state.value,
+                    is_waitlisted=state in WAITING_STATES,
+                    waitlist_position=position,
+                    waitlisted_at=invitee.waitlisted_at,
+                    offered_at=invitee.offered_at,
+                    declined_at=invitee.declined_at,
                     **(ticket_fields(person) if person else {"has_ticket": match.has_ticket}),
                 )
             )

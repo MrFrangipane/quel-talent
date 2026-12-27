@@ -48,6 +48,13 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
         await self._session.refresh(orm)
         return self._to_domain(orm)
 
+    async def save_invitees(self, invitees: list[Invitee]) -> None:
+        for invitee in invitees:
+            orm = await self._session.get(InviteeORM, invitee.id)
+            if orm is not None:
+                self._apply(orm, invitee)
+        await self._session.flush()
+
     async def add_invitees(self, invitees: list[Invitee]) -> None:
         for invitee in invitees:
             orm = InviteeORM(occurrence_id=invitee.occurrence_id)
@@ -75,6 +82,9 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
         orm.group = invitee.group
         orm.linked_attendee_id = invitee.linked_attendee_id
         orm.added_by_email = invitee.added_by_email
+        orm.waitlisted_at = invitee.waitlisted_at
+        orm.offered_at = invitee.offered_at
+        orm.declined_at = invitee.declined_at
 
     @staticmethod
     def _to_domain(orm: InviteeORM) -> Invitee:
@@ -88,4 +98,7 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
             linked_attendee_id=orm.linked_attendee_id,
             added_by_email=orm.added_by_email,
             added_at=orm.added_at,
+            waitlisted_at=orm.waitlisted_at,
+            offered_at=orm.offered_at,
+            declined_at=orm.declined_at,
         )

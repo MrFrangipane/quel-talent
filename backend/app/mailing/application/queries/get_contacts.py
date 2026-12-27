@@ -1,4 +1,5 @@
 from app.mailing.application.dto.mailing_dto import (
+    ContactState,
     MailContactResponse,
     MailContactSeriesResponse,
     MailContactsResponse,
@@ -69,6 +70,11 @@ class GetMailContactsQuery:
                         MailContactSeriesResponse(series_id=series_id, status=status)
                         for series_id, status in sorted(by_series.items())
                     ],
+                    state=ContactState(recipient.invitee_state or ContactState.UNINVITED),
+                    waitlist_position=recipient.waitlist_position,
+                    waitlisted_at=recipient.waitlisted_at,
+                    offered_at=recipient.offered_at,
+                    declined_at=recipient.declined_at,
                 )
             )
         contacts.sort(key=lambda c: (c.full_name.lower() or c.email, c.contact_key))

@@ -1,7 +1,17 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  OnInit,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -12,27 +22,32 @@ import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 
 import {
   CampaignStatus,
+  CreateFollowUpRequest,
   DeliveryStatus,
   MailCampaignDetailResponse,
   MailCampaignResponse,
   MailCampaignsClient,
   MailDeliveryContentResponse,
   MailDeliveryResponse,
+  MailRecipientsSummaryResponse,
 } from '../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 import { MailFrameComponent } from '../mail-frame.component';
+import { RecipientsSummaryComponent } from '../send/recipients-summary.component';
 import {
   CAMPAIGN_STATUS,
   DELIVERY_STATUS,
   fromApiDateTime,
   isCampaignActive,
+  newRequestId,
   plural,
 } from '../mailing-model';
 
@@ -57,22 +72,35 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
     SelectButtonModule,
     TableModule,
     TagModule,
+    TooltipModule,
     MailFrameComponent,
     PageFrameComponent,
+    RecipientsSummaryComponent,
   ],
   template: `
     <app-page-frame title="Envoi">
       <div class="flex flex-column gap-3">
         <div class="flex flex-wrap align-items-center justify-content-between gap-2">
           <p-button
-            label="Mailing"
+            label="Envois"
             icon="pi pi-arrow-left"
             severity="secondary"
             [text]="true"
-            routerLink="/mailing"
+            routerLink="/event-dashboard"
+            [queryParams]="backParams()"
           />
           @if (campaign(); as campaign) {
             <div class="flex flex-wrap gap-2">
+              <p-button
+                label="Envoyer aux nouveaux"
+                icon="pi pi-user-plus"
+                severity="secondary"
+                [disabled]="!campaign.template_id"
+                [pTooltip]="followUpTooltip()"
+                tooltipPosition="bottom"
+                [loading]="followUpLoading()"
+                (onClick)="openFollowUp()"
+              />
               @if (campaign.counts.failed && campaign.status !== cancelled) {
                 <p-button
                   label="Relancer les échecs"
@@ -102,6 +130,9 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
             <div class="flex flex-wrap align-items-center gap-2">
               <span class="text-xl font-semibold">{{ campaign.template_name }}</span>
               <p-tag [value]="status.label" [severity]="status.severity" />
+              @if (campaign.pass_number > 1) {
+                <p-tag [value]="'Passage ' + campaign.pass_number" severity="secondary" />
+              }
             </div>
             <span class="text-sm text-color-secondary">
               {{ references.occurrenceLabel(campaign.occurrence_id) }} · le
@@ -110,6 +141,11 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
             <span class="text-sm">
               <span class="text-color-secondary">Objet :</span> {{ campaign.subject_source }}
             </span>
+            @if (campaign.pass_number > 1) {
+              <a class="text-sm" [routerLink]="['/mailing/campaigns', campaign.series_id]">
+                Voir le premier envoi de la série
+              </a>
+            }
           </div>
 
           <div class="flex flex-column gap-2">
@@ -219,6 +255,42 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
     </app-page-frame>
 
     <p-dialog
+      header="Envoyer aux nouveaux"
+      [modal]="true"
+      [visible]="!!followUp()"
+      (visibleChange)="!$event && followUp.set(null)"
+      appBackCloses
+      styleClass="phone-fullscreen phone-fullscreen--lg"
+      [focusOnShow]="false"
+    >
+      @if (followUp(); as summary) {
+        <div class="flex flex-column gap-3">
+          <span class="text-sm text-color-secondary">
+            « {{ campaign()?.template_name }} » (version actuelle du modèle), avec les mêmes
+            filtres, à qui ne l'a pas encore reçu : nouveaux invités, nouveaux billets, emails en
+            échec ou annulés.
+          </span>
+          <app-recipients-summary [summary]="summary" />
+          <div class="flex justify-content-end gap-2">
+            <p-button
+              label="Annuler"
+              severity="secondary"
+              [text]="true"
+              (onClick)="followUp.set(null)"
+            />
+            <p-button
+              [label]="'Envoyer à ' + plural(summary.recipient_count, 'personne')"
+              icon="pi pi-send"
+              [disabled]="!summary.recipient_count || summary.rendering_failures.length > 0"
+              [loading]="followUpSending()"
+              (onClick)="sendFollowUp(summary)"
+            />
+          </div>
+        </div>
+      }
+    </p-dialog>
+
+    <p-dialog
       [modal]="true"
       [visible]="!!openedDelivery()"
       (visibleChange)="!$event && openedDelivery.set(null)"
@@ -245,6 +317,7 @@ export class CampaignDetailComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
   /** Route parameter. */
   readonly id = input.required<string>();
@@ -264,6 +337,21 @@ export class CampaignDetailComponent implements OnInit {
   readonly search = signal('');
   readonly openingId = signal<number | null>(null);
   readonly openedDelivery = signal<MailDeliveryContentResponse | null>(null);
+  readonly followUp = signal<MailRecipientsSummaryResponse | null>(null);
+  readonly followUpLoading = signal(false);
+  /** Back to "Gérer un évènement" › Envois, on this campaign's edition. */
+  readonly backParams = computed(() => ({
+    dashboard_widget: 'mailing',
+    occurrence_id: this.campaign()?.occurrence_id ?? null,
+  }));
+  readonly followUpTooltip = computed(() =>
+    this.campaign()?.template_id
+      ? "Le même modèle et les mêmes filtres, à qui ne l'a pas encore reçu"
+      : 'Le modèle a été supprimé',
+  );
+  readonly followUpSending = signal(false);
+  /** One per opened follow-up dialog: confirming twice creates a single pass. */
+  private followUpRequestId = newRequestId();
 
   readonly active = computed(() => {
     const campaign = this.campaign();
@@ -303,14 +391,24 @@ export class CampaignDetailComponent implements OnInit {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
 
+  constructor() {
+    // A new pass opens on this same page: follow the route parameter.
+    effect(() => {
+      this.id();
+      untracked(() => {
+        this.campaign.set(null);
+        this.loading.set(true);
+        this.load();
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.references.load();
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       clearTimeout(this.timer);
     });
-    this.loading.set(true);
-    this.load();
   }
 
   deliveryStatusOf(delivery: MailDeliveryResponse) {
@@ -331,6 +429,52 @@ export class CampaignDetailComponent implements OnInit {
       error: (error) => {
         this.openingId.set(null);
         this.error(error);
+      },
+    });
+  }
+
+  openFollowUp(): void {
+    this.followUpLoading.set(true);
+    this.client.get_mail_follow_up_summary(this.campaignId()).subscribe({
+      next: (summary) => {
+        this.followUpLoading.set(false);
+        if (!summary.recipient_count && !summary.rendering_failures.length) {
+          this.messageService.add({
+            severity: 'info',
+            summary: 'Personne de nouveau',
+            detail: 'Tout le monde a déjà reçu cet envoi (ou va le recevoir).',
+          });
+          return;
+        }
+        this.followUpRequestId = newRequestId();
+        this.followUp.set(summary);
+      },
+      error: (error) => {
+        this.followUpLoading.set(false);
+        this.error(error);
+      },
+    });
+  }
+
+  sendFollowUp(summary: MailRecipientsSummaryResponse): void {
+    if (this.followUpSending()) return;
+    this.followUpSending.set(true);
+    const body = new CreateFollowUpRequest({
+      expected_recipient_count: summary.recipient_count,
+      client_request_id: this.followUpRequestId,
+    });
+    this.client.create_mail_follow_up(this.campaignId(), body).subscribe({
+      next: (campaign) => {
+        this.followUpSending.set(false);
+        this.followUp.set(null);
+        this.router.navigate(['/mailing/campaigns', campaign.id]);
+      },
+      error: (error) => {
+        this.followUpSending.set(false);
+        this.error(error);
+        // The list changed since it was shown (409): show the new one.
+        this.followUp.set(null);
+        this.openFollowUp();
       },
     });
   }

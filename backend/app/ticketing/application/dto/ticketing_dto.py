@@ -7,6 +7,7 @@ from app.shared.domain.models.ticketing import TicketedEvent
 from app.ticketing.domain.models.attendee import Attendee, OptionSales, Team, TicketSales
 from app.ticketing.domain.models.invitee import Invitee
 from app.ticketing.domain.services.invitee_matching import InviteeMatch, InviteeMatching
+from app.ticketing.domain.services.invitee_waitlist import InviteeState
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -163,6 +164,20 @@ class InviteeLinkRequest(BaseModel):
     attendee_id: str | None = Field(default=None, max_length=64)
 
 
+class InviteeIdsRequest(BaseModel):
+    """Invitees of the occurrence in the URL, to change together."""
+
+    invitee_ids: list[int] = Field(min_length=1, max_length=5000)
+
+
+class InviteesDeclinedRequest(InviteeIdsRequest):
+    declined: bool  # false takes back a "cannot come"
+
+
+class InviteesChangedResponse(BaseModel):
+    changed: int  # the others were already in that state
+
+
 class RejectedLineResponse(BaseModel):
     line: int
     text: str
@@ -201,6 +216,11 @@ class InviteeResponse(BaseModel):
     person_attendee_id: str | None  # the holder who is this invitee, when it can be told
     linked_by_hand: bool
     tickets: list[InviteeTicketResponse]  # bought with the invitee's email (or linked by hand)
+    state: InviteeState
+    waitlist_position: int | None  # from 1, when waiting or offered after joining the list
+    waitlisted_at: datetime.datetime | None
+    offered_at: datetime.datetime | None
+    declined_at: datetime.datetime | None
 
 
 class UninvitedHolderResponse(BaseModel):
@@ -232,7 +252,7 @@ def to_ticket_response(attendee: Attendee) -> InviteeTicketResponse:
     )
 
 
-def to_invitee_response(match: InviteeMatch) -> InviteeResponse:
+def to_invitee_response(match: InviteeMatch, state: InviteeState, position: int | None) -> InviteeResponse:
     invitee = match.invitee
     assert invitee.id is not None
     return InviteeResponse(
@@ -247,12 +267,18 @@ def to_invitee_response(match: InviteeMatch) -> InviteeResponse:
         person_attendee_id=match.person.id if match.person else None,
         linked_by_hand=match.is_linked_by_hand,
         tickets=[to_ticket_response(ticket) for ticket in match.tickets],
+        state=state,
+        waitlist_position=position,
+        waitlisted_at=invitee.waitlisted_at,
+        offered_at=invitee.offered_at,
+        declined_at=invitee.declined_at,
     )
 
 
 def to_invitees_response(invitees: list[Invitee], matching: InviteeMatching) -> InviteesResponse:
+    states = matching.states()
     return InviteesResponse(
-        invitees=[to_invitee_response(match) for match in matching.invitees],
+        invitees=[to_invitee_response(match, *states[match.invitee.id or 0]) for match in matching.invitees],
         uninvited_holders=[
             UninvitedHolderResponse(
                 attendee_id=attendee.id,

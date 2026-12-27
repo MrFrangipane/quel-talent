@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from app.ticketing.domain.models.attendee import Attendee
 from app.ticketing.domain.models.invitee import Invitee, normalize_email
+from app.ticketing.domain.services.invitee_waitlist import InviteeState, invitee_state, waitlist_positions
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,16 @@ class InviteeMatching:
 
     def match_of(self, invitee_id: int) -> InviteeMatch | None:
         return next((m for m in self.invitees if m.invitee.id == invitee_id), None)
+
+    def states(self) -> dict[int, tuple["InviteeState", int | None]]:
+        """Invitee id → their state and waiting-list position (None when not on the list)."""
+        pairs = [(m.invitee, invitee_state(m.invitee, m.has_ticket)) for m in self.invitees]
+        positions = waitlist_positions(pairs)
+        return {
+            invitee.id: (state, positions.get(invitee.id))
+            for invitee, state in pairs
+            if invitee.id is not None
+        }
 
 
 def same_name(first_a: str, last_a: str, first_b: str, last_b: str) -> bool:

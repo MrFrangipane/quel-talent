@@ -1,11 +1,17 @@
+import datetime
+from abc import ABC, abstractmethod
+
 from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation, StateConflict
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
 from app.ticketing.application.dto.ticketing_dto import (
+    InviteeIdsRequest,
     InviteeImportRequest,
     InviteeImportResponse,
     InviteeLinkRequest,
     InviteeResponse,
+    InviteesChangedResponse,
+    InviteesDeclinedRequest,
     InviteeUpdateRequest,
     InviteHoldersRequest,
     InviteHoldersResponse,
@@ -33,7 +39,7 @@ async def _invitee_response(
     matching = match_invitees(await repo.get_invitees(invitee.occurrence_id), attendees)
     match = matching.match_of(invitee.id or 0)
     assert match is not None
-    return to_invitee_response(match)
+    return to_invitee_response(match, *matching.states()[invitee.id or 0])
 
 
 class _InviteeCommand:
@@ -191,3 +197,66 @@ class DeleteOccurrenceInviteesCommand:
         if await self._directory.find_occurrence(occurrence_id) is None:
             return None
         return await self._repo.delete_invitees(occurrence_id)
+
+
+# ── Waiting list ──────────────────────────────────────────
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+
+
+class _InviteesStateCommand(_InviteeCommand, ABC):
+    """Changes the waiting-list state of several invitees of one occurrence, through the `Invitee` methods
+    (the rules live there). Ids of another occurrence, or unknown, are refused: nothing is changed."""
+
+    async def execute(self, occurrence_id: int, body: InviteeIdsRequest) -> InviteesChangedResponse | None:
+        occurrence = await self._directory.find_occurrence(occurrence_id)
+        if occurrence is None:
+            return None
+        invitees = await self._repo.get_invitees(occurrence_id)
+        by_id = {invitee.id: invitee for invitee in invitees}
+        wanted = list(dict.fromkeys(body.invitee_ids))
+        if any(invitee_id not in by_id for invitee_id in wanted):
+            raise BusinessRuleViolation("Certains invités ne sont pas sur la liste de cette édition")
+        attendees = await load_attendees(occurrence, self._catalog, self._assignment_repo)
+        matching = match_invitees(invitees, attendees)
+        now = _now()
+        changed = []
+        for invitee_id in wanted:
+            invitee = by_id[invitee_id]
+            match = matching.match_of(invitee_id)
+            if self._apply(invitee, match.has_ticket if match else False, now, body):
+                changed.append(invitee)
+        await self._repo.save_invitees(changed)
+        return InviteesChangedResponse(changed=len(changed))
+
+    @abstractmethod
+    def _apply(
+        self, invitee: Invitee, has_ticket: bool, now: datetime.datetime, body: InviteeIdsRequest
+    ) -> bool: ...
+
+
+class JoinWaitlistCommand(_InviteesStateCommand):
+    """Puts invitees without a ticket at the end of the waiting list; those already on it keep their place."""
+
+    def _apply(self, invitee, has_ticket, now, body) -> bool:
+        return invitee.join_waitlist(now, has_ticket)
+
+
+class LeaveWaitlistCommand(_InviteesStateCommand):
+    def _apply(self, invitee, has_ticket, now, body) -> bool:
+        return invitee.leave_waitlist()
+
+
+class MarkOfferedCommand(_InviteesStateCommand):
+    """Records that a place was offered to these invitees (usually right after emailing them the link)."""
+
+    def _apply(self, invitee, has_ticket, now, body) -> bool:
+        return invitee.mark_offered(now)
+
+
+class SetDeclinedCommand(_InviteesStateCommand):
+    """Records that invitees cannot come (or takes it back). They then receive no campaign of the edition."""
+
+    def _apply(self, invitee, has_ticket, now, body) -> bool:
+        assert isinstance(body, InviteesDeclinedRequest)
+        return invitee.decline(now) if body.declined else invitee.undecline()

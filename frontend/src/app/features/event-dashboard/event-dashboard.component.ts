@@ -19,6 +19,8 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { WIDGET_ALIASES, WIDGETS } from './dashboard-widgets';
 import { DepartmentsWidgetComponent } from './departments/departments-widget.component';
+import { InviteesWidgetComponent } from '../mailing/contacts/invitees-widget.component';
+import { MailingWidgetComponent } from '../mailing/mailing-widget.component';
 import { HelloAssoWidgetComponent } from './helloasso/helloasso-widget.component';
 import { SalesWidgetComponent } from './sales/sales-widget.component';
 import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
@@ -31,6 +33,8 @@ import { TeamsWidgetComponent } from './teams/teams-widget.component';
     PageFrameComponent,
     DepartmentsWidgetComponent,
     HelloAssoWidgetComponent,
+    InviteesWidgetComponent,
+    MailingWidgetComponent,
     SalesWidgetComponent,
     SurveysWidgetComponent,
     TeamsWidgetComponent,
@@ -97,6 +101,12 @@ import { TeamsWidgetComponent } from './teams/teams-widget.component';
                   [occurrence]="occurrence()!"
                   (occurrenceChange)="store.upsertOccurrence($event)"
                 />
+              }
+              @case ('invitees') {
+                <app-invitees-widget [occurrence]="occurrence()!" />
+              }
+              @case ('mailing') {
+                <app-mailing-widget [occurrence]="occurrence()!" />
               }
               @case ('surveys') {
                 <app-surveys-widget [occurrence]="occurrence()!" />

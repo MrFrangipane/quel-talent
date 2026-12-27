@@ -17,7 +17,7 @@ import { fromApiDateTime } from '../mailing-model';
     <app-page-frame title="Modèles d'email">
       <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <p-button
-          label="Mailing"
+          label="Envois"
           icon="pi pi-arrow-left"
           severity="secondary"
           [text]="true"

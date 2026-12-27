@@ -248,7 +248,7 @@ def test_every_listed_variable_is_provided_and_renders(renderer):
     assert text == (
         "a@example.org | Alice | Martin | Alice Martin | True | https://tickets.example.org | False"
         " | {'name': 'Rouge', 'color': '#ff0000'} | Rouge | #ff0000"
-        " | ['Repas'] | 1001 | 2026 | 14/03/2026 | Festival"
+        " | ['Repas'] | 1001 | | 2026 | 14/03/2026 | Festival"
     )
     assert set(_recipient().variables()) == ALLOWED_VARIABLE_NAMES
 
@@ -714,6 +714,7 @@ async def test_campaign_freezes_the_rendered_emails(client, admin, setup_data, m
         "staff": "all",
         "option_titles": [],
         "not_received_series": [],
+        "contact_keys": [],
     }
     assert campaign["series_id"] == campaign["id"]
     assert mail_sender.sent == []  # the background sender sends them

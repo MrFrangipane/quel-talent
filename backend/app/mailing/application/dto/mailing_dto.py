@@ -1,5 +1,6 @@
 import datetime
 from dataclasses import asdict
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
@@ -77,7 +78,8 @@ class RecipientFilterDto(BaseModel):
     other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of
     `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.
     Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out
-    contacts who received (or are about to receive) a campaign of these series."""
+    contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these
+    contacts (a selection), empty keeps everyone."""
 
     occurrence_id: int
     audience: AudienceKind = AudienceKind.TICKET_HOLDERS
@@ -87,6 +89,7 @@ class RecipientFilterDto(BaseModel):
     staff: StaffFilter = StaffFilter.ALL
     option_titles: list[str] = []
     not_received_series: list[int] = []
+    contact_keys: list[str] = Field(default=[], max_length=5000)
 
 
 class MailRecipientsSummaryRequest(BaseModel):
@@ -114,12 +117,13 @@ class MailRecipientsSummaryResponse(BaseModel):
     """Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`
     is the number of addresses that would receive several emails (attendees on one order share an
     address). The excluded counts are contacts the filter selects but who already received one of its
-    series, or whose email is unsubscribed."""
+    series, whose email is unsubscribed, or who said they cannot come."""
 
     recipient_count: int
     shared_email_count: int
     excluded_already_received: int
     excluded_unsubscribed: int
+    excluded_declined: int
     recipients: list[MailRecipientResponse]
     rendering_failures: list[MailRenderingFailureResponse]
 
@@ -218,6 +222,18 @@ class MailContactSeriesResponse(BaseModel):
     status: DeliveryStatus  # the best of the contact's deliveries in the series
 
 
+class ContactState(StrEnum):
+    """Where a contact stands. The first six are an invitee's (see ticketing's `InviteeState`)."""
+
+    TICKET_DECLINED = "ticket_declined"
+    TICKET = "ticket"
+    DECLINED = "declined"
+    OFFERED = "offered"
+    WAITLISTED = "waitlisted"
+    INVITED = "invited"
+    UNINVITED = "uninvited"  # a ticket holder nobody invited
+
+
 class MailContactResponse(BaseModel):
     """An invitee, or a ticket holder nobody invited, with the campaigns they received."""
 
@@ -233,6 +249,11 @@ class MailContactResponse(BaseModel):
     is_staff: bool
     unsubscribed: bool
     series: list[MailContactSeriesResponse]  # only series with a delivery to them
+    state: ContactState
+    waitlist_position: int | None
+    waitlisted_at: datetime.datetime | None
+    offered_at: datetime.datetime | None
+    declined_at: datetime.datetime | None
 
 
 class MailContactsResponse(BaseModel):
@@ -267,6 +288,7 @@ def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
         audience=dto.audience,
         groups=frozenset(group.strip() for group in dto.groups if group.strip()),
         not_received_series=frozenset(dto.not_received_series),
+        contact_keys=frozenset(dto.contact_keys),
     )
 
 
@@ -280,6 +302,7 @@ def to_recipient_filter_dto(recipient_filter: RecipientFilter) -> RecipientFilte
         audience=recipient_filter.audience,
         groups=sorted(recipient_filter.groups),
         not_received_series=sorted(recipient_filter.not_received_series),
+        contact_keys=sorted(recipient_filter.contact_keys),
     )
 
 

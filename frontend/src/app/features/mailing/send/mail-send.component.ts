@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
@@ -12,12 +13,16 @@ import { catchError, debounceTime, of, switchMap } from 'rxjs';
 
 import {
   AttendeesClient,
+  AudienceKind,
   CreateMailCampaignRequest,
+  InviteeIdsRequest,
+  InviteesClient,
   MailCampaignsClient,
   MailPreviewRequest,
   MailPreviewResponse,
   MailRecipientsSummaryRequest,
   MailRecipientsSummaryResponse,
+  MailSeriesResponse,
   MailTemplateResponse,
   MailTemplatesClient,
   MailTemplateSummaryResponse,
@@ -35,7 +40,8 @@ import { newRequestId, plural } from '../mailing-model';
 import { TemplatePreviewComponent } from '../templates/template-preview.component';
 import { RecipientFilterFormComponent } from './recipient-filter-form.component';
 import { RecipientsSummaryComponent } from './recipients-summary.component';
-import { paidOptions, toRecipientFilter } from './send-model';
+import { MailSelection, MailSelectionStore } from '../mail-selection.store';
+import { paidOptions, toRecipientFilter, toSelectionFilter } from './send-model';
 
 const enum Step {
   Template = 1,
@@ -51,6 +57,7 @@ const enum Step {
     FormsModule,
     RouterLink,
     ButtonModule,
+    CheckboxModule,
     MessageModule,
     ProgressSpinnerModule,
     SelectModule,
@@ -66,7 +73,7 @@ const enum Step {
       <div class="flex flex-column gap-3">
         <div class="flex flex-wrap align-items-center justify-content-between gap-2">
           <p-button
-            label="Mailing"
+            label="Envois"
             icon="pi pi-arrow-left"
             severity="secondary"
             [text]="true"
@@ -80,7 +87,7 @@ const enum Step {
         @if (!occurrence()) {
           <div class="flex flex-column align-items-start gap-2">
             <p class="font-italic m-0">
-              Choisissez l'édition dont les participants recevront l'email.
+              Choisissez l'édition dont les invités ou les participants recevront l'email.
             </p>
             <p-button
               label="Choisir un évènement"
@@ -142,13 +149,47 @@ const enum Step {
               <p-step-panel [value]="2">
                 <ng-template #content>
                   <div class="flex flex-column gap-3">
-                    <app-recipient-filter-form
-                      [teams]="teams()"
-                      [options]="options()"
-                      [(teamIds)]="teamIds"
-                      [(staff)]="staff"
-                      [(optionTitles)]="optionTitles"
-                    />
+                    @if (selection(); as selection) {
+                      <p-message severity="info" styleClass="w-full">
+                        <div class="flex flex-column align-items-start gap-2">
+                          <span>
+                            {{ selectionLabel() }} dans la liste des invités. Ceux qui ne viennent
+                            pas ou se sont désinscrits seront exclus.
+                          </span>
+                          <p-button
+                            label="Choisir avec les filtres à la place"
+                            severity="secondary"
+                            [text]="true"
+                            size="small"
+                            (onClick)="dropSelection()"
+                          />
+                        </div>
+                      </p-message>
+                      @if (selection.offerableInviteeIds.length) {
+                        <div class="flex align-items-center gap-2">
+                          <p-checkbox
+                            inputId="mark-offered"
+                            [binary]="true"
+                            [ngModel]="markOffered()"
+                            (ngModelChange)="markOffered.set($event)"
+                          />
+                          <label for="mark-offered">{{ markOfferedLabel() }}</label>
+                        </div>
+                      }
+                    } @else {
+                      <app-recipient-filter-form
+                        [teams]="teams()"
+                        [options]="options()"
+                        [groups]="groups()"
+                        [series]="series()"
+                        [(audience)]="audience"
+                        [(groupNames)]="groupNames"
+                        [(notReceivedSeries)]="notReceivedSeries"
+                        [(teamIds)]="teamIds"
+                        [(staff)]="staff"
+                        [(optionTitles)]="optionTitles"
+                      />
+                    }
                     <div class="flex justify-content-between">
                       <p-button
                         label="Retour"
@@ -247,10 +288,12 @@ export class MailSendComponent {
   private readonly campaignsClient = inject(MailCampaignsClient);
   private readonly teamsClient = inject(TeamsClient);
   private readonly attendeesClient = inject(AttendeesClient);
+  private readonly inviteesClient = inject(InviteesClient);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly selectionStore = inject(MailSelectionStore);
 
   /** One per opened form: a double click or a retried request creates a single campaign. */
   private readonly requestId = newRequestId();
@@ -265,9 +308,25 @@ export class MailSendComponent {
 
   readonly teams = signal<TeamResponse[]>([]);
   readonly options = signal<string[]>([]);
+  readonly groups = signal<string[]>([]);
+  readonly series = signal<MailSeriesResponse[]>([]);
+  readonly audience = signal<AudienceKind>(AudienceKind.Ticket_holders);
+  readonly groupNames = signal<string[]>([]);
+  readonly notReceivedSeries = signal<number[]>([]);
   readonly teamIds = signal<number[]>([]);
   readonly staff = signal<StaffFilter>(StaffFilter.All);
   readonly optionTitles = signal<string[]>([]);
+
+  /** People picked in the invite list: they replace the filters. */
+  readonly selection = signal<MailSelection | null>(null);
+  readonly markOffered = signal(false);
+  readonly selectionLabel = computed(() =>
+    plural(this.selection()?.contactKeys.length ?? 0, 'personne choisie', 'personnes choisies'),
+  );
+  readonly markOfferedLabel = computed(() => {
+    const count = this.selection()?.offerableInviteeIds.length ?? 0;
+    return `Après l'envoi, noter « place proposée » pour ${count > 1 ? `les ${count} invités sans billet` : "l'invité sans billet"}`;
+  });
 
   readonly summary = signal<MailRecipientsSummaryResponse | null>(null);
   readonly summaryLoading = signal(false);
@@ -297,7 +356,12 @@ export class MailSendComponent {
   private readonly filter = computed(() => {
     const occurrence = this.occurrence();
     if (!occurrence) return null;
+    const selection = this.selection();
+    if (selection) return toSelectionFilter(occurrence.id, selection.contactKeys);
     return toRecipientFilter(occurrence.id, {
+      audience: this.audience(),
+      groups: this.groupNames(),
+      notReceivedSeries: this.notReceivedSeries(),
       teamIds: this.teamIds(),
       staff: this.staff(),
       optionTitles: this.optionTitles(),
@@ -307,20 +371,33 @@ export class MailSendComponent {
   constructor() {
     this.references.load();
     this.loadTemplates();
+    const startOccurrence = this.occurrence();
+    if (startOccurrence) this.selection.set(this.selectionStore.take(startOccurrence.id));
 
     // Another occurrence: its teams and options, and nothing chosen for the previous one.
     effect(() => {
       const occurrence = this.occurrence();
       untracked(() => {
+        if (occurrence?.id !== this.selection()?.occurrenceId) this.selection.set(null);
         this.teams.set([]);
         this.options.set([]);
         this.teamIds.set([]);
         this.optionTitles.set([]);
+        this.groups.set([]);
+        this.series.set([]);
+        this.groupNames.set([]);
+        this.notReceivedSeries.set([]);
         this.previewContactKey.set(null);
         if (this.step() > Step.Recipients) this.step.set(Step.Recipients);
       });
       if (!occurrence) return;
       this.teamsClient.get_teams(occurrence.id).subscribe((teams) => this.teams.set(teams));
+      this.inviteesClient
+        .get_invitees(occurrence.id)
+        .subscribe((invitees) => this.groups.set(invitees.groups));
+      this.campaignsClient
+        .get_mail_series(occurrence.id)
+        .subscribe((series) => this.series.set(series));
       this.attendeesClient
         .get_attendees(occurrence.id)
         .subscribe((attendees) => this.options.set(paidOptions(attendees)));
@@ -347,6 +424,14 @@ export class MailSendComponent {
       });
       if (!filter || !template || !onSummary) return;
       untracked(() => this.loadSummary(filter, template.id));
+    });
+
+    // The preview starts on someone who will receive the email.
+    effect(() => {
+      const first = this.summary()?.recipients[0]?.contact_key;
+      if (this.step() === Step.Send && first && untracked(() => !this.previewContactKey())) {
+        untracked(() => this.previewContactKey.set(first));
+      }
     });
 
     this.watchPreview();
@@ -378,6 +463,11 @@ export class MailSendComponent {
     });
   }
 
+  dropSelection(): void {
+    this.selection.set(null);
+    this.markOffered.set(false);
+  }
+
   confirmSend(): void {
     const summary = this.summary();
     const template = this.template();
@@ -405,7 +495,9 @@ export class MailSendComponent {
     this.campaignsClient.create_mail_campaign(request).subscribe({
       next: (campaign) => {
         this.creating.set(false);
-        this.router.navigate(['/mailing/campaigns', campaign.id]);
+        const offered = this.offeredInviteeIds();
+        if (offered.length) this.recordOffers(campaign.id, offered);
+        else this.router.navigate(['/mailing/campaigns', campaign.id]);
       },
       error: (error) => {
         this.creating.set(false);
@@ -415,6 +507,36 @@ export class MailSendComponent {
         if (filterNow) this.loadSummary(filterNow, templateId);
       },
     });
+  }
+
+  /** The selected invitees without a ticket who are among the recipients, when they are to be marked. */
+  private offeredInviteeIds(): number[] {
+    const selection = this.selection();
+    if (!selection || !this.markOffered()) return [];
+    const recipients = new Set(this.summary()?.recipients.map((r) => r.contact_key) ?? []);
+    return selection.offerableInviteeIds.filter((id) => recipients.has(`invitee:${id}`));
+  }
+
+  /** The campaign exists: record the offers, and let the admin retry if that fails. */
+  private recordOffers(campaignId: number, inviteeIds: number[]): void {
+    const occurrence = this.occurrence();
+    const open = () => this.router.navigate(['/mailing/campaigns', campaignId]);
+    if (!occurrence) return void open();
+    this.inviteesClient
+      .mark_offered(occurrence.id, new InviteeIdsRequest({ invitee_ids: inviteeIds }))
+      .subscribe({
+        next: () => open(),
+        error: (error) =>
+          this.confirmationService.confirm({
+            header: 'Place proposée non enregistrée',
+            message: `L'envoi est parti, mais « place proposée » n'a pas pu être enregistré (${apiErrorMessage(error)}).`,
+            icon: 'pi pi-exclamation-triangle',
+            acceptLabel: 'Réessayer',
+            rejectLabel: 'Ignorer',
+            accept: () => this.recordOffers(campaignId, inviteeIds),
+            reject: () => open(),
+          }),
+      });
   }
 
   private loadTemplates(): void {

@@ -1,37 +1,42 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 
-import { MailCampaignResponse, MailCampaignsClient } from '../../core/api/api-client';
-import { ReferenceDataStore } from '../../core/reference-data.store';
+import {
+  MailCampaignResponse,
+  MailCampaignsClient,
+  OccurrenceResponse,
+} from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { MailSenderBadgeComponent } from './mail-sender-badge.component';
 import { CAMPAIGN_STATUS, fromApiDateTime, isCampaignActive } from './mailing-model';
 
 const REFRESH_MS = 5000;
 
-/** Every campaign sent, newest first, refreshed while one is still being sent. */
+/** "Gérer un évènement" › Envois: the edition's campaigns, newest first, refreshed while one is sending. */
 @Component({
-  selector: 'app-mailing-history',
-  imports: [
-    DatePipe,
-    RouterLink,
-    ButtonModule,
-    MailSenderBadgeComponent,
-    PageFrameComponent,
-    TableModule,
-    TagModule,
-  ],
+  selector: 'app-mailing-widget',
+  imports: [DatePipe, RouterLink, ButtonModule, MailSenderBadgeComponent, TableModule, TagModule],
   template: `
-    <app-page-frame title="Mailing">
-      <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="flex flex-column gap-3">
+      <div class="flex flex-wrap align-items-center justify-content-between gap-2">
         <div class="flex flex-column gap-1">
-          <span class="text-color-secondary">Emails envoyés aux participants d'une édition.</span>
+          <span class="text-color-secondary text-sm"
+            >Emails envoyés aux invités et aux participants de l'édition.</span
+          >
           <app-mail-sender-badge />
         </div>
         <div class="flex gap-2">
@@ -57,7 +62,6 @@ const REFRESH_MS = 5000;
           <tr>
             <th>Date</th>
             <th>Modèle</th>
-            <th>Édition</th>
             <th>Envois</th>
             <th>Statut</th>
           </tr>
@@ -68,8 +72,16 @@ const REFRESH_MS = 5000;
             <td class="white-space-nowrap">
               {{ createdAt(campaign) | date: 'dd/MM/yyyy HH:mm' }}
             </td>
-            <td>{{ campaign.template_name }}</td>
-            <td>{{ references.occurrenceLabel(campaign.occurrence_id) }}</td>
+            <td>
+              {{ campaign.template_name }}
+              @if (campaign.pass_number > 1) {
+                <p-tag
+                  [value]="'Passage ' + campaign.pass_number"
+                  severity="secondary"
+                  styleClass="ml-1"
+                />
+              }
+            </td>
             <td class="white-space-nowrap">
               {{ campaign.counts.sent }} / {{ campaign.counts.total }}
               @if (campaign.counts.failed) {
@@ -81,21 +93,21 @@ const REFRESH_MS = 5000;
         </ng-template>
         <ng-template #emptymessage>
           <tr>
-            <td colspan="5" class="font-italic text-color-secondary">
+            <td colspan="4" class="font-italic text-color-secondary">
               Aucun envoi pour l'instant.
             </td>
           </tr>
         </ng-template>
       </p-table>
-    </app-page-frame>
+    </div>
   `,
 })
-export class MailingHistoryComponent implements OnInit {
-  readonly references = inject(ReferenceDataStore);
+export class MailingWidgetComponent implements OnDestroy {
+  readonly occurrence = input.required<OccurrenceResponse>();
+  private readonly occurrenceId = computed(() => this.occurrence().id);
   private readonly client = inject(MailCampaignsClient);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
 
   readonly campaigns = signal<MailCampaignResponse[]>([]);
   readonly loading = signal(false);
@@ -105,13 +117,20 @@ export class MailingHistoryComponent implements OnInit {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
 
-  ngOnInit(): void {
-    this.references.load();
-    this.load();
-    this.destroyRef.onDestroy(() => {
-      this.destroyed = true;
-      clearTimeout(this.timer);
+  constructor() {
+    // Keyed on the id: the edition object is replaced when the reference data reloads.
+    effect(() => {
+      this.occurrenceId();
+      untracked(() => {
+        this.campaigns.set([]);
+        this.load();
+      });
     });
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    clearTimeout(this.timer);
   }
 
   statusOf(campaign: MailCampaignResponse) {
@@ -128,9 +147,11 @@ export class MailingHistoryComponent implements OnInit {
 
   private load(): void {
     this.loading.set(true);
+    const occurrenceId = this.occurrence().id;
     this.client.get_mail_campaigns().subscribe({
       next: (campaigns) => {
-        this.campaigns.set(campaigns);
+        if (this.occurrence().id !== occurrenceId) return;
+        this.campaigns.set(campaigns.filter((c) => c.occurrence_id === occurrenceId));
         this.loading.set(false);
         this.scheduleRefresh();
       },

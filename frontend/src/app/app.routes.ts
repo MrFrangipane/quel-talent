@@ -1,4 +1,12 @@
+import { inject } from '@angular/core';
+import { Router, UrlTree } from '@angular/router';
 import { Routes } from '@angular/router';
+
+function dashboardWidget(widget: string): UrlTree {
+  return inject(Router).createUrlTree(['/event-dashboard'], {
+    queryParams: { dashboard_widget: widget },
+  });
+}
 
 import { Role } from './core/api/api-client';
 import { adminGuard, roleGuard } from './core/guards/role.guard';
@@ -25,6 +33,12 @@ export const routes: Routes = [
       import('./features/public-survey/public-survey.component').then(
         (m) => m.PublicSurveyComponent,
       ),
+  },
+  {
+    // Linked from every campaign email: no account needed.
+    path: 'unsubscribe/:token',
+    loadComponent: () =>
+      import('./features/unsubscribe/unsubscribe.component').then((m) => m.UnsubscribeComponent),
   },
   {
     path: '',
@@ -86,11 +100,10 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         children: [
           {
+            // Campaigns and invitees live in "Gérer un évènement" (old links land there).
             path: '',
-            loadComponent: () =>
-              import('./features/mailing/mailing-history.component').then(
-                (m) => m.MailingHistoryComponent,
-              ),
+            pathMatch: 'full',
+            redirectTo: () => dashboardWidget('mailing'),
           },
           {
             path: 'templates',
@@ -116,6 +129,7 @@ export const routes: Routes = [
                 (m) => m.MailSendComponent,
               ),
           },
+          { path: 'contacts', redirectTo: () => dashboardWidget('invitees') },
           {
             path: 'campaigns/:id',
             loadComponent: () =>

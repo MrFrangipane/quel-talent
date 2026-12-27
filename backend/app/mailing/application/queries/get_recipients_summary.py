@@ -20,6 +20,7 @@ def to_summary_response(plan: CampaignPlan) -> MailRecipientsSummaryResponse:
         shared_email_count=sum(1 for count in per_email.values() if count > 1),
         excluded_already_received=plan.excluded_already_received,
         excluded_unsubscribed=plan.excluded_unsubscribed,
+        excluded_declined=plan.excluded_declined,
         recipients=[to_recipient_response(r) for r in recipients],
         rendering_failures=[
             MailRenderingFailureResponse(

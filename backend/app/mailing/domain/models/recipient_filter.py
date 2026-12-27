@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from app.mailing.domain.models.recipient import RecipientContext
+from app.mailing.domain.models.recipient import RecipientContext, attendee_contact_key
 
 
 class AudienceKind(StrEnum):
@@ -9,6 +9,7 @@ class AudienceKind(StrEnum):
     INVITED_WITHOUT_TICKET = "invited_without_ticket"  # invitees who have not bought yet
     INVITED = "invited"  # every invitee
     EVERYONE = "everyone"  # invitees and ticket holders nobody invited
+    WAITLISTED = "waitlisted"  # invitees waiting or offered a place (no ticket, not declined)
 
 
 class StaffFilter(StrEnum):
@@ -26,7 +27,9 @@ class RecipientFilter:
     - teams: in one of `team_ids`, or without a team when `include_no_team`;
     - staff: everyone, only staff, or no staff;
     - options: paid at least one of `option_titles`;
-    - not_received_series: leaves out contacts who received a campaign of these series (planning checks it).
+    - not_received_series: leaves out contacts who received a campaign of these series (planning checks it);
+    - contact_keys: only these contacts (a selection made in the contacts page); empty keeps everyone. A key
+      `attendee:<id>` also matches the invitee who is that ticket holder now.
     Team, staff and option criteria, when set, keep only ticket holders."""
 
     occurrence_id: int
@@ -37,6 +40,7 @@ class RecipientFilter:
     audience: AudienceKind = AudienceKind.TICKET_HOLDERS
     groups: frozenset[str] = field(default_factory=frozenset)
     not_received_series: frozenset[int] = field(default_factory=frozenset)
+    contact_keys: frozenset[str] = field(default_factory=frozenset)
 
     @property
     def uses_ticket_criteria(self) -> bool:
@@ -54,9 +58,19 @@ class RecipientFilter:
                 return recipient.is_invited
             case AudienceKind.EVERYONE:
                 return True
+            case AudienceKind.WAITLISTED:
+                return recipient.is_invited and recipient.is_waitlisted
+
+    def _in_selection(self, recipient: RecipientContext) -> bool:
+        if not self.contact_keys or recipient.contact_key in self.contact_keys:
+            return True
+        return (
+            recipient.attendee_id is not None
+            and attendee_contact_key(recipient.attendee_id) in self.contact_keys
+        )
 
     def matches(self, recipient: RecipientContext) -> bool:
-        if not self._in_audience(recipient):
+        if not self._in_audience(recipient) or not self._in_selection(recipient):
             return False
         if self.groups and not (recipient.is_invited and recipient.group in self.groups):
             return False

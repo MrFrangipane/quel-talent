@@ -27,14 +27,15 @@ class PlannedMail:
 @dataclass
 class CampaignPlan:
     """A template rendered for every selected contact: what the summary shows and what creation saves.
-    Contacts who already received one of the filter's series, then unsubscribed emails, are left out and
-    counted."""
+    Contacts who said they cannot come, then who already received one of the filter's series, then
+    unsubscribed emails, are left out and counted."""
 
     template: MailTemplate
     rendered: list[PlannedMail] = field(default_factory=list)
     failures: list[RenderingFailure] = field(default_factory=list)
     excluded_already_received: int = 0
     excluded_unsubscribed: int = 0
+    excluded_declined: int = 0
 
     @property
     def recipients(self) -> list[RecipientContext]:
@@ -68,7 +69,9 @@ class CampaignPlanner:
             return None
         plan = CampaignPlan(template=template)
 
-        selected = recipient_filter.select(loaded.recipients)
+        matching = recipient_filter.select(loaded.recipients)
+        selected = [r for r in matching if not r.is_declined]
+        plan.excluded_declined = len(matching) - len(selected)
         received = await self._campaigns.received_contact_keys(set(recipient_filter.not_received_series))
         not_received = [r for r in selected if not _received(r, received)]
         plan.excluded_already_received = len(selected) - len(not_received)

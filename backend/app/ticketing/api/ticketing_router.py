@@ -19,7 +19,11 @@ from app.ticketing.application.commands.manage_invitees import (
     DeleteOccurrenceInviteesCommand,
     ImportInviteesCommand,
     InviteHoldersCommand,
+    JoinWaitlistCommand,
+    LeaveWaitlistCommand,
     LinkInviteeCommand,
+    MarkOfferedCommand,
+    SetDeclinedCommand,
     UpdateInviteeCommand,
 )
 from app.ticketing.application.commands.save_team import (
@@ -31,10 +35,13 @@ from app.ticketing.application.dto.ticketing_dto import (
     AttendeeAssignmentRequest,
     AttendeeResponse,
     BulkAssignmentRequest,
+    InviteeIdsRequest,
     InviteeImportRequest,
     InviteeImportResponse,
     InviteeLinkRequest,
     InviteeResponse,
+    InviteesChangedResponse,
+    InviteesDeclinedRequest,
     InviteesDeletedResponse,
     InviteesResponse,
     InviteeUpdateRequest,
@@ -299,6 +306,60 @@ async def invite_holders(
 ):
     command = InviteHoldersCommand(directory, catalog, assignment_repo, repo)
     return _found(await command.execute(occurrence_id, body, user.email))
+
+
+def _state_route(path: str, operation_id: str, command_class, request_class, summary: str):
+    """One admin route per waiting-list action: same arguments, same answer."""
+
+    async def route(
+        occurrence_id: int,
+        body: request_class,  # type: ignore[valid-type]
+        _: Admin,
+        directory: Directory,
+        catalog: Catalog,
+        assignment_repo: AssignmentRepo,
+        repo: InviteeRepo,
+    ):
+        command = command_class(directory, catalog, assignment_repo, repo)
+        return _found(await command.execute(occurrence_id, body))
+
+    route.__name__ = operation_id
+    route.__doc__ = summary
+    invitees_router.post(
+        f"/occurrences/{{occurrence_id}}/invitees/{path}",
+        response_model=InviteesChangedResponse,
+        operation_id=operation_id,
+    )(route)
+
+
+_state_route(
+    "waitlist",
+    "join_waitlist",
+    JoinWaitlistCommand,
+    InviteeIdsRequest,
+    "Put invitees without a ticket on the waiting list (at the end).",
+)
+_state_route(
+    "waitlist/remove",
+    "leave_waitlist",
+    LeaveWaitlistCommand,
+    InviteeIdsRequest,
+    "Take invitees off the waiting list (their offer is forgotten).",
+)
+_state_route(
+    "offered",
+    "mark_offered",
+    MarkOfferedCommand,
+    InviteeIdsRequest,
+    "Record that a place was offered to these invitees.",
+)
+_state_route(
+    "declined",
+    "set_declined",
+    SetDeclinedCommand,
+    InviteesDeclinedRequest,
+    "Record that invitees cannot come, or take it back.",
+)
 
 
 @invitees_router.delete(

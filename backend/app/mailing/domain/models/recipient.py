@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 
@@ -27,6 +27,7 @@ MAIL_VARIABLES: tuple[MailVariable, ...] = (
     MailVariable("team.color", "texte", "Couleur de l'équipe (#rrggbb)", "#e11d48"),
     MailVariable("options", "liste", "Options payées", "{% for option in options %}{{ option }}{% endfor %}"),
     MailVariable("order_id", "texte", "Numéro de commande HelloAsso, vide sans billet", "1001"),
+    MailVariable("waitlist_position", "nombre", "Place sur la liste d'attente, vide si absent", "3"),
     MailVariable("occurrence.name", "texte", "Nom de l'édition", "2026"),
     MailVariable("occurrence.date", "texte", "Date de l'édition (jj/mm/aaaa)", "14/03/2026"),
     MailVariable("event.name", "texte", "Nom de l'évènement", "Festival"),
@@ -72,7 +73,12 @@ class RecipientContext:
 
     `attendee_id` is set when the contact is one specific ticket holder; team, staff, options and order
     come from that ticket and stay empty otherwise. `has_ticket` is also true for an invitee who bought
-    tickets for a group without being told apart among them."""
+    tickets for a group without being told apart among them.
+
+    Waiting list (invitees only): `invitee_state` is the ticketing state (`ticket`, `waitlisted`…, empty for
+    a ticket holder nobody invited); `is_waitlisted` is true when waiting or offered a place (no ticket, not
+    declined), `waitlist_position` their place in line. `is_declined`: said they cannot come, so no
+    campaign of the edition reaches them."""
 
     contact_key: str
     email: str
@@ -88,6 +94,16 @@ class RecipientContext:
     team: RecipientTeam | None = None
     options: tuple[str, ...] = ()
     order_id: int | None = None
+    invitee_state: str = ""
+    is_waitlisted: bool = False
+    waitlist_position: int | None = None
+    waitlisted_at: datetime | None = None
+    offered_at: datetime | None = None
+    declined_at: datetime | None = None
+
+    @property
+    def is_declined(self) -> bool:
+        return self.declined_at is not None
 
     @property
     def is_holder(self) -> bool:
@@ -109,6 +125,7 @@ class RecipientContext:
             "team": {"name": self.team.name, "color": self.team.color} if self.team else None,
             "options": list(self.options),
             "order_id": str(self.order_id) if self.order_id is not None else "",
+            "waitlist_position": self.waitlist_position if self.waitlist_position is not None else "",
             "occurrence": {
                 "name": self.occurrence.name,
                 "date": self.occurrence.date.strftime("%d/%m/%Y"),

@@ -21,7 +21,7 @@ import { MailRecipientsSummaryResponse } from '../../../core/api/api-client';
           <div class="flex flex-column gap-1">
             <span class="font-semibold">
               Le modèle ne peut pas être rendu pour {{ data.rendering_failures.length }}
-              participant(s). Corrigez le modèle ou les filtres avant d'envoyer.
+              destinataire(s). Corrigez le modèle ou les filtres avant d'envoyer.
             </span>
             <ul class="m-0 pl-3">
               @for (failure of data.rendering_failures; track failure.contact_key) {
@@ -31,10 +31,25 @@ import { MailRecipientsSummaryResponse } from '../../../core/api/api-client';
           </div>
         </p-message>
       }
+      @if (data.excluded_already_received || data.excluded_unsubscribed || data.excluded_declined) {
+        <p-message severity="secondary" styleClass="w-full">
+          <div class="flex flex-column gap-1">
+            @if (data.excluded_already_received) {
+              <span>{{ data.excluded_already_received }} déjà reçu(s), exclu(s).</span>
+            }
+            @if (data.excluded_unsubscribed) {
+              <span>{{ data.excluded_unsubscribed }} désinscrit(s), exclu(s).</span>
+            }
+            @if (data.excluded_declined) {
+              <span>{{ data.excluded_declined }} ne vien(nen)t pas, exclu(s).</span>
+            }
+          </div>
+        </p-message>
+      }
       @if (data.shared_email_count) {
         <p-message severity="info" styleClass="w-full">
-          {{ data.shared_email_count }} adresse(s) servent à plusieurs participants : chacun recevra
-          son propre email.
+          {{ data.shared_email_count }} adresse(s) servent à plusieurs personnes (billets pris
+          ensemble) : chacune recevra son propre email.
         </p-message>
       }
 
@@ -60,16 +75,24 @@ import { MailRecipientsSummaryResponse } from '../../../core/api/api-client';
             <td>{{ recipient.email }}</td>
             <td>{{ recipient.team_name ?? '—' }}</td>
             <td>
-              @if (recipient.is_staff) {
-                <p-tag value="Staff" severity="secondary" />
-              }
+              <div class="flex gap-1">
+                @if (recipient.is_staff) {
+                  <p-tag value="Staff" severity="secondary" />
+                }
+                @if (!recipient.has_ticket) {
+                  <p-tag value="Sans billet" severity="info" />
+                }
+                @if (recipient.group) {
+                  <p-tag [value]="recipient.group" severity="secondary" />
+                }
+              </div>
             </td>
           </tr>
         </ng-template>
         <ng-template #emptymessage>
           <tr>
             <td colspan="4" class="font-italic text-color-secondary">
-              Aucun participant ne correspond à ces filtres.
+              Personne ne correspond à ces filtres.
             </td>
           </tr>
         </ng-template>

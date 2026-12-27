@@ -3355,6 +3355,295 @@
         }
       }
     },
+    "/api/v1/occurrences/{occurrence_id}/invitees/from-holders": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Invite Holders",
+        "operationId": "invite_holders",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteHoldersRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteHoldersResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/invitees/waitlist": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Join Waitlist",
+        "description": "Put invitees without a ticket on the waiting list (at the end).",
+        "operationId": "join_waitlist",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeIdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesChangedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/invitees/waitlist/remove": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Leave Waitlist",
+        "description": "Take invitees off the waiting list (their offer is forgotten).",
+        "operationId": "leave_waitlist",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeIdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesChangedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/invitees/offered": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Mark Offered",
+        "description": "Record that a place was offered to these invitees.",
+        "operationId": "mark_offered",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeIdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesChangedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/invitees/declined": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Set Declined",
+        "description": "Record that invitees cannot come, or take it back.",
+        "operationId": "set_declined",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteesDeclinedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesChangedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitees/{invitee_id}": {
       "put": {
         "tags": [
@@ -5909,7 +6198,8 @@
           "ticket_holders",
           "invited_without_ticket",
           "invited",
-          "everyone"
+          "everyone",
+          "waitlisted"
         ],
         "title": "AudienceKind"
       },
@@ -6048,6 +6338,20 @@
           "code"
         ],
         "title": "CodeLoginRequest"
+      },
+      "ContactState": {
+        "type": "string",
+        "enum": [
+          "ticket_declined",
+          "ticket",
+          "declined",
+          "offered",
+          "waitlisted",
+          "invited",
+          "uninvited"
+        ],
+        "title": "ContactState",
+        "description": "Where a contact stands. The first six are an invitee's (see ticketing's `InviteeState`)."
       },
       "CreateFollowUpRequest": {
         "properties": {
@@ -6667,6 +6971,68 @@
         ],
         "title": "IncomeProofResponse"
       },
+      "InviteHoldersRequest": {
+        "properties": {
+          "attendee_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Attendee Ids"
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Group",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_ids"
+        ],
+        "title": "InviteHoldersRequest",
+        "description": "Ticket holders nobody invited, to add to the invite list (each linked to their own ticket)."
+      },
+      "InviteHoldersResponse": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "skipped"
+        ],
+        "title": "InviteHoldersResponse"
+      },
+      "InviteeIdsRequest": {
+        "properties": {
+          "invitee_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Invitee Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invitee_ids"
+        ],
+        "title": "InviteeIdsRequest",
+        "description": "Invitees of the occurrence in the URL, to change together."
+      },
       "InviteeImportRequest": {
         "properties": {
           "text": {
@@ -6778,6 +7144,32 @@
             },
             "type": "array",
             "title": "Tickets"
+          },
+          "state": {
+            "$ref": "#/components/schemas/InviteeState"
+          },
+          "waitlist_position": {
+            "title": "Waitlist Position",
+            "type": "integer",
+            "nullable": true
+          },
+          "waitlisted_at": {
+            "title": "Waitlisted At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "offered_at": {
+            "title": "Offered At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "declined_at": {
+            "title": "Declined At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "type": "object",
@@ -6792,9 +7184,26 @@
           "has_ticket",
           "person_attendee_id",
           "linked_by_hand",
-          "tickets"
+          "tickets",
+          "state",
+          "waitlist_position",
+          "waitlisted_at",
+          "offered_at",
+          "declined_at"
         ],
         "title": "InviteeResponse"
+      },
+      "InviteeState": {
+        "type": "string",
+        "enum": [
+          "ticket_declined",
+          "ticket",
+          "declined",
+          "offered",
+          "waitlisted",
+          "invited"
+        ],
+        "title": "InviteeState"
       },
       "InviteeTicketResponse": {
         "properties": {
@@ -6857,6 +7266,42 @@
           "email"
         ],
         "title": "InviteeUpdateRequest"
+      },
+      "InviteesChangedResponse": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "title": "InviteesChangedResponse"
+      },
+      "InviteesDeclinedRequest": {
+        "properties": {
+          "invitee_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Invitee Ids"
+          },
+          "declined": {
+            "type": "boolean",
+            "title": "Declined"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invitee_ids",
+          "declined"
+        ],
+        "title": "InviteesDeclinedRequest"
       },
       "InviteesDeletedResponse": {
         "properties": {
@@ -7173,6 +7618,32 @@
             },
             "type": "array",
             "title": "Series"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ContactState"
+          },
+          "waitlist_position": {
+            "title": "Waitlist Position",
+            "type": "integer",
+            "nullable": true
+          },
+          "waitlisted_at": {
+            "title": "Waitlisted At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "offered_at": {
+            "title": "Offered At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "declined_at": {
+            "title": "Declined At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "type": "object",
@@ -7188,7 +7659,12 @@
           "team_name",
           "is_staff",
           "unsubscribed",
-          "series"
+          "series",
+          "state",
+          "waitlist_position",
+          "waitlisted_at",
+          "offered_at",
+          "declined_at"
         ],
         "title": "MailContactResponse",
         "description": "An invitee, or a ticket holder nobody invited, with the campaigns they received."
@@ -7557,6 +8033,10 @@
             "type": "integer",
             "title": "Excluded Unsubscribed"
           },
+          "excluded_declined": {
+            "type": "integer",
+            "title": "Excluded Declined"
+          },
           "recipients": {
             "items": {
               "$ref": "#/components/schemas/MailRecipientResponse"
@@ -7578,11 +8058,12 @@
           "shared_email_count",
           "excluded_already_received",
           "excluded_unsubscribed",
+          "excluded_declined",
           "recipients",
           "rendering_failures"
         ],
         "title": "MailRecipientsSummaryResponse",
-        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress). The excluded counts are contacts the filter selects but who already received one of its\nseries, or whose email is unsubscribed."
+        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress). The excluded counts are contacts the filter selects but who already received one of its\nseries, whose email is unsubscribed, or who said they cannot come."
       },
       "MailRenderingFailureResponse": {
         "properties": {
@@ -8281,6 +8762,15 @@
             "type": "array",
             "title": "Not Received Series",
             "default": []
+          },
+          "contact_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Contact Keys",
+            "default": []
           }
         },
         "type": "object",
@@ -8288,7 +8778,7 @@
           "occurrence_id"
         ],
         "title": "RecipientFilterDto",
-        "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series."
+        "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these\ncontacts (a selection), empty keeps everyone."
       },
       "RejectedLineResponse": {
         "properties": {
