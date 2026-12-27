@@ -3,27 +3,30 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 
 import { MailTemplatesClient, MailTemplateSummaryResponse } from '../../../core/api/api-client';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { fromApiDateTime } from '../mailing-model';
 
+/** Configuration › Emails: the email templates, shared by every edition. */
 @Component({
-  selector: 'app-template-list',
-  imports: [DatePipe, RouterLink, ButtonModule, PageFrameComponent, TableModule],
+  selector: 'app-templates-card',
+  imports: [DatePipe, RouterLink, ButtonModule, CardModule, TableModule],
   template: `
-    <app-page-frame title="Modèles d'email">
+    <p-card header="Modèles d'email">
       <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <span class="text-sm text-color-secondary">
+          Communs à toutes les éditions : une modification vaut pour les prochains envois de
+          chacune.
+        </span>
         <p-button
-          label="Envois"
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [text]="true"
-          routerLink="/mailing"
+          label="Nouveau modèle"
+          icon="pi pi-plus"
+          size="small"
+          routerLink="/mailing/templates/new"
         />
-        <p-button label="Nouveau modèle" icon="pi pi-plus" routerLink="/mailing/templates/new" />
       </div>
 
       <p-table
@@ -36,15 +39,18 @@ import { fromApiDateTime } from '../mailing-model';
         <ng-template #header>
           <tr>
             <th>Nom</th>
-            <th>Objet</th>
+            <th class="hidden md:table-cell">Objet</th>
             <th>Modifié</th>
             <th></th>
           </tr>
         </ng-template>
         <ng-template #body let-template>
           <tr class="cursor-pointer" (click)="open(template)">
-            <td class="font-semibold">{{ template.name }}</td>
-            <td>{{ template.subject }}</td>
+            <td>
+              <div class="font-semibold">{{ template.name }}</div>
+              <div class="md:hidden text-xs text-color-secondary">{{ template.subject }}</div>
+            </td>
+            <td class="hidden md:table-cell">{{ template.subject }}</td>
             <td class="white-space-nowrap text-color-secondary">
               {{ updatedAt(template) | date: 'dd/MM/yyyy HH:mm' }}
               @if (template.updated_by_email) {
@@ -72,10 +78,10 @@ import { fromApiDateTime } from '../mailing-model';
           </tr>
         </ng-template>
       </p-table>
-    </app-page-frame>
+    </p-card>
   `,
 })
-export class TemplateListComponent implements OnInit {
+export class TemplatesCardComponent implements OnInit {
   private readonly client = inject(MailTemplatesClient);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);

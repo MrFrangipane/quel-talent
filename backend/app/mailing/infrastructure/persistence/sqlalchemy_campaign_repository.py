@@ -228,6 +228,7 @@ def _filter_to_dict(recipient_filter: RecipientFilter) -> dict:
         "groups": sorted(recipient_filter.groups),
         "not_received_series": sorted(recipient_filter.not_received_series),
         "contact_keys": sorted(recipient_filter.contact_keys),
+        "states": sorted(recipient_filter.states),
     }
 
 
@@ -243,6 +244,7 @@ def _filter_from_dict(occurrence_id: int, data: dict) -> RecipientFilter:
         groups=frozenset(data.get("groups", [])),
         not_received_series=frozenset(data.get("not_received_series", [])),
         contact_keys=frozenset(data.get("contact_keys", [])),
+        states=frozenset(data.get("states", [])),
     )
 
 

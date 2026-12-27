@@ -1,4 +1,14 @@
-import { ContactState, DeliveryStatus, MailContactResponse } from '../../../core/api/api-client';
+import {
+  AudienceKind,
+  ContactState,
+  DeliveryStatus,
+  MailContactResponse,
+  RecipientFilterDto,
+  StaffFilter,
+} from '../../../core/api/api-client';
+
+/** In the teams filter: the people without a team. */
+export const NO_TEAM = -1;
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
@@ -26,59 +36,58 @@ export function statusLabel(contact: MailContactResponse, now = new Date()): str
   return base;
 }
 
-/** The status filter: groups of states, one state, or the unsubscribed. */
+/**
+ * The status filter. The first five split everyone (each person is in exactly one);
+ * "unsubscribed" is a flag on top of them.
+ */
 export type StatusFilter =
-  | 'invited'
-  | 'with_ticket'
-  | 'without_ticket'
-  | 'waitlist'
-  | 'offered'
-  | 'declined'
-  | 'uninvited'
-  | 'unsubscribed';
+  'ticket' | 'no_ticket' | 'waitlist' | 'declined' | 'uninvited' | 'unsubscribed';
 
-export const STATUS_FILTER_OPTIONS: { label: string; value: StatusFilter }[] = [
-  { label: 'Invités (avec ou sans billet)', value: 'invited' },
-  { label: 'Invités avec billet', value: 'with_ticket' },
-  { label: 'Invités sans billet', value: 'without_ticket' },
-  { label: "Liste d'attente", value: 'waitlist' },
-  { label: 'Place proposée', value: 'offered' },
-  { label: 'Ne viennent pas', value: 'declined' },
-  { label: 'Billets sans invitation', value: 'uninvited' },
-  { label: 'Désinscrits', value: 'unsubscribed' },
-];
+const STATUS_BUCKET: Record<ContactState, StatusFilter> = {
+  [ContactState.Ticket]: 'ticket',
+  [ContactState.Invited]: 'no_ticket',
+  [ContactState.Waitlisted]: 'waitlist',
+  [ContactState.Offered]: 'waitlist',
+  [ContactState.Declined]: 'declined',
+  [ContactState.Ticket_declined]: 'declined',
+  [ContactState.Uninvited]: 'uninvited',
+};
 
-const WITH_TICKET = new Set([ContactState.Ticket, ContactState.Ticket_declined]);
-const WAITING = new Set([ContactState.Waitlisted, ContactState.Offered]);
-const DECLINED = new Set([ContactState.Declined, ContactState.Ticket_declined]);
+/** How a campaign sent to one status filter is described ("Liste d'attente"…). */
+export const STATUS_FILTER_LABEL: Record<StatusFilter, string> = {
+  ticket: 'Invités avec billet',
+  no_ticket: 'Invités sans billet',
+  waitlist: "Liste d'attente",
+  declined: 'Ne viennent pas',
+  uninvited: 'Billets non invités',
+  unsubscribed: 'Désinscrits',
+};
+
+/** The server states a status filter stands for (none for "unsubscribed", a flag, not a state). */
+export function statesOf(filter: StatusFilter): ContactState[] {
+  return (Object.keys(STATUS_BUCKET) as ContactState[]).filter(
+    (state) => STATUS_BUCKET[state] === filter,
+  );
+}
+
+/** The status filter some states stand for, if they are exactly one filter's. */
+export function statusFilterOf(states: readonly ContactState[]): StatusFilter | null {
+  const filters = new Set(states.map((state) => STATUS_BUCKET[state]));
+  if (filters.size !== 1) return null;
+  const [filter] = filters;
+  return statesOf(filter).length === states.length ? filter : null;
+}
 
 export function isWaiting(contact: MailContactResponse): boolean {
-  return WAITING.has(contact.state);
+  return STATUS_BUCKET[contact.state] === 'waitlist';
 }
 
 export function isDeclined(contact: MailContactResponse): boolean {
-  return DECLINED.has(contact.state);
+  return STATUS_BUCKET[contact.state] === 'declined';
 }
 
 export function matchesStatus(contact: MailContactResponse, filter: StatusFilter): boolean {
-  switch (filter) {
-    case 'invited':
-      return contact.is_invited;
-    case 'with_ticket':
-      return contact.is_invited && WITH_TICKET.has(contact.state);
-    case 'without_ticket':
-      return contact.is_invited && !contact.has_ticket && !isDeclined(contact);
-    case 'waitlist':
-      return isWaiting(contact);
-    case 'offered':
-      return contact.state === ContactState.Offered;
-    case 'declined':
-      return isDeclined(contact);
-    case 'uninvited':
-      return contact.state === ContactState.Uninvited;
-    case 'unsubscribed':
-      return contact.unsubscribed;
-  }
+  return filter === 'unsubscribed' ? contact.unsubscribed : STATUS_BUCKET[contact.state] === filter;
 }
 
 /** How a series column shows one contact's best delivery. */
@@ -114,15 +123,42 @@ export function hasReceived(contact: MailContactResponse, seriesId: number): boo
 export type ContactCounts = Record<StatusFilter, number>;
 
 export function contactCounts(contacts: MailContactResponse[]): ContactCounts {
-  const counts = Object.fromEntries(
-    STATUS_FILTER_OPTIONS.map((option) => [option.value, 0]),
-  ) as ContactCounts;
+  const counts: ContactCounts = {
+    ticket: 0,
+    no_ticket: 0,
+    waitlist: 0,
+    declined: 0,
+    uninvited: 0,
+    unsubscribed: 0,
+  };
   for (const contact of contacts) {
-    for (const option of STATUS_FILTER_OPTIONS) {
-      if (matchesStatus(contact, option.value)) counts[option.value]++;
-    }
+    counts[STATUS_BUCKET[contact.state]]++;
+    if (contact.unsubscribed) counts.unsubscribed++;
   }
   return counts;
+}
+
+/** What one contact received, as the "Reçu" column shows it. */
+export interface ReceivedSummary {
+  received: number;
+  failed: number;
+  tooltip: string;
+}
+
+export function receivedSummary(
+  contact: MailContactResponse,
+  series: { id: number; template_name: string }[],
+): ReceivedSummary {
+  let received = 0;
+  let failed = 0;
+  const lines: string[] = [];
+  for (const s of series) {
+    const status = seriesStatus(contact, s.id);
+    if (hasReceived(contact, s.id)) received++;
+    if (status === DeliveryStatus.Failed) failed++;
+    lines.push(`${s.template_name} : ${status ? SERIES_ICON[status].label : 'non envoyé'}`);
+  }
+  return { received, failed, tooltip: lines.join(' · ') };
 }
 
 export interface ContactFilter {
@@ -130,6 +166,10 @@ export interface ContactFilter {
   groups: string[];
   notReceivedSeriesId: number | null;
   search: string;
+  /** Team ids, `NO_TEAM` for no team. Teams, staff and options keep only ticket holders. */
+  teamIds: number[];
+  staff: StaffFilter;
+  options: string[];
 }
 
 export const EMPTY_CONTACT_FILTER: ContactFilter = {
@@ -137,7 +177,50 @@ export const EMPTY_CONTACT_FILTER: ContactFilter = {
   groups: [],
   notReceivedSeriesId: null,
   search: '',
+  teamIds: [],
+  staff: StaffFilter.All,
+  options: [],
 };
+
+/** As the server's recipient filter: team, staff and option criteria keep only ticket holders. */
+function matchesTicketCriteria(contact: MailContactResponse, filter: ContactFilter): boolean {
+  const { teamIds, staff, options } = filter;
+  if (!teamIds.length && staff === StaffFilter.All && !options.length) return true;
+  if (!contact.attendee_id) return false;
+  if (teamIds.length && !teamIds.includes(contact.team_id ?? NO_TEAM)) return false;
+  if (staff === StaffFilter.Only && !contact.is_staff) return false;
+  if (staff === StaffFilter.Exclude && contact.is_staff) return false;
+  return !options.length || contact.options.some((option) => options.includes(option));
+}
+
+/**
+ * The campaign filter for what the list shows, so that a later "send to the new ones" applies it
+ * again. Null when the list cannot be said as a filter (a search, or the unsubscribed): then the
+ * people shown are sent to by name.
+ */
+export function toContactsRecipientFilter(
+  occurrenceId: number,
+  filter: ContactFilter,
+): RecipientFilterDto | null {
+  if (filter.search.trim() || filter.status === 'unsubscribed') return null;
+  return new RecipientFilterDto({
+    occurrence_id: occurrenceId,
+    audience: AudienceKind.Everyone,
+    states: filter.status ? statesOf(filter.status) : [],
+    groups: filter.groups,
+    not_received_series: filter.notReceivedSeriesId === null ? [] : [filter.notReceivedSeriesId],
+    team_ids: filter.teamIds.filter((id) => id !== NO_TEAM),
+    include_no_team: filter.teamIds.includes(NO_TEAM),
+    staff: filter.staff,
+    option_titles: filter.options,
+    contact_keys: [],
+  });
+}
+
+/** Who a campaign can reach among these: not those who cannot come, nor the unsubscribed. */
+export function reachable(contacts: MailContactResponse[]): MailContactResponse[] {
+  return contacts.filter((contact) => !isDeclined(contact) && !contact.unsubscribed);
+}
 
 export function filterContacts(
   contacts: MailContactResponse[],
@@ -149,12 +232,13 @@ export function filterContacts(
       (!filter.status || matchesStatus(contact, filter.status)) &&
       (!filter.groups.length || filter.groups.includes(contact.group)) &&
       (filter.notReceivedSeriesId === null || !hasReceived(contact, filter.notReceivedSeriesId)) &&
+      matchesTicketCriteria(contact, filter) &&
       (!search ||
         contact.full_name.toLowerCase().includes(search) ||
         contact.email.toLowerCase().includes(search)),
   );
   // The waiting list reads in order: by place in line, then whoever was offered a place directly.
-  if (filter.status === 'waitlist' || filter.status === 'offered') {
+  if (filter.status === 'waitlist') {
     rows.sort((a, b) => (a.waitlist_position ?? 1e9) - (b.waitlist_position ?? 1e9));
   }
   return rows;

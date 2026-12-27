@@ -63,14 +63,16 @@ class GetMailContactsQuery:
                     group=recipient.group,
                     is_invited=recipient.is_invited,
                     has_ticket=recipient.has_ticket,
+                    team_id=recipient.team.id if recipient.team else None,
                     team_name=recipient.team.name if recipient.team else None,
                     is_staff=recipient.is_staff,
+                    options=list(recipient.options),
                     unsubscribed=recipient.email in suppressed,
                     series=[
                         MailContactSeriesResponse(series_id=series_id, status=status)
                         for series_id, status in sorted(by_series.items())
                     ],
-                    state=ContactState(recipient.invitee_state or ContactState.UNINVITED),
+                    state=ContactState(recipient.contact_state),
                     waitlist_position=recipient.waitlist_position,
                     waitlisted_at=recipient.waitlisted_at,
                     offered_at=recipient.offered_at,

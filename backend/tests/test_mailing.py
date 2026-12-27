@@ -715,6 +715,7 @@ async def test_campaign_freezes_the_rendered_emails(client, admin, setup_data, m
         "option_titles": [],
         "not_received_series": [],
         "contact_keys": [],
+        "states": [],
     }
     assert campaign["series_id"] == campaign["id"]
     assert mail_sender.sent == []  # the background sender sends them

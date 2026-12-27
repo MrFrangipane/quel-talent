@@ -13,6 +13,8 @@ import { OccurrencesCardComponent } from './components/occurrences-card/occurren
 import { ProofStatesCardComponent } from './components/proof-states-card/proof-states-card.component';
 import { UsersCardComponent } from './components/users-card/users-card.component';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
+import { SuppressionsCardComponent } from '../mailing/contacts/suppressions-card.component';
+import { TemplatesCardComponent } from '../mailing/templates/templates-card.component';
 
 @Component({
   selector: 'app-admin',
@@ -28,6 +30,8 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
     ProofStatesCardComponent,
     UsersCardComponent,
     PageFrameComponent,
+    SuppressionsCardComponent,
+    TemplatesCardComponent,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './admin.component.html',

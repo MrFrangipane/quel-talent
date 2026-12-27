@@ -1,34 +1,15 @@
-import {
-  AttendeeResponse,
-  AudienceKind,
-  RecipientFilterDto,
-  StaffFilter,
-} from '../../../core/api/api-client';
+import { AudienceKind, RecipientFilterDto, StaffFilter } from '../../../core/api/api-client';
+import { STATUS_FILTER_LABEL, statusFilterOf } from '../contacts/contacts-model';
+import { plural } from '../mailing-model';
 
-/** In the teams picker: the attendees without a team. */
-export const NO_TEAM = -1;
-
-export interface FilterValues {
-  audience: AudienceKind;
-  groups: string[];
-  teamIds: number[];
-  staff: StaffFilter;
-  optionTitles: string[];
-  notReceivedSeries: number[];
-}
-
-export const AUDIENCE_OPTIONS = [
-  { label: 'Participants (billet)', value: AudienceKind.Ticket_holders },
-  { label: 'Invités sans billet', value: AudienceKind.Invited_without_ticket },
-  { label: 'Tous les invités', value: AudienceKind.Invited },
-  { label: "Liste d'attente", value: AudienceKind.Waitlisted },
-  { label: 'Tout le monde', value: AudienceKind.Everyone },
-];
-
-/** The invitee groups only narrow audiences that include invitees. */
-export function audienceHasInvitees(audience: AudienceKind): boolean {
-  return audience !== AudienceKind.Ticket_holders;
-}
+/** Audiences of campaigns sent before the invite list chose recipients (still shown on them). */
+const AUDIENCE_LABEL: Record<AudienceKind, string> = {
+  [AudienceKind.Ticket_holders]: 'Participants (billet)',
+  [AudienceKind.Invited_without_ticket]: 'Invités sans billet',
+  [AudienceKind.Invited]: 'Tous les invités',
+  [AudienceKind.Waitlisted]: "Liste d'attente",
+  [AudienceKind.Everyone]: 'Tout le monde',
+};
 
 /** People picked in the invite list: everyone of them, minus who cannot come or unsubscribed. */
 export function toSelectionFilter(occurrenceId: number, contactKeys: string[]): RecipientFilterDto {
@@ -36,6 +17,7 @@ export function toSelectionFilter(occurrenceId: number, contactKeys: string[]): 
     occurrence_id: occurrenceId,
     audience: AudienceKind.Everyone,
     contact_keys: contactKeys,
+    states: [],
     groups: [],
     not_received_series: [],
     team_ids: [],
@@ -45,22 +27,36 @@ export function toSelectionFilter(occurrenceId: number, contactKeys: string[]): 
   });
 }
 
-export function toRecipientFilter(occurrenceId: number, values: FilterValues): RecipientFilterDto {
-  return new RecipientFilterDto({
-    occurrence_id: occurrenceId,
-    audience: values.audience,
-    groups: audienceHasInvitees(values.audience) ? values.groups : [],
-    not_received_series: values.notReceivedSeries,
-    team_ids: values.teamIds.filter((id) => id !== NO_TEAM),
-    include_no_team: values.teamIds.includes(NO_TEAM),
-    staff: values.staff,
-    option_titles: values.optionTitles,
-    contact_keys: [],
-  });
-}
-
-/** Every option someone paid for, sorted. */
-export function paidOptions(attendees: AttendeeResponse[]): string[] {
-  const titles = new Set(attendees.flatMap((attendee) => attendee.paid_options));
-  return [...titles].sort((a, b) => a.localeCompare(b, 'fr'));
+/**
+ * Who a campaign was for, in a few words: "Liste d'attente · Vague 2", "3 personnes choisies",
+ * "Tout le monde · équipe Rouge · sans le staff". Follow-up exclusions are left out (the
+ * "Passage N" tag says it).
+ */
+export function describeAudience(
+  filter: RecipientFilterDto,
+  teamNames: ReadonlyMap<number, string>,
+): string {
+  if (filter.contact_keys?.length) {
+    return plural(filter.contact_keys.length, 'personne choisie', 'personnes choisies');
+  }
+  const status = filter.states?.length ? statusFilterOf(filter.states) : null;
+  const parts = [
+    status
+      ? STATUS_FILTER_LABEL[status]
+      : AUDIENCE_LABEL[filter.audience ?? AudienceKind.Ticket_holders],
+  ];
+  if (filter.groups?.length && filter.audience !== AudienceKind.Ticket_holders) {
+    parts.push(filter.groups.join(', '));
+  }
+  const teams = (filter.team_ids ?? []).map((id) => teamNames.get(id) ?? `#${id}`);
+  if (filter.include_no_team) teams.push('sans équipe');
+  if (teams.length) parts.push(`${teams.length > 1 ? 'équipes' : 'équipe'} ${teams.join(', ')}`);
+  if (filter.staff === StaffFilter.Only) parts.push('staff seulement');
+  if (filter.staff === StaffFilter.Exclude) parts.push('sans le staff');
+  if (filter.option_titles?.length) {
+    parts.push(
+      `${filter.option_titles.length > 1 ? 'options' : 'option'} ${filter.option_titles.join(', ')}`,
+    );
+  }
+  return parts.join(' · ');
 }

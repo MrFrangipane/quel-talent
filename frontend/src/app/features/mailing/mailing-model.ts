@@ -1,4 +1,4 @@
-import { CampaignStatus, DeliveryStatus, StaffFilter } from '../../core/api/api-client';
+import { CampaignStatus, DeliveryStatus } from '../../core/api/api-client';
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -16,12 +16,6 @@ export const DELIVERY_STATUS: Record<DeliveryStatus, { label: string; severity: 
   [DeliveryStatus.Failed]: { label: 'Échec', severity: 'danger' },
   [DeliveryStatus.Cancelled]: { label: 'Annulé', severity: 'warn' },
 };
-
-export const STAFF_OPTIONS = [
-  { label: 'Tous', value: StaffFilter.All },
-  { label: 'Staff seulement', value: StaffFilter.Only },
-  { label: 'Sans le staff', value: StaffFilter.Exclude },
-];
 
 /** Still being sent: worth refreshing. */
 export function isCampaignActive(status: CampaignStatus): boolean {

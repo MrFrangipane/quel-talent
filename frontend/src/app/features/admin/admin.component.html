@@ -8,6 +8,7 @@
       <p-tab value="events"><i class="pi pi-calendar mr-2"></i>Évènements</p-tab>
       <p-tab value="departments"><i class="pi pi-flag mr-2"></i>Pôles</p-tab>
       <p-tab value="finance"><i class="pi pi-database mr-2"></i>Données comptables</p-tab>
+      <p-tab value="emails"><i class="pi pi-envelope mr-2"></i>Emails</p-tab>
       <p-tab value="maintenance"><i class="pi pi-history mr-2"></i>Maintenance</p-tab>
     </p-tablist>
     <!-- The cards load their data once: after a legacy import replaced it, each @for keyed by
@@ -41,6 +42,15 @@
             <app-icon-items-card kind="expense" />
             <app-icon-items-card kind="income" />
             <app-proof-states-card />
+          </div>
+        }
+      </p-tabpanel>
+      <!-- ── EMAILS (shared by every edition; campaigns live in "Gérer un évènement") ───── -->
+      <p-tabpanel value="emails">
+        @for (version of [dataVersion()]; track version) {
+          <div class="flex flex-column gap-3 md:gap-4">
+            <app-templates-card />
+            <app-suppressions-card />
           </div>
         }
       </p-tabpanel>

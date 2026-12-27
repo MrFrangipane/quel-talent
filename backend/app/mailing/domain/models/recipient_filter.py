@@ -29,7 +29,9 @@ class RecipientFilter:
     - options: paid at least one of `option_titles`;
     - not_received_series: leaves out contacts who received a campaign of these series (planning checks it);
     - contact_keys: only these contacts (a selection made in the contacts page); empty keeps everyone. A key
-      `attendee:<id>` also matches the invitee who is that ticket holder now.
+      `attendee:<id>` also matches the invitee who is that ticket holder now;
+    - states: only contacts in one of these states (`RecipientContext.contact_state`, the invite list's
+      status filter); empty keeps everyone.
     Team, staff and option criteria, when set, keep only ticket holders."""
 
     occurrence_id: int
@@ -41,6 +43,7 @@ class RecipientFilter:
     groups: frozenset[str] = field(default_factory=frozenset)
     not_received_series: frozenset[int] = field(default_factory=frozenset)
     contact_keys: frozenset[str] = field(default_factory=frozenset)
+    states: frozenset[str] = field(default_factory=frozenset)
 
     @property
     def uses_ticket_criteria(self) -> bool:
@@ -71,6 +74,8 @@ class RecipientFilter:
 
     def matches(self, recipient: RecipientContext) -> bool:
         if not self._in_audience(recipient) or not self._in_selection(recipient):
+            return False
+        if self.states and recipient.contact_state not in self.states:
             return False
         if self.groups and not (recipient.is_invited and recipient.group in self.groups):
             return False

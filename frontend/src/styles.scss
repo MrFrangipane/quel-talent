@@ -17,6 +17,14 @@ a {
 // Mobile-first: phone styles are the default, wider screens opt in with min-width queries
 // (or PrimeFlex `md:` classes, 768px and up).
 
+// PrimeFlex has `hidden` and `md:hidden` but no table display classes: a table cell hidden on
+// phones comes back from tablet up with `class="hidden md:table-cell"`.
+@media (min-width: 768px) {
+  .md\:table-cell {
+    display: table-cell !important;
+  }
+}
+
 // A <fieldset> defaults to `min-width: min-content`, and PrimeNG puts the fieldset content in
 // a grid item (`min-width: auto`): either way a wide table inside stretches the whole page
 // instead of scrolling inside it.

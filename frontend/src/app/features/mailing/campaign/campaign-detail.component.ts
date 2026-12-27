@@ -35,6 +35,7 @@ import {
   MailDeliveryContentResponse,
   MailDeliveryResponse,
   MailRecipientsSummaryResponse,
+  TeamsClient,
 } from '../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
@@ -42,6 +43,7 @@ import { PageFrameComponent } from '../../../shared/components/page-frame.compon
 import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 import { MailFrameComponent } from '../mail-frame.component';
 import { RecipientsSummaryComponent } from '../send/recipients-summary.component';
+import { describeAudience } from '../send/send-model';
 import {
   CAMPAIGN_STATUS,
   DELIVERY_STATUS,
@@ -91,16 +93,19 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
           />
           @if (campaign(); as campaign) {
             <div class="flex flex-wrap gap-2">
-              <p-button
-                label="Envoyer aux nouveaux"
-                icon="pi pi-user-plus"
-                severity="secondary"
-                [disabled]="!campaign.template_id"
-                [pTooltip]="followUpTooltip()"
-                tooltipPosition="bottom"
-                [loading]="followUpLoading()"
-                (onClick)="openFollowUp()"
-              />
+              <!-- A hand-picked list has nobody new: a follow-up only makes sense for filters. -->
+              @if (!isHandPicked()) {
+                <p-button
+                  label="Envoyer aux nouveaux"
+                  icon="pi pi-user-plus"
+                  severity="secondary"
+                  [disabled]="!campaign.template_id"
+                  [pTooltip]="followUpTooltip()"
+                  tooltipPosition="bottom"
+                  [loading]="followUpLoading()"
+                  (onClick)="openFollowUp()"
+                />
+              }
               @if (campaign.counts.failed && campaign.status !== cancelled) {
                 <p-button
                   label="Relancer les échecs"
@@ -137,6 +142,9 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
             <span class="text-sm text-color-secondary">
               {{ references.occurrenceLabel(campaign.occurrence_id) }} · le
               {{ createdAt() | date: 'dd/MM/yyyy à HH:mm' }} par {{ campaign.created_by_email }}
+            </span>
+            <span class="text-sm">
+              <span class="text-color-secondary">Destinataires :</span> {{ audience() }}
             </span>
             <span class="text-sm">
               <span class="text-color-secondary">Objet :</span> {{ campaign.subject_source }}
@@ -314,6 +322,7 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
 export class CampaignDetailComponent implements OnInit {
   readonly references = inject(ReferenceDataStore);
   private readonly client = inject(MailCampaignsClient);
+  private readonly teamsClient = inject(TeamsClient);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -331,6 +340,14 @@ export class CampaignDetailComponent implements OnInit {
   ];
 
   readonly campaign = signal<MailCampaignDetailResponse | null>(null);
+  /** Team names of the campaign's edition, to say which teams it was for. */
+  private readonly teamNames = signal<ReadonlyMap<number, string>>(new Map());
+  private readonly occurrenceId = computed(() => this.campaign()?.occurrence_id ?? null);
+  readonly isHandPicked = computed(() => !!this.campaign()?.recipient_filter.contact_keys?.length);
+  readonly audience = computed(() => {
+    const campaign = this.campaign();
+    return campaign ? describeAudience(campaign.recipient_filter, this.teamNames()) : '';
+  });
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly deliveryFilter = signal<DeliveryFilter>('all');
@@ -399,6 +416,16 @@ export class CampaignDetailComponent implements OnInit {
         this.campaign.set(null);
         this.loading.set(true);
         this.load();
+      });
+    });
+    // Team names of the campaign's edition (fetched again only if the edition changes).
+    effect(() => {
+      const occurrenceId = this.occurrenceId();
+      untracked(() => this.teamNames.set(new Map()));
+      if (occurrenceId === null) return;
+      this.teamsClient.get_teams(occurrenceId).subscribe({
+        next: (teams) => this.teamNames.set(new Map(teams.map((team) => [team.id, team.name]))),
+        error: () => undefined, // Without names, teams show as "#id": not worth an error.
       });
     });
   }

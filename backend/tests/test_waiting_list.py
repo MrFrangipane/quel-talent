@@ -279,6 +279,42 @@ async def test_a_selection_of_contacts(client, admin, setup_data):
     assert follow_up.json()["recipient_count"] == 0 and follow_up.json()["excluded_already_received"] == 3
 
 
+async def test_status_filter_of_the_invite_list(client, admin, setup_data):
+    """`states` picks contacts as the invite list's status chips do, and travels with the campaign."""
+    ctx = await _setup(client, admin, setup_data)
+    yann, zoe, xavier = await _ids(client, admin, ctx, "yann", "zoe", "xavier")
+    await _post(client, admin, ctx, "waitlist", [zoe, yann])
+    await _post(client, admin, ctx, "offered", [xavier])
+    contacts = await client.get(f"/api/v1/occurrences/{ctx['occurrence_id']}/mail-contacts", headers=admin)
+    uninvited_names = set()
+    for contact in contacts.json()["contacts"]:
+        assert "team_id" in contact and isinstance(contact["options"], list)
+        if contact["state"] == "uninvited":
+            uninvited_names.add(contact["full_name"])
+
+    uninvited = await _summary(client, admin, ctx, audience="everyone", states=["uninvited"])
+    assert uninvited_names and set(_names(uninvited)) == uninvited_names
+    waiting = await _summary(client, admin, ctx, audience="everyone", states=["waitlisted", "offered"])
+    assert _names(waiting) == ["Xavier", "Yann", "Zoé"]
+
+    created = await client.post(
+        "/api/v1/mail-campaigns",
+        headers=admin,
+        json={
+            "recipient_filter": {
+                "occurrence_id": ctx["occurrence_id"],
+                "audience": "everyone",
+                "states": ["waitlisted", "offered"],
+            },
+            "template_id": ctx["template_id"],
+            "expected_recipient_count": waiting["recipient_count"],
+            "client_request_id": "states-1",
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["recipient_filter"]["states"] == ["offered", "waitlisted"]
+
+
 async def test_a_selected_holder_stays_selected_once_invited(client, admin, setup_data):
     """Selected as `attendee:<id>`, then invited: the invitee who is that ticket holder is still in."""
     ctx = await _setup(client, admin, setup_data)

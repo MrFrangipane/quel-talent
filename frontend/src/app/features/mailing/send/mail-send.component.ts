@@ -12,8 +12,6 @@ import { StepperModule } from 'primeng/stepper';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
 
 import {
-  AttendeesClient,
-  AudienceKind,
   CreateMailCampaignRequest,
   InviteeIdsRequest,
   InviteesClient,
@@ -22,14 +20,11 @@ import {
   MailPreviewResponse,
   MailRecipientsSummaryRequest,
   MailRecipientsSummaryResponse,
-  MailSeriesResponse,
   MailTemplateResponse,
   MailTemplatesClient,
   MailTemplateSummaryResponse,
+  RecipientFilterDto,
   SendTestMailRequest,
-  StaffFilter,
-  TeamResponse,
-  TeamsClient,
 } from '../../../core/api/api-client';
 import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
@@ -38,19 +33,15 @@ import { PageFrameComponent } from '../../../shared/components/page-frame.compon
 import { MailSenderBadgeComponent } from '../mail-sender-badge.component';
 import { newRequestId, plural } from '../mailing-model';
 import { TemplatePreviewComponent } from '../templates/template-preview.component';
-import { RecipientFilterFormComponent } from './recipient-filter-form.component';
 import { RecipientsSummaryComponent } from './recipients-summary.component';
 import { MailSelection, MailSelectionStore } from '../mail-selection.store';
-import { paidOptions, toRecipientFilter, toSelectionFilter } from './send-model';
 
 const enum Step {
   Template = 1,
-  Recipients = 2,
-  Summary = 3,
-  Send = 4,
+  Send = 2,
 }
 
-/** Template → who → check the list → preview, test and send, for the current occurrence. */
+/** For people chosen in the invite list: template and recipients check → preview, test and send. */
 @Component({
   selector: 'app-mail-send',
   imports: [
@@ -64,7 +55,6 @@ const enum Step {
     StepperModule,
     MailSenderBadgeComponent,
     PageFrameComponent,
-    RecipientFilterFormComponent,
     RecipientsSummaryComponent,
     TemplatePreviewComponent,
   ],
@@ -95,13 +85,29 @@ const enum Step {
               (onClick)="current.openPicker()"
             />
           </div>
-        } @else {
+        } @else if (!selection()) {
+          <div class="flex flex-column align-items-start gap-2">
+            <p class="m-0">
+              Les destinataires se choisissent dans la liste des invités : filtrez-la ou cochez des
+              personnes, puis « Écrire ».
+            </p>
+            <p-button
+              label="Choisir dans Invités"
+              icon="pi pi-users"
+              routerLink="/event-dashboard"
+              [queryParams]="inviteesParams()"
+            />
+          </div>
+        } @else if (selection(); as selection) {
+          <div class="flex flex-wrap align-items-center gap-2 text-sm">
+            <span class="text-color-secondary">Destinataires :</span>
+            <span class="font-semibold">{{ selection.description }}</span>
+            <a routerLink="/event-dashboard" [queryParams]="inviteesParams()">Changer</a>
+          </div>
           <p-stepper [(value)]="step" [linear]="true">
             <p-step-list>
-              <p-step [value]="1">Modèle</p-step>
-              <p-step [value]="2" [disabled]="!template()">Destinataires</p-step>
-              <p-step [value]="3" [disabled]="!template()">Vérification</p-step>
-              <p-step [value]="4" [disabled]="!canSend()">Envoi</p-step>
+              <p-step [value]="1">Modèle et destinataires</p-step>
+              <p-step [value]="2" [disabled]="!canSend()">Envoi</p-step>
             </p-step-list>
             <p-step-panels>
               <p-step-panel [value]="1">
@@ -133,12 +139,32 @@ const enum Step {
                         <a [routerLink]="['/mailing/templates', template.id]">Modifier le modèle</a>
                       </div>
                     }
+                    @if (selection.offerableInviteeIds.length) {
+                      <div class="flex align-items-center gap-2">
+                        <p-checkbox
+                          inputId="mark-offered"
+                          [binary]="true"
+                          [ngModel]="markOffered()"
+                          (ngModelChange)="markOffered.set($event)"
+                        />
+                        <label for="mark-offered">{{ markOfferedLabel() }}</label>
+                      </div>
+                    }
+                    <div class="flex flex-column gap-2" [class.opacity-60]="summaryLoading()">
+                      @if (summaryError()) {
+                        <p-message severity="error" [text]="summaryError()!" />
+                      } @else if (summary(); as summary) {
+                        <app-recipients-summary [summary]="summary" />
+                      } @else if (summaryLoading()) {
+                        <p-progress-spinner styleClass="w-2rem h-2rem" />
+                      }
+                    </div>
                     <div class="flex justify-content-end">
                       <p-button
                         label="Suivant"
                         icon="pi pi-arrow-right"
                         iconPos="right"
-                        [disabled]="!template()"
+                        [disabled]="!canSend()"
                         (onClick)="step.set(2)"
                       />
                     </div>
@@ -149,97 +175,7 @@ const enum Step {
               <p-step-panel [value]="2">
                 <ng-template #content>
                   <div class="flex flex-column gap-3">
-                    @if (selection(); as selection) {
-                      <p-message severity="info" styleClass="w-full">
-                        <div class="flex flex-column align-items-start gap-2">
-                          <span>
-                            {{ selectionLabel() }} dans la liste des invités. Ceux qui ne viennent
-                            pas ou se sont désinscrits seront exclus.
-                          </span>
-                          <p-button
-                            label="Choisir avec les filtres à la place"
-                            severity="secondary"
-                            [text]="true"
-                            size="small"
-                            (onClick)="dropSelection()"
-                          />
-                        </div>
-                      </p-message>
-                      @if (selection.offerableInviteeIds.length) {
-                        <div class="flex align-items-center gap-2">
-                          <p-checkbox
-                            inputId="mark-offered"
-                            [binary]="true"
-                            [ngModel]="markOffered()"
-                            (ngModelChange)="markOffered.set($event)"
-                          />
-                          <label for="mark-offered">{{ markOfferedLabel() }}</label>
-                        </div>
-                      }
-                    } @else {
-                      <app-recipient-filter-form
-                        [teams]="teams()"
-                        [options]="options()"
-                        [groups]="groups()"
-                        [series]="series()"
-                        [(audience)]="audience"
-                        [(groupNames)]="groupNames"
-                        [(notReceivedSeries)]="notReceivedSeries"
-                        [(teamIds)]="teamIds"
-                        [(staff)]="staff"
-                        [(optionTitles)]="optionTitles"
-                      />
-                    }
-                    <div class="flex justify-content-between">
-                      <p-button
-                        label="Retour"
-                        icon="pi pi-arrow-left"
-                        severity="secondary"
-                        (onClick)="step.set(1)"
-                      />
-                      <p-button
-                        label="Voir les destinataires"
-                        icon="pi pi-arrow-right"
-                        iconPos="right"
-                        (onClick)="step.set(3)"
-                      />
-                    </div>
-                  </div>
-                </ng-template>
-              </p-step-panel>
-
-              <p-step-panel [value]="3">
-                <ng-template #content>
-                  <div class="flex flex-column gap-3">
-                    @if (summaryLoading()) {
-                      <p-progress-spinner />
-                    } @else if (summaryError()) {
-                      <p-message severity="error" [text]="summaryError()!" />
-                    } @else if (summary(); as summary) {
-                      <app-recipients-summary [summary]="summary" />
-                    }
-                    <div class="flex justify-content-between">
-                      <p-button
-                        label="Retour"
-                        icon="pi pi-arrow-left"
-                        severity="secondary"
-                        (onClick)="step.set(2)"
-                      />
-                      <p-button
-                        label="Suivant"
-                        icon="pi pi-arrow-right"
-                        iconPos="right"
-                        [disabled]="!canSend()"
-                        (onClick)="step.set(4)"
-                      />
-                    </div>
-                  </div>
-                </ng-template>
-              </p-step-panel>
-
-              <p-step-panel [value]="4">
-                <ng-template #content>
-                  <div class="flex flex-column gap-3">
+                    <div class="font-semibold">{{ sendHeading() }}</div>
                     <app-template-preview
                       [preview]="preview()"
                       [occurrencePicker]="false"
@@ -250,7 +186,7 @@ const enum Step {
                         label="Retour"
                         icon="pi pi-arrow-left"
                         severity="secondary"
-                        (onClick)="step.set(3)"
+                        (onClick)="step.set(1)"
                       />
                       <div class="flex flex-wrap align-items-center gap-2">
                         <app-mail-sender-badge class="mr-2" />
@@ -286,8 +222,6 @@ export class MailSendComponent {
   readonly references = inject(ReferenceDataStore);
   private readonly templatesClient = inject(MailTemplatesClient);
   private readonly campaignsClient = inject(MailCampaignsClient);
-  private readonly teamsClient = inject(TeamsClient);
-  private readonly attendeesClient = inject(AttendeesClient);
   private readonly inviteesClient = inject(InviteesClient);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -306,23 +240,13 @@ export class MailSendComponent {
   readonly templateId = signal<number | null>(null);
   readonly template = signal<MailTemplateResponse | null>(null);
 
-  readonly teams = signal<TeamResponse[]>([]);
-  readonly options = signal<string[]>([]);
-  readonly groups = signal<string[]>([]);
-  readonly series = signal<MailSeriesResponse[]>([]);
-  readonly audience = signal<AudienceKind>(AudienceKind.Ticket_holders);
-  readonly groupNames = signal<string[]>([]);
-  readonly notReceivedSeries = signal<number[]>([]);
-  readonly teamIds = signal<number[]>([]);
-  readonly staff = signal<StaffFilter>(StaffFilter.All);
-  readonly optionTitles = signal<string[]>([]);
-
-  /** People picked in the invite list: they replace the filters. */
+  /** Who to email, chosen in the invite list (none: the page sends there first). */
   readonly selection = signal<MailSelection | null>(null);
   readonly markOffered = signal(false);
-  readonly selectionLabel = computed(() =>
-    plural(this.selection()?.contactKeys.length ?? 0, 'personne choisie', 'personnes choisies'),
-  );
+  readonly inviteesParams = computed(() => ({
+    occurrence_id: this.occurrence()?.id,
+    dashboard_widget: 'invitees',
+  }));
   readonly markOfferedLabel = computed(() => {
     const count = this.selection()?.offerableInviteeIds.length ?? 0;
     return `Après l'envoi, noter « place proposée » pour ${count > 1 ? `les ${count} invités sans billet` : "l'invité sans billet"}`;
@@ -331,6 +255,7 @@ export class MailSendComponent {
   readonly summary = signal<MailRecipientsSummaryResponse | null>(null);
   readonly summaryLoading = signal(false);
   readonly summaryError = signal<string | null>(null);
+  private summaryRequests = 0;
 
   readonly previewContactKey = signal<string | null>(null);
   readonly preview = signal<MailPreviewResponse | null>(null);
@@ -346,27 +271,15 @@ export class MailSendComponent {
       summary.rendering_failures.length === 0
     );
   });
+  readonly sendHeading = computed(() => {
+    const template = this.template();
+    return template ? `« ${template.name} » à ${this.recipientsLabel()}` : '';
+  });
   readonly recipientsLabel = computed(() =>
     plural(this.summary()?.recipient_count ?? 0, 'personne'),
   );
 
-  /** On the summary or after it: the list must be known (and stay current). */
-  private readonly pastFilters = computed(() => this.step() >= Step.Summary);
-
-  private readonly filter = computed(() => {
-    const occurrence = this.occurrence();
-    if (!occurrence) return null;
-    const selection = this.selection();
-    if (selection) return toSelectionFilter(occurrence.id, selection.contactKeys);
-    return toRecipientFilter(occurrence.id, {
-      audience: this.audience(),
-      groups: this.groupNames(),
-      notReceivedSeries: this.notReceivedSeries(),
-      teamIds: this.teamIds(),
-      staff: this.staff(),
-      optionTitles: this.optionTitles(),
-    });
-  });
+  private readonly filter = computed(() => this.selection()?.filter ?? null);
 
   constructor() {
     this.references.load();
@@ -374,33 +287,14 @@ export class MailSendComponent {
     const startOccurrence = this.occurrence();
     if (startOccurrence) this.selection.set(this.selectionStore.take(startOccurrence.id));
 
-    // Another occurrence: its teams and options, and nothing chosen for the previous one.
+    // Another occurrence: what was chosen for the previous one no longer applies.
     effect(() => {
       const occurrence = this.occurrence();
       untracked(() => {
         if (occurrence?.id !== this.selection()?.occurrenceId) this.selection.set(null);
-        this.teams.set([]);
-        this.options.set([]);
-        this.teamIds.set([]);
-        this.optionTitles.set([]);
-        this.groups.set([]);
-        this.series.set([]);
-        this.groupNames.set([]);
-        this.notReceivedSeries.set([]);
         this.previewContactKey.set(null);
-        if (this.step() > Step.Recipients) this.step.set(Step.Recipients);
+        this.step.set(Step.Template);
       });
-      if (!occurrence) return;
-      this.teamsClient.get_teams(occurrence.id).subscribe((teams) => this.teams.set(teams));
-      this.inviteesClient
-        .get_invitees(occurrence.id)
-        .subscribe((invitees) => this.groups.set(invitees.groups));
-      this.campaignsClient
-        .get_mail_series(occurrence.id)
-        .subscribe((series) => this.series.set(series));
-      this.attendeesClient
-        .get_attendees(occurrence.id)
-        .subscribe((attendees) => this.options.set(paidOptions(attendees)));
     });
 
     effect(() => {
@@ -417,12 +311,12 @@ export class MailSendComponent {
     effect(() => {
       const filter = this.filter();
       const template = this.template();
-      const onSummary = this.pastFilters();
-      untracked(() => {
-        this.summary.set(null);
-        this.summaryError.set(null);
-      });
-      if (!filter || !template || !onSummary) return;
+      // The previous list stays on screen (dimmed) until the new one arrives.
+      untracked(() => this.summaryError.set(null));
+      if (!filter || !template) {
+        untracked(() => this.summary.set(null));
+        return;
+      }
       untracked(() => this.loadSummary(filter, template.id));
     });
 
@@ -461,11 +355,6 @@ export class MailSendComponent {
         this.error(error);
       },
     });
-  }
-
-  dropSelection(): void {
-    this.selection.set(null);
-    this.markOffered.set(false);
   }
 
   confirmSend(): void {
@@ -554,7 +443,9 @@ export class MailSendComponent {
     });
   }
 
-  private loadSummary(filter: ReturnType<typeof toRecipientFilter>, templateId: number): void {
+  private loadSummary(filter: RecipientFilterDto, templateId: number): void {
+    // Filters change faster than answers come back: only the latest request counts.
+    const requestNumber = ++this.summaryRequests;
     this.summaryLoading.set(true);
     this.summaryError.set(null);
     const request = new MailRecipientsSummaryRequest({
@@ -563,10 +454,13 @@ export class MailSendComponent {
     });
     this.campaignsClient.get_mail_recipients_summary(request).subscribe({
       next: (summary) => {
+        if (requestNumber !== this.summaryRequests) return;
         this.summary.set(summary);
         this.summaryLoading.set(false);
       },
       error: (error) => {
+        if (requestNumber !== this.summaryRequests) return;
+        this.summary.set(null);
         this.summaryLoading.set(false);
         this.summaryError.set(apiErrorMessage(error));
       },

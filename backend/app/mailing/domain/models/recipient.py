@@ -57,6 +57,10 @@ CONTACT_INVITEE = "invitee"
 CONTACT_ATTENDEE = "attendee"
 
 
+# `RecipientContext.contact_state` of a ticket holder nobody invited (invitees carry ticketing's state).
+UNINVITED_STATE = "uninvited"
+
+
 def invitee_contact_key(invitee_id: int) -> str:
     return f"{CONTACT_INVITEE}:{invitee_id}"
 
@@ -104,6 +108,11 @@ class RecipientContext:
     @property
     def is_declined(self) -> bool:
         return self.declined_at is not None
+
+    @property
+    def contact_state(self) -> str:
+        """Where they stand: the invitee's state, or `uninvited` for a ticket holder nobody invited."""
+        return self.invitee_state or UNINVITED_STATE
 
     @property
     def is_holder(self) -> bool:

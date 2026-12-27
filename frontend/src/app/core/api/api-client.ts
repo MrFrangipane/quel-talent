@@ -11434,8 +11434,10 @@ export class MailContactResponse implements IMailContactResponse {
     group!: string;
     is_invited!: boolean;
     has_ticket!: boolean;
+    team_id!: number | undefined;
     team_name!: string | undefined;
     is_staff!: boolean;
+    options!: string[];
     unsubscribed!: boolean;
     series!: MailContactSeriesResponse[];
     state!: ContactState;
@@ -11454,6 +11456,7 @@ export class MailContactResponse implements IMailContactResponse {
             }
         }
         if (!data) {
+            this.options = [];
             this.series = [];
         }
     }
@@ -11472,8 +11475,14 @@ export class MailContactResponse implements IMailContactResponse {
             this.group = _data["group"];
             this.is_invited = _data["is_invited"];
             this.has_ticket = _data["has_ticket"];
+            this.team_id = _data["team_id"];
             this.team_name = _data["team_name"];
             this.is_staff = _data["is_staff"];
+            if (Array.isArray(_data["options"])) {
+                this.options = [] as any;
+                for (let item of _data["options"])
+                    this.options!.push(item);
+            }
             this.unsubscribed = _data["unsubscribed"];
             if (Array.isArray(_data["series"])) {
                 this.series = [] as any;
@@ -11509,8 +11518,14 @@ export class MailContactResponse implements IMailContactResponse {
         data["group"] = this.group;
         data["is_invited"] = this.is_invited;
         data["has_ticket"] = this.has_ticket;
+        data["team_id"] = this.team_id;
         data["team_name"] = this.team_name;
         data["is_staff"] = this.is_staff;
+        if (Array.isArray(this.options)) {
+            data["options"] = [];
+            for (let item of this.options)
+                data["options"].push(item);
+        }
         data["unsubscribed"] = this.unsubscribed;
         if (Array.isArray(this.series)) {
             data["series"] = [];
@@ -11536,8 +11551,10 @@ export interface IMailContactResponse {
     group: string;
     is_invited: boolean;
     has_ticket: boolean;
+    team_id: number | undefined;
     team_name: string | undefined;
     is_staff: boolean;
+    options: string[];
     unsubscribed: boolean;
     series: MailContactSeriesResponse[];
     state: ContactState;
@@ -13586,7 +13603,7 @@ export interface IPublicSurveyResponse {
     [key: string]: any;
 }
 
-/** `audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these contacts (a selection), empty keeps everyone. */
+/** `audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these contacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite list's status filter), empty keeps everyone. */
 export class RecipientFilterDto implements IRecipientFilterDto {
     occurrence_id!: number;
     audience?: AudienceKind;
@@ -13597,6 +13614,7 @@ export class RecipientFilterDto implements IRecipientFilterDto {
     option_titles?: string[];
     not_received_series?: number[];
     contact_keys?: string[];
+    states?: ContactState[];
 
     [key: string]: any;
 
@@ -13649,6 +13667,11 @@ export class RecipientFilterDto implements IRecipientFilterDto {
                 for (let item of _data["contact_keys"])
                     this.contact_keys!.push(item);
             }
+            if (Array.isArray(_data["states"])) {
+                this.states = [] as any;
+                for (let item of _data["states"])
+                    this.states!.push(item);
+            }
         }
     }
 
@@ -13694,11 +13717,16 @@ export class RecipientFilterDto implements IRecipientFilterDto {
             for (let item of this.contact_keys)
                 data["contact_keys"].push(item);
         }
+        if (Array.isArray(this.states)) {
+            data["states"] = [];
+            for (let item of this.states)
+                data["states"].push(item);
+        }
         return data;
     }
 }
 
-/** `audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these contacts (a selection), empty keeps everyone. */
+/** `audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these contacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite list's status filter), empty keeps everyone. */
 export interface IRecipientFilterDto {
     occurrence_id: number;
     audience?: AudienceKind;
@@ -13709,6 +13737,7 @@ export interface IRecipientFilterDto {
     option_titles?: string[];
     not_received_series?: number[];
     contact_keys?: string[];
+    states?: ContactState[];
 
     [key: string]: any;
 }

@@ -106,11 +106,11 @@ export const routes: Routes = [
             redirectTo: () => dashboardWidget('mailing'),
           },
           {
+            // The templates are shared by every edition: listed in Configuration › Emails.
             path: 'templates',
-            loadComponent: () =>
-              import('./features/mailing/templates/template-list.component').then(
-                (m) => m.TemplateListComponent,
-              ),
+            pathMatch: 'full',
+            redirectTo: () =>
+              inject(Router).createUrlTree(['/admin'], { queryParams: { tab: 'emails' } }),
           },
           {
             // `new` or a template id

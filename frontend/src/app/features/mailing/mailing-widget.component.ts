@@ -14,22 +14,33 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 
 import {
   MailCampaignResponse,
   MailCampaignsClient,
   OccurrenceResponse,
+  TeamsClient,
 } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { MailSenderBadgeComponent } from './mail-sender-badge.component';
 import { CAMPAIGN_STATUS, fromApiDateTime, isCampaignActive } from './mailing-model';
+import { describeAudience } from './send/send-model';
 
 const REFRESH_MS = 5000;
 
 /** "Gérer un évènement" › Envois: the edition's campaigns, newest first, refreshed while one is sending. */
 @Component({
   selector: 'app-mailing-widget',
-  imports: [DatePipe, RouterLink, ButtonModule, MailSenderBadgeComponent, TableModule, TagModule],
+  imports: [
+    DatePipe,
+    RouterLink,
+    ButtonModule,
+    MailSenderBadgeComponent,
+    TableModule,
+    TagModule,
+    TooltipModule,
+  ],
   template: `
     <div class="flex flex-column gap-3">
       <div class="flex flex-wrap align-items-center justify-content-between gap-2">
@@ -45,9 +56,18 @@ const REFRESH_MS = 5000;
             icon="pi pi-file-edit"
             severity="secondary"
             [outlined]="true"
-            routerLink="/mailing/templates"
+            routerLink="/admin"
+            [queryParams]="{ tab: 'emails' }"
           />
-          <p-button label="Nouvel envoi" icon="pi pi-send" routerLink="/mailing/new" />
+          <!-- Recipients are chosen in one place, the invite list, which then opens the new campaign. -->
+          <p-button
+            label="Nouvel envoi"
+            icon="pi pi-send"
+            pTooltip="Choisissez les destinataires dans Invités, puis « Écrire »"
+            tooltipPosition="bottom"
+            routerLink="/event-dashboard"
+            [queryParams]="inviteesParams()"
+          />
         </div>
       </div>
 
@@ -60,8 +80,9 @@ const REFRESH_MS = 5000;
       >
         <ng-template #header>
           <tr>
-            <th>Date</th>
+            <th class="hidden md:table-cell">Date</th>
             <th>Modèle</th>
+            <th class="hidden md:table-cell">Destinataires</th>
             <th>Envois</th>
             <th>Statut</th>
           </tr>
@@ -69,7 +90,7 @@ const REFRESH_MS = 5000;
         <ng-template #body let-campaign>
           @let status = statusOf(campaign);
           <tr class="cursor-pointer" (click)="open(campaign)">
-            <td class="white-space-nowrap">
+            <td class="hidden md:table-cell white-space-nowrap">
               {{ createdAt(campaign) | date: 'dd/MM/yyyy HH:mm' }}
             </td>
             <td>
@@ -81,7 +102,12 @@ const REFRESH_MS = 5000;
                   styleClass="ml-1"
                 />
               }
+              <!-- On phones the date and audience columns fold in under the template. -->
+              <div class="md:hidden text-xs text-color-secondary mt-1">
+                {{ createdAt(campaign) | date: 'dd/MM HH:mm' }} · {{ audienceOf(campaign) }}
+              </div>
             </td>
+            <td class="hidden md:table-cell text-color-secondary">{{ audienceOf(campaign) }}</td>
             <td class="white-space-nowrap">
               {{ campaign.counts.sent }} / {{ campaign.counts.total }}
               @if (campaign.counts.failed) {
@@ -93,7 +119,7 @@ const REFRESH_MS = 5000;
         </ng-template>
         <ng-template #emptymessage>
           <tr>
-            <td colspan="4" class="font-italic text-color-secondary">
+            <td colspan="5" class="font-italic text-color-secondary">
               Aucun envoi pour l'instant.
             </td>
           </tr>
@@ -105,11 +131,18 @@ const REFRESH_MS = 5000;
 export class MailingWidgetComponent implements OnDestroy {
   readonly occurrence = input.required<OccurrenceResponse>();
   private readonly occurrenceId = computed(() => this.occurrence().id);
+  readonly inviteesParams = computed(() => ({
+    occurrence_id: this.occurrenceId(),
+    dashboard_widget: 'invitees',
+  }));
   private readonly client = inject(MailCampaignsClient);
+  private readonly teamsClient = inject(TeamsClient);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
 
   readonly campaigns = signal<MailCampaignResponse[]>([]);
+  /** Team names, to say which teams a campaign was for. */
+  private readonly teamNames = signal<ReadonlyMap<number, string>>(new Map());
   readonly loading = signal(false);
   private readonly anyActive = computed(() =>
     this.campaigns().some((c) => isCampaignActive(c.status)),
@@ -123,7 +156,9 @@ export class MailingWidgetComponent implements OnDestroy {
       this.occurrenceId();
       untracked(() => {
         this.campaigns.set([]);
+        this.teamNames.set(new Map());
         this.load();
+        this.loadTeams();
       });
     });
   }
@@ -139,6 +174,10 @@ export class MailingWidgetComponent implements OnDestroy {
 
   createdAt(campaign: MailCampaignResponse): Date | null {
     return fromApiDateTime(campaign.created_at);
+  }
+
+  audienceOf(campaign: MailCampaignResponse): string {
+    return describeAudience(campaign.recipient_filter, this.teamNames());
   }
 
   open(campaign: MailCampaignResponse): void {
@@ -159,6 +198,18 @@ export class MailingWidgetComponent implements OnDestroy {
         this.loading.set(false);
         this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
       },
+    });
+  }
+
+  private loadTeams(): void {
+    const occurrenceId = this.occurrence().id;
+    this.teamsClient.get_teams(occurrenceId).subscribe({
+      next: (teams) => {
+        if (this.occurrence().id === occurrenceId) {
+          this.teamNames.set(new Map(teams.map((team) => [team.id, team.name])));
+        }
+      },
+      error: () => undefined, // Without names, teams show as "#id": not worth an error.
     });
   }
 

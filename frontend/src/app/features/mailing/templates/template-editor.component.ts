@@ -72,7 +72,8 @@ interface Draft {
             icon="pi pi-arrow-left"
             severity="secondary"
             [text]="true"
-            routerLink="/mailing/templates"
+            routerLink="/admin"
+            [queryParams]="{ tab: 'emails' }"
           />
           <div class="flex align-items-center gap-2">
             @if (dirty()) {
@@ -262,7 +263,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
       },
       error: (error) => {
         this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-        this.router.navigate(['/mailing/templates']);
+        this.router.navigate(['/admin'], { queryParams: { tab: 'emails' } });
       },
     });
   }

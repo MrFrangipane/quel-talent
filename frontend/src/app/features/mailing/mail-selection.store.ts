@@ -1,10 +1,14 @@
 import { Injectable, signal } from '@angular/core';
 
-/** People picked in the invite list, to email from the new-campaign page. */
+import { RecipientFilterDto } from '../../core/api/api-client';
+
+/** Who to email, as chosen in the invite list: what it shows, or the people ticked in it. */
 export interface MailSelection {
   occurrenceId: number;
-  contactKeys: string[];
-  /** Invitees among them who have no ticket: those a place can be offered to. */
+  filter: RecipientFilterDto;
+  /** In a few words, for the new-campaign page ("Liste d'attente · Vague 2", "3 personnes choisies"). */
+  description: string;
+  /** Invitees among them who have no ticket: those a place can be offered to (or none to offer). */
   offerableInviteeIds: number[];
 }
 

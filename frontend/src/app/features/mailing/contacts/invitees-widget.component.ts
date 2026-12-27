@@ -29,23 +29,26 @@ import {
   MailCampaignsClient,
   MailContactResponse,
   MailContactsResponse,
-  MailSeriesResponse,
   OccurrenceResponse,
+  StaffFilter,
 } from '../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { plural } from '../mailing-model';
 import { MailSelectionStore } from '../mail-selection.store';
+import { describeAudience, toSelectionFilter } from '../send/send-model';
 import {
   CONTACT_STATUS,
-  STATUS_FILTER_OPTIONS,
+  ContactFilter,
+  NO_TEAM,
   StatusFilter,
   contactCounts,
   filterContacts,
+  reachable,
+  toContactsRecipientFilter,
   isDeclined,
   isWaiting,
-  SERIES_ICON,
-  seriesStatus,
+  receivedSummary,
   statusLabel,
 } from './contacts-model';
 import { InviteeEditDialogComponent } from './invitee-edit-dialog.component';
@@ -106,7 +109,12 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
         </div>
       </div>
 
-      <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
+      <div
+        class="flex flex-wrap align-items-center gap-2"
+        role="group"
+        aria-label="Filtrer par statut"
+      >
+        <span class="text-sm text-color-secondary mr-1">{{ totalLabel() }}</span>
         @for (chip of countChips(); track chip.value) {
           <button
             type="button"
@@ -122,17 +130,6 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
       </div>
 
       <div class="flex flex-wrap align-items-center gap-2">
-        <p-select
-          [options]="statusOptions"
-          [ngModel]="status()"
-          (ngModelChange)="status.set($event)"
-          optionLabel="label"
-          optionValue="value"
-          [showClear]="true"
-          placeholder="Tous les statuts"
-          size="small"
-          appendTo="body"
-        />
         @if (groups().length) {
           <p-multiselect
             [options]="groups()"
@@ -157,6 +154,42 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
             appendTo="body"
           />
         }
+        @if (teamChoices().length) {
+          <p-multiselect
+            [options]="teamChoices()"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="teamFilter()"
+            (ngModelChange)="teamFilter.set($event)"
+            placeholder="Toutes les équipes"
+            [showClear]="true"
+            size="small"
+            appendTo="body"
+          />
+        }
+        @if (hasStaff()) {
+          <p-select
+            [options]="staffChoices"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="staffFilter()"
+            (ngModelChange)="staffFilter.set($event)"
+            ariaLabel="Staff"
+            size="small"
+            appendTo="body"
+          />
+        }
+        @if (optionChoices().length) {
+          <p-multiselect
+            [options]="optionChoices()"
+            [ngModel]="optionFilter()"
+            (ngModelChange)="optionFilter.set($event)"
+            placeholder="Toutes les options"
+            [showClear]="true"
+            size="small"
+            appendTo="body"
+          />
+        }
         <p-iconfield class="flex-1" style="min-width: 12rem">
           <p-inputicon styleClass="pi pi-search" />
           <input
@@ -169,6 +202,18 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
             (ngModelChange)="search.set($event)"
           />
         </p-iconfield>
+        <!-- The one way to start an email: to what the list shows (or, ticked, see the bar below). -->
+        @if (!selectedCount()) {
+          <p-button
+            [label]="writeLabel()"
+            icon="pi pi-envelope"
+            size="small"
+            [disabled]="!writable().length"
+            [pTooltip]="writeTooltip()"
+            tooltipPosition="bottom"
+            (onClick)="emailShown()"
+          />
+        }
       </div>
 
       @if (status() === 'waitlist' && firstWaiting().length) {
@@ -227,16 +272,17 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
               <th>N°</th>
             }
             <th>Nom</th>
-            <th>Email</th>
+            <th class="hidden md:table-cell">Statut</th>
             <th>Groupe</th>
-            <th>Statut</th>
-            <th>Équipe</th>
-            @for (s of series(); track s.id) {
-              <th class="text-center" [pTooltip]="seriesTooltip(s)" tooltipPosition="top">
-                <span class="white-space-nowrap">{{ shortName(s.template_name) }}</span>
+            @if (hasTeams()) {
+              <th>Équipe</th>
+            }
+            @if (series().length) {
+              <th class="text-center" [pTooltip]="receivedHeaderTooltip()" tooltipPosition="top">
+                Reçu
               </th>
             }
-            <th></th>
+            <th pFrozenColumn alignFrozen="right" style="width: 3.5rem"></th>
           </tr>
         </ng-template>
         <ng-template #body let-contact>
@@ -252,42 +298,42 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
             @if (showPosition()) {
               <td>{{ contact.waitlist_position ?? '—' }}</td>
             }
-            <td class="white-space-nowrap">
-              {{ contact.full_name || '—' }}
-              @if (contact.unsubscribed) {
-                <p-tag value="Désinscrit" severity="danger" styleClass="ml-1" />
-              }
+            <td>
+              <div class="white-space-nowrap">
+                {{ contact.full_name || '—' }}
+                @if (contact.unsubscribed) {
+                  <p-tag value="Désinscrit" severity="danger" styleClass="ml-1" />
+                }
+              </div>
+              <div class="text-xs text-color-secondary white-space-nowrap">{{ contact.email }}</div>
+              <!-- Narrow screens: the status under the name, where it stays in view. -->
+              <div class="md:hidden mt-1">
+                <p-tag [value]="statusText(contact)" [severity]="statusSeverity(contact)" />
+              </div>
             </td>
-            <td>{{ contact.email }}</td>
-            <td class="white-space-nowrap">{{ contact.group || '—' }}</td>
-            <td class="white-space-nowrap">
+            <td class="hidden md:table-cell white-space-nowrap">
               <p-tag [value]="statusText(contact)" [severity]="statusSeverity(contact)" />
             </td>
-            <td>{{ contact.team_name ?? '—' }}</td>
-            @for (s of series(); track s.id) {
-              @let delivery = deliveryOf(contact, s);
-              <td class="text-center">
-                @if (delivery) {
+            <td class="white-space-nowrap">{{ contact.group || '—' }}</td>
+            @if (hasTeams()) {
+              <td class="white-space-nowrap">{{ contact.team_name ?? '—' }}</td>
+            }
+            @if (series().length) {
+              @let received = receivedOf(contact);
+              <td class="text-center white-space-nowrap" [pTooltip]="received.tooltip">
+                <span [class.text-color-secondary]="!received.received">
+                  {{ received.received }} / {{ series().length }}
+                </span>
+                @if (received.failed) {
                   <i
-                    [class]="seriesIcon[delivery].icon + ' ' + seriesIcon[delivery].color"
-                    [pTooltip]="seriesIcon[delivery].label"
-                    [attr.aria-label]="seriesIcon[delivery].label"
+                    class="pi pi-exclamation-circle text-red-500 ml-1"
+                    [attr.aria-label]="plural(received.failed, 'échec')"
                   ></i>
-                } @else {
-                  <span class="text-color-secondary">—</span>
                 }
               </td>
             }
-            <td class="text-right white-space-nowrap">
+            <td pFrozenColumn alignFrozen="right" class="text-right">
               @if (contact.invitee_id) {
-                <p-button
-                  icon="pi pi-pencil"
-                  severity="secondary"
-                  [text]="true"
-                  [rounded]="true"
-                  ariaLabel="Modifier"
-                  (onClick)="edit(contact)"
-                />
                 <p-button
                   icon="pi pi-ellipsis-h"
                   severity="secondary"
@@ -313,10 +359,7 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
         </ng-template>
         <ng-template #emptymessage>
           <tr>
-            <td
-              [attr.colspan]="7 + series().length + (showPosition() ? 1 : 0)"
-              class="font-italic text-color-secondary"
-            >
+            <td [attr.colspan]="columnCount()" class="font-italic text-color-secondary">
               @if (contacts().length) {
                 Personne ne correspond à ces filtres.
               } @else {
@@ -484,8 +527,6 @@ export class InviteesWidgetComponent {
   private readonly selectionStore = inject(MailSelectionStore);
 
   readonly plural = plural;
-  readonly statusOptions = STATUS_FILTER_OPTIONS;
-  readonly seriesIcon = SERIES_ICON;
   readonly occurrence = input.required<OccurrenceResponse>();
   private readonly occurrenceId = computed(() => this.occurrence().id);
 
@@ -497,6 +538,14 @@ export class InviteesWidgetComponent {
   readonly groupFilter = signal<string[]>([]);
   readonly notReceivedSeriesId = signal<number | null>(null);
   readonly search = signal('');
+  readonly teamFilter = signal<number[]>([]);
+  readonly staffFilter = signal<StaffFilter>(StaffFilter.All);
+  readonly optionFilter = signal<string[]>([]);
+  readonly staffChoices = [
+    { label: 'Staff et non-staff', value: StaffFilter.All },
+    { label: 'Staff seulement', value: StaffFilter.Only },
+    { label: 'Sans le staff', value: StaffFilter.Exclude },
+  ];
 
   /** Contacts (contact keys) picked to act on together. */
   readonly emptySelection: ReadonlySet<string> = new Set();
@@ -518,21 +567,22 @@ export class InviteesWidgetComponent {
   readonly groups = computed(() => this.invitees()?.groups ?? []);
   readonly counts = computed(() => contactCounts(this.contacts()));
   /** The totals, each a shortcut for the status filter (click again to turn it off). */
+  readonly totalLabel = computed(() => plural(this.contacts().length, 'personne'));
+  /** One chip per status (each person is in exactly one), then the unsubscribed; click to filter. */
   readonly countChips = computed(() => {
     const counts = this.counts();
     const chips: {
       value: StatusFilter;
       label: string;
       severity: 'secondary' | 'success' | 'info' | 'warn' | 'danger' | 'contrast';
-      ariaLabel?: string;
-      count: number;
+      always?: boolean;
     }[] = [
-      { value: 'invited', label: plural(counts.invited, 'invité'), severity: 'secondary' },
-      { value: 'with_ticket', label: `${counts.with_ticket} avec billet`, severity: 'success' },
+      { value: 'ticket', label: `${counts.ticket} avec billet`, severity: 'success', always: true },
       {
-        value: 'without_ticket',
-        label: `${counts.without_ticket} sans billet`,
+        value: 'no_ticket',
+        label: `${counts.no_ticket} sans billet`,
         severity: 'info',
+        always: true,
       },
       { value: 'waitlist', label: `${counts.waitlist} en attente`, severity: 'contrast' },
       {
@@ -550,27 +600,72 @@ export class InviteesWidgetComponent {
         label: plural(counts.unsubscribed, 'désinscrit'),
         severity: 'danger',
       },
-    ].map((chip) => ({ ...chip, count: counts[chip.value as StatusFilter] })) as typeof chips;
-    for (const chip of chips) chip.ariaLabel = `Afficher : ${chip.label}`;
-    // Optional states nobody is in: no tag, unless it is the filter in use.
-    const optional: StatusFilter[] = ['waitlist', 'declined', 'unsubscribed'];
-    return chips.filter(
-      (chip) => !optional.includes(chip.value) || chip.count || this.status() === chip.value,
-    );
+    ];
+    // A status nobody is in: no chip, unless it is the filter in use.
+    return chips
+      .filter((chip) => chip.always || counts[chip.value] || this.status() === chip.value)
+      .map((chip) => ({ ...chip, ariaLabel: `Afficher : ${chip.label}` }));
   });
-  readonly filtered = computed(() =>
-    filterContacts(this.contacts(), {
-      status: this.status(),
-      groups: this.groupFilter(),
-      notReceivedSeriesId: this.notReceivedSeriesId(),
-      search: this.search(),
-    }),
+  private readonly contactFilter = computed<ContactFilter>(() => ({
+    status: this.status(),
+    groups: this.groupFilter(),
+    notReceivedSeriesId: this.notReceivedSeriesId(),
+    search: this.search(),
+    teamIds: this.teamFilter(),
+    staff: this.staffFilter(),
+    options: this.optionFilter(),
+  }));
+  readonly filtered = computed(() => filterContacts(this.contacts(), this.contactFilter()));
+  /** Team, staff and option filters: only when someone has a team, is staff, paid an option. */
+  private readonly teamNames = computed(
+    () =>
+      new Map(
+        this.contacts()
+          .filter((contact) => contact.team_id != null)
+          .map((contact) => [contact.team_id!, contact.team_name ?? '']),
+      ),
   );
+  readonly teamChoices = computed(() => {
+    const teams = [...this.teamNames()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+    return teams.length ? [...teams, { value: NO_TEAM, label: 'Sans équipe' }] : [];
+  });
+  readonly hasStaff = computed(() => this.contacts().some((contact) => contact.is_staff));
+  readonly optionChoices = computed(() =>
+    [...new Set(this.contacts().flatMap((contact) => contact.options))].sort((a, b) =>
+      a.localeCompare(b, 'fr'),
+    ),
+  );
+  /** Who an email to the list as shown would reach. */
+  readonly writable = computed(() => reachable(this.filtered()));
+  readonly writeLabel = computed(() => `Écrire à ${plural(this.writable().length, 'personne')}`);
+  readonly writeTooltip = computed(() => {
+    const left = this.filtered().length - this.writable().length;
+    const base = 'Un email aux personnes affichées (cochez-en pour en choisir certaines).';
+    if (!left) return base;
+    return left > 1
+      ? `${base} ${left} personnes exclues (ne viennent pas ou désinscrites).`
+      : `${base} 1 personne exclue (ne vient pas ou désinscrite).`;
+  });
   private readonly inviteeById = computed(
     () => new Map((this.invitees()?.invitees ?? []).map((invitee) => [invitee.id, invitee])),
   );
-  readonly showPosition = computed(
-    () => this.status() === 'waitlist' || this.status() === 'offered',
+  readonly showPosition = computed(() => this.status() === 'waitlist');
+  readonly hasTeams = computed(() => this.contacts().some((contact) => !!contact.team_name));
+  readonly columnCount = computed(
+    () =>
+      5 +
+      (this.showPosition() ? 1 : 0) +
+      (this.hasTeams() ? 1 : 0) +
+      (this.series().length ? 1 : 0),
+  );
+  readonly invitedCount = computed(() => this.invitees()?.invitees.length ?? 0);
+  readonly receivedHeaderTooltip = computed(
+    () =>
+      `Envois reçus : ${this.series()
+        .map((s) => s.template_name)
+        .join(' · ')}`,
   );
   readonly selectedCount = computed(() => this.selected().size);
   readonly allSelected = computed(() => {
@@ -635,7 +730,7 @@ export class InviteesWidgetComponent {
       label: 'Vider la liste des invités',
       icon: 'pi pi-trash',
       styleClass: 'text-red-500',
-      disabled: !this.counts().invited,
+      disabled: !this.invitedCount(),
       command: () => this.clear(),
     },
   ]);
@@ -650,6 +745,9 @@ export class InviteesWidgetComponent {
         this.invitees.set(null);
         this.groupFilter.set([]);
         this.notReceivedSeriesId.set(null);
+        this.teamFilter.set([]);
+        this.staffFilter.set(StaffFilter.All);
+        this.optionFilter.set([]);
         this.selected.set(this.emptySelection);
         if (occurrence) this.load();
       });
@@ -664,17 +762,8 @@ export class InviteesWidgetComponent {
     return statusLabel(contact);
   }
 
-  deliveryOf(contact: MailContactResponse, series: MailSeriesResponse) {
-    return seriesStatus(contact, series.id);
-  }
-
-  shortName(name: string): string {
-    return name.length > 14 ? `${name.slice(0, 13)}…` : name;
-  }
-
-  seriesTooltip(series: MailSeriesResponse): string {
-    const passes = series.pass_count > 1 ? ` · ${series.pass_count} passages` : '';
-    return `${series.template_name}${passes}`;
+  receivedOf(contact: MailContactResponse) {
+    return receivedSummary(contact, this.series());
   }
 
   isEmailInvited(contact: MailContactResponse): boolean {
@@ -759,7 +848,9 @@ export class InviteesWidgetComponent {
   private rowMenuItems(contact: MailContactResponse): MenuItem[] {
     const id = contact.invitee_id!;
     const items: MenuItem[] = [
+      { label: 'Modifier', icon: 'pi pi-pencil', command: () => this.edit(contact) },
       { label: 'Lier à un billet', icon: 'pi pi-ticket', command: () => this.link(contact) },
+      { separator: true },
     ];
     if (isWaiting(contact)) {
       items.push({
@@ -878,10 +969,41 @@ export class InviteesWidgetComponent {
 
   /** Opens a new campaign for exactly the selected people. */
   emailSelected(): void {
+    const keys = [...this.selected()];
     this.selectionStore.set({
       occurrenceId: this.occurrenceId(),
-      contactKeys: [...this.selected()],
+      filter: toSelectionFilter(this.occurrenceId(), keys),
+      description: plural(keys.length, 'personne choisie', 'personnes choisies'),
       offerableInviteeIds: this.bulk().offerable,
+    });
+    this.router.navigate(['/mailing/new']);
+  }
+
+  /**
+   * Opens a new campaign for what the list shows. Its filters go with the campaign, so that
+   * "send to the new ones" later reaches whoever matches them by then; a search cannot be kept,
+   * so the people found are sent to by name.
+   */
+  emailShown(): void {
+    const occurrenceId = this.occurrenceId();
+    const shown = this.writable();
+    if (!shown.length) return;
+    const filter =
+      toContactsRecipientFilter(occurrenceId, this.contactFilter()) ??
+      toSelectionFilter(
+        occurrenceId,
+        shown.map((contact) => contact.contact_key),
+      );
+    // Offering places is for the waiting list; elsewhere nobody is marked by surprise.
+    const offerable =
+      this.status() === 'waitlist'
+        ? shown.filter((c) => c.invitee_id != null && !c.has_ticket).map((c) => c.invitee_id!)
+        : [];
+    this.selectionStore.set({
+      occurrenceId,
+      filter,
+      description: describeAudience(filter, this.teamNames()),
+      offerableInviteeIds: offerable,
     });
     this.router.navigate(['/mailing/new']);
   }
@@ -948,7 +1070,7 @@ export class InviteesWidgetComponent {
   private clear(): void {
     const occurrence = this.occurrence();
     if (!occurrence) return;
-    const count = this.counts().invited;
+    const count = this.invitedCount();
     this.confirmationService.confirm({
       header: 'Vider la liste des invités',
       message: `Retirer les ${plural(count, 'invité')} de ${this.references.occurrenceLabel(occurrence.id)} ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,

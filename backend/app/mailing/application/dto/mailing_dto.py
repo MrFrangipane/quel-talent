@@ -73,13 +73,26 @@ class MailPreviewResponse(BaseModel):
 
 
 # ── Campaigns ─────────────────────────────────────────────
+class ContactState(StrEnum):
+    """Where a contact stands. The first six are an invitee's (see ticketing's `InviteeState`)."""
+
+    TICKET_DECLINED = "ticket_declined"
+    TICKET = "ticket"
+    DECLINED = "declined"
+    OFFERED = "offered"
+    WAITLISTED = "waitlisted"
+    INVITED = "invited"
+    UNINVITED = "uninvited"  # a ticket holder nobody invited
+
+
 class RecipientFilterDto(BaseModel):
     """`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each
     other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of
     `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.
     Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out
     contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these
-    contacts (a selection), empty keeps everyone."""
+    contacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite
+    list's status filter), empty keeps everyone."""
 
     occurrence_id: int
     audience: AudienceKind = AudienceKind.TICKET_HOLDERS
@@ -90,6 +103,7 @@ class RecipientFilterDto(BaseModel):
     option_titles: list[str] = []
     not_received_series: list[int] = []
     contact_keys: list[str] = Field(default=[], max_length=5000)
+    states: list[ContactState] = []
 
 
 class MailRecipientsSummaryRequest(BaseModel):
@@ -222,18 +236,6 @@ class MailContactSeriesResponse(BaseModel):
     status: DeliveryStatus  # the best of the contact's deliveries in the series
 
 
-class ContactState(StrEnum):
-    """Where a contact stands. The first six are an invitee's (see ticketing's `InviteeState`)."""
-
-    TICKET_DECLINED = "ticket_declined"
-    TICKET = "ticket"
-    DECLINED = "declined"
-    OFFERED = "offered"
-    WAITLISTED = "waitlisted"
-    INVITED = "invited"
-    UNINVITED = "uninvited"  # a ticket holder nobody invited
-
-
 class MailContactResponse(BaseModel):
     """An invitee, or a ticket holder nobody invited, with the campaigns they received."""
 
@@ -245,8 +247,10 @@ class MailContactResponse(BaseModel):
     group: str
     is_invited: bool
     has_ticket: bool
+    team_id: int | None
     team_name: str | None
     is_staff: bool
+    options: list[str]  # paid options of their ticket
     unsubscribed: bool
     series: list[MailContactSeriesResponse]  # only series with a delivery to them
     state: ContactState
@@ -289,6 +293,7 @@ def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
         groups=frozenset(group.strip() for group in dto.groups if group.strip()),
         not_received_series=frozenset(dto.not_received_series),
         contact_keys=frozenset(dto.contact_keys),
+        states=frozenset(state.value for state in dto.states),
     )
 
 
@@ -303,6 +308,7 @@ def to_recipient_filter_dto(recipient_filter: RecipientFilter) -> RecipientFilte
         groups=sorted(recipient_filter.groups),
         not_received_series=sorted(recipient_filter.not_received_series),
         contact_keys=sorted(recipient_filter.contact_keys),
+        states=[ContactState(state) for state in sorted(recipient_filter.states)],
     )
 
 

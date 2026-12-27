@@ -1,5 +1,6 @@
 import {
   afterRenderEffect,
+  DestroyRef,
   Component,
   computed,
   effect,
@@ -9,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
@@ -140,6 +142,7 @@ export class EventDashboardComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly widgetNav = viewChild<ElementRef<HTMLElement>>('widgetNav');
 
   readonly occurrence = this.current.occurrence;
@@ -175,10 +178,21 @@ export class EventDashboardComponent implements OnInit {
     // A link to a given occurrence (statistics, shared URL) becomes the current one.
     const occurrenceId = Number(params.get('occurrence_id'));
     if (occurrenceId) this.current.selectOccurrenceById(occurrenceId);
-    const param = params.get('dashboard_widget');
+    if (!this.showWidget(params.get('dashboard_widget')) && this.widgets().length) {
+      this.widgetId.set(this.widgets()[0].id);
+    }
+    // A link from inside the page (Envois › Nouvel envoi opens Invités) switches the widget too.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((query) => this.showWidget(query.get('dashboard_widget')));
+  }
+
+  /** Shows the widget a `dashboard_widget` value names, if it is one this user has. */
+  private showWidget(param: string | null): boolean {
     const widget = param ? (WIDGET_ALIASES[param] ?? param) : null;
-    if (widget && this.widgets().some((item) => item.id === widget)) this.widgetId.set(widget);
-    else if (this.widgets().length) this.widgetId.set(this.widgets()[0].id);
+    if (!widget || !this.widgets().some((item) => item.id === widget)) return false;
+    this.widgetId.set(widget);
+    return true;
   }
 
   selectWidget(id: string): void {

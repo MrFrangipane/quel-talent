@@ -7599,6 +7599,11 @@
             "type": "boolean",
             "title": "Has Ticket"
           },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer",
+            "nullable": true
+          },
           "team_name": {
             "title": "Team Name",
             "type": "string",
@@ -7607,6 +7612,13 @@
           "is_staff": {
             "type": "boolean",
             "title": "Is Staff"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
           },
           "unsubscribed": {
             "type": "boolean",
@@ -7656,8 +7668,10 @@
           "group",
           "is_invited",
           "has_ticket",
+          "team_id",
           "team_name",
           "is_staff",
+          "options",
           "unsubscribed",
           "series",
           "state",
@@ -8771,6 +8785,14 @@
             "maxItems": 5000,
             "title": "Contact Keys",
             "default": []
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/ContactState"
+            },
+            "type": "array",
+            "title": "States",
+            "default": []
           }
         },
         "type": "object",
@@ -8778,7 +8800,7 @@
           "occurrence_id"
         ],
         "title": "RecipientFilterDto",
-        "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these\ncontacts (a selection), empty keeps everyone."
+        "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these\ncontacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite\nlist's status filter), empty keeps everyone."
       },
       "RejectedLineResponse": {
         "properties": {
