@@ -1,0 +1,54 @@
+from app.mailing.application.dto.mailing_dto import SendTestMailRequest, SendTestMailResponse
+from app.mailing.domain.models.recipient import example_recipient
+from app.mailing.domain.repositories.template_repository import MailTemplateRepository
+from app.mailing.domain.services.mail_audience import MailAudience
+from app.mailing.domain.services.mail_renderer import MailRenderer
+from app.mailing.domain.services.mail_sender import MailIdentity, MailSender, MailSendingError, OutgoingMail
+from app.shared.domain.errors import BusinessRuleViolation, EmailDeliveryFailed
+
+
+class SendTestMailCommand:
+    """Sends a saved template, written for one attendee, to the admin's own address only."""
+
+    def __init__(
+        self,
+        audience: MailAudience,
+        templates: MailTemplateRepository,
+        renderer: MailRenderer,
+        sender: MailSender,
+        identity: MailIdentity,
+    ):
+        self._audience = audience
+        self._templates = templates
+        self._renderer = renderer
+        self._sender = sender
+        self._identity = identity
+
+    async def execute(self, body: SendTestMailRequest, admin_email: str) -> SendTestMailResponse | None:
+        template = await self._templates.find_template_by_id(body.template_id)
+        loaded = await self._audience.load(body.occurrence_id)
+        if template is None or loaded is None:
+            return None
+        if body.attendee_id is not None:
+            recipient = loaded.find(body.attendee_id)
+            if recipient is None:
+                raise BusinessRuleViolation("Ce participant n'est pas inscrit à cette édition")
+        else:
+            recipient = loaded.recipients[0] if loaded.recipients else example_recipient(loaded.occurrence)
+
+        mail = self._renderer.render(template.subject, template.body_html, recipient.variables())
+        subject = f"[TEST] {mail.subject}"
+        try:
+            await self._sender.send(
+                OutgoingMail(
+                    from_email=self._identity.email,
+                    from_name=self._identity.name,
+                    to=admin_email,
+                    subject=subject,
+                    html=mail.html,
+                    text=mail.text,
+                )
+            )
+        except MailSendingError as error:
+            raise EmailDeliveryFailed(f"L'email de test n'a pas pu être envoyé : {error}") from error
+        return SendTestMailResponse(sent_to=admin_email, subject=subject)

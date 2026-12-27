@@ -1,14 +1,17 @@
-from datetime import date
+import asyncio
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx
 import pytest
+from sqlalchemy import select, update
 
 from app.config import settings
 from app.events.infrastructure.persistence.sqlalchemy_event_repository import (
     SqlAlchemyEventRepository,
     SqlAlchemyOccurrenceRepository,
 )
+from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.dependencies import get_mail_sender
 from app.mailing.domain.models.recipient import (
     ALLOWED_VARIABLE_NAMES,
@@ -20,11 +23,15 @@ from app.mailing.domain.models.recipient import (
 from app.mailing.domain.models.recipient_filter import RecipientFilter, StaffFilter
 from app.mailing.domain.services.html_to_text import html_to_text
 from app.mailing.domain.services.mail_renderer import MailRenderingError
-from app.mailing.domain.services.mail_sender import MailSendingError, OutgoingMail
+from app.mailing.domain.services.mail_sender import MailIdentity, MailSendingError, OutgoingMail
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
+from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
+from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
 from app.mailing.infrastructure.rendering.sandboxed_jinja_renderer import SandboxedJinjaRenderer
+from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
+from app.main import app
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog
 from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
     SqlAlchemyAttendeeAssignmentRepository,
@@ -474,3 +481,507 @@ async def test_only_admins_preview(client, member, setup_data):
         "/api/v1/mail-templates/preview", headers=member, json=_preview(setup_data["occurrence_id"])
     )
     assert response.status_code == 403
+
+
+# ── Campaigns API ─────────────────────────────────────────
+
+
+@pytest.fixture
+def mail_sender():
+    sender = ConsoleMailSender()
+    app.dependency_overrides[get_mail_sender] = lambda: sender
+    return sender
+
+
+async def _campaign_setup(client, admin, setup_data) -> dict:
+    """A template, a team "Rouge" with Bruno (staff) and Emma in it."""
+    occurrence_id = setup_data["occurrence_id"]
+    base = f"/api/v1/occurrences/{occurrence_id}"
+    red = (
+        await client.post(f"{base}/teams", headers=admin, json={"name": "Rouge", "color": "#ff0000"})
+    ).json()
+    people = {a["name"]: a for a in (await client.get(f"{base}/attendees", headers=admin)).json()}
+    for name, is_staff in (("Bruno", True), ("Emma", False)):
+        await client.put(
+            f"{base}/attendees/{people[name]['id']}",
+            headers=admin,
+            json={"is_staff": is_staff, "team_id": red["id"]},
+        )
+    template = (await client.post("/api/v1/mail-templates", headers=admin, json=TEMPLATE)).json()
+    return {"occurrence_id": occurrence_id, "red": red["id"], "people": people, "template_id": template["id"]}
+
+
+def _campaign(ctx: dict, expected: int, request_id: str = "request-0001", **filters) -> dict:
+    return {
+        "recipient_filter": {"occurrence_id": ctx["occurrence_id"], **filters},
+        "template_id": ctx["template_id"],
+        "expected_recipient_count": expected,
+        "client_request_id": request_id,
+    }
+
+
+async def _summary(client, admin, ctx, template_id=None, **filters):
+    return await client.post(
+        "/api/v1/mail-campaigns/recipients-summary",
+        headers=admin,
+        json={
+            "recipient_filter": {"occurrence_id": ctx["occurrence_id"], **filters},
+            "template_id": template_id or ctx["template_id"],
+        },
+    )
+
+
+async def test_summary_lists_recipients_and_shared_addresses(client, admin, setup_data):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    everyone = (await _summary(client, admin, ctx)).json()
+    assert everyone["recipient_count"] == 5 and everyone["rendering_failures"] == []
+    assert everyone["shared_email_count"] == 1  # Chloé and David, on one order
+    bruno = next(r for r in everyone["recipients"] if r["full_name"] == "Bruno Durand")
+    assert bruno == {
+        "attendee_id": ctx["people"]["Bruno"]["id"],
+        "full_name": "Bruno Durand",
+        "email": "bruno@example.org",
+        "team_name": "Rouge",
+        "is_staff": True,
+    }
+    red_not_staff = (await _summary(client, admin, ctx, team_ids=[ctx["red"]], staff="exclude")).json()
+    assert [r["full_name"] for r in red_not_staff["recipients"]] == ["Emma Moreau"]
+    tshirt = (await _summary(client, admin, ctx, option_titles=["T-shirt"])).json()
+    assert [r["full_name"] for r in tshirt["recipients"]] == ["Bruno Durand"]
+
+
+async def test_summary_lists_who_the_template_cannot_be_written_for(client, admin, setup_data):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    strict = (
+        await client.post(
+            "/api/v1/mail-templates",
+            headers=admin,
+            json={"name": "Strict", "subject": "x", "body_html": "{{ team.name }}"},
+        )
+    ).json()
+    summary = (await _summary(client, admin, ctx, template_id=strict["id"])).json()
+    assert summary["recipient_count"] == 5
+    assert sorted(f["full_name"] for f in summary["rendering_failures"]) == [
+        "Alice Martin",
+        "Chloé Petit",
+        "David Leroy",
+    ]
+
+
+async def test_summary_of_unknown_template_or_occurrence(client, admin, setup_data):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    assert (await _summary(client, admin, ctx, template_id=999)).status_code == 404
+    assert (await _summary(client, admin, {**ctx, "occurrence_id": 999})).status_code == 404
+
+
+async def test_test_mail_goes_only_to_the_admin(client, admin, setup_data, mail_sender):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    response = await client.post(
+        "/api/v1/mail-campaigns/test",
+        headers=admin,
+        json={
+            "template_id": ctx["template_id"],
+            "occurrence_id": ctx["occurrence_id"],
+            "attendee_id": ctx["people"]["Emma"]["id"],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {"sent_to": ADMIN, "subject": "[TEST] Festival : ton équipe"}
+    [mail] = mail_sender.sent
+    assert mail.to == ADMIN and "tu es chez les Rouge" in mail.text
+    assert mail.from_email == settings.mailing_from_email
+
+
+async def test_test_mail_refused_by_the_service_is_a_502(client, admin, setup_data):
+    class RefusingSender(ConsoleMailSender):
+        async def send(self, mail):
+            raise MailSendingError("sender not verified")
+
+    app.dependency_overrides[get_mail_sender] = RefusingSender
+    ctx = await _campaign_setup(client, admin, setup_data)
+    response = await client.post(
+        "/api/v1/mail-campaigns/test",
+        headers=admin,
+        json={"template_id": ctx["template_id"], "occurrence_id": ctx["occurrence_id"]},
+    )
+    assert response.status_code == 502 and "sender not verified" in response.json()["detail"]
+
+
+async def test_campaign_freezes_the_rendered_emails(client, admin, setup_data, mail_sender):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    created = await client.post(
+        "/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 2, team_ids=[ctx["red"]])
+    )
+    assert created.status_code == 201, created.text
+    campaign = created.json()
+    assert campaign["status"] == "queued" and campaign["template_name"] == "Équipes"
+    assert campaign["counts"] == {
+        "queued": 2,
+        "sending": 0,
+        "sent": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "total": 2,
+    }
+    assert campaign["recipient_filter"] == {
+        "occurrence_id": ctx["occurrence_id"],
+        "team_ids": [ctx["red"]],
+        "include_no_team": False,
+        "staff": "all",
+        "option_titles": [],
+    }
+    assert mail_sender.sent == []  # the background sender sends them
+
+    await client.put(
+        f"/api/v1/mail-templates/{ctx['template_id']}", headers=admin, json={**TEMPLATE, "subject": "Autre"}
+    )
+    await client.delete(f"/api/v1/mail-templates/{ctx['template_id']}", headers=admin)
+
+    detail = (await client.get(f"/api/v1/mail-campaigns/{campaign['id']}", headers=admin)).json()
+    assert detail["template_id"] is None and detail["body_source"] == TEMPLATE["body_html"]
+    assert [(d["full_name"], d["status"]) for d in detail["deliveries"]] == [
+        ("Bruno Durand", "queued"),
+        ("Emma Moreau", "queued"),
+    ]
+    assert "html" not in detail["deliveries"][0]
+    emma = detail["deliveries"][1]
+    content = (
+        await client.get(f"/api/v1/mail-campaigns/{campaign['id']}/deliveries/{emma['id']}", headers=admin)
+    ).json()
+    assert content["subject"] == "Festival : ton équipe" and "tu es chez les Rouge" in content["text"]
+    assert "tu es chez les Rouge" in content["html"]
+
+
+async def test_same_request_twice_creates_one_campaign(client, admin, setup_data):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    first = await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5))
+    second = await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5))
+    assert first.json()["id"] == second.json()["id"]
+    campaigns = (await client.get("/api/v1/mail-campaigns", headers=admin)).json()
+    assert len(campaigns) == 1 and campaigns[0]["counts"]["total"] == 5
+
+
+async def test_campaign_is_refused_when_the_count_changed_or_an_email_cannot_be_written(
+    client, admin, setup_data
+):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    changed = await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 4))
+    assert changed.status_code == 409 and "5 au lieu de 4" in changed.json()["detail"]
+
+    strict = (
+        await client.post(
+            "/api/v1/mail-templates",
+            headers=admin,
+            json={"name": "Strict", "subject": "x", "body_html": "{{ team.name }}"},
+        )
+    ).json()
+    failing = await client.post(
+        "/api/v1/mail-campaigns", headers=admin, json={**_campaign(ctx, 5), "template_id": strict["id"]}
+    )
+    assert failing.status_code == 400 and "3 destinataire(s)" in failing.json()["detail"]
+
+    nobody = await client.post(
+        "/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 1, option_titles=["Parking"])
+    )
+    assert nobody.status_code == 400 and nobody.json()["detail"] == "Aucun destinataire"
+    assert (await client.get("/api/v1/mail-campaigns", headers=admin)).json() == []
+
+
+async def _set_delivery_status(
+    session_factory, campaign_id: int, status: str, limit: int | None = None
+) -> None:
+    async with session_factory() as session, session.begin():
+        ids = (
+            await session.execute(
+                select(MailDeliveryORM.id).where(MailDeliveryORM.campaign_id == campaign_id).limit(limit)
+            )
+        ).scalars()
+        await session.execute(
+            update(MailDeliveryORM)
+            .where(MailDeliveryORM.id.in_(list(ids)))
+            .values(status=status, attempts=3, error="boom" if status == "failed" else None)
+        )
+
+
+async def test_retry_requeues_failed_emails(client, admin, setup_data, session_factory):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    campaign = (await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5))).json()
+    await _set_delivery_status(session_factory, campaign["id"], "sent", limit=3)
+    async with session_factory() as session, session.begin():
+        await session.execute(
+            update(MailDeliveryORM)
+            .where(MailDeliveryORM.campaign_id == campaign["id"], MailDeliveryORM.status == "queued")
+            .values(status="failed", attempts=3, error="boom")
+        )
+        await session.execute(update(MailCampaignORM).values(status="done"))
+
+    retried = (await client.post(f"/api/v1/mail-campaigns/{campaign['id']}/retry", headers=admin)).json()
+    assert retried["status"] == "queued"
+    assert (retried["counts"]["sent"], retried["counts"]["queued"], retried["counts"]["failed"]) == (3, 2, 0)
+    detail = (await client.get(f"/api/v1/mail-campaigns/{campaign['id']}", headers=admin)).json()
+    requeued = [d for d in detail["deliveries"] if d["status"] == "queued"]
+    assert all(d["attempts"] == 0 and d["error"] is None for d in requeued)
+
+
+async def test_retry_without_failures_changes_nothing(client, admin, setup_data, session_factory):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    campaign = (await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5))).json()
+    await _set_delivery_status(session_factory, campaign["id"], "sent")
+    async with session_factory() as session, session.begin():
+        await session.execute(update(MailCampaignORM).values(status="done"))
+    retried = (await client.post(f"/api/v1/mail-campaigns/{campaign['id']}/retry", headers=admin)).json()
+    assert retried["status"] == "done" and retried["counts"]["sent"] == 5
+
+
+async def test_cancel_stops_the_emails_not_sent_yet(client, admin, setup_data, session_factory):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    campaign = (await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5))).json()
+    await _set_delivery_status(session_factory, campaign["id"], "sent", limit=2)
+    url = f"/api/v1/mail-campaigns/{campaign['id']}"
+
+    cancelled = (await client.post(f"{url}/cancel", headers=admin)).json()
+    assert cancelled["status"] == "cancelled"
+    assert (cancelled["counts"]["sent"], cancelled["counts"]["cancelled"], cancelled["counts"]["queued"]) == (
+        2,
+        3,
+        0,
+    )
+    assert (await client.post(f"{url}/cancel", headers=admin)).status_code == 409
+    assert (await client.post(f"{url}/retry", headers=admin)).status_code == 409
+
+
+async def test_unknown_campaign_or_delivery(client, admin, setup_data):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    campaign = (await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5))).json()
+    other = (
+        await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5, "request-0002"))
+    ).json()
+    detail = (await client.get(f"/api/v1/mail-campaigns/{campaign['id']}", headers=admin)).json()
+    delivery_id = detail["deliveries"][0]["id"]
+    assert (
+        await client.get(f"/api/v1/mail-campaigns/{other['id']}/deliveries/{delivery_id}", headers=admin)
+    ).status_code == 404
+    for path in ("", "/retry", "/cancel"):
+        method = client.get if not path else client.post
+        assert (await method(f"/api/v1/mail-campaigns/999{path}", headers=admin)).status_code == 404
+
+
+async def test_only_admins_reach_campaigns(client, admin, member, setup_data):
+    ctx = await _campaign_setup(client, admin, setup_data)
+    assert (await client.get("/api/v1/mail-campaigns", headers=member)).status_code == 403
+    assert (
+        await client.post("/api/v1/mail-campaigns", headers=member, json=_campaign(ctx, 5))
+    ).status_code == 403
+    assert (await _summary(client, member, ctx)).status_code == 403
+    test_mail = {"template_id": ctx["template_id"], "occurrence_id": ctx["occurrence_id"]}
+    assert (
+        await client.post("/api/v1/mail-campaigns/test", headers=member, json=test_mail)
+    ).status_code == 403
+
+
+# ── Background sending ────────────────────────────────────
+
+IDENTITY = MailIdentity("asso@example.org", "Asso")
+
+
+class FlakySender(ConsoleMailSender):
+    """Refuses the first `failures` emails it is given."""
+
+    def __init__(self, failures: int):
+        super().__init__()
+        self.failures = failures
+
+    async def send(self, mail):
+        if self.failures:
+            self.failures -= 1
+            raise MailSendingError("Brevo refused the email (500): busy")
+        await super().send(mail)
+
+
+def _processor(session_factory, sender, max_attempts: int = 3) -> ProcessDeliveryQueueCommand:
+    return ProcessDeliveryQueueCommand(
+        SqlAlchemyDeliveryQueue(session_factory), sender, IDENTITY, max_attempts
+    )
+
+
+async def _queued_campaign(client, admin, setup_data, request_id="request-0001", **filters) -> dict:
+    ctx = await _campaign_setup(client, admin, setup_data)
+    expected = 2 if filters else 5
+    response = await client.post(
+        "/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, expected, request_id, **filters)
+    )
+    assert response.status_code == 201, response.text
+    return {**ctx, "campaign": response.json()}
+
+
+async def _detail(client, admin, campaign_id: int) -> dict:
+    return (await client.get(f"/api/v1/mail-campaigns/{campaign_id}", headers=admin)).json()
+
+
+async def test_queue_sends_every_email_then_closes_the_campaign(client, admin, setup_data, session_factory):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    sender = ConsoleMailSender()
+
+    assert await _processor(session_factory, sender).execute(max_items=10) == 5
+    assert await _processor(session_factory, sender).execute(max_items=10) == 0
+
+    assert sorted(m.to for m in sender.sent) == [
+        "alice@example.org",
+        "bruno@example.org",
+        "chloe@example.org",
+        "chloe@example.org",
+        "emma@example.org",
+    ]
+    emma = next(m for m in sender.sent if m.to == "emma@example.org")
+    assert emma.from_email == "asso@example.org" and emma.subject == "Festival : ton équipe"
+    assert "tu es chez les Rouge" in emma.text and "tu es chez les Rouge" in emma.html
+    detail = await _detail(client, admin, ctx["campaign"]["id"])
+    assert detail["status"] == "done" and detail["counts"]["sent"] == 5
+    assert all(d["sent_at"] and d["attempts"] == 1 for d in detail["deliveries"])
+
+
+async def test_queue_sends_at_most_max_items_and_marks_the_campaign_sending(
+    client, admin, setup_data, session_factory
+):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    assert await _processor(session_factory, ConsoleMailSender()).execute(max_items=2) == 2
+    detail = await _detail(client, admin, ctx["campaign"]["id"])
+    assert detail["status"] == "sending" and (detail["counts"]["sent"], detail["counts"]["queued"]) == (2, 3)
+
+
+async def test_refused_email_is_retried_then_fails(client, admin, setup_data, session_factory):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    sender = FlakySender(failures=1)
+    await _processor(session_factory, sender, max_attempts=2).execute(max_items=10)
+    detail = await _detail(client, admin, ctx["campaign"]["id"])
+    assert detail["counts"]["sent"] == 5 and len(sender.sent) == 5
+    assert sorted(d["attempts"] for d in detail["deliveries"]) == [1, 1, 1, 1, 2]
+
+    always = FlakySender(failures=100)
+    other = await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5, "request-0002"))
+    await _processor(session_factory, always, max_attempts=2).execute(max_items=20)
+    failed = await _detail(client, admin, other.json()["id"])
+    assert failed["status"] == "done" and failed["counts"]["failed"] == 5
+    assert all(d["attempts"] == 2 and "busy" in d["error"] for d in failed["deliveries"])
+
+    # the admin retries once Brevo works again
+    await client.post(f"/api/v1/mail-campaigns/{other.json()['id']}/retry", headers=admin)
+    await _processor(session_factory, ConsoleMailSender(), max_attempts=2).execute(max_items=20)
+    retried = await _detail(client, admin, other.json()["id"])
+    assert retried["status"] == "done" and retried["counts"]["sent"] == 5
+
+
+async def test_unexpected_sender_error_is_recorded(client, admin, setup_data, session_factory):
+    class BrokenSender(ConsoleMailSender):
+        async def send(self, mail):
+            raise RuntimeError("bug")
+
+    ctx = await _queued_campaign(client, admin, setup_data)
+    await _processor(session_factory, BrokenSender(), max_attempts=1).execute(max_items=10)
+    detail = await _detail(client, admin, ctx["campaign"]["id"])
+    assert detail["counts"]["failed"] == 5 and "RuntimeError('bug')" in detail["deliveries"][0]["error"]
+
+
+async def test_cancelled_campaign_is_not_sent(client, admin, setup_data, session_factory):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    await client.post(f"/api/v1/mail-campaigns/{ctx['campaign']['id']}/cancel", headers=admin)
+    sender = ConsoleMailSender()
+    assert await _processor(session_factory, sender).execute(max_items=10) == 0
+    assert sender.sent == []
+    assert (await _detail(client, admin, ctx["campaign"]["id"]))["status"] == "cancelled"
+
+
+async def test_email_refused_after_its_campaign_was_cancelled_is_not_requeued(
+    client, admin, setup_data, session_factory
+):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    queue = SqlAlchemyDeliveryQueue(session_factory)
+    claimed = await queue.claim_next()
+    await client.post(f"/api/v1/mail-campaigns/{ctx['campaign']['id']}/cancel", headers=admin)
+    await queue.mark_failed(claimed.id, "busy", retry=True)
+    counts = (await _detail(client, admin, ctx["campaign"]["id"]))["counts"]
+    assert (counts["failed"], counts["cancelled"], counts["queued"]) == (1, 4, 0)
+
+
+async def test_two_claims_never_get_the_same_email(client, admin, setup_data, session_factory):
+    await _queued_campaign(client, admin, setup_data)
+    first, second = SqlAlchemyDeliveryQueue(session_factory), SqlAlchemyDeliveryQueue(session_factory)
+    claimed = [await first.claim_next(), await second.claim_next(), await first.claim_next()]
+    assert len({d.id for d in claimed}) == 3 and all(d.attempts == 1 and d.html for d in claimed)
+
+
+async def _claim_at(session_factory, minutes_ago: int, attempts: int = 1) -> None:
+    async with session_factory() as session, session.begin():
+        first_id = await session.scalar(select(MailDeliveryORM.id).order_by(MailDeliveryORM.id).limit(1))
+        await session.execute(
+            update(MailDeliveryORM)
+            .where(MailDeliveryORM.id == first_id)
+            .values(
+                status="sending",
+                attempts=attempts,
+                claimed_at=datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=minutes_ago),
+            )
+        )
+
+
+async def test_email_of_a_stopped_process_is_sent_again(client, admin, setup_data, session_factory):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    await _claim_at(session_factory, minutes_ago=10)
+    sender = ConsoleMailSender()
+    assert await _processor(session_factory, sender).execute(max_items=10) == 5
+    detail = await _detail(client, admin, ctx["campaign"]["id"])
+    assert detail["status"] == "done" and detail["counts"]["sent"] == 5
+
+
+async def test_email_being_sent_by_another_process_is_left_alone(client, admin, setup_data, session_factory):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    await _claim_at(session_factory, minutes_ago=1)
+    assert await _processor(session_factory, ConsoleMailSender()).execute(max_items=10) == 4
+    detail = await _detail(client, admin, ctx["campaign"]["id"])
+    assert (
+        detail["status"] == "sending" and detail["counts"]["sending"] == 1
+    )  # not done while it is in flight
+
+
+async def test_stopped_email_on_its_last_attempt_fails(client, admin, setup_data, session_factory):
+    ctx = await _queued_campaign(client, admin, setup_data)
+    await _claim_at(session_factory, minutes_ago=10, attempts=3)
+    await _processor(session_factory, ConsoleMailSender(), max_attempts=3).execute(max_items=10)
+    detail = await _detail(client, admin, ctx["campaign"]["id"])
+    assert (detail["counts"]["sent"], detail["counts"]["failed"]) == (4, 1)
+    assert [d["error"] for d in detail["deliveries"] if d["status"] == "failed"] == ["Envoi interrompu"]
+
+
+async def test_worker_keeps_going_after_an_error_and_stops_cleanly():
+    calls = []
+
+    async def process_one() -> int:
+        calls.append(len(calls))
+        if len(calls) == 2:
+            raise RuntimeError("database down")
+        return 1
+
+    worker = DeliveryWorker(process_one, interval=0, idle_interval=0)
+    worker.start()
+    while len(calls) < 4:
+        await asyncio.sleep(0.01)
+    await worker.stop()
+    stopped_at = len(calls)
+    await asyncio.sleep(0.02)
+    assert stopped_at >= 4 and len(calls) == stopped_at
+
+
+async def test_app_starts_and_stops_its_background_sender(monkeypatch):
+    started = []
+    original_start = DeliveryWorker.start
+
+    def start(self):
+        started.append(self)
+        original_start(self)
+
+    monkeypatch.setattr(settings, "mailing_worker_enabled", True)
+    monkeypatch.setattr(DeliveryWorker, "start", start)
+    async with app.router.lifespan_context(app):
+        await asyncio.sleep(0.01)
+        assert len(started) == 1 and started[0]._task is not None
+    assert started[0]._task is None

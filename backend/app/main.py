@@ -1,4 +1,6 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request, status
@@ -20,7 +22,9 @@ from app.finance.api.reference_data_router import (
 from app.identity.api.auth_router import router as auth_router
 from app.identity.api.users_router import router as users_router
 from app.legacy_import.api.legacy_import_router import router as legacy_import_router
+from app.mailing.api.mailing_router import campaigns_router as mail_campaigns_router
 from app.mailing.api.mailing_router import templates_router as mail_templates_router
+from app.mailing.dependencies import build_delivery_worker
 from app.maintenance.api.maintenance_router import router as maintenance_router
 from app.reporting.api.reporting_router import router as reporting_router
 from app.shared.domain.errors import (
@@ -38,7 +42,20 @@ from app.ticketing.api.ticketing_router import attendees_router, helloasso_route
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Each worker process sends queued campaign emails in the background (see `DeliveryWorker`)."""
+    worker = build_delivery_worker() if settings.mailing_worker_enabled else None
+    if worker:
+        worker.start()
+    yield
+    if worker:
+        await worker.stop()
+
+
 app = FastAPI(
+    lifespan=_lifespan,
     title="Quel Talent ! API",
     version="1.0.0",
     docs_url="/api/docs" if settings.expose_docs else None,
@@ -76,6 +93,7 @@ app.include_router(reporting_router, prefix="/api/v1", tags=["Reporting"])
 app.include_router(legacy_import_router, prefix="/api/v1", tags=["LegacyImport"])
 app.include_router(maintenance_router, prefix="/api/v1", tags=["Maintenance"])
 app.include_router(mail_templates_router, prefix="/api/v1", tags=["MailTemplates"])
+app.include_router(mail_campaigns_router, prefix="/api/v1", tags=["MailCampaigns"])
 
 
 # ── Domain errors → HTTP ──────────────────────────────────────

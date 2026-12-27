@@ -3,6 +3,14 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class MailIdentity:
+    """Who campaign emails come from."""
+
+    email: str
+    name: str
+
+
+@dataclass(frozen=True)
 class OutgoingMail:
     from_email: str
     from_name: str

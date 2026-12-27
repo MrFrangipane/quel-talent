@@ -4,6 +4,7 @@ from pathlib import Path
 
 os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite://"
+os.environ["MAILING_WORKER_ENABLED"] = "false"  # tests run the queue themselves
 for _name in ("AUTH0_DOMAIN", "HELLOASSO_CLIENT_ID", "SMTP_HOST", "BREVO_API_KEY"):
     os.environ[_name] = ""
 os.environ["ORGANIZATION_EMAIL_ADDRESS"] = "tresorerie@quel-talent.local"  # not the one of a local .env

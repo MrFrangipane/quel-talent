@@ -7,19 +7,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.events.dependencies import get_event_repo, get_occurrence_repo
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
+from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer
-from app.mailing.domain.services.mail_sender import MailSender
+from app.mailing.domain.services.mail_sender import MailIdentity, MailSender
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
+from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository import (
+    SqlAlchemyMailCampaignRepository,
+)
+from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_template_repository import (
     SqlAlchemyMailTemplateRepository,
 )
 from app.mailing.infrastructure.rendering.sandboxed_jinja_renderer import SandboxedJinjaRenderer
+from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
 from app.shared.dependencies import get_db_session, get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
+from app.shared.persistence.sqlalchemy_database import async_session_factory
 from app.ticketing.dependencies import get_attendee_assignment_repo, get_team_repo
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
 
@@ -28,6 +36,12 @@ async def get_mail_template_repo(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> MailTemplateRepository:
     return SqlAlchemyMailTemplateRepository(session)
+
+
+async def get_mail_campaign_repo(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MailCampaignRepository:
+    return SqlAlchemyMailCampaignRepository(session)
 
 
 async def get_mail_audience(
@@ -65,3 +79,20 @@ def get_mail_sender() -> MailSender:
 
 def get_mail_renderer() -> MailRenderer:
     return _mail_renderer
+
+
+def get_mail_identity() -> MailIdentity:
+    return MailIdentity(
+        email=settings.mailing_from_email, name=settings.mailing_from_name or settings.app_name
+    )
+
+
+def build_delivery_worker() -> DeliveryWorker:
+    """The background sender of this process, started with the app (`app.main`)."""
+    command = ProcessDeliveryQueueCommand(
+        SqlAlchemyDeliveryQueue(async_session_factory),
+        get_mail_sender(),
+        get_mail_identity(),
+        settings.mailing_max_attempts,
+    )
+    return DeliveryWorker(lambda: command.execute(max_items=1), settings.mailing_send_interval_seconds)
