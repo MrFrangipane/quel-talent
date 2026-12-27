@@ -85,7 +85,6 @@ cd ../frontend && npm run generate-api
 | `uv run migrate-create "message"` | Autogenerate the next sequential migration (`000N_…`); review it before applying. |
 | `uv run backup out.zip` | Zip a database dump (pg_dump or the SQLite file) and the uploads folder. |
 | `uv run delete-attendees <occurrence_id>` | Forget staff flags and team assignments of an occurrence. |
-| `uv run send-mailing <template> --from-email … --from-name … --recipients-csv …` | Brevo mailing. Dry run by default; add `--send` to actually send. |
 
 ## Production
 

@@ -36,7 +36,6 @@ migrate-down = "app.scripts:migrate_down"
 migrate-create = "app.scripts:migrate_create"
 backup = "app.scripts:backup"
 delete-attendees = "app.scripts:delete_attendees"
-send-mailing = "app.mailing.cli:main"
 export-openapi = "app.scripts:export_openapi"
 
 [build-system]

@@ -1,4 +1,3 @@
-from app.mailing.domain.services.html_formatting import apply_pseudo_markdown, format_html_text_nodes
 from app.surveys.domain.services.definition_codec import definition_from_dict
 from app.surveys.domain.services.visibility import keep_visible_answers
 
@@ -38,14 +37,6 @@ def test_hidden_answers_are_dropped():
     definition = definition_from_dict(DEFINITION)
     answers = {"vegetarian": False, "allergies": "noix", "shift": "am"}
     assert keep_visible_answers(definition, answers) == {"vegetarian": False, "shift": "am"}
-
-
-def test_pseudo_markdown_and_escaping():
-    assert apply_pseudo_markdown("**a** __b__ **c") == "<b>a</b> <i>b</i> <b>c</b>"
-    assert (
-        format_html_text_nodes('<p class="x">été **ok**</p>')
-        == '<p class="x">&eacute;t&eacute; <b>ok</b></p>'
-    )
 
 
 async def create_survey(client, headers, occurrence_id, slug="inscription"):

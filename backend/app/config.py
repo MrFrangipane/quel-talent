@@ -57,9 +57,14 @@ class Settings(BaseSettings):
     home_url: str = "http://localhost:4200"
     logo_url: str = "http://localhost:4200/logo.png"
 
-    # ── Brevo (mailing campaigns CLI) ─────────────────────
+    # ── Mailing campaigns (Brevo). Empty key → emails are logged only ──
     brevo_host: str = "https://api.brevo.com/v3"
     brevo_api_key: str = ""
+    mailing_from_email: str = "noreply@quel-talent.local"  # must be a sender verified in Brevo
+    mailing_from_name: str = ""  # empty → app_name
+    mailing_send_interval_seconds: float = 0.2  # pause between two emails, to stay under Brevo's rate limit
+    mailing_max_attempts: int = 3
+    mailing_worker_enabled: bool = True  # sends the queued emails in the background
 
     # ── Files ─────────────────────────────────────────────
     upload_path: str = "uploads"
@@ -108,6 +113,10 @@ class Settings(BaseSettings):
     @property
     def uses_smtp(self) -> bool:
         return bool(self.smtp_host)
+
+    @property
+    def uses_brevo(self) -> bool:
+        return bool(self.brevo_api_key)
 
 
 settings = Settings()

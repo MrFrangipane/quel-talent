@@ -1,0 +1,25 @@
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class OutgoingMail:
+    from_email: str
+    from_name: str
+    to: str
+    subject: str
+    html: str
+    text: str
+
+
+class MailSendingError(Exception):
+    """The email service refused or could not take the email. The message says why, for the delivery
+    history."""
+
+
+class MailSender(ABC):
+    """Sends one campaign email."""
+
+    @abstractmethod
+    async def send(self, mail: OutgoingMail) -> None:
+        """Send the email. Raises `MailSendingError` on failure."""

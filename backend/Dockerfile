@@ -32,7 +32,7 @@ RUN uv sync --frozen --no-dev
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
-# The venv's commands (alembic, uvicorn, backup, send-mailing...) run directly, without `uv run`,
+# The venv's commands (alembic, uvicorn, backup...) run directly, without `uv run`,
 # which would try to write to the venv and uv's cache as the unprivileged user.
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \

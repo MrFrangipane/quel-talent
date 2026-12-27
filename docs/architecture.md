@@ -21,7 +21,7 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `reporting` | Read-only: budgets and statistics |
 | `maintenance` | Backup download |
 | `legacy_import` | One-off import from the legacy app |
-| `mailing` | Brevo campaigns (command line only) |
+| `mailing` | Email campaigns to the attendees of an occurrence, sent through Brevo |
 | `shared` | Database session, errors, email, templates, HelloAsso client |
 
 ## Layers
