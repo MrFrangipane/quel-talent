@@ -42,6 +42,8 @@ services:
       SMTP_SEND_ADDRESS: ${SMTP_SEND_ADDRESS:-}
       ORGANIZATION_EMAIL_ADDRESS: ${ORGANIZATION_EMAIL_ADDRESS:-}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAILING_FROM_EMAIL: ${MAILING_FROM_EMAIL:-noreply@quel-talent.local}
+      MAILING_FROM_NAME: ${MAILING_FROM_NAME:-}
     volumes:
       - uploads:/app/uploads
     depends_on:

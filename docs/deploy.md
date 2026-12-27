@@ -26,6 +26,7 @@ You need Docker, a domain name pointing to the server, a reverse proxy for HTTPS
    | `AUTH0_…` | From the Auth0 application. `AUTH0_REALM` is the name of its user database |
    | `HOME_URL`, `LOGO_URL` | `https://your.domain` and `https://your.domain/logo.png` (used in emails and by the Google login) |
    | `SMTP_…`, `ORGANIZATION_EMAIL_ADDRESS` | Without `SMTP_HOST`, emails are only written to the log |
+   | `BREVO_API_KEY`, `MAILING_FROM_EMAIL`, `MAILING_FROM_NAME` | Email campaigns. The sender must be verified in Brevo. Without the key, campaign emails are only written to the log |
    | `HELLOASSO_…` | Empty: demo ticket sales |
 
    The backend refuses to start with an example `SECRET_KEY` or without Auth0.

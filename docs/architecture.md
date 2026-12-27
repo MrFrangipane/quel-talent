@@ -5,7 +5,7 @@ One FastAPI backend, one Angular frontend, one database, and one folder of uploa
 ```
 browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLite in development)
         └─► the rest ─► frontend (static)     ├──► uploads folder: proofs, expense report PDFs
-                                              └──► Auth0, HelloAsso, SMTP (each optional in development)
+                                              └──► Auth0, HelloAsso, SMTP, Brevo (each optional in development)
 ```
 
 ## Backend: one package per context
@@ -71,6 +71,25 @@ their own `admin` role or deactivate themselves.
    every check.
 2. The use case works in a single transaction, saved when the request ends and cancelled on any error.
 3. An email cannot be taken back, so generating an expense report saves first (`UnitOfWork`), then sends.
+
+## Email campaigns
+
+An admin writes a template (HTML with Jinja variables from a fixed list, rendered in a sandbox), picks the
+attendees of an occurrence, and confirms. The request renders every email and saves them as a queue in
+`mail_deliveries`; nothing is sent during the request.
+
+A background task in each backend process (`mailing/infrastructure/worker/`, started by `main.py`) sends the
+queue one email at a time:
+
+1. **Claim, save, then send.** An email is marked as being sent and saved before it goes to Brevo, so two
+   processes (`WEB_CONCURRENCY`) never send the same one.
+2. **Short transactions.** Each step opens its own database session; none is held while Brevo answers.
+3. **Failures** are retried up to `MAILING_MAX_ATTEMPTS`, then shown on the campaign page with Brevo's message.
+   An email stuck for 5 minutes (a process that stopped mid-send) is queued again: if Brevo had already
+   accepted it, that person gets it twice, which is better than never.
+
+Without `BREVO_API_KEY`, emails are only written to the log, and the *Mailing* pages say so.
+`MAILING_WORKER_ENABLED=false` turns the task off (the tests do).
 
 ## Frontend
 

@@ -1,7 +1,7 @@
 # Quel Talent !
 
 Management app for the association: expense and income proofs, expense reports (PDF + email),
-event budgets, HelloAsso ticket sales, attendee teams and public questionnaires.
+event budgets, HelloAsso ticket sales, attendee teams, public questionnaires and email campaigns to attendees.
 
 | Part | Stack |
 |---|---|
@@ -44,6 +44,9 @@ Without Auth0 settings the backend uses a mock login. Every mock account has the
 Without HelloAsso settings, ticketing uses demo events `demo-week-end` and `demo-soiree` (orders 1001–1005).
 Associate one of them with an occurrence in *Gérer un évènement → HelloAsso*. Without SMTP settings, emails
 are written to the backend log.
+
+Email campaigns (*Mailing*, admins only) are sent through Brevo. Without `BREVO_API_KEY` they are only written to
+the backend log, and the *Mailing* pages say so. With a key in your `.env`, the attendees really receive them.
 
 A new database has no event, department or expense type: create them in *Configuration* before submitting an
 expense (see [First login](docs/deploy.md#first-login)).
