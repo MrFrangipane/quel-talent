@@ -67,7 +67,6 @@ _mail_renderer: MailRenderer = SandboxedJinjaRenderer(
     layout_variables={
         "app_name": settings.app_name,
         "logo_url": settings.logo_url,
-        "home_url": settings.home_url,
     },
     subject_prefix=f"[{settings.environment_label}] " if settings.environment_label else "",
 )

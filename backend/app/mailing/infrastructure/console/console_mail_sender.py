@@ -9,6 +9,9 @@ class ConsoleMailSender(MailSender):
     """Development adapter, used when Brevo is not configured: logs emails instead of sending them. Keeps
     them for tests."""
 
+    name = "Console"
+    delivers = False
+
     def __init__(self) -> None:
         self.sent: list[OutgoingMail] = []
 

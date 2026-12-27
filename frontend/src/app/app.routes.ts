@@ -4,6 +4,7 @@ import { Role } from './core/api/api-client';
 import { adminGuard, roleGuard } from './core/guards/role.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
 
 export const routes: Routes = [
@@ -79,6 +80,50 @@ export const routes: Routes = [
           import('./features/event-dashboard/event-dashboard.component').then(
             (m) => m.EventDashboardComponent,
           ),
+      },
+      {
+        path: 'mailing',
+        canActivate: [adminGuard],
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/mailing/mailing-history.component').then(
+                (m) => m.MailingHistoryComponent,
+              ),
+          },
+          {
+            path: 'templates',
+            loadComponent: () =>
+              import('./features/mailing/templates/template-list.component').then(
+                (m) => m.TemplateListComponent,
+              ),
+          },
+          {
+            // `new` or a template id
+            path: 'templates/:id',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () =>
+              import('./features/mailing/templates/template-editor.component').then(
+                (m) => m.TemplateEditorComponent,
+              ),
+          },
+          {
+            path: 'new',
+            data: { occurrenceContext: true },
+            loadComponent: () =>
+              import('./features/mailing/send/mail-send.component').then(
+                (m) => m.MailSendComponent,
+              ),
+          },
+          {
+            path: 'campaigns/:id',
+            loadComponent: () =>
+              import('./features/mailing/campaign/campaign-detail.component').then(
+                (m) => m.CampaignDetailComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'admin',

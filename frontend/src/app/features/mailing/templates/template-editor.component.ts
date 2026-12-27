@@ -1,0 +1,327 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  input,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { TextareaModule } from 'primeng/textarea';
+import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+
+import {
+  MailPreviewRequest,
+  MailPreviewResponse,
+  MailTemplateRequest,
+  MailTemplatesClient,
+} from '../../../core/api/api-client';
+import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
+import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import { PageFrameComponent } from '../../../shared/components/page-frame.component';
+import { TemplatePreviewComponent } from './template-preview.component';
+import { VariableChipsComponent } from './variable-chips.component';
+
+const PREVIEW_DELAY_MS = 400;
+const STARTER_BODY = `<p>Bonjour {{ first_name }},</p>
+
+<p>…</p>
+
+<p>À bientôt !</p>`;
+
+interface Draft {
+  name: string;
+  subject: string;
+  body: string;
+}
+
+/**
+ * HTML on the left, the email as an attendee will receive it on the right. The server renders the
+ * preview (the same code as sending), a moment after the last keystroke.
+ */
+@Component({
+  selector: 'app-template-editor',
+  imports: [
+    FormsModule,
+    RouterLink,
+    ButtonModule,
+    InputTextModule,
+    MessageModule,
+    TextareaModule,
+    PageFrameComponent,
+    TemplatePreviewComponent,
+    VariableChipsComponent,
+  ],
+  template: `
+    <app-page-frame [title]="isNew() ? 'Nouveau modèle' : 'Modifier le modèle'" [wide]="true">
+      <div class="flex flex-column gap-3">
+        <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+          <p-button
+            label="Modèles"
+            icon="pi pi-arrow-left"
+            severity="secondary"
+            [text]="true"
+            routerLink="/mailing/templates"
+          />
+          <div class="flex align-items-center gap-2">
+            @if (dirty()) {
+              <span class="text-sm text-color-secondary">Modifications non enregistrées</span>
+            }
+            <p-button
+              label="Enregistrer"
+              icon="pi pi-save"
+              [loading]="saving()"
+              [disabled]="!canSave()"
+              (onClick)="save()"
+            />
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="col-12 md:col-4 flex flex-column gap-1">
+            <label for="template-name" class="text-sm font-semibold">Nom</label>
+            <input
+              pInputText
+              id="template-name"
+              [ngModel]="name()"
+              (ngModelChange)="name.set($event)"
+              maxlength="255"
+              placeholder="Ex. Équipes 2026"
+            />
+          </div>
+          <div class="col-12 md:col-8 flex flex-column gap-1">
+            <label for="template-subject" class="text-sm font-semibold">Objet</label>
+            <input
+              pInputText
+              id="template-subject"
+              #subjectInput
+              [ngModel]="subject()"
+              (focus)="target.set('subject')"
+              (ngModelChange)="subject.set($event)"
+              maxlength="500"
+              [placeholder]="subjectExample"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-column gap-1">
+          <span class="text-sm text-color-secondary">
+            Variables : un clic l'insère dans
+            <span class="font-semibold text-color">{{
+              target() === 'subject' ? "l'objet" : 'le contenu'
+            }}</span>
+            (le dernier champ utilisé).
+          </span>
+          <app-variable-chips (insert)="insert($event)" />
+        </div>
+
+        @if (saveErrors().length) {
+          <p-message severity="error" styleClass="w-full">
+            <ul class="m-0 pl-3">
+              @for (error of saveErrors(); track $index) {
+                <li class="white-space-pre-wrap">{{ error }}</li>
+              }
+            </ul>
+          </p-message>
+        }
+
+        <div class="grid">
+          <div class="col-12 lg:col-6 flex flex-column gap-2">
+            <span class="text-sm font-semibold">Contenu (HTML)</span>
+            <textarea
+              #bodyInput
+              (focus)="target.set('body')"
+              pTextarea
+              [ngModel]="body()"
+              (ngModelChange)="body.set($event)"
+              spellcheck="false"
+              class="w-full font-mono text-sm body-input"
+              aria-label="Contenu HTML de l'email"
+            ></textarea>
+            @if (preview()?.errors?.length) {
+              <p-message severity="error" styleClass="w-full">
+                <ul class="m-0 pl-3">
+                  @for (error of preview()!.errors; track $index) {
+                    <li class="white-space-pre-wrap">{{ error }}</li>
+                  }
+                </ul>
+              </p-message>
+            }
+            <span class="text-xs text-color-secondary">
+              L'en-tête (logo) et le pied de page sont ajoutés à l'envoi. Conditions :
+              <code>{{ conditionExample }}</code>
+            </span>
+          </div>
+          <div class="col-12 lg:col-6 flex flex-column gap-2">
+            <span class="text-sm font-semibold">Aperçu</span>
+            <app-template-preview
+              [preview]="preview()"
+              [showErrors]="false"
+              [(attendeeId)]="attendeeId"
+            />
+          </div>
+        </div>
+      </div>
+    </app-page-frame>
+  `,
+  styles: `
+    .body-input {
+      height: 36rem;
+      resize: vertical;
+      tab-size: 2;
+    }
+  `,
+})
+export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
+  private readonly client = inject(MailTemplatesClient);
+  private readonly current = inject(CurrentOccurrenceStore);
+  private readonly messageService = inject(MessageService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Route parameter: `new` or a template id. */
+  readonly id = input.required<string>();
+  readonly isNew = computed(() => this.id() === 'new');
+
+  readonly conditionExample = '{% if team %}…{% endif %}';
+  readonly subjectExample = 'Ex. {{ event.name }} : ton équipe';
+
+  readonly name = signal('');
+  readonly subject = signal('');
+  readonly body = signal(STARTER_BODY);
+  readonly attendeeId = signal<string | null>(null);
+  private readonly saved = signal<Draft>({ name: '', subject: '', body: STARTER_BODY });
+
+  readonly saving = signal(false);
+  readonly saveErrors = signal<string[]>([]);
+  readonly preview = signal<MailPreviewResponse | null>(null);
+
+  private readonly bodyInput = viewChild.required<ElementRef<HTMLTextAreaElement>>('bodyInput');
+  private readonly subjectInput = viewChild.required<ElementRef<HTMLInputElement>>('subjectInput');
+  /** Where the variable buttons insert: the field used last. */
+  readonly target = signal<'subject' | 'body'>('body');
+
+  readonly dirty = computed(() => {
+    const saved = this.saved();
+    return (
+      this.name() !== saved.name || this.subject() !== saved.subject || this.body() !== saved.body
+    );
+  });
+  readonly canSave = computed(
+    () => this.name().trim() !== '' && this.subject().trim() !== '' && !this.saving(),
+  );
+
+  private readonly previewRequest = computed(() => {
+    const occurrence = this.current.occurrence();
+    if (!occurrence) return null;
+    return new MailPreviewRequest({
+      subject: this.subject(),
+      body_html: this.body(),
+      occurrence_id: occurrence.id,
+      attendee_id: this.attendeeId() ?? undefined,
+    });
+  });
+
+  constructor() {
+    toObservable(this.previewRequest)
+      .pipe(
+        debounceTime(PREVIEW_DELAY_MS),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        switchMap((request) =>
+          request
+            ? this.client.preview_mail_template(request).pipe(
+                catchError((error) => {
+                  this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+                  return of(null);
+                }),
+              )
+            : of(null),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((preview) => this.preview.set(preview));
+  }
+
+  ngOnInit(): void {
+    if (this.isNew()) return;
+    this.client.get_mail_template(Number(this.id())).subscribe({
+      next: (template) => {
+        const draft = { name: template.name, subject: template.subject, body: template.body_html };
+        this.apply(draft);
+      },
+      error: (error) => {
+        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.router.navigate(['/mailing/templates']);
+      },
+    });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.dirty();
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeClosing(event: BeforeUnloadEvent): void {
+    if (this.dirty()) event.preventDefault();
+  }
+
+  /** Puts a variable where the cursor was in the field used last (or replaces its selection). */
+  insert(snippet: string): void {
+    const inSubject = this.target() === 'subject';
+    const field = inSubject ? this.subjectInput().nativeElement : this.bodyInput().nativeElement;
+    const value = inSubject ? this.subject() : this.body();
+    const start = field.selectionStart ?? value.length;
+    const end = field.selectionEnd ?? start;
+    (inSubject ? this.subject : this.body).set(value.slice(0, start) + snippet + value.slice(end));
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(start + snippet.length, start + snippet.length);
+    });
+  }
+
+  save(): void {
+    if (!this.canSave()) return;
+    const request = new MailTemplateRequest({
+      name: this.name().trim(),
+      subject: this.subject(),
+      body_html: this.body(),
+    });
+    this.saving.set(true);
+    this.saveErrors.set([]);
+    const call = this.isNew()
+      ? this.client.create_mail_template(request)
+      : this.client.update_mail_template(Number(this.id()), request);
+    call.subscribe({
+      next: (template) => {
+        this.saving.set(false);
+        this.apply({ name: template.name, subject: template.subject, body: template.body_html });
+        this.messageService.add({ severity: 'success', summary: 'Modèle enregistré' });
+        if (this.isNew()) {
+          this.router.navigate(['/mailing/templates', template.id], { replaceUrl: true });
+        }
+      },
+      error: (error) => {
+        this.saving.set(false);
+        this.saveErrors.set(apiErrorMessage(error).split('\n'));
+      },
+    });
+  }
+
+  private apply(draft: Draft): void {
+    this.name.set(draft.name);
+    this.subject.set(draft.subject);
+    this.body.set(draft.body);
+    this.saved.set(draft);
+  }
+}

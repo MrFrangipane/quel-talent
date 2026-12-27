@@ -1,0 +1,138 @@
+import { DatePipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { TableModule } from 'primeng/table';
+
+import { MailTemplatesClient, MailTemplateSummaryResponse } from '../../../core/api/api-client';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import { PageFrameComponent } from '../../../shared/components/page-frame.component';
+import { fromApiDateTime } from '../mailing-model';
+
+@Component({
+  selector: 'app-template-list',
+  imports: [DatePipe, RouterLink, ButtonModule, PageFrameComponent, TableModule],
+  template: `
+    <app-page-frame title="Modèles d'email">
+      <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <p-button
+          label="Mailing"
+          icon="pi pi-arrow-left"
+          severity="secondary"
+          [text]="true"
+          routerLink="/mailing"
+        />
+        <p-button label="Nouveau modèle" icon="pi pi-plus" routerLink="/mailing/templates/new" />
+      </div>
+
+      <p-table
+        [value]="templates()"
+        [loading]="loading() && !templates().length"
+        [rowHover]="true"
+        [scrollable]="true"
+        styleClass="text-sm"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Nom</th>
+            <th>Objet</th>
+            <th>Modifié</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-template>
+          <tr class="cursor-pointer" (click)="open(template)">
+            <td class="font-semibold">{{ template.name }}</td>
+            <td>{{ template.subject }}</td>
+            <td class="white-space-nowrap text-color-secondary">
+              {{ updatedAt(template) | date: 'dd/MM/yyyy HH:mm' }}
+              @if (template.updated_by_email) {
+                <div class="text-xs">{{ template.updated_by_email }}</div>
+              }
+            </td>
+            <td class="text-right">
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                ariaLabel="Supprimer"
+                [loading]="deletingId() === template.id"
+                (onClick)="remove(template, $event)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="4" class="font-italic text-color-secondary">
+              Aucun modèle. Créez-en un pour envoyer un email.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </app-page-frame>
+  `,
+})
+export class TemplateListComponent implements OnInit {
+  private readonly client = inject(MailTemplatesClient);
+  private readonly messageService = inject(MessageService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly router = inject(Router);
+
+  readonly templates = signal<MailTemplateSummaryResponse[]>([]);
+  readonly loading = signal(false);
+  readonly deletingId = signal<number | null>(null);
+
+  ngOnInit(): void {
+    this.loading.set(true);
+    this.client.get_mail_templates().subscribe({
+      next: (templates) => {
+        this.templates.set(templates);
+        this.loading.set(false);
+      },
+      error: (error) => {
+        this.loading.set(false);
+        this.error(error);
+      },
+    });
+  }
+
+  updatedAt(template: MailTemplateSummaryResponse): Date | null {
+    return fromApiDateTime(template.updated_at);
+  }
+
+  open(template: MailTemplateSummaryResponse): void {
+    this.router.navigate(['/mailing/templates', template.id]);
+  }
+
+  remove(template: MailTemplateSummaryResponse, event: Event): void {
+    event.stopPropagation();
+    this.confirmationService.confirm({
+      header: 'Supprimer le modèle',
+      message: `Supprimer « ${template.name} » ? Les envois déjà faits en gardent une copie.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Supprimer',
+      rejectLabel: 'Annuler',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => {
+        this.deletingId.set(template.id);
+        this.client.delete_mail_template(template.id).subscribe({
+          next: () => {
+            this.deletingId.set(null);
+            this.templates.update((items) => items.filter((item) => item.id !== template.id));
+          },
+          error: (error) => {
+            this.deletingId.set(null);
+            this.error(error);
+          },
+        });
+      },
+    });
+  }
+
+  private error(error: unknown): void {
+    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+  }
+}

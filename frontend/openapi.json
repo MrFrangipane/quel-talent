@@ -4364,6 +4364,685 @@
         }
       }
     },
+    "/api/v1/mail-templates": {
+      "get": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Get Mail Templates",
+        "operationId": "get_mail_templates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MailTemplateSummaryResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Mail Templates"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Create Mail Template",
+        "operationId": "create_mail_template",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailTemplateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-templates/{template_id}": {
+      "get": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Get Mail Template",
+        "operationId": "get_mail_template",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailTemplateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Update Mail Template",
+        "operationId": "update_mail_template",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailTemplateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailTemplateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Delete Mail Template",
+        "operationId": "delete_mail_template",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-templates/preview": {
+      "post": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Preview Mail Template",
+        "operationId": "preview_mail_template",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailPreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-variables": {
+      "get": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Get Mail Variables",
+        "operationId": "get_mail_variables",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MailVariableResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Mail Variables"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-campaigns/recipients-summary": {
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Recipients Summary",
+        "operationId": "get_mail_recipients_summary",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailRecipientsSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailRecipientsSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-sender": {
+      "get": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Sender Info",
+        "operationId": "get_mail_sender",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-campaigns/test": {
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Send Test Mail",
+        "operationId": "send_test_mail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendTestMailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendTestMailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-campaigns": {
+      "get": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Campaigns",
+        "operationId": "get_mail_campaigns",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MailCampaignResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Mail Campaigns"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Create Mail Campaign",
+        "operationId": "create_mail_campaign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMailCampaignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mail-campaigns/{campaign_id}": {
+      "get": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Campaign",
+        "operationId": "get_mail_campaign",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-campaigns/{campaign_id}/deliveries/{delivery_id}": {
+      "get": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Get Mail Delivery",
+        "operationId": "get_mail_delivery",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "name": "delivery_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Delivery Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailDeliveryContentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-campaigns/{campaign_id}/retry": {
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Retry Mail Campaign",
+        "operationId": "retry_mail_campaign",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-campaigns/{campaign_id}/cancel": {
+      "post": {
+        "tags": [
+          "MailCampaigns"
+        ],
+        "summary": "Cancel Mail Campaign",
+        "operationId": "cancel_mail_campaign",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -4634,6 +5313,16 @@
         "title": "BulkAssignmentRequest",
         "description": "One change applied to several attendees. What is left out stays as it is for each of them."
       },
+      "CampaignStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "sending",
+          "done",
+          "cancelled"
+        ],
+        "title": "CampaignStatus"
+      },
       "CodeLoginRequest": {
         "properties": {
           "code": {
@@ -4648,6 +5337,36 @@
           "code"
         ],
         "title": "CodeLoginRequest"
+      },
+      "CreateMailCampaignRequest": {
+        "properties": {
+          "recipient_filter": {
+            "$ref": "#/components/schemas/RecipientFilterDto"
+          },
+          "template_id": {
+            "type": "integer",
+            "title": "Template Id"
+          },
+          "expected_recipient_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Recipient Count"
+          },
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Client Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_filter",
+          "template_id",
+          "expected_recipient_count",
+          "client_request_id"
+        ],
+        "title": "CreateMailCampaignRequest"
       },
       "CreateOccurrenceRequest": {
         "properties": {
@@ -4701,6 +5420,17 @@
           "definition"
         ],
         "title": "CreateSurveyRequest"
+      },
+      "DeliveryStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "sending",
+          "sent",
+          "failed",
+          "cancelled"
+        ],
+        "title": "DeliveryStatus"
       },
       "DepartmentBalanceResponse": {
         "properties": {
@@ -5271,6 +6001,647 @@
         ],
         "title": "LoginRequest"
       },
+      "MailCampaignDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "subject_source": {
+            "type": "string",
+            "title": "Subject Source"
+          },
+          "recipient_filter": {
+            "$ref": "#/components/schemas/RecipientFilterDto"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CampaignStatus"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_by_email": {
+            "type": "string",
+            "title": "Created By Email"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/MailDeliveryCountsResponse"
+          },
+          "body_source": {
+            "type": "string",
+            "title": "Body Source"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/MailDeliveryResponse"
+            },
+            "type": "array",
+            "title": "Deliveries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "occurrence_id",
+          "template_id",
+          "template_name",
+          "subject_source",
+          "recipient_filter",
+          "status",
+          "created_at",
+          "created_by_email",
+          "counts",
+          "body_source",
+          "deliveries"
+        ],
+        "title": "MailCampaignDetailResponse"
+      },
+      "MailCampaignResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "subject_source": {
+            "type": "string",
+            "title": "Subject Source"
+          },
+          "recipient_filter": {
+            "$ref": "#/components/schemas/RecipientFilterDto"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CampaignStatus"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_by_email": {
+            "type": "string",
+            "title": "Created By Email"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/MailDeliveryCountsResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "occurrence_id",
+          "template_id",
+          "template_name",
+          "subject_source",
+          "recipient_filter",
+          "status",
+          "created_at",
+          "created_by_email",
+          "counts"
+        ],
+        "title": "MailCampaignResponse"
+      },
+      "MailDeliveryContentResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "attendee_id": {
+            "type": "string",
+            "title": "Attendee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeliveryStatus"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "sent_at": {
+            "title": "Sent At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "attendee_id",
+          "full_name",
+          "email",
+          "status",
+          "error",
+          "attempts",
+          "sent_at",
+          "subject",
+          "html",
+          "text"
+        ],
+        "title": "MailDeliveryContentResponse"
+      },
+      "MailDeliveryCountsResponse": {
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          },
+          "sending": {
+            "type": "integer",
+            "title": "Sending"
+          },
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued",
+          "sending",
+          "sent",
+          "failed",
+          "cancelled",
+          "total"
+        ],
+        "title": "MailDeliveryCountsResponse"
+      },
+      "MailDeliveryResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "attendee_id": {
+            "type": "string",
+            "title": "Attendee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeliveryStatus"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "sent_at": {
+            "title": "Sent At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "attendee_id",
+          "full_name",
+          "email",
+          "status",
+          "error",
+          "attempts",
+          "sent_at"
+        ],
+        "title": "MailDeliveryResponse"
+      },
+      "MailPreviewRecipientResponse": {
+        "properties": {
+          "attendee_id": {
+            "type": "string",
+            "title": "Attendee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_id",
+          "full_name",
+          "email"
+        ],
+        "title": "MailPreviewRecipientResponse"
+      },
+      "MailPreviewRequest": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Subject"
+          },
+          "body_html": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Body Html"
+          },
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "attendee_id": {
+            "title": "Attendee Id",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "body_html",
+          "occurrence_id"
+        ],
+        "title": "MailPreviewRequest"
+      },
+      "MailPreviewResponse": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/MailPreviewRecipientResponse",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "html",
+          "text",
+          "errors",
+          "recipient"
+        ],
+        "title": "MailPreviewResponse",
+        "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the occurrence has no attendee yet: the preview\nthen uses example values."
+      },
+      "MailRecipientResponse": {
+        "properties": {
+          "attendee_id": {
+            "type": "string",
+            "title": "Attendee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "team_name": {
+            "title": "Team Name",
+            "type": "string",
+            "nullable": true
+          },
+          "is_staff": {
+            "type": "boolean",
+            "title": "Is Staff"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_id",
+          "full_name",
+          "email",
+          "team_name",
+          "is_staff"
+        ],
+        "title": "MailRecipientResponse"
+      },
+      "MailRecipientsSummaryRequest": {
+        "properties": {
+          "recipient_filter": {
+            "$ref": "#/components/schemas/RecipientFilterDto"
+          },
+          "template_id": {
+            "type": "integer",
+            "title": "Template Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_filter",
+          "template_id"
+        ],
+        "title": "MailRecipientsSummaryRequest"
+      },
+      "MailRecipientsSummaryResponse": {
+        "properties": {
+          "recipient_count": {
+            "type": "integer",
+            "title": "Recipient Count"
+          },
+          "shared_email_count": {
+            "type": "integer",
+            "title": "Shared Email Count"
+          },
+          "recipients": {
+            "items": {
+              "$ref": "#/components/schemas/MailRecipientResponse"
+            },
+            "type": "array",
+            "title": "Recipients"
+          },
+          "rendering_failures": {
+            "items": {
+              "$ref": "#/components/schemas/MailRenderingFailureResponse"
+            },
+            "type": "array",
+            "title": "Rendering Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_count",
+          "shared_email_count",
+          "recipients",
+          "rendering_failures"
+        ],
+        "title": "MailRecipientsSummaryResponse",
+        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress)."
+      },
+      "MailRenderingFailureResponse": {
+        "properties": {
+          "attendee_id": {
+            "type": "string",
+            "title": "Attendee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_id",
+          "full_name",
+          "error"
+        ],
+        "title": "MailRenderingFailureResponse"
+      },
+      "MailSenderResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "delivers": {
+            "type": "boolean",
+            "title": "Delivers"
+          },
+          "from_email": {
+            "type": "string",
+            "title": "From Email"
+          },
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "delivers",
+          "from_email",
+          "from_name"
+        ],
+        "title": "MailSenderResponse",
+        "description": "Which service sends campaign emails, and from which address."
+      },
+      "MailTemplateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Subject"
+          },
+          "body_html": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Body Html"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "subject",
+          "body_html"
+        ],
+        "title": "MailTemplateRequest"
+      },
+      "MailTemplateResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_by_email": {
+            "type": "string",
+            "title": "Updated By Email"
+          },
+          "body_html": {
+            "type": "string",
+            "title": "Body Html"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "subject",
+          "updated_at",
+          "updated_by_email",
+          "body_html"
+        ],
+        "title": "MailTemplateResponse"
+      },
+      "MailTemplateSummaryResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_by_email": {
+            "type": "string",
+            "title": "Updated By Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "subject",
+          "updated_at",
+          "updated_by_email"
+        ],
+        "title": "MailTemplateSummaryResponse"
+      },
+      "MailVariableResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "example": {
+            "type": "string",
+            "title": "Example"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "description",
+          "example"
+        ],
+        "title": "MailVariableResponse"
+      },
       "OccurrenceBalanceResponse": {
         "properties": {
           "occurrence_id": {
@@ -5653,6 +7024,45 @@
         ],
         "title": "PublicSurveyResponse"
       },
+      "RecipientFilterDto": {
+        "properties": {
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "team_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Team Ids",
+            "default": []
+          },
+          "include_no_team": {
+            "type": "boolean",
+            "title": "Include No Team",
+            "default": false
+          },
+          "staff": {
+            "$ref": "#/components/schemas/StaffFilter",
+            "default": "all"
+          },
+          "option_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Option Titles",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "occurrence_id"
+        ],
+        "title": "RecipientFilterDto",
+        "description": "Each criterion left empty keeps everyone. Teams: in one of `team_ids`, or without a team when\n`include_no_team`. Options: paid at least one of `option_titles`."
+      },
       "ReviewExpenseProofRequest": {
         "properties": {
           "state_id": {
@@ -5755,6 +7165,56 @@
           "end_date"
         ],
         "title": "SeasonResponse"
+      },
+      "SendTestMailRequest": {
+        "properties": {
+          "template_id": {
+            "type": "integer",
+            "title": "Template Id"
+          },
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "attendee_id": {
+            "title": "Attendee Id",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "occurrence_id"
+        ],
+        "title": "SendTestMailRequest"
+      },
+      "SendTestMailResponse": {
+        "properties": {
+          "sent_to": {
+            "type": "string",
+            "title": "Sent To"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent_to",
+          "subject"
+        ],
+        "title": "SendTestMailResponse"
+      },
+      "StaffFilter": {
+        "type": "string",
+        "enum": [
+          "all",
+          "only",
+          "exclude"
+        ],
+        "title": "StaffFilter"
       },
       "SurveyAnswersLockRequest": {
         "properties": {

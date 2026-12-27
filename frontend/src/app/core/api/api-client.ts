@@ -6040,6 +6040,1011 @@ export class MaintenanceClient {
 }
 
 @Injectable()
+export class MailTemplatesClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Get Mail Templates
+     * @return Successful Response
+     */
+    get_mail_templates(): Observable<MailTemplateSummaryResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/mail-templates";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_templates(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_templates(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailTemplateSummaryResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailTemplateSummaryResponse[]>;
+        }));
+    }
+
+    protected processGet_mail_templates(response: HttpResponseBase): Observable<MailTemplateSummaryResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MailTemplateSummaryResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Create Mail Template
+     * @return Successful Response
+     */
+    create_mail_template(body: MailTemplateRequest): Observable<MailTemplateResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-templates";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreate_mail_template(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreate_mail_template(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailTemplateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailTemplateResponse>;
+        }));
+    }
+
+    protected processCreate_mail_template(response: HttpResponseBase): Observable<MailTemplateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = MailTemplateResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Mail Template
+     * @return Successful Response
+     */
+    get_mail_template(template_id: number): Observable<MailTemplateResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-templates/{template_id}";
+        if (template_id === undefined || template_id === null)
+            throw new globalThis.Error("The parameter 'template_id' must be defined.");
+        url_ = url_.replace("{template_id}", encodeURIComponent("" + template_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_template(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_template(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailTemplateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailTemplateResponse>;
+        }));
+    }
+
+    protected processGet_mail_template(response: HttpResponseBase): Observable<MailTemplateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailTemplateResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Update Mail Template
+     * @return Successful Response
+     */
+    update_mail_template(template_id: number, body: MailTemplateRequest): Observable<MailTemplateResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-templates/{template_id}";
+        if (template_id === undefined || template_id === null)
+            throw new globalThis.Error("The parameter 'template_id' must be defined.");
+        url_ = url_.replace("{template_id}", encodeURIComponent("" + template_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdate_mail_template(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdate_mail_template(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailTemplateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailTemplateResponse>;
+        }));
+    }
+
+    protected processUpdate_mail_template(response: HttpResponseBase): Observable<MailTemplateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailTemplateResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Delete Mail Template
+     * @return Successful Response
+     */
+    delete_mail_template(template_id: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/mail-templates/{template_id}";
+        if (template_id === undefined || template_id === null)
+            throw new globalThis.Error("The parameter 'template_id' must be defined.");
+        url_ = url_.replace("{template_id}", encodeURIComponent("" + template_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDelete_mail_template(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDelete_mail_template(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDelete_mail_template(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Preview Mail Template
+     * @return Successful Response
+     */
+    preview_mail_template(body: MailPreviewRequest): Observable<MailPreviewResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-templates/preview";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processPreview_mail_template(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processPreview_mail_template(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailPreviewResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailPreviewResponse>;
+        }));
+    }
+
+    protected processPreview_mail_template(response: HttpResponseBase): Observable<MailPreviewResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailPreviewResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Mail Variables
+     * @return Successful Response
+     */
+    get_mail_variables(): Observable<MailVariableResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/mail-variables";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_variables(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_variables(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailVariableResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailVariableResponse[]>;
+        }));
+    }
+
+    protected processGet_mail_variables(response: HttpResponseBase): Observable<MailVariableResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MailVariableResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
+export class MailCampaignsClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Get Mail Recipients Summary
+     * @return Successful Response
+     */
+    get_mail_recipients_summary(body: MailRecipientsSummaryRequest): Observable<MailRecipientsSummaryResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns/recipients-summary";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_recipients_summary(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_recipients_summary(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailRecipientsSummaryResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailRecipientsSummaryResponse>;
+        }));
+    }
+
+    protected processGet_mail_recipients_summary(response: HttpResponseBase): Observable<MailRecipientsSummaryResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailRecipientsSummaryResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Mail Sender Info
+     * @return Successful Response
+     */
+    get_mail_sender(): Observable<MailSenderResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-sender";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_sender(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_sender(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailSenderResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailSenderResponse>;
+        }));
+    }
+
+    protected processGet_mail_sender(response: HttpResponseBase): Observable<MailSenderResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailSenderResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Send Test Mail
+     * @return Successful Response
+     */
+    send_test_mail(body: SendTestMailRequest): Observable<SendTestMailResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns/test";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSend_test_mail(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSend_test_mail(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<SendTestMailResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<SendTestMailResponse>;
+        }));
+    }
+
+    protected processSend_test_mail(response: HttpResponseBase): Observable<SendTestMailResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = SendTestMailResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Mail Campaigns
+     * @return Successful Response
+     */
+    get_mail_campaigns(): Observable<MailCampaignResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_campaigns(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_campaigns(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailCampaignResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailCampaignResponse[]>;
+        }));
+    }
+
+    protected processGet_mail_campaigns(response: HttpResponseBase): Observable<MailCampaignResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MailCampaignResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Create Mail Campaign
+     * @return Successful Response
+     */
+    create_mail_campaign(body: CreateMailCampaignRequest): Observable<MailCampaignResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreate_mail_campaign(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreate_mail_campaign(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailCampaignResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailCampaignResponse>;
+        }));
+    }
+
+    protected processCreate_mail_campaign(response: HttpResponseBase): Observable<MailCampaignResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = MailCampaignResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Mail Campaign
+     * @return Successful Response
+     */
+    get_mail_campaign(campaign_id: number): Observable<MailCampaignDetailResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns/{campaign_id}";
+        if (campaign_id === undefined || campaign_id === null)
+            throw new globalThis.Error("The parameter 'campaign_id' must be defined.");
+        url_ = url_.replace("{campaign_id}", encodeURIComponent("" + campaign_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_campaign(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_campaign(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailCampaignDetailResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailCampaignDetailResponse>;
+        }));
+    }
+
+    protected processGet_mail_campaign(response: HttpResponseBase): Observable<MailCampaignDetailResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailCampaignDetailResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Mail Delivery
+     * @return Successful Response
+     */
+    get_mail_delivery(campaign_id: number, delivery_id: number): Observable<MailDeliveryContentResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns/{campaign_id}/deliveries/{delivery_id}";
+        if (campaign_id === undefined || campaign_id === null)
+            throw new globalThis.Error("The parameter 'campaign_id' must be defined.");
+        url_ = url_.replace("{campaign_id}", encodeURIComponent("" + campaign_id));
+        if (delivery_id === undefined || delivery_id === null)
+            throw new globalThis.Error("The parameter 'delivery_id' must be defined.");
+        url_ = url_.replace("{delivery_id}", encodeURIComponent("" + delivery_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_delivery(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_delivery(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailDeliveryContentResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailDeliveryContentResponse>;
+        }));
+    }
+
+    protected processGet_mail_delivery(response: HttpResponseBase): Observable<MailDeliveryContentResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailDeliveryContentResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Retry Mail Campaign
+     * @return Successful Response
+     */
+    retry_mail_campaign(campaign_id: number): Observable<MailCampaignResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns/{campaign_id}/retry";
+        if (campaign_id === undefined || campaign_id === null)
+            throw new globalThis.Error("The parameter 'campaign_id' must be defined.");
+        url_ = url_.replace("{campaign_id}", encodeURIComponent("" + campaign_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRetry_mail_campaign(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRetry_mail_campaign(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailCampaignResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailCampaignResponse>;
+        }));
+    }
+
+    protected processRetry_mail_campaign(response: HttpResponseBase): Observable<MailCampaignResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailCampaignResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Cancel Mail Campaign
+     * @return Successful Response
+     */
+    cancel_mail_campaign(campaign_id: number): Observable<MailCampaignResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-campaigns/{campaign_id}/cancel";
+        if (campaign_id === undefined || campaign_id === null)
+            throw new globalThis.Error("The parameter 'campaign_id' must be defined.");
+        url_ = url_.replace("{campaign_id}", encodeURIComponent("" + campaign_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCancel_mail_campaign(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCancel_mail_campaign(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailCampaignResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailCampaignResponse>;
+        }));
+    }
+
+    protected processCancel_mail_campaign(response: HttpResponseBase): Observable<MailCampaignResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailCampaignResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
 export class HealthClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -6669,6 +7674,13 @@ export interface IBulkAssignmentRequest {
     [key: string]: any;
 }
 
+export enum CampaignStatus {
+    Queued = "queued",
+    Sending = "sending",
+    Done = "done",
+    Cancelled = "cancelled",
+}
+
 export class CodeLoginRequest implements ICodeLoginRequest {
     code!: string;
 
@@ -6713,6 +7725,69 @@ export class CodeLoginRequest implements ICodeLoginRequest {
 
 export interface ICodeLoginRequest {
     code: string;
+
+    [key: string]: any;
+}
+
+export class CreateMailCampaignRequest implements ICreateMailCampaignRequest {
+    recipient_filter!: RecipientFilterDto;
+    template_id!: number;
+    expected_recipient_count!: number;
+    client_request_id!: string;
+
+    [key: string]: any;
+
+    constructor(data?: ICreateMailCampaignRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.recipient_filter = new RecipientFilterDto();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.recipient_filter = _data["recipient_filter"] ? RecipientFilterDto.fromJS(_data["recipient_filter"]) : new RecipientFilterDto();
+            this.template_id = _data["template_id"];
+            this.expected_recipient_count = _data["expected_recipient_count"];
+            this.client_request_id = _data["client_request_id"];
+        }
+    }
+
+    static fromJS(data: any): CreateMailCampaignRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateMailCampaignRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["recipient_filter"] = this.recipient_filter ? this.recipient_filter.toJSON() : undefined as any;
+        data["template_id"] = this.template_id;
+        data["expected_recipient_count"] = this.expected_recipient_count;
+        data["client_request_id"] = this.client_request_id;
+        return data;
+    }
+}
+
+export interface ICreateMailCampaignRequest {
+    recipient_filter: RecipientFilterDto;
+    template_id: number;
+    expected_recipient_count: number;
+    client_request_id: string;
 
     [key: string]: any;
 }
@@ -6830,6 +7905,14 @@ export interface ICreateSurveyRequest {
     definition: SurveyDefinition;
 
     [key: string]: any;
+}
+
+export enum DeliveryStatus {
+    Queued = "queued",
+    Sending = "sending",
+    Sent = "sent",
+    Failed = "failed",
+    Cancelled = "cancelled",
 }
 
 export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
@@ -7914,6 +8997,1191 @@ export interface ILoginRequest {
     [key: string]: any;
 }
 
+export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
+    id!: number;
+    occurrence_id!: number;
+    template_id!: number | undefined;
+    template_name!: string;
+    subject_source!: string;
+    recipient_filter!: RecipientFilterDto;
+    status!: CampaignStatus;
+    created_at!: string | undefined;
+    created_by_email!: string;
+    counts!: MailDeliveryCountsResponse;
+    body_source!: string;
+    deliveries!: MailDeliveryResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IMailCampaignDetailResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.recipient_filter = new RecipientFilterDto();
+            this.counts = new MailDeliveryCountsResponse();
+            this.deliveries = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.occurrence_id = _data["occurrence_id"];
+            this.template_id = _data["template_id"];
+            this.template_name = _data["template_name"];
+            this.subject_source = _data["subject_source"];
+            this.recipient_filter = _data["recipient_filter"] ? RecipientFilterDto.fromJS(_data["recipient_filter"]) : new RecipientFilterDto();
+            this.status = _data["status"];
+            this.created_at = _data["created_at"];
+            this.created_by_email = _data["created_by_email"];
+            this.counts = _data["counts"] ? MailDeliveryCountsResponse.fromJS(_data["counts"]) : new MailDeliveryCountsResponse();
+            this.body_source = _data["body_source"];
+            if (Array.isArray(_data["deliveries"])) {
+                this.deliveries = [] as any;
+                for (let item of _data["deliveries"])
+                    this.deliveries!.push(MailDeliveryResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): MailCampaignDetailResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailCampaignDetailResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["occurrence_id"] = this.occurrence_id;
+        data["template_id"] = this.template_id;
+        data["template_name"] = this.template_name;
+        data["subject_source"] = this.subject_source;
+        data["recipient_filter"] = this.recipient_filter ? this.recipient_filter.toJSON() : undefined as any;
+        data["status"] = this.status;
+        data["created_at"] = this.created_at;
+        data["created_by_email"] = this.created_by_email;
+        data["counts"] = this.counts ? this.counts.toJSON() : undefined as any;
+        data["body_source"] = this.body_source;
+        if (Array.isArray(this.deliveries)) {
+            data["deliveries"] = [];
+            for (let item of this.deliveries)
+                data["deliveries"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+export interface IMailCampaignDetailResponse {
+    id: number;
+    occurrence_id: number;
+    template_id: number | undefined;
+    template_name: string;
+    subject_source: string;
+    recipient_filter: RecipientFilterDto;
+    status: CampaignStatus;
+    created_at: string | undefined;
+    created_by_email: string;
+    counts: MailDeliveryCountsResponse;
+    body_source: string;
+    deliveries: MailDeliveryResponse[];
+
+    [key: string]: any;
+}
+
+export class MailCampaignResponse implements IMailCampaignResponse {
+    id!: number;
+    occurrence_id!: number;
+    template_id!: number | undefined;
+    template_name!: string;
+    subject_source!: string;
+    recipient_filter!: RecipientFilterDto;
+    status!: CampaignStatus;
+    created_at!: string | undefined;
+    created_by_email!: string;
+    counts!: MailDeliveryCountsResponse;
+
+    [key: string]: any;
+
+    constructor(data?: IMailCampaignResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.recipient_filter = new RecipientFilterDto();
+            this.counts = new MailDeliveryCountsResponse();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.occurrence_id = _data["occurrence_id"];
+            this.template_id = _data["template_id"];
+            this.template_name = _data["template_name"];
+            this.subject_source = _data["subject_source"];
+            this.recipient_filter = _data["recipient_filter"] ? RecipientFilterDto.fromJS(_data["recipient_filter"]) : new RecipientFilterDto();
+            this.status = _data["status"];
+            this.created_at = _data["created_at"];
+            this.created_by_email = _data["created_by_email"];
+            this.counts = _data["counts"] ? MailDeliveryCountsResponse.fromJS(_data["counts"]) : new MailDeliveryCountsResponse();
+        }
+    }
+
+    static fromJS(data: any): MailCampaignResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailCampaignResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["occurrence_id"] = this.occurrence_id;
+        data["template_id"] = this.template_id;
+        data["template_name"] = this.template_name;
+        data["subject_source"] = this.subject_source;
+        data["recipient_filter"] = this.recipient_filter ? this.recipient_filter.toJSON() : undefined as any;
+        data["status"] = this.status;
+        data["created_at"] = this.created_at;
+        data["created_by_email"] = this.created_by_email;
+        data["counts"] = this.counts ? this.counts.toJSON() : undefined as any;
+        return data;
+    }
+}
+
+export interface IMailCampaignResponse {
+    id: number;
+    occurrence_id: number;
+    template_id: number | undefined;
+    template_name: string;
+    subject_source: string;
+    recipient_filter: RecipientFilterDto;
+    status: CampaignStatus;
+    created_at: string | undefined;
+    created_by_email: string;
+    counts: MailDeliveryCountsResponse;
+
+    [key: string]: any;
+}
+
+export class MailDeliveryContentResponse implements IMailDeliveryContentResponse {
+    id!: number;
+    attendee_id!: string;
+    full_name!: string;
+    email!: string;
+    status!: DeliveryStatus;
+    error!: string | undefined;
+    attempts!: number;
+    sent_at!: string | undefined;
+    subject!: string;
+    html!: string;
+    text!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailDeliveryContentResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.attendee_id = _data["attendee_id"];
+            this.full_name = _data["full_name"];
+            this.email = _data["email"];
+            this.status = _data["status"];
+            this.error = _data["error"];
+            this.attempts = _data["attempts"];
+            this.sent_at = _data["sent_at"];
+            this.subject = _data["subject"];
+            this.html = _data["html"];
+            this.text = _data["text"];
+        }
+    }
+
+    static fromJS(data: any): MailDeliveryContentResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailDeliveryContentResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["attendee_id"] = this.attendee_id;
+        data["full_name"] = this.full_name;
+        data["email"] = this.email;
+        data["status"] = this.status;
+        data["error"] = this.error;
+        data["attempts"] = this.attempts;
+        data["sent_at"] = this.sent_at;
+        data["subject"] = this.subject;
+        data["html"] = this.html;
+        data["text"] = this.text;
+        return data;
+    }
+}
+
+export interface IMailDeliveryContentResponse {
+    id: number;
+    attendee_id: string;
+    full_name: string;
+    email: string;
+    status: DeliveryStatus;
+    error: string | undefined;
+    attempts: number;
+    sent_at: string | undefined;
+    subject: string;
+    html: string;
+    text: string;
+
+    [key: string]: any;
+}
+
+export class MailDeliveryCountsResponse implements IMailDeliveryCountsResponse {
+    queued!: number;
+    sending!: number;
+    sent!: number;
+    failed!: number;
+    cancelled!: number;
+    total!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IMailDeliveryCountsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.queued = _data["queued"];
+            this.sending = _data["sending"];
+            this.sent = _data["sent"];
+            this.failed = _data["failed"];
+            this.cancelled = _data["cancelled"];
+            this.total = _data["total"];
+        }
+    }
+
+    static fromJS(data: any): MailDeliveryCountsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailDeliveryCountsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["queued"] = this.queued;
+        data["sending"] = this.sending;
+        data["sent"] = this.sent;
+        data["failed"] = this.failed;
+        data["cancelled"] = this.cancelled;
+        data["total"] = this.total;
+        return data;
+    }
+}
+
+export interface IMailDeliveryCountsResponse {
+    queued: number;
+    sending: number;
+    sent: number;
+    failed: number;
+    cancelled: number;
+    total: number;
+
+    [key: string]: any;
+}
+
+export class MailDeliveryResponse implements IMailDeliveryResponse {
+    id!: number;
+    attendee_id!: string;
+    full_name!: string;
+    email!: string;
+    status!: DeliveryStatus;
+    error!: string | undefined;
+    attempts!: number;
+    sent_at!: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IMailDeliveryResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.attendee_id = _data["attendee_id"];
+            this.full_name = _data["full_name"];
+            this.email = _data["email"];
+            this.status = _data["status"];
+            this.error = _data["error"];
+            this.attempts = _data["attempts"];
+            this.sent_at = _data["sent_at"];
+        }
+    }
+
+    static fromJS(data: any): MailDeliveryResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailDeliveryResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["attendee_id"] = this.attendee_id;
+        data["full_name"] = this.full_name;
+        data["email"] = this.email;
+        data["status"] = this.status;
+        data["error"] = this.error;
+        data["attempts"] = this.attempts;
+        data["sent_at"] = this.sent_at;
+        return data;
+    }
+}
+
+export interface IMailDeliveryResponse {
+    id: number;
+    attendee_id: string;
+    full_name: string;
+    email: string;
+    status: DeliveryStatus;
+    error: string | undefined;
+    attempts: number;
+    sent_at: string | undefined;
+
+    [key: string]: any;
+}
+
+export class MailPreviewRecipientResponse implements IMailPreviewRecipientResponse {
+    attendee_id!: string;
+    full_name!: string;
+    email!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailPreviewRecipientResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.attendee_id = _data["attendee_id"];
+            this.full_name = _data["full_name"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): MailPreviewRecipientResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailPreviewRecipientResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["attendee_id"] = this.attendee_id;
+        data["full_name"] = this.full_name;
+        data["email"] = this.email;
+        return data;
+    }
+}
+
+export interface IMailPreviewRecipientResponse {
+    attendee_id: string;
+    full_name: string;
+    email: string;
+
+    [key: string]: any;
+}
+
+export class MailPreviewRequest implements IMailPreviewRequest {
+    subject!: string;
+    body_html!: string;
+    occurrence_id!: number;
+    attendee_id?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IMailPreviewRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.subject = _data["subject"];
+            this.body_html = _data["body_html"];
+            this.occurrence_id = _data["occurrence_id"];
+            this.attendee_id = _data["attendee_id"];
+        }
+    }
+
+    static fromJS(data: any): MailPreviewRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailPreviewRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["subject"] = this.subject;
+        data["body_html"] = this.body_html;
+        data["occurrence_id"] = this.occurrence_id;
+        data["attendee_id"] = this.attendee_id;
+        return data;
+    }
+}
+
+export interface IMailPreviewRequest {
+    subject: string;
+    body_html: string;
+    occurrence_id: number;
+    attendee_id?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The email as the recipient would get it. When `errors` is not empty the template cannot be rendered and the other fields are empty. `recipient` is None when the occurrence has no attendee yet: the preview then uses example values. */
+export class MailPreviewResponse implements IMailPreviewResponse {
+    subject!: string;
+    html!: string;
+    text!: string;
+    errors!: string[];
+    recipient!: MailPreviewRecipientResponse | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IMailPreviewResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.errors = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.subject = _data["subject"];
+            this.html = _data["html"];
+            this.text = _data["text"];
+            if (Array.isArray(_data["errors"])) {
+                this.errors = [] as any;
+                for (let item of _data["errors"])
+                    this.errors!.push(item);
+            }
+            this.recipient = _data["recipient"] ? MailPreviewRecipientResponse.fromJS(_data["recipient"]) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): MailPreviewResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailPreviewResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["subject"] = this.subject;
+        data["html"] = this.html;
+        data["text"] = this.text;
+        if (Array.isArray(this.errors)) {
+            data["errors"] = [];
+            for (let item of this.errors)
+                data["errors"].push(item);
+        }
+        data["recipient"] = this.recipient ? this.recipient.toJSON() : undefined as any;
+        return data;
+    }
+}
+
+/** The email as the recipient would get it. When `errors` is not empty the template cannot be rendered and the other fields are empty. `recipient` is None when the occurrence has no attendee yet: the preview then uses example values. */
+export interface IMailPreviewResponse {
+    subject: string;
+    html: string;
+    text: string;
+    errors: string[];
+    recipient: MailPreviewRecipientResponse | undefined;
+
+    [key: string]: any;
+}
+
+export class MailRecipientResponse implements IMailRecipientResponse {
+    attendee_id!: string;
+    full_name!: string;
+    email!: string;
+    team_name!: string | undefined;
+    is_staff!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IMailRecipientResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.attendee_id = _data["attendee_id"];
+            this.full_name = _data["full_name"];
+            this.email = _data["email"];
+            this.team_name = _data["team_name"];
+            this.is_staff = _data["is_staff"];
+        }
+    }
+
+    static fromJS(data: any): MailRecipientResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailRecipientResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["attendee_id"] = this.attendee_id;
+        data["full_name"] = this.full_name;
+        data["email"] = this.email;
+        data["team_name"] = this.team_name;
+        data["is_staff"] = this.is_staff;
+        return data;
+    }
+}
+
+export interface IMailRecipientResponse {
+    attendee_id: string;
+    full_name: string;
+    email: string;
+    team_name: string | undefined;
+    is_staff: boolean;
+
+    [key: string]: any;
+}
+
+export class MailRecipientsSummaryRequest implements IMailRecipientsSummaryRequest {
+    recipient_filter!: RecipientFilterDto;
+    template_id!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IMailRecipientsSummaryRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.recipient_filter = new RecipientFilterDto();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.recipient_filter = _data["recipient_filter"] ? RecipientFilterDto.fromJS(_data["recipient_filter"]) : new RecipientFilterDto();
+            this.template_id = _data["template_id"];
+        }
+    }
+
+    static fromJS(data: any): MailRecipientsSummaryRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailRecipientsSummaryRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["recipient_filter"] = this.recipient_filter ? this.recipient_filter.toJSON() : undefined as any;
+        data["template_id"] = this.template_id;
+        return data;
+    }
+}
+
+export interface IMailRecipientsSummaryRequest {
+    recipient_filter: RecipientFilterDto;
+    template_id: number;
+
+    [key: string]: any;
+}
+
+/** Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count` is the number of addresses that would receive several emails (attendees on one order share an address). */
+export class MailRecipientsSummaryResponse implements IMailRecipientsSummaryResponse {
+    recipient_count!: number;
+    shared_email_count!: number;
+    recipients!: MailRecipientResponse[];
+    rendering_failures!: MailRenderingFailureResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IMailRecipientsSummaryResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.recipients = [];
+            this.rendering_failures = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.recipient_count = _data["recipient_count"];
+            this.shared_email_count = _data["shared_email_count"];
+            if (Array.isArray(_data["recipients"])) {
+                this.recipients = [] as any;
+                for (let item of _data["recipients"])
+                    this.recipients!.push(MailRecipientResponse.fromJS(item));
+            }
+            if (Array.isArray(_data["rendering_failures"])) {
+                this.rendering_failures = [] as any;
+                for (let item of _data["rendering_failures"])
+                    this.rendering_failures!.push(MailRenderingFailureResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): MailRecipientsSummaryResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailRecipientsSummaryResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["recipient_count"] = this.recipient_count;
+        data["shared_email_count"] = this.shared_email_count;
+        if (Array.isArray(this.recipients)) {
+            data["recipients"] = [];
+            for (let item of this.recipients)
+                data["recipients"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.rendering_failures)) {
+            data["rendering_failures"] = [];
+            for (let item of this.rendering_failures)
+                data["rendering_failures"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count` is the number of addresses that would receive several emails (attendees on one order share an address). */
+export interface IMailRecipientsSummaryResponse {
+    recipient_count: number;
+    shared_email_count: number;
+    recipients: MailRecipientResponse[];
+    rendering_failures: MailRenderingFailureResponse[];
+
+    [key: string]: any;
+}
+
+export class MailRenderingFailureResponse implements IMailRenderingFailureResponse {
+    attendee_id!: string;
+    full_name!: string;
+    error!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailRenderingFailureResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.attendee_id = _data["attendee_id"];
+            this.full_name = _data["full_name"];
+            this.error = _data["error"];
+        }
+    }
+
+    static fromJS(data: any): MailRenderingFailureResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailRenderingFailureResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["attendee_id"] = this.attendee_id;
+        data["full_name"] = this.full_name;
+        data["error"] = this.error;
+        return data;
+    }
+}
+
+export interface IMailRenderingFailureResponse {
+    attendee_id: string;
+    full_name: string;
+    error: string;
+
+    [key: string]: any;
+}
+
+/** Which service sends campaign emails, and from which address. */
+export class MailSenderResponse implements IMailSenderResponse {
+    name!: string;
+    delivers!: boolean;
+    from_email!: string;
+    from_name!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailSenderResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.delivers = _data["delivers"];
+            this.from_email = _data["from_email"];
+            this.from_name = _data["from_name"];
+        }
+    }
+
+    static fromJS(data: any): MailSenderResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailSenderResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["delivers"] = this.delivers;
+        data["from_email"] = this.from_email;
+        data["from_name"] = this.from_name;
+        return data;
+    }
+}
+
+/** Which service sends campaign emails, and from which address. */
+export interface IMailSenderResponse {
+    name: string;
+    delivers: boolean;
+    from_email: string;
+    from_name: string;
+
+    [key: string]: any;
+}
+
+export class MailTemplateRequest implements IMailTemplateRequest {
+    name!: string;
+    subject!: string;
+    body_html!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailTemplateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.subject = _data["subject"];
+            this.body_html = _data["body_html"];
+        }
+    }
+
+    static fromJS(data: any): MailTemplateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailTemplateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["subject"] = this.subject;
+        data["body_html"] = this.body_html;
+        return data;
+    }
+}
+
+export interface IMailTemplateRequest {
+    name: string;
+    subject: string;
+    body_html: string;
+
+    [key: string]: any;
+}
+
+export class MailTemplateResponse implements IMailTemplateResponse {
+    id!: number;
+    name!: string;
+    subject!: string;
+    updated_at!: string | undefined;
+    updated_by_email!: string;
+    body_html!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailTemplateResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.subject = _data["subject"];
+            this.updated_at = _data["updated_at"];
+            this.updated_by_email = _data["updated_by_email"];
+            this.body_html = _data["body_html"];
+        }
+    }
+
+    static fromJS(data: any): MailTemplateResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailTemplateResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["subject"] = this.subject;
+        data["updated_at"] = this.updated_at;
+        data["updated_by_email"] = this.updated_by_email;
+        data["body_html"] = this.body_html;
+        return data;
+    }
+}
+
+export interface IMailTemplateResponse {
+    id: number;
+    name: string;
+    subject: string;
+    updated_at: string | undefined;
+    updated_by_email: string;
+    body_html: string;
+
+    [key: string]: any;
+}
+
+export class MailTemplateSummaryResponse implements IMailTemplateSummaryResponse {
+    id!: number;
+    name!: string;
+    subject!: string;
+    updated_at!: string | undefined;
+    updated_by_email!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailTemplateSummaryResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.subject = _data["subject"];
+            this.updated_at = _data["updated_at"];
+            this.updated_by_email = _data["updated_by_email"];
+        }
+    }
+
+    static fromJS(data: any): MailTemplateSummaryResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailTemplateSummaryResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["subject"] = this.subject;
+        data["updated_at"] = this.updated_at;
+        data["updated_by_email"] = this.updated_by_email;
+        return data;
+    }
+}
+
+export interface IMailTemplateSummaryResponse {
+    id: number;
+    name: string;
+    subject: string;
+    updated_at: string | undefined;
+    updated_by_email: string;
+
+    [key: string]: any;
+}
+
+export class MailVariableResponse implements IMailVariableResponse {
+    name!: string;
+    type!: string;
+    description!: string;
+    example!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailVariableResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.type = _data["type"];
+            this.description = _data["description"];
+            this.example = _data["example"];
+        }
+    }
+
+    static fromJS(data: any): MailVariableResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailVariableResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["type"] = this.type;
+        data["description"] = this.description;
+        data["example"] = this.example;
+        return data;
+    }
+}
+
+export interface IMailVariableResponse {
+    name: string;
+    type: string;
+    description: string;
+    example: string;
+
+    [key: string]: any;
+}
+
 export class OccurrenceBalanceResponse implements IOccurrenceBalanceResponse {
     occurrence_id!: number;
     event_id!: number;
@@ -8641,6 +10909,92 @@ export interface IPublicSurveyResponse {
     [key: string]: any;
 }
 
+/** Each criterion left empty keeps everyone. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. */
+export class RecipientFilterDto implements IRecipientFilterDto {
+    occurrence_id!: number;
+    team_ids?: number[];
+    include_no_team?: boolean;
+    staff?: StaffFilter;
+    option_titles?: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IRecipientFilterDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.include_no_team = false;
+            this.staff = StaffFilter.All;
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.occurrence_id = _data["occurrence_id"];
+            if (Array.isArray(_data["team_ids"])) {
+                this.team_ids = [] as any;
+                for (let item of _data["team_ids"])
+                    this.team_ids!.push(item);
+            }
+            this.include_no_team = _data["include_no_team"] !== undefined ? _data["include_no_team"] : false;
+            this.staff = _data["staff"] !== undefined ? _data["staff"] : StaffFilter.All;
+            if (Array.isArray(_data["option_titles"])) {
+                this.option_titles = [] as any;
+                for (let item of _data["option_titles"])
+                    this.option_titles!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): RecipientFilterDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new RecipientFilterDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["occurrence_id"] = this.occurrence_id;
+        if (Array.isArray(this.team_ids)) {
+            data["team_ids"] = [];
+            for (let item of this.team_ids)
+                data["team_ids"].push(item);
+        }
+        data["include_no_team"] = this.include_no_team;
+        data["staff"] = this.staff;
+        if (Array.isArray(this.option_titles)) {
+            data["option_titles"] = [];
+            for (let item of this.option_titles)
+                data["option_titles"].push(item);
+        }
+        return data;
+    }
+}
+
+/** Each criterion left empty keeps everyone. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. */
+export interface IRecipientFilterDto {
+    occurrence_id: number;
+    team_ids?: number[];
+    include_no_team?: boolean;
+    staff?: StaffFilter;
+    option_titles?: string[];
+
+    [key: string]: any;
+}
+
 export class ReviewExpenseProofRequest implements IReviewExpenseProofRequest {
     state_id!: number;
     comment?: string;
@@ -8868,6 +11222,120 @@ export interface ISeasonResponse {
     end_date: string;
 
     [key: string]: any;
+}
+
+export class SendTestMailRequest implements ISendTestMailRequest {
+    template_id!: number;
+    occurrence_id!: number;
+    attendee_id?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: ISendTestMailRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.template_id = _data["template_id"];
+            this.occurrence_id = _data["occurrence_id"];
+            this.attendee_id = _data["attendee_id"];
+        }
+    }
+
+    static fromJS(data: any): SendTestMailRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new SendTestMailRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["template_id"] = this.template_id;
+        data["occurrence_id"] = this.occurrence_id;
+        data["attendee_id"] = this.attendee_id;
+        return data;
+    }
+}
+
+export interface ISendTestMailRequest {
+    template_id: number;
+    occurrence_id: number;
+    attendee_id?: string | undefined;
+
+    [key: string]: any;
+}
+
+export class SendTestMailResponse implements ISendTestMailResponse {
+    sent_to!: string;
+    subject!: string;
+
+    [key: string]: any;
+
+    constructor(data?: ISendTestMailResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.sent_to = _data["sent_to"];
+            this.subject = _data["subject"];
+        }
+    }
+
+    static fromJS(data: any): SendTestMailResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new SendTestMailResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["sent_to"] = this.sent_to;
+        data["subject"] = this.subject;
+        return data;
+    }
+}
+
+export interface ISendTestMailResponse {
+    sent_to: string;
+    subject: string;
+
+    [key: string]: any;
+}
+
+export enum StaffFilter {
+    All = "all",
+    Only = "only",
+    Exclude = "exclude",
 }
 
 export class SurveyAnswersLockRequest implements ISurveyAnswersLockRequest {

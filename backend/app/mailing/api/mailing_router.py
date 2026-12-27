@@ -24,6 +24,7 @@ from app.mailing.application.dto.mailing_dto import (
     MailPreviewResponse,
     MailRecipientsSummaryRequest,
     MailRecipientsSummaryResponse,
+    MailSenderResponse,
     MailTemplateRequest,
     MailTemplateResponse,
     MailTemplateSummaryResponse,
@@ -160,6 +161,13 @@ async def get_mail_recipients_summary(
     return _found(
         await GetMailRecipientsSummaryQuery(audience, templates, renderer).execute(body),
         _TEMPLATE_OR_OCCURRENCE_NOT_FOUND,
+    )
+
+
+@campaigns_router.get("/mail-sender", response_model=MailSenderResponse, operation_id="get_mail_sender")
+async def get_mail_sender_info(_: Admin, sender: Sender, identity: Identity):
+    return MailSenderResponse(
+        name=sender.name, delivers=sender.delivers, from_email=identity.email, from_name=identity.name
     )
 
 

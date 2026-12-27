@@ -41,5 +41,6 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'pi pi-chart-bar',
     roles: [Role.Staff, Role.Accountant],
   },
+  { path: '/mailing', label: 'Mailing', icon: 'pi pi-envelope', roles: [] },
   { path: '/admin', label: 'Configuration', icon: 'pi pi-cog', roles: [] },
 ];

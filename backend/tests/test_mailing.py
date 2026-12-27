@@ -109,11 +109,12 @@ def test_sandbox_blocks_python_internals(renderer):
 def test_the_app_layout_renders():
     real = SandboxedJinjaRenderer(
         Path(settings.resources_path) / "mailing-templates",
-        {"app_name": "Asso", "logo_url": "https://x/logo.png", "home_url": "https://x"},
+        {"app_name": "Asso", "logo_url": "https://x/logo.png"},
     )
     mail = real.render("Objet", "<p>Bonjour</p>", {})
     assert "<p>Bonjour</p>" in mail.html and "https://x/logo.png" in mail.html
-    assert mail.text == "Asso\n\nBonjour\n\nAsso (https://x)"
+    assert mail.text == "Asso\n\nBonjour"
+    assert "<a " not in mail.html  # no footer link
 
 
 # ── Plain-text version ────────────────────────────────────
@@ -572,6 +573,17 @@ async def test_summary_of_unknown_template_or_occurrence(client, admin, setup_da
     ctx = await _campaign_setup(client, admin, setup_data)
     assert (await _summary(client, admin, ctx, template_id=999)).status_code == 404
     assert (await _summary(client, admin, {**ctx, "occurrence_id": 999})).status_code == 404
+
+
+async def test_admins_see_which_service_sends_the_emails(client, admin, mail_sender):
+    response = await client.get("/api/v1/mail-sender", headers=admin)
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "name": "Console",
+        "delivers": False,
+        "from_email": settings.mailing_from_email,
+        "from_name": settings.mailing_from_name or settings.app_name,
+    }
 
 
 async def test_test_mail_goes_only_to_the_admin(client, admin, setup_data, mail_sender):

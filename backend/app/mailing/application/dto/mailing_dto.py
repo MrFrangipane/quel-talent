@@ -1,10 +1,15 @@
 import datetime
 from dataclasses import asdict
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.mailing.domain.models.campaign import Campaign, Delivery, DeliveryCounts
+from app.mailing.domain.models.campaign import (
+    Campaign,
+    CampaignStatus,
+    Delivery,
+    DeliveryCounts,
+    DeliveryStatus,
+)
 from app.mailing.domain.models.mail_template import MailTemplate
 from app.mailing.domain.models.recipient import MailVariable, RecipientContext
 from app.mailing.domain.models.recipient_filter import RecipientFilter, StaffFilter
@@ -72,7 +77,7 @@ class RecipientFilterDto(BaseModel):
     occurrence_id: int
     team_ids: list[int] = []
     include_no_team: bool = False
-    staff: Literal["all", "only", "exclude"] = "all"
+    staff: StaffFilter = StaffFilter.ALL
     option_titles: list[str] = []
 
 
@@ -117,6 +122,15 @@ class SendTestMailResponse(BaseModel):
     subject: str
 
 
+class MailSenderResponse(BaseModel):
+    """Which service sends campaign emails, and from which address."""
+
+    name: str
+    delivers: bool  # False: emails are only written to the server log
+    from_email: str
+    from_name: str
+
+
 class CreateMailCampaignRequest(BaseModel):
     recipient_filter: RecipientFilterDto
     template_id: int
@@ -140,7 +154,7 @@ class MailCampaignResponse(BaseModel):
     template_name: str
     subject_source: str
     recipient_filter: RecipientFilterDto
-    status: Literal["queued", "sending", "done", "cancelled"]
+    status: CampaignStatus
     created_at: datetime.datetime | None
     created_by_email: str
     counts: MailDeliveryCountsResponse
@@ -151,7 +165,7 @@ class MailDeliveryResponse(BaseModel):
     attendee_id: str
     full_name: str
     email: str
-    status: Literal["queued", "sending", "sent", "failed", "cancelled"]
+    status: DeliveryStatus
     error: str | None
     attempts: int
     sent_at: datetime.datetime | None
@@ -174,7 +188,7 @@ def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
         occurrence_id=dto.occurrence_id,
         team_ids=frozenset(dto.team_ids),
         include_no_team=dto.include_no_team,
-        staff=StaffFilter(dto.staff),
+        staff=dto.staff,
         option_titles=frozenset(dto.option_titles),
     )
 
@@ -184,7 +198,7 @@ def to_recipient_filter_dto(recipient_filter: RecipientFilter) -> RecipientFilte
         occurrence_id=recipient_filter.occurrence_id,
         team_ids=sorted(recipient_filter.team_ids),
         include_no_team=recipient_filter.include_no_team,
-        staff=recipient_filter.staff.value,
+        staff=recipient_filter.staff,
         option_titles=sorted(recipient_filter.option_titles),
     )
 
@@ -197,7 +211,7 @@ def to_campaign_response(campaign: Campaign, counts: DeliveryCounts) -> MailCamp
         template_name=campaign.template_name,
         subject_source=campaign.subject_source,
         recipient_filter=to_recipient_filter_dto(campaign.recipient_filter),
-        status=campaign.status.value,
+        status=campaign.status,
         created_at=campaign.created_at,
         created_by_email=campaign.created_by_email,
         counts=MailDeliveryCountsResponse(**asdict(counts), total=counts.total),
@@ -210,7 +224,7 @@ def to_delivery_response(delivery: Delivery) -> MailDeliveryResponse:
         attendee_id=delivery.attendee_id,
         full_name=delivery.full_name,
         email=delivery.email,
-        status=delivery.status.value,
+        status=delivery.status,
         error=delivery.error,
         attempts=delivery.attempts,
         sent_at=delivery.sent_at,

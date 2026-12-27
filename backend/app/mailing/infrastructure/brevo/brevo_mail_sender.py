@@ -6,6 +6,9 @@ from app.mailing.domain.services.mail_sender import MailSender, MailSendingError
 class BrevoMailSender(MailSender):
     """Brevo (ex-Sendinblue) REST API v3, transactional emails."""
 
+    name = "Brevo"
+    delivers = True
+
     def __init__(self, host: str, api_key: str):
         self._url = f"{host.rstrip('/')}/smtp/email"
         self._headers = {"api-key": api_key, "accept": "application/json"}

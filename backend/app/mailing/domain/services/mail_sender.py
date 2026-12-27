@@ -28,6 +28,9 @@ class MailSendingError(Exception):
 class MailSender(ABC):
     """Sends one campaign email."""
 
+    name: str  # shown to admins: which service sends the emails
+    delivers: bool  # False: the emails are only logged, nobody receives them
+
     @abstractmethod
     async def send(self, mail: OutgoingMail) -> None:
         """Send the email. Raises `MailSendingError` on failure."""
