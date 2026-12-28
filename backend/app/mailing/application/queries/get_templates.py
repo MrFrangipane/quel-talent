@@ -1,3 +1,4 @@
+from app.content.domain.repositories.content_repository import ContentRepository
 from app.mailing.application.dto.mailing_dto import (
     MailTemplateResponse,
     MailTemplateSummaryResponse,
@@ -6,7 +7,7 @@ from app.mailing.application.dto.mailing_dto import (
     to_template_summary,
     to_variable_response,
 )
-from app.mailing.domain.models.recipient import MAIL_VARIABLES
+from app.mailing.domain.models.recipient import MAIL_VARIABLES, field_variables
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 
 
@@ -28,7 +29,15 @@ class GetMailTemplateQuery:
 
 
 class GetMailVariablesQuery:
-    """What a template may use, for the editor."""
+    """What a template may use, for the editor: with the fields of an edition, or of all of them."""
 
-    def execute(self) -> list[MailVariableResponse]:
-        return [to_variable_response(v) for v in MAIL_VARIABLES]
+    def __init__(self, contents: ContentRepository):
+        self._contents = contents
+
+    async def execute(self, occurrence_id: int | None) -> list[MailVariableResponse]:
+        fields = (
+            await self._contents.get_all_fields()
+            if occurrence_id is None
+            else await self._contents.get_fields(occurrence_id)
+        )
+        return [to_variable_response(v) for v in (*MAIL_VARIABLES, *field_variables(fields))]

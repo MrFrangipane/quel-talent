@@ -20,6 +20,7 @@ import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { WIDGET_ALIASES, WIDGETS } from './dashboard-widgets';
+import { ContentWidgetComponent } from '../content/content-widget.component';
 import { DepartmentsWidgetComponent } from './departments/departments-widget.component';
 import { InviteesWidgetComponent } from '../mailing/contacts/invitees-widget.component';
 import { MailingWidgetComponent } from '../mailing/mailing-widget.component';
@@ -33,6 +34,7 @@ import { TeamsWidgetComponent } from './teams/teams-widget.component';
   imports: [
     ButtonModule,
     PageFrameComponent,
+    ContentWidgetComponent,
     DepartmentsWidgetComponent,
     HelloAssoWidgetComponent,
     InviteesWidgetComponent,
@@ -94,6 +96,9 @@ import { TeamsWidgetComponent } from './teams/teams-widget.component';
               }
               @case ('departments') {
                 <app-departments-widget [occurrence]="occurrence()!" />
+              }
+              @case ('content') {
+                <app-content-widget [occurrence]="occurrence()!" />
               }
               @case ('teams-assignation') {
                 <app-teams-widget [occurrence]="occurrence()!" />

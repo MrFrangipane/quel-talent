@@ -5,6 +5,8 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.content.dependencies import get_content_repo
+from app.content.domain.repositories.content_repository import ContentRepository
 from app.events.dependencies import get_event_repo, get_occurrence_repo
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
 from app.mailing.application.campaign_planning import CampaignPlanner
@@ -64,9 +66,10 @@ async def get_mail_audience(
     assignment_repo: Annotated[AttendeeAssignmentRepository, Depends(get_attendee_assignment_repo)],
     team_repo: Annotated[TeamRepository, Depends(get_team_repo)],
     invitee_repo: Annotated[InviteeRepository, Depends(get_invitee_repo)],
+    content_repo: Annotated[ContentRepository, Depends(get_content_repo)],
 ) -> MailAudience:
     return TicketingMailAudience(
-        event_repo, occurrence_repo, catalog, assignment_repo, team_repo, invitee_repo
+        event_repo, occurrence_repo, catalog, assignment_repo, team_repo, invitee_repo, content_repo
     )
 
 
@@ -83,6 +86,9 @@ async def get_campaign_planner(
 
 # ── Stateless adapters (module-level singletons) ──────────────
 
+_RESOURCES = Path(settings.resources_path) / "mailing-templates"
+_content_preview = (_RESOURCES / "content-preview.mjml").read_text(encoding="utf-8")
+
 _mail_sender: MailSender = (
     BrevoMailSender(settings.brevo_host, settings.brevo_api_key)
     if settings.uses_brevo
@@ -90,11 +96,7 @@ _mail_sender: MailSender = (
 )
 
 _mail_renderer: MailRenderer = MjmlMailRenderer(
-    layout_folder=Path(settings.resources_path) / "mailing-templates",
-    layout_variables={
-        "app_name": settings.app_name,
-        "logo_url": settings.logo_url,
-    },
+    resources_folder=_RESOURCES,
     subject_prefix=f"[{settings.environment_label}] " if settings.environment_label else "",
 )
 
@@ -105,6 +107,10 @@ def get_mail_sender() -> MailSender:
 
 def get_mail_renderer() -> MailRenderer:
     return _mail_renderer
+
+
+def get_content_preview_template() -> str:
+    return _content_preview
 
 
 def get_unsubscribe_links() -> UnsubscribeLinks:

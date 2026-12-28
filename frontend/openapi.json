@@ -5329,24 +5329,40 @@
         ]
       }
     },
-    "/api/v1/mail-variables": {
-      "get": {
+    "/api/v1/mail-templates/preview-content": {
+      "post": {
         "tags": [
           "MailTemplates"
         ],
-        "summary": "Get Mail Variables",
-        "operationId": "get_mail_variables",
+        "summary": "Preview Mail Content",
+        "operationId": "preview_mail_content",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailContentPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MailVariableResponse"
-                  },
-                  "type": "array",
-                  "title": "Response Get Mail Variables"
+                  "$ref": "#/components/schemas/MailPreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -5357,6 +5373,59 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/mail-variables": {
+      "get": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Get Mail Variables",
+        "description": "With the fields of an occurrence, or of all of them.",
+        "operationId": "get_mail_variables",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Occurrence Id",
+              "type": "integer",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailVariableResponse"
+                  },
+                  "title": "Response Get Mail Variables"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/mail-campaigns/recipients-summary": {
@@ -6148,6 +6217,376 @@
         }
       }
     },
+    "/api/v1/occurrences/{occurrence_id}/content": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Get Edition Content",
+        "operationId": "get_edition_content",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionContentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Save Edition Content",
+        "operationId": "save_edition_content",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionContentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionContentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/content-fields": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Get Content Fields",
+        "operationId": "get_content_fields",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContentFieldResponse"
+                  },
+                  "title": "Response Get Content Fields"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Save Content Fields",
+        "operationId": "save_content_fields",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentFieldsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContentFieldResponse"
+                  },
+                  "title": "Response Save Content Fields"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/media": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Get Media Files",
+        "operationId": "get_media_files",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaFileResponse"
+                  },
+                  "title": "Response Get Media Files"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Upload Media File",
+        "operationId": "upload_media_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "application/octet-stream",
+                    "title": "File"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "title": "Body_upload_media_file"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaFileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{file_id}": {
+      "delete": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Delete Media File",
+        "operationId": "delete_media_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -6468,6 +6907,91 @@
         "title": "ContactState",
         "description": "Where a contact stands. The first six are an invitee's (see ticketing's `InviteeState`)."
       },
+      "ContentFieldRequest": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/ContentScope"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string",
+            "maxLength": 64,
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FieldType"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "label",
+          "type"
+        ],
+        "title": "ContentFieldRequest"
+      },
+      "ContentFieldResponse": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/ContentScope"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FieldType"
+          },
+          "variable": {
+            "type": "string",
+            "title": "Variable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "key",
+          "label",
+          "type",
+          "variable"
+        ],
+        "title": "ContentFieldResponse"
+      },
+      "ContentFieldsRequest": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ContentFieldRequest"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields"
+        ],
+        "title": "ContentFieldsRequest"
+      },
+      "ContentScope": {
+        "type": "string",
+        "enum": [
+          "edition",
+          "team"
+        ],
+        "title": "ContentScope"
+      },
       "CreateFollowUpRequest": {
         "properties": {
           "expected_recipient_count": {
@@ -6752,6 +7276,135 @@
         ],
         "title": "DepartmentResponse"
       },
+      "EditionContentRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "secondary_color": {
+            "type": "string",
+            "pattern": "^(#?[0-9a-fA-F]{6})?$",
+            "title": "Secondary Color",
+            "default": ""
+          },
+          "background_color": {
+            "type": "string",
+            "pattern": "^(#?[0-9a-fA-F]{6})?$",
+            "title": "Background Color",
+            "default": ""
+          },
+          "text_color": {
+            "type": "string",
+            "pattern": "^(#?[0-9a-fA-F]{6})?$",
+            "title": "Text Color",
+            "default": ""
+          },
+          "banner_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(https?://\\S+)?$",
+            "title": "Banner Url",
+            "default": ""
+          },
+          "logo_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(https?://\\S+)?$",
+            "title": "Logo Url",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Description",
+            "default": ""
+          },
+          "field_values": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 10000
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Field Values"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^(#?[0-9a-fA-F]{6})?$",
+            "title": "Color",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "EditionContentRequest"
+      },
+      "EditionContentResponse": {
+        "properties": {
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "secondary_color": {
+            "type": "string",
+            "title": "Secondary Color"
+          },
+          "background_color": {
+            "type": "string",
+            "title": "Background Color"
+          },
+          "text_color": {
+            "type": "string",
+            "title": "Text Color"
+          },
+          "banner_url": {
+            "type": "string",
+            "title": "Banner Url"
+          },
+          "logo_url": {
+            "type": "string",
+            "title": "Logo Url"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "field_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Field Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "occurrence_id",
+          "name",
+          "color",
+          "secondary_color",
+          "background_color",
+          "text_color",
+          "banner_url",
+          "logo_url",
+          "description",
+          "field_values"
+        ],
+        "title": "EditionContentResponse"
+      },
       "EventRequest": {
         "properties": {
           "name": {
@@ -6942,6 +7595,16 @@
           "total_amount"
         ],
         "title": "ExpenseReportResponse"
+      },
+      "FieldType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "long_text",
+          "image",
+          "link"
+        ],
+        "title": "FieldType"
       },
       "GenerateExpenseReportRequest": {
         "properties": {
@@ -7857,6 +8520,33 @@
         ],
         "title": "MailContactsResponse"
       },
+      "MailContentPreviewRequest": {
+        "properties": {
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ContentScope"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "content": {
+            "$ref": "#/components/schemas/EditionContentRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "occurrence_id",
+          "scope",
+          "content"
+        ],
+        "title": "MailContentPreviewRequest",
+        "description": "A sheet being filled in, saved or not. `team_id`: the saved team it will replace."
+      },
       "MailDeliveryContentResponse": {
         "properties": {
           "id": {
@@ -8010,6 +8700,30 @@
         ],
         "title": "MailDeliveryResponse"
       },
+      "MailMissingValueResponse": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "recipient_count": {
+            "type": "integer",
+            "title": "Recipient Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "label",
+          "recipient_count"
+        ],
+        "title": "MailMissingValueResponse",
+        "description": "Something the email writes that nobody filled in. `source` is a team or the edition; empty (and `label`\ntoo) for the people who have no team."
+      },
       "MailPreviewRecipientResponse": {
         "properties": {
           "contact_key": {
@@ -8088,6 +8802,13 @@
           "recipient": {
             "$ref": "#/components/schemas/MailPreviewRecipientResponse",
             "nullable": true
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MailMissingValueResponse"
+            },
+            "type": "array",
+            "title": "Missing"
           }
         },
         "type": "object",
@@ -8096,7 +8817,8 @@
           "html",
           "text",
           "errors",
-          "recipient"
+          "recipient",
+          "missing"
         ],
         "title": "MailPreviewResponse",
         "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the occurrence has no contact yet: the preview\nthen uses example values."
@@ -8197,6 +8919,13 @@
             },
             "type": "array",
             "title": "Rendering Failures"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MailMissingValueResponse"
+            },
+            "type": "array",
+            "title": "Missing"
           }
         },
         "type": "object",
@@ -8207,10 +8936,11 @@
           "excluded_unsubscribed",
           "excluded_declined",
           "recipients",
-          "rendering_failures"
+          "rendering_failures",
+          "missing"
         ],
         "title": "MailRecipientsSummaryResponse",
-        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress). The excluded counts are contacts the filter selects but who already received one of its\nseries, whose email is unsubscribed, or who said they cannot come."
+        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it; `missing`\nmay not. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress). The excluded counts are contacts the filter selects but who already received one of its\nseries, whose email is unsubscribed, or who said they cannot come."
       },
       "MailRenderingFailureResponse": {
         "properties": {
@@ -8364,6 +9094,10 @@
             "type": "string",
             "maxLength": 200000,
             "title": "Body Mjml"
+          },
+          "preview_scope": {
+            "$ref": "#/components/schemas/ContentScope",
+            "nullable": true
           }
         },
         "type": "object",
@@ -8388,6 +9122,10 @@
             "type": "string",
             "title": "Subject"
           },
+          "preview_scope": {
+            "$ref": "#/components/schemas/ContentScope",
+            "nullable": true
+          },
           "updated_at": {
             "title": "Updated At",
             "type": "string",
@@ -8408,6 +9146,7 @@
           "id",
           "name",
           "subject",
+          "preview_scope",
           "updated_at",
           "updated_by_email",
           "body_mjml"
@@ -8428,6 +9167,10 @@
             "type": "string",
             "title": "Subject"
           },
+          "preview_scope": {
+            "$ref": "#/components/schemas/ContentScope",
+            "nullable": true
+          },
           "updated_at": {
             "title": "Updated At",
             "type": "string",
@@ -8444,6 +9187,7 @@
           "id",
           "name",
           "subject",
+          "preview_scope",
           "updated_at",
           "updated_by_email"
         ],
@@ -8466,6 +9210,9 @@
           "example": {
             "type": "string",
             "title": "Example"
+          },
+          "group": {
+            "$ref": "#/components/schemas/VariableGroup"
           }
         },
         "type": "object",
@@ -8473,9 +9220,76 @@
           "name",
           "type",
           "description",
-          "example"
+          "example",
+          "group"
         ],
         "title": "MailVariableResponse"
+      },
+      "MediaFileResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          },
+          "is_image": {
+            "type": "boolean",
+            "title": "Is Image"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer",
+            "nullable": true
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer",
+            "nullable": true
+          },
+          "uploaded_by_email": {
+            "type": "string",
+            "title": "Uploaded By Email"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "occurrence_id",
+          "filename",
+          "url",
+          "media_type",
+          "is_image",
+          "size_bytes",
+          "width",
+          "height",
+          "uploaded_by_email",
+          "uploaded_at"
+        ],
+        "title": "MediaFileResponse"
       },
       "OccurrenceBalanceResponse": {
         "properties": {
@@ -9375,6 +10189,53 @@
             "minLength": 1,
             "title": "Name"
           },
+          "secondary_color": {
+            "type": "string",
+            "pattern": "^(#?[0-9a-fA-F]{6})?$",
+            "title": "Secondary Color",
+            "default": ""
+          },
+          "background_color": {
+            "type": "string",
+            "pattern": "^(#?[0-9a-fA-F]{6})?$",
+            "title": "Background Color",
+            "default": ""
+          },
+          "text_color": {
+            "type": "string",
+            "pattern": "^(#?[0-9a-fA-F]{6})?$",
+            "title": "Text Color",
+            "default": ""
+          },
+          "banner_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(https?://\\S+)?$",
+            "title": "Banner Url",
+            "default": ""
+          },
+          "logo_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(https?://\\S+)?$",
+            "title": "Logo Url",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Description",
+            "default": ""
+          },
+          "field_values": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 10000
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Field Values"
+          },
           "color": {
             "type": "string",
             "pattern": "^#?[0-9a-fA-F]{6}$",
@@ -9390,10 +10251,6 @@
       },
       "TeamResponse": {
         "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
           "occurrence_id": {
             "type": "integer",
             "title": "Occurrence Id"
@@ -9406,6 +10263,41 @@
             "type": "string",
             "title": "Color"
           },
+          "secondary_color": {
+            "type": "string",
+            "title": "Secondary Color"
+          },
+          "background_color": {
+            "type": "string",
+            "title": "Background Color"
+          },
+          "text_color": {
+            "type": "string",
+            "title": "Text Color"
+          },
+          "banner_url": {
+            "type": "string",
+            "title": "Banner Url"
+          },
+          "logo_url": {
+            "type": "string",
+            "title": "Logo Url"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "field_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Field Values"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
           "headcount": {
             "type": "integer",
             "title": "Headcount"
@@ -9413,10 +10305,17 @@
         },
         "type": "object",
         "required": [
-          "id",
           "occurrence_id",
           "name",
           "color",
+          "secondary_color",
+          "background_color",
+          "text_color",
+          "banner_url",
+          "logo_url",
+          "description",
+          "field_values",
+          "id",
           "headcount"
         ],
         "title": "TeamResponse"
@@ -9982,6 +10881,16 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VariableGroup": {
+        "type": "string",
+        "enum": [
+          "recipient",
+          "team",
+          "edition",
+          "lists"
+        ],
+        "title": "VariableGroup"
       }
     },
     "securitySchemes": {

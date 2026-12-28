@@ -35,6 +35,10 @@ class TeamRepository(ABC):
         """Return a team by natural key."""
 
     @abstractmethod
+    async def find_teams_by_image(self, url_part: str) -> list[Team]:
+        """Teams of any occurrence with an image address that contains this text, ordered by name."""
+
+    @abstractmethod
     async def save_team(self, team: Team) -> Team:
         """Insert or update."""
 

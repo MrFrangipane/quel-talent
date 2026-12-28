@@ -3,6 +3,7 @@ from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.content.application.dto.content_dto import Color, ContentRequest, ContentResponse
 from app.shared.domain.models.ticketing import TicketedEvent
 from app.ticketing.domain.models.attendee import Attendee, OptionSales, Team, TicketSales
 from app.ticketing.domain.models.invitee import Invitee
@@ -33,9 +34,8 @@ class BulkAssignmentRequest(BaseModel):
         return self
 
 
-class TeamRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=255)
-    color: str = Field(pattern=r"^#?[0-9a-fA-F]{6}$")
+class TeamRequest(ContentRequest):
+    color: Color
 
 
 # ── Outbound ──────────────────────────────────────────────
@@ -49,11 +49,8 @@ class AttendeeResponse(BaseModel):
     team_id: int | None
 
 
-class TeamResponse(BaseModel):
+class TeamResponse(ContentResponse):
     id: int
-    occurrence_id: int
-    name: str
-    color: str
     headcount: int
 
 
@@ -102,9 +99,7 @@ def to_attendee_response(attendee: Attendee) -> AttendeeResponse:
 
 
 def to_team_response(team: Team, headcount: int) -> TeamResponse:
-    return TeamResponse(
-        id=team.id, occurrence_id=team.occurrence_id, name=team.name, color=team.color, headcount=headcount
-    )
+    return TeamResponse(**vars(team), headcount=headcount)
 
 
 def to_ticketed_event_response(event: TicketedEvent) -> TicketedEventResponse:

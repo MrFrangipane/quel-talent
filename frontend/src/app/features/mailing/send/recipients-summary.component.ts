@@ -3,7 +3,10 @@ import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 
-import { MailRecipientsSummaryResponse } from '../../../core/api/api-client';
+import {
+  MailMissingValueResponse,
+  MailRecipientsSummaryResponse,
+} from '../../../core/api/api-client';
 
 /** Who will receive the email, and what would stop the sending. */
 @Component({
@@ -26,6 +29,20 @@ import { MailRecipientsSummaryResponse } from '../../../core/api/api-client';
             <ul class="m-0 pl-3">
               @for (failure of data.rendering_failures; track failure.contact_key) {
                 <li>{{ failure.full_name }} : {{ failure.error }}</li>
+              }
+            </ul>
+          </div>
+        </p-message>
+      }
+      @if (data.missing.length) {
+        <p-message severity="warn" styleClass="w-full">
+          <div class="flex flex-column gap-1">
+            <span class="font-semibold">
+              Le modèle écrit des choses qui sont vides. Vous pouvez quand même envoyer.
+            </span>
+            <ul class="m-0 pl-3">
+              @for (value of data.missing; track $index) {
+                <li>{{ describe(value) }}</li>
               }
             </ul>
           </div>
@@ -102,4 +119,10 @@ import { MailRecipientsSummaryResponse } from '../../../core/api/api-client';
 })
 export class RecipientsSummaryComponent {
   readonly summary = input.required<MailRecipientsSummaryResponse>();
+
+  describe({ source, label, recipient_count: count }: MailMissingValueResponse): string {
+    const people = `${count} personne${count > 1 ? 's' : ''}`;
+    if (!source) return `${people} ${count > 1 ? "n'ont" : "n'a"} pas d'équipe`;
+    return `${source} : ${label} vide (${people})`;
+  }
 }

@@ -14,6 +14,7 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 |---|---|
 | `identity` | Users, roles, login |
 | `events` | Events and their occurrences |
+| `content` | What an occurrence says about itself, and the fields it adds to its sheets and its teams' |
 | `departments` | Departments (« pôles ») and their budget per occurrence |
 | `finance` | Expense and income proofs, review, expense reports |
 | `ticketing` | HelloAsso sales, attendees, teams |
@@ -22,6 +23,7 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `maintenance` | Backup download |
 | `legacy_import` | One-off import from the legacy app |
 | `mailing` | Email campaigns to the attendees of an occurrence, sent through Brevo |
+| `media` | Images and PDFs of an edition, shown by its emails |
 | `shared` | Database session, errors, email, templates, HelloAsso client |
 
 ## Layers
@@ -74,9 +76,28 @@ their own `admin` role or deactivate themselves.
 
 ## Email campaigns
 
-An admin writes a template (MJML with Jinja variables from a fixed list, rendered in a sandbox), picks the
+An admin writes a template (the whole email in MJML, with Jinja variables, rendered in a sandbox), picks the
 attendees of an occurrence, and confirms. The request renders every email and saves them as a queue in
 `mail_deliveries`; nothing is sent during the request.
+
+**Content.** An occurrence (`edition_contents`) and each of its teams (`attendee_teams`) have the same sheet: name,
+colors, banner, logo, description. An admin adds fields to it (`content_fields`: one list for the teams, one for the
+occurrence); the values are saved by field key, and the key is the variable's name, so it never changes. Staff and
+accountants fill the sheets in, in *Contenu*, which is also where teams are created.
+
+**Templates** read the sheets as `team` (the recipient's), `teams` (all of them) and `edition`. Nothing is filled in
+silently: a fallback is written in the template (`{{ team.banner or edition.banner }}`), and `|readable` gives the
+black or white that can be read on a color. An empty value writes nothing and is reported, with the number of people,
+before sending; it does not stop it. Someone without a team has an empty, false `team`. A field the occurrence does
+not have does stop it. The unsubscribe footer (`resources/mailing-templates/footer.mjml`) ends every email.
+
+One template can be chosen to show the teams' sheets, and one the occurrence's, while they are filled in
+(`mail_templates.preview_scope`); without one, `content-preview.mjml` does.
+
+**Media library** (`media`). Images and PDFs of an edition, in `uploads/media/`, shown by emails through
+`/api/v1/public/media/<token>/<name>`: no account needed, the random token protects the address. A file never
+changes; a new version is a new file, so emails already sent keep the old one. Images are resized to 1200px and
+lose their metadata. A file used by a sheet or a template cannot be deleted.
 
 A background task in each backend process (`mailing/infrastructure/worker/`, started by `main.py`) sends the
 queue one email at a time:

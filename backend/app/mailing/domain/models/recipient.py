@@ -1,6 +1,18 @@
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Any
+
+from app.content.domain.models.content import ContentField, ContentScope, FieldType
+from app.mailing.domain.models.content_sheet import ContentSheet, no_team_variables
+
+
+class VariableGroup(StrEnum):
+    RECIPIENT = "recipient"
+    TEAM = "team"
+    EDITION = "edition"
+    LISTS = "lists"
 
 
 @dataclass(frozen=True)
@@ -11,37 +23,110 @@ class MailVariable:
     type: str  # "texte", "booléen", "liste"
     description: str
     example: str
+    group: VariableGroup = VariableGroup.RECIPIENT
 
 
-# The only values a template may use. `RecipientContext.variables()` provides exactly these.
+_SHEET_VARIABLES = (
+    ("name", "texte", "Nom", "Rouge"),
+    ("color", "texte", "Couleur (#rrggbb)", "#e11d48"),
+    ("secondary_color", "texte", "Couleur secondaire", "#1dd3dc"),
+    ("background_color", "texte", "Couleur de fond", "#ffffff"),
+    ("text_color", "texte", "Couleur du texte", "#18181b"),
+    ("banner", "texte", "Adresse de la bannière", "https://…/banniere.png"),
+    ("logo", "texte", "Adresse du logo", "https://…/logo.png"),
+    ("description", "texte", "Description mise en forme", "Les as…"),
+)
+
+
+def _sheet_variables(scope: ContentScope) -> list[MailVariable]:
+    group = VariableGroup(scope.value)
+    return [
+        MailVariable(f"{scope.value}.{name}", type_, description, example, group)
+        for name, type_, description, example in _SHEET_VARIABLES
+    ]
+
+
+# Those every edition has. `RecipientContext.variables()` provides them, with the edition's own fields.
 MAIL_VARIABLES: tuple[MailVariable, ...] = (
     MailVariable("email", "texte", "Adresse email du destinataire", "alice@example.org"),
     MailVariable("first_name", "texte", "Prénom", "Alice"),
     MailVariable("last_name", "texte", "Nom", "Martin"),
     MailVariable("full_name", "texte", "Prénom et nom", "Alice Martin"),
     MailVariable("has_ticket", "booléen", "A déjà un billet", "{% if has_ticket %}…{% endif %}"),
-    MailVariable("ticket_url", "texte", "Page HelloAsso de l'édition, vide si aucune", "https://www.helloasso.com/…"),
     MailVariable("is_staff", "booléen", "Le participant est staff", "{% if is_staff %}…{% endif %}"),
-    MailVariable("team", "équipe ou vide", "Équipe, vide si aucune", "{% if team %}…{% endif %}"),
-    MailVariable("team.name", "texte", "Nom de l'équipe", "Rouge"),
-    MailVariable("team.color", "texte", "Couleur de l'équipe (#rrggbb)", "#e11d48"),
-    MailVariable("options", "liste", "Options payées", "{% for option in options %}{{ option }}{% endfor %}"),
     MailVariable("order_id", "texte", "Numéro de commande HelloAsso, vide sans billet", "1001"),
     MailVariable("waitlist_position", "nombre", "Place sur la liste d'attente, vide si absent", "3"),
-    MailVariable("occurrence.name", "texte", "Nom de l'édition", "2026"),
-    MailVariable("occurrence.date", "texte", "Date de l'édition (jj/mm/aaaa)", "14/03/2026"),
-    MailVariable("event.name", "texte", "Nom de l'évènement", "Festival"),
-)  # fmt: skip
+    MailVariable(
+        "team", "équipe ou vide", "Équipe, vide si aucune", "{% if team %}…{% endif %}", VariableGroup.TEAM
+    ),
+    *_sheet_variables(ContentScope.TEAM),
+    *_sheet_variables(ContentScope.EDITION),
+    MailVariable("edition.date", "texte", "Date (jj/mm/aaaa)", "14/03/2026", VariableGroup.EDITION),
+    MailVariable(
+        "ticket_url",
+        "texte",
+        "Page HelloAsso de l'édition, vide si aucune",
+        "https://www.helloasso.com/…",
+        VariableGroup.EDITION,
+    ),
+    MailVariable(
+        "teams",
+        "liste",
+        "Toutes les équipes de l'édition, avec les mêmes champs que team",
+        "{% for t in teams %}{{ t.name }}<br />{% endfor %}",
+        VariableGroup.LISTS,
+    ),
+    MailVariable(
+        "team.details",
+        "liste",
+        "Les champs remplis de l'équipe, sauf les images",
+        "{% for detail in team.details %}{{ detail.label }} : {{ detail.value }}<br />{% endfor %}",
+        VariableGroup.LISTS,
+    ),
+    MailVariable(
+        "options",
+        "liste",
+        "Options payées",
+        "{% for option in options %}{{ option }}{% endfor %}",
+        VariableGroup.LISTS,
+    ),
+)
 
-# Top-level names, as the renderer checks them (`team` covers `team.name`).
-ALLOWED_VARIABLE_NAMES: frozenset[str] = frozenset(v.name.split(".")[0] for v in MAIL_VARIABLES)
+_FIELD_TYPES = {
+    FieldType.TEXT: ("texte", "…"),
+    FieldType.LONG_TEXT: ("texte", "…"),
+    FieldType.IMAGE: ("texte", "https://…/image.png"),
+    FieldType.LINK: ("texte", "https://…"),
+}
+
+
+def field_variables(fields: Iterable[ContentField]) -> list[MailVariable]:
+    """The variables of the fields an edition added. The same key twice (two editions) counts once."""
+    by_name: dict[str, MailVariable] = {}
+    for f in fields:
+        name = f"{f.scope.value}.{f.key}"
+        type_, example = _FIELD_TYPES[f.type]
+        by_name.setdefault(name, MailVariable(name, type_, f.label, example, VariableGroup(f.scope.value)))
+    return list(by_name.values())
+
+
+def allowed_variable_names(fields: Iterable[ContentField] = ()) -> frozenset[str]:
+    """Every name the renderer accepts, with these fields. Dotted; the fields of a list are its items'."""
+    fields = list(fields)
+    names = {v.name for v in (*MAIL_VARIABLES, *field_variables(fields))} | {"edition.details"}
+    team = {name.removeprefix("team.") for name in names if name.startswith("team.")}
+    names |= {f"teams.{name}" for name in team}
+    names |= {
+        f"{sheet}.details.{name}" for sheet in ("team", "teams", "edition") for name in ("label", "value")
+    }
+    # Written by older templates; `edition.…` says the same.
+    names |= {"occurrence.name", "occurrence.date", "event.name"}
+    return frozenset(names | {name.split(".")[0] for name in names})
 
 
 @dataclass(frozen=True)
-class RecipientTeam:
-    id: int
-    name: str
-    color: str
+class RecipientTeam(ContentSheet):
+    id: int = 0
 
 
 @dataclass(frozen=True)
@@ -51,6 +136,19 @@ class AudienceOccurrence:
     date: date
     event_name: str
     ticket_url: str = ""  # the HelloAsso page of the first linked HelloAsso event
+    teams: tuple[RecipientTeam, ...] = ()
+    edition: ContentSheet | None = None  # None: nothing was filled in
+    fields: tuple[ContentField, ...] = ()
+
+    @property
+    def team_fields(self) -> tuple[ContentField, ...]:
+        return tuple(f for f in self.fields if f.scope is ContentScope.TEAM)
+
+    @property
+    def edition_sheet(self) -> ContentSheet:
+        fields = tuple(f for f in self.fields if f.scope is ContentScope.EDITION)
+        sheet = self.edition or ContentSheet(f"{self.event_name} {self.name}".strip())
+        return replace(sheet, fields=fields)
 
 
 CONTACT_INVITEE = "invitee"
@@ -123,6 +221,7 @@ class RecipientContext:
         return f"{self.first_name} {self.last_name}".strip()
 
     def variables(self) -> dict[str, Any]:
+        held_on = self.occurrence.date.strftime("%d/%m/%Y")
         return {
             "email": self.email,
             "first_name": self.first_name,
@@ -131,20 +230,20 @@ class RecipientContext:
             "has_ticket": self.has_ticket,
             "ticket_url": self.occurrence.ticket_url,
             "is_staff": self.is_staff,
-            "team": {"name": self.team.name, "color": self.team.color} if self.team else None,
+            "team": self.team.variables() if self.team else no_team_variables(self.occurrence.team_fields),
+            "edition": self.occurrence.edition_sheet.variables() | {"date": held_on},
+            "teams": [team.variables() for team in self.occurrence.teams],
             "options": list(self.options),
             "order_id": str(self.order_id) if self.order_id is not None else "",
             "waitlist_position": self.waitlist_position if self.waitlist_position is not None else "",
-            "occurrence": {
-                "name": self.occurrence.name,
-                "date": self.occurrence.date.strftime("%d/%m/%Y"),
-            },
+            "occurrence": {"name": self.occurrence.name, "date": held_on},
             "event": {"name": self.occurrence.event_name},
         }
 
 
 def example_recipient(occurrence: AudienceOccurrence) -> RecipientContext:
     """Stands in for a contact to preview a template before anyone is invited or has a ticket."""
+    example_team = RecipientTeam("Rouge", "#e11d48", fields=occurrence.team_fields)
     return RecipientContext(
         contact_key="",
         email="alice@example.org",
@@ -154,7 +253,7 @@ def example_recipient(occurrence: AudienceOccurrence) -> RecipientContext:
         attendee_id="",
         is_invited=True,
         has_ticket=True,
-        team=RecipientTeam(0, "Rouge", "#e11d48"),
+        team=occurrence.teams[0] if occurrence.teams else example_team,
         options=("Repas du samedi",),
         order_id=1001,
     )

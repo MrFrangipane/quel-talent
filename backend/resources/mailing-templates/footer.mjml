@@ -1,0 +1,7 @@
+<mj-section background-color="#EFEFEF" padding="16px 0">
+  <mj-column>
+    <mj-text align="center" font-family="Helvetica, Arial, sans-serif" font-size="12px" line-height="1.5" color="#444444" padding="0 24px">
+      <a href="{{ unsubscribe_url }}" style="color: #444444; text-decoration: underline;">Ne plus recevoir ces emails</a>
+    </mj-text>
+  </mj-column>
+</mj-section>

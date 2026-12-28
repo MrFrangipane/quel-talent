@@ -9,6 +9,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.content.api.content_router import content_router
 from app.departments.api.departments_router import department_budgets_router, departments_router
 from app.events.api.events_router import events_router, occurrences_router
 from app.finance.api.expense_proofs_router import router as expense_proofs_router
@@ -27,6 +28,7 @@ from app.mailing.api.mailing_router import public_unsubscribe_router
 from app.mailing.api.mailing_router import templates_router as mail_templates_router
 from app.mailing.dependencies import build_delivery_worker
 from app.maintenance.api.maintenance_router import router as maintenance_router
+from app.media.api.media_router import media_router, public_media_router
 from app.reporting.api.reporting_router import router as reporting_router
 from app.shared.domain.errors import (
     AlreadyExists,
@@ -102,6 +104,9 @@ app.include_router(maintenance_router, prefix="/api/v1", tags=["Maintenance"])
 app.include_router(mail_templates_router, prefix="/api/v1", tags=["MailTemplates"])
 app.include_router(mail_campaigns_router, prefix="/api/v1", tags=["MailCampaigns"])
 app.include_router(public_unsubscribe_router, prefix="/api/v1", tags=["PublicUnsubscribe"])
+app.include_router(content_router, prefix="/api/v1", tags=["Content"])
+app.include_router(media_router, prefix="/api/v1", tags=["Media"])
+app.include_router(public_media_router, prefix="/api/v1", tags=["PublicMedia"])
 
 
 # ── Domain errors → HTTP ──────────────────────────────────────

@@ -23,6 +23,7 @@ import {
   TeamsClient,
 } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { MediaLibraryDialogComponent } from '../media/media-library-dialog.component';
 import { MailSenderBadgeComponent } from './mail-sender-badge.component';
 import { CAMPAIGN_STATUS, fromApiDateTime, isCampaignActive } from './mailing-model';
 import { describeAudience } from './send/send-model';
@@ -37,6 +38,7 @@ const REFRESH_MS = 5000;
     RouterLink,
     ButtonModule,
     MailSenderBadgeComponent,
+    MediaLibraryDialogComponent,
     TableModule,
     TagModule,
     TooltipModule,
@@ -50,7 +52,14 @@ const REFRESH_MS = 5000;
           >
           <app-mail-sender-badge />
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+          <p-button
+            label="Médiathèque"
+            icon="pi pi-images"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="libraryVisible.set(true)"
+          />
           <p-button
             label="Modèles"
             icon="pi pi-file-edit"
@@ -126,6 +135,8 @@ const REFRESH_MS = 5000;
         </ng-template>
       </p-table>
     </div>
+
+    <app-media-library-dialog [occurrenceId]="occurrence().id" [(visible)]="libraryVisible" />
   `,
 })
 export class MailingWidgetComponent implements OnDestroy {
@@ -144,6 +155,7 @@ export class MailingWidgetComponent implements OnDestroy {
   /** Team names, to say which teams a campaign was for. */
   private readonly teamNames = signal<ReadonlyMap<number, string>>(new Map());
   readonly loading = signal(false);
+  readonly libraryVisible = signal(false);
   private readonly anyActive = computed(() =>
     this.campaigns().some((c) => isCampaignActive(c.status)),
   );

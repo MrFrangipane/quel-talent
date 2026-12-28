@@ -9,18 +9,22 @@ import pytest
 from sqlalchemy import select, update
 
 from app.config import settings
+from app.content.domain.models.content import ContentField, ContentScope, FieldType
+from app.content.infrastructure.persistence.sqlalchemy_content_repository import SqlAlchemyContentRepository
 from app.events.infrastructure.persistence.sqlalchemy_event_repository import (
     SqlAlchemyEventRepository,
     SqlAlchemyOccurrenceRepository,
 )
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.dependencies import get_mail_sender
+from app.mailing.domain.models.content_sheet import NO_TEAM, ContentSheet, MissingValue
 from app.mailing.domain.models.recipient import (
-    ALLOWED_VARIABLE_NAMES,
     MAIL_VARIABLES,
     AudienceOccurrence,
     RecipientContext,
     RecipientTeam,
+    allowed_variable_names,
+    field_variables,
 )
 from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
 from app.mailing.domain.services.html_to_text import html_to_text
@@ -42,7 +46,7 @@ from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository imp
     SqlAlchemyTeamRepository,
 )
 from app.ticketing.infrastructure.persistence.sqlalchemy_invitee_repository import SqlAlchemyInviteeRepository
-from tests.conftest import ADMIN, mjml
+from tests.conftest import ADMIN, email, mjml, section
 
 ALLOWED = {"first_name", "team", "options"}
 MAIL = OutgoingMail("asso@example.org", "Asso", "ada@example.org", "Bonjour", "<p>Hi</p>", "Hi")
@@ -50,21 +54,19 @@ MAIL = OutgoingMail("asso@example.org", "Asso", "ada@example.org", "Bonjour", "<
 
 @pytest.fixture
 def renderer(tmp_path):
-    (tmp_path / "layout.mjml").write_text(
-        "<mjml><mj-head><mj-title>{{ subject }}</mj-title></mj-head><mj-body>{{ body }}</mj-body></mjml>"
-    )
-    return MjmlMailRenderer(tmp_path, {"app_name": "Asso"}, subject_prefix="[DEV] ")
+    (tmp_path / "footer.mjml").write_text("")
+    return MjmlMailRenderer(tmp_path, subject_prefix="[DEV] ")
 
 
 # ── Checking a template ───────────────────────────────────
 
 
 def test_valid_template_has_no_problem(renderer):
-    body = (
-        mjml("{% if team %}<p>{{ team.name }}</p>{% endif %}")
-        + "{% for o in options %}"
-        + mjml("{{ o }}")
-        + "{% endfor %}"
+    body = email(
+        section("{% if team %}<p>{{ team.name }}</p>{% endif %}"),
+        "{% for o in options %}",
+        section("{{ o }}"),
+        "{% endfor %}",
     )
     assert renderer.check("Salut {{ first_name }}", body, ALLOWED) == []
 
@@ -88,7 +90,7 @@ def test_variables_set_in_the_template_are_not_unknown(renderer):
 # ── Rendering ─────────────────────────────────────────────
 
 
-def test_render_wraps_the_body_in_the_layout_and_prefixes_the_subject(renderer):
+def test_render_compiles_the_email_and_prefixes_the_subject(renderer):
     mail = renderer.render(
         "Salut\n{{ first_name }}",
         mjml("<p>Équipe <b>{{ team.name }}</b></p>"),
@@ -118,30 +120,47 @@ def test_sandbox_blocks_python_internals(renderer):
         renderer.render("x", mjml("{{ ''.__class__.__mro__[1].__subclasses__() }}"), {})
 
 
-def test_the_app_layout_renders():
-    real = MjmlMailRenderer(
-        Path(settings.resources_path) / "mailing-templates",
-        {"app_name": "Asso", "logo_url": "https://x/logo.png"},
-    )
-    mail = real.render("Objet <1>", mjml("Bonjour"), {})
-    assert "https://x/logo.png" in mail.html and "Objet &lt;1&gt;" in mail.html
+@pytest.fixture
+def real_renderer():
+    return MjmlMailRenderer(Path(settings.resources_path) / "mailing-templates")
+
+
+def test_the_unsubscribe_footer_ends_every_email(real_renderer):
+    mail = real_renderer.render("Objet <1>", mjml("Bonjour"), {}, "https://x/unsubscribe/abc")
+    assert mail.text == "Bonjour\n\nNe plus recevoir ces emails (https://x/unsubscribe/abc)"
+    assert "<title>Objet &lt;1&gt;</title>" in mail.html and 'lang="fr"' in mail.html
     assert "fonts.googleapis.com" not in mail.html
-    assert mail.text == "Asso\n\nBonjour"
-    assert "<a " not in mail.html  # no footer link
-    with_link = real.render("Objet", mjml("Bonjour"), {}, unsubscribe_url="https://x/unsubscribe/abc")
-    assert with_link.text.endswith("Ne plus recevoir ces emails (https://x/unsubscribe/abc)")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '<mj-head><mj-attributes><mj-text color="#123456" /></mj-attributes></mj-head>\n' + mjml("Bonjour"),
+        "<mjml><mj-head><mj-title>Le mien</mj-title><mj-attributes><mj-all color='#123456' /></mj-attributes>"
+        "</mj-head>" + mjml("Bonjour") + "</mjml>",
+        "<mj-head><mj-attributes><mj-class name='grand' color='#123456' /></mj-attributes></mj-head>"
+        + mjml("Bonjour").replace("<mj-text", "<mj-text mj-class='grand'")
+        + "\n<!-- fin -->",
+    ],
+)
+def test_a_template_may_have_its_own_head(real_renderer, source):
+    assert real_renderer.check("x", source, ALLOWED) == []
+    mail = real_renderer.render("Objet", source, {}, "https://x/u")
+    assert "#123456" in mail.html and mail.text.endswith("Ne plus recevoir ces emails (https://x/u)")
+    assert mail.html.count("<title>") == 1
+    assert ("<title>Le mien</title>" in mail.html) == ("Le mien" in source)
 
 
 # ── Checking the MJML ─────────────────────────────────────
 
 
 def test_jinja_around_sections_and_in_attributes_is_valid():
-    source = """{% if team %}
+    source = """<mj-body>{% if team %}
 <mj-section background-color="{{ team.color }}" padding="16px 0"><mj-column>
   <mj-text align="center" {% if options %}color="#fff"{% endif %}>{{ team.name }}<br>à bientôt</mj-text>
   <mj-button href="{{ ticket_url }}">Billet</mj-button><mj-divider />
 </mj-column></mj-section>
-{% endif %}<!-- fin -->"""
+{% endif %}<!-- fin --></mj-body>"""
     assert check_mjml(source) == []
 
 
@@ -169,9 +188,19 @@ def test_jinja_around_sections_and_in_attributes_is_valid():
         (mjml("a</b>"), ["</b> ne ferme aucune balise"]),
         ("Bonjour", ["texte hors d'un bloc : placez-le dans <mj-text>"]),
         ("<p>Bonjour</p>", ["<p> doit être dans un bloc <mj-text>"]),
-        ("<mj-text>a</mj-text>", ["<mj-text> doit être dans <mj-column> ou <mj-hero>"]),
-        ("<mj-column></mj-column>", ["<mj-column> doit être dans <mj-section> ou <mj-group>"]),
-        (mjml(mjml("a")), ["<mj-section> ne peut pas être dans <mj-text>"]),
+        ("<mj-body><mj-text>a</mj-text></mj-body>", ["<mj-text> doit être dans <mj-column> ou <mj-hero>"]),
+        (
+            "<mj-body><mj-column></mj-column></mj-body>",
+            ["<mj-column> doit être dans <mj-section> ou <mj-group>"],
+        ),
+        (mjml(section("a")), ["<mj-section> doit être dans <mj-body> ou <mj-wrapper>"]),
+        (section("a"), ["<mj-section> doit être dans <mj-body>"]),
+        ("<mj-head></mj-head>", ["l'email doit être dans <mj-body>…</mj-body>"]),
+        (mjml("a") * 2, ["un email n'a qu'un seul <mj-body>"]),
+        (
+            mjml("a").replace("<mj-body", '<mj-body colr="red"'),
+            ["attribut inconnu « colr » sur <mj-body>"],
+        ),
         ('<mj-include path="/etc/passwd" />', ["balise inconnue <mj-include>"]),
         ("</mj-body>", ["</mj-body> ne ferme aucune balise"]),
     ],
@@ -185,7 +214,7 @@ def test_mjml_problems_are_explained(source, problems):
 
 
 def test_mjml_problems_give_their_line(renderer):
-    body = mjml("{% if team %}\n{{ team.name }}{% endif %}") + "\n\n" + mjml("\n<b>a")
+    body = email(section("{% if team %}\n{{ team.name }}{% endif %}"), "\n\n", section("\n<b>a"))
     assert renderer.check("x", body, ALLOWED) == ["Contenu, ligne 5 : <b> n'est pas fermée"]
 
 
@@ -280,7 +309,7 @@ async def test_brevo_unreachable_becomes_a_sending_error(monkeypatch):
 OCCURRENCE = AudienceOccurrence(
     id=1, name="2026", date=date(2026, 3, 14), event_name="Festival", ticket_url="https://tickets.example.org"
 )
-RED = RecipientTeam(1, "Rouge", "#ff0000")
+RED = RecipientTeam("Rouge", "#ff0000", id=1)
 
 
 def _recipient(attendee_id="a", team=RED, is_staff=False, options=("Repas",)) -> RecipientContext:
@@ -314,25 +343,167 @@ def _invitee(invitee_id: int, group: str = "", has_ticket: bool = False) -> Reci
 
 
 def test_every_listed_variable_is_provided_and_renders(renderer):
-    body = mjml(" | ".join(f"{{{{ {v.name} }}}}" for v in MAIL_VARIABLES))
-    assert renderer.check("x", body, ALLOWED_VARIABLE_NAMES) == []
-    text = renderer.render("x", body, _recipient().variables()).text
-    assert text == (
-        "a@example.org | Alice | Martin | Alice Martin | True | https://tickets.example.org | False"
-        " | {'name': 'Rouge', 'color': '#ff0000'} | Rouge | #ff0000"
-        " | ['Repas'] | 1001 | | 2026 | 14/03/2026 | Festival"
+    variables = [*MAIL_VARIABLES, *field_variables(FIELDS)]
+    body = mjml(" | ".join(f"{{{{ {v.name} }}}}" for v in variables))
+    allowed = allowed_variable_names(FIELDS)
+    assert renderer.check("x", body, allowed) == []
+    recipient = replace(_recipient(team=LORE), occurrence=replace(OCCURRENCE, fields=FIELDS))
+    text = renderer.render("x", body, recipient.variables()).text
+    assert "a@example.org | Alice | Martin | Alice Martin | True | False | 1001 |" in text
+    assert "| Festival 2026 |" in text and "| 14/03/2026 | https://tickets.example.org |" in text
+
+
+def _names(value, prefix="") -> set[str]:
+    """Dotted names of the variables; the items of a list are read under the list's name."""
+    if isinstance(value, list):
+        return set().union(*(_names(item, prefix) for item in value))
+    if not isinstance(value, dict):
+        return set()
+    return set().union(*({f"{prefix}{key}"} | _names(item, f"{prefix}{key}.") for key, item in value.items()))
+
+
+FIELDS = (
+    ContentField(ContentScope.TEAM, "biome", "Biome", FieldType.TEXT),
+    ContentField(ContentScope.TEAM, "refs", "Références", FieldType.LONG_TEXT),
+    ContentField(ContentScope.TEAM, "carte", "Carte", FieldType.IMAGE),
+    ContentField(ContentScope.EDITION, "lieu", "Lieu", FieldType.TEXT),
+)
+LORE = RecipientTeam(
+    "Aperion IV",
+    "#d259df",
+    secondary_color="#877d8c",
+    description="**Aperion IV** est la __3ème__ planète.\n\nLa Teuff <3 y est permanente",
+    logo="https://x.example.org/a.png?a=1&b=2",
+    banner="https://x.example.org/b.png",
+    fields=FIELDS[:3],
+    field_values={
+        "biome": "métropole",
+        "refs": "**Blade Runner** & co",
+        "carte": "https://x.example.org/c.png",
+    },
+    id=3,
+)
+
+
+def test_the_checked_names_are_the_provided_ones():
+    edition = ContentSheet("Festival 2026", field_values={"lieu": "Lille"})
+    occurrence = replace(OCCURRENCE, teams=(LORE,), edition=edition, fields=FIELDS)
+    recipient = replace(_recipient(team=LORE), occurrence=occurrence)
+    assert _names(recipient.variables()) == allowed_variable_names(FIELDS)
+
+
+# ── Empty values ──────────────────────────────────────────
+
+
+def test_what_an_email_writes_and_nobody_filled_in_is_noted(renderer):
+    body = email(
+        section("{{ team.name }} {{ team.description }} {{ team.biome }} {{ team.description }}"),
+        "{% if team.logo %}",
+        section("{{ team.logo }}"),
+        "{% endif %}",
+        section("{{ team.banner or edition.banner or 'rien' }} {{ edition.color or edition.lieu }}"),
     )
-    assert set(_recipient().variables()) == ALLOWED_VARIABLE_NAMES
+    occurrence = replace(OCCURRENCE, fields=FIELDS)
+    team = replace(RED, fields=FIELDS[:3])
+    mail = renderer.render(
+        "{{ team.biome }}", body, replace(_recipient(team=team), occurrence=occurrence).variables()
+    )
+    assert mail.missing == (
+        MissingValue("Rouge", "Biome"),
+        MissingValue("Rouge", "description"),
+        MissingValue("Festival 2026", "Lieu"),
+    )
+    nobody = replace(_recipient(team=None), occurrence=occurrence)
+    without_team = renderer.render("x", body.replace(" or edition.lieu", ""), nobody.variables())
+    assert without_team.missing == (NO_TEAM, MissingValue("Festival 2026", "couleur"))
+    assert renderer.render("x", mjml("a"), nobody.variables()).missing == ()
 
 
-def test_without_team_a_template_can_test_it_but_not_read_its_name(renderer):
+def test_a_readable_color_can_be_asked_for(renderer):
+    body = mjml("{{ team.color|readable }} {{ '#ffff00'|readable }} {{ team.text_color|readable }}")
+    mail = renderer.render("x", body, _recipient().variables())
+    assert mail.text == "#ffffff #18181b"
+
+
+# ── Team lore ─────────────────────────────────────────────
+
+
+def test_a_team_description_is_formatted_and_escaped(renderer):
+    variables = _recipient(team=LORE).variables()
+    mail = renderer.render("{{ team.description }}", mjml("{{ team.description }}"), variables)
+    assert (
+        "<strong>Aperion IV</strong> est la <em>3ème</em> planète.<br /><br />La Teuff &lt;3 y est"
+        in mail.html
+    )
+    assert mail.subject == "[DEV] Aperion IV est la 3ème planète. La Teuff <3 y est permanente"
+    assert mail.text == "Aperion IV est la 3ème planète.\n\nLa Teuff <3 y est permanente"
+
+
+@pytest.mark.parametrize(
+    ("written", "html"),
+    [
+        ("**a __b__ c**", "<strong>a <em>b</em> c</strong>"),
+        ("**a __b** c__", "<strong>a __b</strong> c__"),
+        ("2 ** 3 et __init", "2 ** 3 et __init"),
+        ("**a\nb**", "**a<br />b**"),
+        ("**<b>**", "<strong>&lt;b&gt;</strong>"),
+    ],
+)
+def test_unpaired_marks_stay_as_typed(renderer, written, html):
+    variables = _recipient(team=replace(LORE, description=written)).variables()
+    assert f">{html}</div>" in renderer.render("x", mjml("{{ team.description }}"), variables).html
+
+
+def test_a_template_can_present_every_team(renderer):
+    body = email("""{% for t in teams %}<mj-section background-color="{{ t.color }}"><mj-column>
+      {% if t.logo %}<mj-image src="{{ t.logo }}" alt="{{ t.name }}" />{% endif %}
+      <mj-text>{{ t.name }}{% for d in t.details %}<br />{{ d.label }} : {{ d.value }}{% endfor %}</mj-text>
+    </mj-column></mj-section>{% endfor %}""")
+    assert renderer.check("x", body, allowed_variable_names(FIELDS)) == []
+    recipient = replace(_recipient(), occurrence=replace(OCCURRENCE, teams=(LORE, RED)))
+    mail = renderer.render("x", body, recipient.variables())
+    assert mail.html.count("<img") == 1 and "https://x.example.org/a.png?a=1&amp;b=2" in mail.html
+    assert "Biome : métropole\nRéférences : Blade Runner & co" in mail.text and "Rouge" in mail.text
+    assert "<strong>Blade Runner</strong>" in mail.html and "c.png" not in mail.html  # an image is not a text
+
+
+@pytest.mark.parametrize(
+    ("source", "problems"),
+    [
+        (
+            "{{ team.nmae }}{{ team.biome }}",
+            ["ligne 1 : champ inconnu « nmae », vouliez-vous écrire « name » ?"],
+        ),
+        ("a\n{{ team['xyz'] }}", ["ligne 2 : champ inconnu « xyz »"]),
+        ("{% for t in teams %}{{ t.colr }}{% endfor %}", ["ligne 1 : champ inconnu « colr »"]),
+        (
+            "{% for t in teams|sort(attribute='name') %}{{ t.xyz }}{% endfor %}",
+            ["ligne 1 : champ inconnu « xyz »"],
+        ),
+        (
+            "{% for t in teams %}{% for d in t.details %}{{ d.vlue }}{% endfor %}{% endfor %}",
+            ["ligne 1 : champ inconnu « vlue »"],
+        ),
+        ("{{ teams[0].name }}{{ team['name'] }}{{ team.name.upper() }}{{ options.xyz }}", []),
+        ("{% for t in teams %}{{ loop.index }}{% endfor %}", []),
+        ("{% for team in team.details %}{{ team.label }}{% endfor %}", []),
+        ("{% for x in teams %}{{ x.name }}{% endfor %}{% for x in options %}{{ x.y }}{% endfor %}", []),
+        ("{% set t = team %}{{ t.xyz }}", []),  # not followed: the preview reports it
+    ],
+)
+def test_misspelled_fields_are_reported(renderer, source, problems):
+    found = renderer.check("x", mjml(source), allowed_variable_names(FIELDS))
+    assert len(found) == len(problems)
+    assert all(f.startswith(f"Contenu, {p}") for f, p in zip(found, problems, strict=True))
+
+
+def test_without_team_a_template_can_test_it_and_writes_nothing(renderer):
     variables = _recipient(team=None).variables()
     assert (
         renderer.render("x", mjml("{% if team %}{{ team.name }}{% else %}sans{% endif %}"), variables).text
         == "sans"
     )
-    with pytest.raises(MailRenderingError):
-        renderer.render("x", mjml("{{ team.name }}"), variables)
+    assert renderer.render("x", mjml("-{{ team.name }}-"), variables).text == "--"
 
 
 def test_an_invitee_without_ticket_has_empty_ticket_values(renderer):
@@ -343,7 +514,7 @@ def test_an_invitee_without_ticket_has_empty_ticket_values(renderer):
 
 # ── Recipient filter ──────────────────────────────────────
 
-BLUE = RecipientTeam(2, "Bleue", "#0000ff")
+BLUE = RecipientTeam("Bleue", "#0000ff", id=2)
 PEOPLE = [
     _recipient("red", team=RED),
     _recipient("blue-staff", team=BLUE, is_staff=True, options=("T-shirt",)),
@@ -411,7 +582,37 @@ async def _load_audience(session_factory, occurrence_id: int):
             SqlAlchemyAttendeeAssignmentRepository(session),
             SqlAlchemyTeamRepository(session),
             SqlAlchemyInviteeRepository(session),
+            SqlAlchemyContentRepository(session),
         ).load(occurrence_id)
+
+
+async def test_audience_carries_the_content_of_the_edition_and_of_every_team(
+    client, admin, member, setup_data, session_factory
+):
+    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    fields = [
+        {"scope": "team", "label": "Biome", "type": "text"},
+        {"scope": "edition", "label": "Lieu", "type": "text"},
+    ]
+    await client.put(f"{base}/content-fields", headers=admin, json={"fields": fields})
+    lore = {
+        "name": "Aperion IV",
+        "color": "#d259df",
+        "banner_url": "https://x.example.org/b.png",
+        "field_values": {"biome": "métropole"},
+    }
+    for body in (lore, {"name": "Rouge", "color": "#ff0000"}):
+        assert (await client.post(f"{base}/teams", headers=member, json=body)).status_code == 201
+    before = (await _load_audience(session_factory, setup_data["occurrence_id"])).occurrence
+    assert before.edition_sheet.variables()["name"] == "Festival 2026"
+    await client.put(
+        f"{base}/content", headers=member, json={"name": "TMRLD", "field_values": {"lieu": "Lille"}}
+    )
+    occurrence = (await _load_audience(session_factory, setup_data["occurrence_id"])).occurrence
+    edition, team = occurrence.edition_sheet.variables(), occurrence.teams[0].variables()
+    assert (edition["name"], edition["lieu"], edition["color"]) == ("TMRLD", "Lille", "")
+    assert (team["biome"], team["banner"], team["logo"]) == ("métropole", "https://x.example.org/b.png", "")
+    assert occurrence.teams[1].name == "Rouge"  # every team, even without members
 
 
 async def test_audience_is_the_attendees_with_team_staff_options_and_order(
@@ -431,12 +632,17 @@ async def test_audience_is_the_attendees_with_team_staff_options_and_order(
     audience = await _load_audience(session_factory, occurrence_id)
 
     assert audience.occurrence == AudienceOccurrence(
-        occurrence_id, "2026", date(2026, 3, 14), "Festival", "https://www.helloasso.com/"
+        occurrence_id,
+        "2026",
+        date(2026, 3, 14),
+        "Festival",
+        "https://www.helloasso.com/",
+        teams=(RecipientTeam("Rouge", "#ff0000", id=red["id"]),),
     )
     assert [r.first_name for r in audience.recipients] == ["Alice", "Bruno", "Chloé", "David", "Emma"]
     assert all(r.has_ticket and r.is_holder and not r.is_invited for r in audience.recipients)
     found = audience.find(f"attendee:{bruno['id']}")
-    assert found.team == RecipientTeam(red["id"], "Rouge", "#ff0000") and found.is_staff
+    assert found.team == RecipientTeam("Rouge", "#ff0000", id=red["id"]) and found.is_staff
     assert found.options == ("Repas du samedi", "T-shirt") and found.order_id == 1002
     others = [r for r in audience.recipients if r.attendee_id != bruno["id"]]
     assert all(r.team is None and not r.is_staff for r in others)
@@ -505,7 +711,7 @@ async def test_invalid_template_is_not_saved(client, admin):
 
 
 async def test_a_template_with_a_wrong_tag_is_not_saved(client, admin):
-    bad = {**TEMPLATE, "body_mjml": "\n<mj-txt>Salut</mj-txt>"}
+    bad = {**TEMPLATE, "body_mjml": "<mj-body>\n<mj-txt>Salut</mj-txt></mj-body>"}
     response = await client.post("/api/v1/mail-templates", headers=admin, json=bad)
     assert response.status_code == 400
     assert response.json()["detail"].startswith("Contenu, ligne 2 : balise inconnue <mj-txt>")
@@ -519,6 +725,7 @@ async def test_variables_are_listed(client, admin):
         "type": "texte",
         "description": "Prénom",
         "example": "Alice",
+        "group": "recipient",
     }
 
 
@@ -595,7 +802,7 @@ async def test_preview_returns_template_problems_instead_of_failing(client, admi
         await client.post(
             "/api/v1/mail-templates/preview",
             headers=admin,
-            json=_preview(occurrence_id, body_mjml=mjml("{{ team.name }}")),
+            json=_preview(occurrence_id, body_mjml=mjml("{{ team.name[0] }}")),
         )
     ).json()
     assert len(no_team["errors"]) == 1 and no_team["recipient"]["full_name"] == "Alice Martin"
@@ -707,7 +914,7 @@ async def test_summary_lists_who_the_template_cannot_be_written_for(client, admi
         await client.post(
             "/api/v1/mail-templates",
             headers=admin,
-            json={"name": "Strict", "subject": "x", "body_mjml": mjml("{{ team.name }}")},
+            json={"name": "Strict", "subject": "x", "body_mjml": mjml("{{ team.name[0] }}")},
         )
     ).json()
     summary = (await _summary(client, admin, ctx, template_id=strict["id"])).json()
@@ -840,7 +1047,7 @@ async def test_campaign_is_refused_when_the_count_changed_or_an_email_cannot_be_
         await client.post(
             "/api/v1/mail-templates",
             headers=admin,
-            json={"name": "Strict", "subject": "x", "body_mjml": mjml("{{ team.name }}")},
+            json={"name": "Strict", "subject": "x", "body_mjml": mjml("{{ team.name[0] }}")},
         )
     ).json()
     failing = await client.post(

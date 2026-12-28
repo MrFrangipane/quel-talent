@@ -6,6 +6,7 @@ from app.mailing.application.dto.mailing_dto import (
     MailRecipientsSummaryRequest,
     MailRecipientsSummaryResponse,
     MailRenderingFailureResponse,
+    to_missing_response,
     to_recipient_filter,
     to_recipient_response,
 )
@@ -28,6 +29,7 @@ def to_summary_response(plan: CampaignPlan) -> MailRecipientsSummaryResponse:
             )
             for f in plan.failures
         ],
+        missing=[to_missing_response(value, count) for value, count in plan.missing()],
     )
 
 

@@ -5,6 +5,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
+from app.content.dependencies import get_content_repo
+from app.content.domain.repositories.content_repository import ContentRepository
 from app.identity.dependencies import require_accountant, require_admin, require_staff_or_accountant
 from app.identity.domain.models.user import User
 from app.shared.dependencies import get_ticketing_catalog
@@ -85,6 +87,7 @@ AssignmentRepo = Annotated[AttendeeAssignmentRepository, Depends(get_attendee_as
 TeamRepo = Annotated[TeamRepository, Depends(get_team_repo)]
 Staff = Annotated[User, Depends(require_staff_or_accountant)]
 Admin = Annotated[User, Depends(require_admin)]
+ContentRepo = Annotated[ContentRepository, Depends(get_content_repo)]
 InviteeRepo = Annotated[InviteeRepository, Depends(get_invitee_repo)]
 
 _OCCURRENCE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
@@ -210,9 +213,16 @@ async def get_teams(
     status_code=status.HTTP_201_CREATED,
     operation_id="create_team",
 )
-async def create_team(occurrence_id: int, body: TeamRequest, _: Staff, directory: Directory, repo: TeamRepo):
+async def create_team(
+    occurrence_id: int,
+    body: TeamRequest,
+    _: Staff,
+    directory: Directory,
+    repo: TeamRepo,
+    contents: ContentRepo,
+):
     _found(await directory.find_occurrence(occurrence_id))
-    return await CreateTeamCommand(repo).execute(occurrence_id, body)
+    return await CreateTeamCommand(repo, contents).execute(occurrence_id, body)
 
 
 @teams_router.put("/teams/{team_id}", response_model=TeamResponse, operation_id="update_team")
@@ -224,8 +234,11 @@ async def update_team(
     catalog: Catalog,
     repo: TeamRepo,
     assignment_repo: AssignmentRepo,
+    contents: ContentRepo,
 ):
-    result = await UpdateTeamCommand(directory, catalog, repo, assignment_repo).execute(team_id, body)
+    result = await UpdateTeamCommand(directory, catalog, repo, assignment_repo, contents).execute(
+        team_id, body
+    )
     return _found(result, HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found"))
 
 

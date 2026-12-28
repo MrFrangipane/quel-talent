@@ -86,6 +86,9 @@ import { ContactOption, contactOptions } from './contact-options';
               Aucun participant pour l'instant : valeurs d'exemple.
             </div>
           }
+          @if (mail.missing.length) {
+            <div class="text-xs text-orange-600">Vide dans cet email : {{ missing(mail) }}</div>
+          }
           @if (view() === 'html') {
             <app-mail-frame [html]="mail.html" height="36rem" />
           } @else {
@@ -130,6 +133,14 @@ export class TemplatePreviewComponent {
         .get_invitees(occurrence.id)
         .subscribe((response) => this.contacts.set(contactOptions(response)));
     });
+  }
+
+  missing(mail: MailPreviewResponse): string {
+    return mail.missing
+      .map(({ source, label }) =>
+        source ? `${source}, ${label}` : "l'équipe (cette personne n'en a pas)",
+      )
+      .join(' · ');
   }
 
   occurrenceLabel(): string {

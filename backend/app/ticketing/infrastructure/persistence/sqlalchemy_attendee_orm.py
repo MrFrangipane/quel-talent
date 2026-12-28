@@ -1,6 +1,17 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.persistence.sqlalchemy_database import Base
@@ -14,6 +25,13 @@ class TeamORM(Base):
     occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     color: Mapped[str] = mapped_column(String(32), nullable=False, server_default="#3b82f6")
+    secondary_color: Mapped[str] = mapped_column(String(32), nullable=False, server_default="")
+    background_color: Mapped[str] = mapped_column(String(32), nullable=False, server_default="")
+    text_color: Mapped[str] = mapped_column(String(32), nullable=False, server_default="")
+    banner_url: Mapped[str] = mapped_column(String(2000), nullable=False, server_default="")
+    logo_url: Mapped[str] = mapped_column(String(2000), nullable=False, server_default="")
+    description: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    field_values: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, server_default="{}")
 
 
 class AttendeeAssignmentORM(Base):

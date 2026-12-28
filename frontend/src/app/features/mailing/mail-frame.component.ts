@@ -3,14 +3,15 @@ import { DomSanitizer } from '@angular/platform-browser';
 
 /**
  * An email shown as its recipient will see it. The sandboxed frame keeps the email's styles out of
- * the page and runs none of its scripts.
+ * the page and runs none of its scripts. Its origin is kept: without it, browsers refuse to load images
+ * from a local server, and the preview would be wrong in development.
  */
 @Component({
   selector: 'app-mail-frame',
   template: `
     <iframe
       [srcdoc]="document()"
-      sandbox=""
+      sandbox="allow-same-origin"
       referrerpolicy="no-referrer"
       [title]="title()"
       class="w-full border-1 surface-border border-round bg-white"

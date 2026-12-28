@@ -4,6 +4,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from app.content.application.dto.content_dto import EditionContentRequest
+from app.content.domain.models.content import ContentScope
 from app.mailing.domain.models.campaign import (
     Campaign,
     CampaignStatus,
@@ -12,8 +14,9 @@ from app.mailing.domain.models.campaign import (
     DeliveryStatus,
     MailSeries,
 )
+from app.mailing.domain.models.content_sheet import MissingValue
 from app.mailing.domain.models.mail_template import MailTemplate
-from app.mailing.domain.models.recipient import MailVariable, RecipientContext
+from app.mailing.domain.models.recipient import MailVariable, RecipientContext, VariableGroup
 from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
 from app.mailing.domain.models.suppression import MailSuppression, SuppressionReason
 
@@ -25,12 +28,14 @@ class MailTemplateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     subject: str = Field(min_length=1, max_length=500)
     body_mjml: str = Field(max_length=MAX_BODY_LENGTH)
+    preview_scope: ContentScope | None = None  # shows this content while it is filled in; one template each
 
 
 class MailTemplateSummaryResponse(BaseModel):
     id: int
     name: str
     subject: str
+    preview_scope: ContentScope | None
     updated_at: datetime.datetime | None
     updated_by_email: str
 
@@ -44,6 +49,7 @@ class MailVariableResponse(BaseModel):
     type: str
     description: str
     example: str
+    group: VariableGroup
 
 
 # ── Preview ───────────────────────────────────────────────
@@ -52,6 +58,24 @@ class MailPreviewRequest(BaseModel):
     body_mjml: str = Field(max_length=MAX_BODY_LENGTH)
     occurrence_id: int
     contact_key: str | None = Field(default=None, max_length=80)  # default: the first contact
+
+
+class MailContentPreviewRequest(BaseModel):
+    """A sheet being filled in, saved or not. `team_id`: the saved team it will replace."""
+
+    occurrence_id: int
+    scope: ContentScope
+    team_id: int | None = None
+    content: EditionContentRequest
+
+
+class MailMissingValueResponse(BaseModel):
+    """Something the email writes that nobody filled in. `source` is a team or the edition; empty (and `label`
+    too) for the people who have no team."""
+
+    source: str
+    label: str
+    recipient_count: int
 
 
 class MailPreviewRecipientResponse(BaseModel):
@@ -70,6 +94,7 @@ class MailPreviewResponse(BaseModel):
     text: str
     errors: list[str]
     recipient: MailPreviewRecipientResponse | None
+    missing: list[MailMissingValueResponse]
 
 
 # ── Campaigns ─────────────────────────────────────────────
@@ -128,7 +153,8 @@ class MailRenderingFailureResponse(BaseModel):
 
 
 class MailRecipientsSummaryResponse(BaseModel):
-    """Who would receive the campaign. `rendering_failures` must be empty to send it. `shared_email_count`
+    """Who would receive the campaign. `rendering_failures` must be empty to send it; `missing`
+    may not. `shared_email_count`
     is the number of addresses that would receive several emails (attendees on one order share an
     address). The excluded counts are contacts the filter selects but who already received one of its
     series, whose email is unsubscribed, or who said they cannot come."""
@@ -140,6 +166,7 @@ class MailRecipientsSummaryResponse(BaseModel):
     excluded_declined: int
     recipients: list[MailRecipientResponse]
     rendering_failures: list[MailRenderingFailureResponse]
+    missing: list[MailMissingValueResponse]
 
 
 class SendTestMailRequest(BaseModel):
@@ -282,6 +309,10 @@ class MailSuppressionResponse(BaseModel):
 
 
 # ── Mapping ───────────────────────────────────────────────
+def to_missing_response(value: MissingValue, recipient_count: int) -> MailMissingValueResponse:
+    return MailMissingValueResponse(source=value.source, label=value.label, recipient_count=recipient_count)
+
+
 def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
     return RecipientFilter(
         occurrence_id=dto.occurrence_id,
@@ -361,18 +392,26 @@ def to_template_summary(template: MailTemplate) -> MailTemplateSummaryResponse:
         id=template.id,
         name=template.name,
         subject=template.subject,
+        preview_scope=template.preview_scope,
         updated_at=template.updated_at,
         updated_by_email=template.updated_by_email,
     )
 
 
 def to_template_response(template: MailTemplate) -> MailTemplateResponse:
-    return MailTemplateResponse(**to_template_summary(template).model_dump(), body_mjml=template.body_mjml)
+    return MailTemplateResponse(
+        **to_template_summary(template).model_dump(),
+        body_mjml=template.body_mjml,
+    )
 
 
 def to_variable_response(variable: MailVariable) -> MailVariableResponse:
     return MailVariableResponse(
-        name=variable.name, type=variable.type, description=variable.description, example=variable.example
+        name=variable.name,
+        type=variable.type,
+        description=variable.description,
+        example=variable.example,
+        group=variable.group,
     )
 
 

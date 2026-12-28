@@ -12,6 +12,7 @@ PUBLIC_OPERATIONS = {
     "lookup_survey_order",
     "load_survey_answers",
     "save_survey_answers",
+    "get_public_media",  # shown in emails; its address cannot be guessed
     "download_backup",  # authenticated by its signed link token
 }
 

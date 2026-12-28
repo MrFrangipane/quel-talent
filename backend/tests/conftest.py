@@ -22,6 +22,8 @@ from app.finance.infrastructure.persistence.sqlalchemy_finance_orm import Income
 from app.identity.dependencies import get_identity_provider  # noqa: E402
 from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD, MockIdentityProvider  # noqa: E402
 from app.main import app  # noqa: E402
+from app.media.dependencies import get_media_storage  # noqa: E402
+from app.media.infrastructure.files.local_media_storage import LocalMediaStorage  # noqa: E402
 from app.shared.dependencies import (  # noqa: E402
     get_db_session,
     get_email_sender,
@@ -107,6 +109,7 @@ async def client(session_factory, email_sender, rate_limiter, tmp_path):
     app.dependency_overrides[get_ticketing_catalog] = DemoHelloAssoCatalog
     app.dependency_overrides[get_email_sender] = lambda: email_sender
     app.dependency_overrides[get_document_storage] = lambda: storage
+    app.dependency_overrides[get_media_storage] = lambda: LocalMediaStorage(tmp_path / "uploads")
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         yield http
@@ -194,9 +197,18 @@ async def setup_data(client, admin) -> dict[str, int]:
     }
 
 
-def mjml(text: str) -> str:
-    """The content of an email template: one block of text."""
+def section(text: str) -> str:
+    """One block of text."""
     return f"<mj-section><mj-column><mj-text>{text}</mj-text></mj-column></mj-section>"
+
+
+def email(*sections: str) -> str:
+    return f"<mj-body>{''.join(sections)}</mj-body>"
+
+
+def mjml(text: str) -> str:
+    """A whole email template: one block of text."""
+    return email(section(text))
 
 
 def png_bytes(width: int = 40, height: int = 30) -> bytes:

@@ -1,4 +1,4 @@
-from sqlalchemy import delete, select, update
+from sqlalchemy import Text, cast, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ticketing.domain.models.attendee import AttendeeAssignment, Team
@@ -80,6 +80,18 @@ class SqlAlchemyTeamRepository(TeamRepository):
         row = result.scalar_one_or_none()
         return self._to_domain(row) if row else None
 
+    async def find_teams_by_image(self, url_part: str) -> list[Team]:
+        query = (
+            select(TeamORM)
+            .where(
+                TeamORM.logo_url.contains(url_part, autoescape=True)
+                | TeamORM.banner_url.contains(url_part, autoescape=True)
+                | cast(TeamORM.field_values, Text).contains(url_part, autoescape=True)
+            )
+            .order_by(TeamORM.name)
+        )
+        return [self._to_domain(row) for row in (await self._session.execute(query)).scalars()]
+
     async def save_team(self, team: Team) -> Team:
         orm = await self._session.get(TeamORM, team.id) if team.id else None
         if orm is None:
@@ -88,6 +100,13 @@ class SqlAlchemyTeamRepository(TeamRepository):
         orm.occurrence_id = team.occurrence_id
         orm.name = team.name
         orm.color = team.color
+        orm.secondary_color = team.secondary_color
+        orm.background_color = team.background_color
+        orm.text_color = team.text_color
+        orm.banner_url = team.banner_url
+        orm.logo_url = team.logo_url
+        orm.description = team.description
+        orm.field_values = dict(team.field_values)
         await self._session.flush()
         return self._to_domain(orm)
 
@@ -98,4 +117,16 @@ class SqlAlchemyTeamRepository(TeamRepository):
     # ── Mappers ───────────────────────────────────────────
     @staticmethod
     def _to_domain(orm: TeamORM) -> Team:
-        return Team(id=orm.id, occurrence_id=orm.occurrence_id, name=orm.name, color=orm.color)
+        return Team(
+            id=orm.id,
+            occurrence_id=orm.occurrence_id,
+            name=orm.name,
+            color=orm.color,
+            secondary_color=orm.secondary_color,
+            background_color=orm.background_color,
+            text_color=orm.text_color,
+            banner_url=orm.banner_url,
+            logo_url=orm.logo_url,
+            description=orm.description,
+            field_values=dict(orm.field_values),
+        )

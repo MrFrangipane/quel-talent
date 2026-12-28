@@ -1,6 +1,15 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.persistence.sqlalchemy_database import Base
@@ -13,6 +22,7 @@ class MailTemplateORM(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     subject: Mapped[str] = mapped_column(String(500), nullable=False)
     body_mjml: Mapped[str] = mapped_column(Text, nullable=False)
+    preview_scope: Mapped[str | None] = mapped_column(String(16), nullable=True)  # "team", "edition"
     updated_by_email: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

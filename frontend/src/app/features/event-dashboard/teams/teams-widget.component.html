@@ -1,5 +1,12 @@
 <p-fieldset legend="Assigner les participants à des équipes">
   <div class="flex flex-column gap-3">
+    @if (loaded() && !teams().length) {
+      <p class="m-0">
+        Aucune équipe pour l'instant.
+        <a routerLink="/event-dashboard" [queryParams]="contentParams()">Créez-les dans Contenu</a>,
+        puis revenez répartir les participants.
+      </p>
+    }
     <app-team-cards [rows]="rows()" [teams]="teams()" [(filter)]="teamFilter" />
 
     <div class="flex flex-wrap align-items-center gap-2 text-sm">
@@ -132,12 +139,6 @@
             (onClick)="downloadCsv()"
           />
         }
-        <p-button
-          label="Editer les équipes..."
-          size="small"
-          severity="secondary"
-          (onClick)="editedTeamId.set(null); teamsDialogVisible.set(true)"
-        />
       }
     </div>
 
@@ -301,85 +302,3 @@
     (ngModelChange)="updateAttendee(row.attendee, { isStaff: $event })"
   />
 </ng-template>
-
-<p-dialog
-  header="Equipes"
-  [modal]="true"
-  [draggable]="false"
-  [visible]="teamsDialogVisible()"
-  (visibleChange)="teamsDialogVisible.set($event)"
-  appBackCloses
-  styleClass="phone-fullscreen"
->
-  <div class="flex flex-column gap-2">
-    <div class="flex gap-2 align-items-center">
-      <p-colorpicker [(ngModel)]="newTeamColor" appendTo="body" />
-      <input
-        pInputText
-        class="flex-grow-1 p-inputtext-sm"
-        placeholder="Nom de l'équipe"
-        [(ngModel)]="newTeamName"
-        (keyup.enter)="createTeam()"
-      />
-      <p-button
-        icon="pi pi-plus"
-        size="small"
-        [disabled]="!newTeamName.trim()"
-        (onClick)="createTeam()"
-      />
-    </div>
-    @for (team of teams(); track team.id) {
-      <div class="flex align-items-center gap-2 p-2 border-1 surface-border border-round">
-        @if (editedTeamId() === team.id) {
-          <p-colorpicker [(ngModel)]="editedTeamColor" appendTo="body" />
-          <input
-            pInputText
-            class="flex-grow-1 p-inputtext-sm"
-            style="min-width: 0"
-            aria-label="Nom de l'équipe"
-            [(ngModel)]="editedTeamName"
-            (keyup.enter)="saveTeam()"
-          />
-          <p-button
-            icon="pi pi-check"
-            size="small"
-            ariaLabel="Enregistrer"
-            [loading]="savingTeam()"
-            [disabled]="!editedTeamName.trim()"
-            (onClick)="saveTeam()"
-          />
-          <p-button
-            icon="pi pi-undo"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            ariaLabel="Annuler"
-            (onClick)="editedTeamId.set(null)"
-          />
-        } @else {
-          <span class="team-dot" [style.background]="team.color"></span>
-          <span class="flex-grow-1">{{ team.name }}</span>
-          <span class="text-color-secondary">({{ headcount(team) }})</span>
-          <p-button
-            icon="pi pi-pencil"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            [ariaLabel]="'Modifier ' + team.name"
-            (onClick)="editTeam(team)"
-          />
-          <p-button
-            icon="pi pi-times"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            [ariaLabel]="'Supprimer ' + team.name"
-            (onClick)="removeTeam(team)"
-          />
-        }
-      </div>
-    } @empty {
-      <p class="font-italic">Aucune équipe</p>
-    }
-  </div>
-</p-dialog>

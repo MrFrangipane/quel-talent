@@ -2,7 +2,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.identity.dependencies import require_admin
+from app.content.dependencies import get_content_repo
+from app.content.domain.repositories.content_repository import ContentRepository
+from app.identity.dependencies import require_admin, require_staff_or_accountant
 from app.identity.domain.models.user import User
 from app.mailing.application.campaign_planning import CampaignPlanner
 from app.mailing.application.commands.manage_campaign import (
@@ -30,6 +32,7 @@ from app.mailing.application.dto.mailing_dto import (
     MailCampaignDetailResponse,
     MailCampaignResponse,
     MailContactsResponse,
+    MailContentPreviewRequest,
     MailDeliveryContentResponse,
     MailPreviewRequest,
     MailPreviewResponse,
@@ -62,9 +65,10 @@ from app.mailing.application.queries.get_templates import (
     GetMailTemplatesQuery,
     GetMailVariablesQuery,
 )
-from app.mailing.application.queries.preview_template import PreviewMailTemplateQuery
+from app.mailing.application.queries.preview_template import PreviewContentQuery, PreviewMailTemplateQuery
 from app.mailing.dependencies import (
     get_campaign_planner,
+    get_content_preview_template,
     get_mail_audience,
     get_mail_campaign_repo,
     get_mail_identity,
@@ -94,6 +98,8 @@ Renderer = Annotated[MailRenderer, Depends(get_mail_renderer)]
 Audience = Annotated[MailAudience, Depends(get_mail_audience)]
 Planner = Annotated[CampaignPlanner, Depends(get_campaign_planner)]
 SuppressionRepo = Annotated[MailSuppressionRepository, Depends(get_mail_suppression_repo)]
+Contents = Annotated[ContentRepository, Depends(get_content_repo)]
+ContentWriter = Annotated[User, Depends(require_staff_or_accountant)]
 Sender = Annotated[MailSender, Depends(get_mail_sender)]
 Identity = Annotated[MailIdentity, Depends(get_mail_identity)]
 
@@ -129,18 +135,24 @@ async def get_mail_template(template_id: int, _: Admin, repo: TemplateRepo):
     operation_id="create_mail_template",
 )
 async def create_mail_template(
-    body: MailTemplateRequest, user: Admin, repo: TemplateRepo, renderer: Renderer
+    body: MailTemplateRequest, user: Admin, repo: TemplateRepo, renderer: Renderer, contents: Contents
 ):
-    return await CreateMailTemplateCommand(repo, renderer).execute(body, user.email)
+    return await CreateMailTemplateCommand(repo, renderer, contents).execute(body, user.email)
 
 
 @templates_router.put(
     "/mail-templates/{template_id}", response_model=MailTemplateResponse, operation_id="update_mail_template"
 )
 async def update_mail_template(
-    template_id: int, body: MailTemplateRequest, user: Admin, repo: TemplateRepo, renderer: Renderer
+    template_id: int,
+    body: MailTemplateRequest,
+    user: Admin,
+    repo: TemplateRepo,
+    renderer: Renderer,
+    contents: Contents,
 ):
-    return _found(await UpdateMailTemplateCommand(repo, renderer).execute(template_id, body, user.email))
+    command = UpdateMailTemplateCommand(repo, renderer, contents)
+    return _found(await command.execute(template_id, body, user.email))
 
 
 @templates_router.delete(
@@ -163,11 +175,28 @@ async def preview_mail_template(body: MailPreviewRequest, _: Admin, audience: Au
     )
 
 
+@templates_router.post(
+    "/mail-templates/preview-content", response_model=MailPreviewResponse, operation_id="preview_mail_content"
+)
+async def preview_mail_content(
+    body: MailContentPreviewRequest,
+    _: ContentWriter,
+    audience: Audience,
+    templates: TemplateRepo,
+    renderer: Renderer,
+):
+    query = PreviewContentQuery(
+        audience, templates, renderer, get_unsubscribe_links(), get_content_preview_template()
+    )
+    return _found(await query.execute(body), _OCCURRENCE_NOT_FOUND)
+
+
 @templates_router.get(
     "/mail-variables", response_model=list[MailVariableResponse], operation_id="get_mail_variables"
 )
-async def get_mail_variables(_: Admin):
-    return GetMailVariablesQuery().execute()
+async def get_mail_variables(_: Admin, contents: Contents, occurrence_id: int | None = None):
+    """With the fields of an occurrence, or of all of them."""
+    return await GetMailVariablesQuery(contents).execute(occurrence_id)
 
 
 # ── Campaigns ─────────────────────────────────────────────

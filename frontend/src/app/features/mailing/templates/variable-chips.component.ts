@@ -1,38 +1,70 @@
-import { Component, inject, OnInit, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { MailTemplatesClient, MailVariableResponse } from '../../../core/api/api-client';
+import {
+  MailTemplatesClient,
+  MailVariableResponse,
+  VariableGroup,
+} from '../../../core/api/api-client';
+
+const GROUPS = [
+  { id: VariableGroup.Recipient, label: 'Destinataire' },
+  { id: VariableGroup.Team, label: 'Équipe' },
+  { id: VariableGroup.Edition, label: 'Édition' },
+  { id: VariableGroup.Lists, label: 'Listes' },
+];
 
 /** What a template may use. A click asks to insert it where the cursor is. */
 @Component({
   selector: 'app-variable-chips',
   imports: [ButtonModule, TooltipModule],
   template: `
-    <div class="flex flex-wrap gap-1">
-      @for (variable of variables(); track variable.name) {
-        <p-button
-          [label]="variable.name"
-          size="small"
-          severity="secondary"
-          [outlined]="true"
-          styleClass="py-1 px-2 text-xs font-mono"
-          [pTooltip]="variable.description + ' — ex. ' + variable.example"
-          tooltipPosition="top"
-          (onClick)="insert.emit(snippet(variable))"
-        />
-      }
-    </div>
+    @for (group of groups(); track group.id) {
+      <div class="flex flex-wrap align-items-center gap-1 mb-1">
+        <span class="text-xs text-color-secondary group">{{ group.label }}</span>
+        @for (variable of group.variables; track variable.name) {
+          <p-button
+            [label]="variable.name"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="py-1 px-2 text-xs font-mono"
+            [pTooltip]="variable.description + ' — ex. ' + variable.example"
+            tooltipPosition="top"
+            (onClick)="insert.emit(snippet(variable))"
+          />
+        }
+      </div>
+    }
+  `,
+  styles: `
+    .group {
+      width: 5.5rem;
+    }
   `,
 })
-export class VariableChipsComponent implements OnInit {
+export class VariableChipsComponent {
   private readonly client = inject(MailTemplatesClient);
 
+  /** Shows the fields of this edition; without one, those of every edition. */
+  readonly occurrenceId = input<number>();
   readonly insert = output<string>();
-  readonly variables = signal<MailVariableResponse[]>([]);
+  private readonly variables = signal<MailVariableResponse[]>([]);
+  readonly groups = computed(() =>
+    GROUPS.map((group) => ({
+      ...group,
+      variables: this.variables().filter((variable) => variable.group === group.id),
+    })).filter((group) => group.variables.length),
+  );
 
-  ngOnInit(): void {
-    this.client.get_mail_variables().subscribe((variables) => this.variables.set(variables));
+  constructor() {
+    effect((onCleanup) => {
+      const loading = this.client
+        .get_mail_variables(this.occurrenceId())
+        .subscribe((variables) => this.variables.set(variables));
+      onCleanup(() => loading.unsubscribe());
+    });
   }
 
   /** A value is inserted as `{{ name }}`; a condition or a list as its example block. */

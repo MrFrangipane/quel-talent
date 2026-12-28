@@ -1,4 +1,9 @@
+from dataclasses import replace
+
+from app.content.domain.models.content import EditionContent
+from app.content.domain.repositories.content_repository import ContentRepository
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.mailing.domain.models.content_sheet import ContentSheet
 from app.mailing.domain.models.recipient import (
     Audience,
     AudienceOccurrence,
@@ -10,7 +15,7 @@ from app.mailing.domain.models.recipient import (
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
-from app.ticketing.domain.models.attendee import Attendee
+from app.ticketing.domain.models.attendee import Attendee, Team
 from app.ticketing.domain.models.invitee import normalize_email
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
 from app.ticketing.domain.repositories.invitee_repository import InviteeRepository
@@ -31,6 +36,7 @@ class TicketingMailAudience(MailAudience):
         assignment_repo: AttendeeAssignmentRepository,
         team_repo: TeamRepository,
         invitee_repo: InviteeRepository,
+        content_repo: ContentRepository,
     ):
         self._event_repo = event_repo
         self._occurrence_repo = occurrence_repo
@@ -38,29 +44,43 @@ class TicketingMailAudience(MailAudience):
         self._assignment_repo = assignment_repo
         self._team_repo = team_repo
         self._invitee_repo = invitee_repo
+        self._content_repo = content_repo
 
-    async def load(self, occurrence_id: int) -> Audience | None:
+    async def load_occurrence(self, occurrence_id: int) -> AudienceOccurrence | None:
         occurrence = await self._occurrence_repo.find_occurrence_by_id(occurrence_id)
         if occurrence is None or occurrence.is_deleted:
             return None
         event = await self._event_repo.find_event_by_id(occurrence.event_id)
-        audience_occurrence = AudienceOccurrence(
+        fields = tuple(await self._content_repo.get_fields(occurrence_id))
+        edition = await self._content_repo.find_edition(occurrence_id)
+        described = AudienceOccurrence(
             id=occurrence_id,
             name=occurrence.name,
             date=occurrence.date,
             event_name=event.name if event else "",
             ticket_url=await self._ticket_url(list(occurrence.helloasso_slugs)),
+            edition=ContentSheet(**_sheet(edition)) if edition else None,
+            fields=fields,
         )
+        teams = tuple(
+            RecipientTeam(**_sheet(team), fields=described.team_fields, id=team.id)
+            for team in await self._team_repo.get_all_teams(occurrence_id)
+            if team.id is not None
+        )
+        return replace(described, teams=teams)
+
+    async def load(self, occurrence_id: int) -> Audience | None:
+        audience_occurrence = await self.load_occurrence(occurrence_id)
+        occurrence = await self._occurrence_repo.find_occurrence_by_id(occurrence_id)
+        if audience_occurrence is None or occurrence is None:
+            return None
+        teams = {team.id: team for team in audience_occurrence.teams}
         ticketed = TicketedOccurrence(
             id=occurrence_id,
             event_name=audience_occurrence.event_name,
             occurrence_name=occurrence.name,
             helloasso_slugs=list(occurrence.helloasso_slugs),
         )
-        teams = {
-            team.id: RecipientTeam(team.id, team.name, team.color)
-            for team in await self._team_repo.get_all_teams(occurrence_id)
-        }
         attendees = await load_attendees(ticketed, self._catalog, self._assignment_repo)
         matching = match_invitees(await self._invitee_repo.get_invitees(occurrence_id), attendees)
 
@@ -116,3 +136,17 @@ class TicketingMailAudience(MailAudience):
     async def _ticket_url(self, slugs: list[str]) -> str:
         event = await self._catalog.get_event(slugs[0]) if slugs else None
         return event.url if event else ""
+
+
+def _sheet(content: Team | EditionContent) -> dict:
+    return {
+        "name": content.name,
+        "color": content.color,
+        "secondary_color": content.secondary_color,
+        "background_color": content.background_color,
+        "text_color": content.text_color,
+        "banner": content.banner_url,
+        "logo": content.logo_url,
+        "description": content.description,
+        "field_values": content.field_values,
+    }

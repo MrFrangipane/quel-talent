@@ -2,6 +2,7 @@ from sqlalchemy import Table, delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # The ORM modules register their tables on Base.metadata; the import writes every context's tables.
+from app.content.infrastructure.persistence import sqlalchemy_content_orm  # noqa: F401
 from app.departments.infrastructure.persistence import sqlalchemy_department_orm  # noqa: F401
 from app.events.infrastructure.persistence import sqlalchemy_event_orm  # noqa: F401
 from app.finance.infrastructure.persistence import sqlalchemy_finance_orm  # noqa: F401
@@ -9,6 +10,7 @@ from app.finance.infrastructure.persistence.sqlalchemy_finance_orm import ProofS
 from app.legacy_import.domain.models.legacy_import import TargetRows
 from app.legacy_import.domain.services.ports import LegacyDataStore
 from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
+from app.media.infrastructure.persistence import sqlalchemy_media_orm  # noqa: F401
 from app.shared.persistence.sqlalchemy_database import Base
 from app.surveys.infrastructure.persistence import sqlalchemy_survey_orm  # noqa: F401
 from app.ticketing.infrastructure.persistence import sqlalchemy_attendee_orm  # noqa: F401
@@ -37,6 +39,9 @@ CLEARED_TABLES = (
     "mail_deliveries",
     "mail_campaigns",
     "invitees",
+    "media_files",
+    "content_fields",
+    "edition_contents",
 )
 
 

@@ -1,7 +1,9 @@
+from collections import Counter
 from dataclasses import dataclass, field
 
+from app.mailing.domain.models.content_sheet import MissingValue
 from app.mailing.domain.models.mail_template import MailTemplate
-from app.mailing.domain.models.recipient import RecipientContext, attendee_contact_key
+from app.mailing.domain.models.recipient import RecipientContext, allowed_variable_names, attendee_contact_key
 from app.mailing.domain.models.recipient_filter import RecipientFilter
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
@@ -41,6 +43,10 @@ class CampaignPlan:
     def recipients(self) -> list[RecipientContext]:
         return [p.recipient for p in self.rendered] + [f.recipient for f in self.failures]
 
+    def missing(self) -> list[tuple[MissingValue, int]]:
+        """What the emails write that nobody filled in, and for how many people. Most people first."""
+        return Counter(value for planned in self.rendered for value in planned.mail.missing).most_common()
+
 
 class CampaignPlanner:
     def __init__(
@@ -79,11 +85,21 @@ class CampaignPlanner:
         recipients = [r for r in not_received if r.email not in suppressed]
         plan.excluded_unsubscribed = len(not_received) - len(recipients)
 
+        # A field this edition does not have: nobody can get the email.
+        problems = self._renderer.check(
+            template.subject, template.body_mjml, allowed_variable_names(loaded.occurrence.fields)
+        )
+        if problems:
+            plan.failures = [RenderingFailure(recipient, "\n".join(problems)) for recipient in recipients]
+            return plan
         for recipient in recipients:
             token = new_unsubscribe_token()
             try:
                 mail = self._renderer.render(
-                    template.subject, template.body_mjml, recipient.variables(), self._links.page_url(token)
+                    template.subject,
+                    template.body_mjml,
+                    recipient.variables(),
+                    self._links.page_url(token),
                 )
                 plan.rendered.append(PlannedMail(recipient, mail, token))
             except MailRenderingError as error:

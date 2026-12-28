@@ -15,9 +15,19 @@ class AttendeeAssignment:
 
 @dataclass
 class Team:
+    """`name` and `color` are used everywhere; the rest is for the emails (empty when unused), the same as an
+    edition's `EditionContent`. In `description`, `**…**` is bold and `__…__` italic."""
+
     occurrence_id: int
     name: str
     color: str
+    secondary_color: str = ""
+    background_color: str = ""
+    text_color: str = ""
+    banner_url: str = ""
+    logo_url: str = ""
+    description: str = ""
+    field_values: dict[str, str] = field(default_factory=dict)  # by key of the edition's fields
     id: int | None = None
 
 

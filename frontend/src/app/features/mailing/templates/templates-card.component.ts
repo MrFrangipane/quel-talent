@@ -5,6 +5,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 
 import { MailTemplatesClient, MailTemplateSummaryResponse } from '../../../core/api/api-client';
 import { apiErrorMessage } from '../../../core/utils/api-error';
@@ -13,7 +14,7 @@ import { fromApiDateTime } from '../mailing-model';
 /** Configuration › Emails: the email templates, shared by every edition. */
 @Component({
   selector: 'app-templates-card',
-  imports: [DatePipe, RouterLink, ButtonModule, CardModule, TableModule],
+  imports: [DatePipe, RouterLink, ButtonModule, CardModule, TableModule, TagModule],
   template: `
     <p-card header="Modèles d'email">
       <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -47,7 +48,16 @@ import { fromApiDateTime } from '../mailing-model';
         <ng-template #body let-template>
           <tr class="cursor-pointer" (click)="open(template)">
             <td>
-              <div class="font-semibold">{{ template.name }}</div>
+              <div class="font-semibold">
+                {{ template.name }}
+                @if (template.preview_scope) {
+                  <p-tag
+                    [value]="template.preview_scope === 'team' ? scopeTags.team : scopeTags.edition"
+                    severity="secondary"
+                    styleClass="ml-1"
+                  />
+                }
+              </div>
               <div class="md:hidden text-xs text-color-secondary">{{ template.subject }}</div>
             </td>
             <td class="hidden md:table-cell">{{ template.subject }}</td>
@@ -57,13 +67,21 @@ import { fromApiDateTime } from '../mailing-model';
                 <div class="text-xs">{{ template.updated_by_email }}</div>
               }
             </td>
-            <td class="text-right">
+            <td class="text-right white-space-nowrap">
+              <p-button
+                icon="pi pi-clone"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                [ariaLabel]="'Dupliquer ' + template.name"
+                (onClick)="duplicate(template, $event)"
+              />
               <p-button
                 icon="pi pi-trash"
                 severity="danger"
                 [text]="true"
                 [rounded]="true"
-                ariaLabel="Supprimer"
+                [ariaLabel]="'Supprimer ' + template.name"
                 [loading]="deletingId() === template.id"
                 (onClick)="remove(template, $event)"
               />
@@ -87,6 +105,7 @@ export class TemplatesCardComponent implements OnInit {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
 
+  readonly scopeTags = { team: 'Aperçu des équipes', edition: "Aperçu de l'édition" };
   readonly templates = signal<MailTemplateSummaryResponse[]>([]);
   readonly loading = signal(false);
   readonly deletingId = signal<number | null>(null);
@@ -111,6 +130,11 @@ export class TemplatesCardComponent implements OnInit {
 
   open(template: MailTemplateSummaryResponse): void {
     this.router.navigate(['/mailing/templates', template.id]);
+  }
+
+  duplicate(template: MailTemplateSummaryResponse, event: Event): void {
+    event.stopPropagation();
+    this.router.navigate(['/mailing/templates/new'], { queryParams: { copy: template.id } });
   }
 
   remove(template: MailTemplateSummaryResponse, event: Event): void {

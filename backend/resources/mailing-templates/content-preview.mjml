@@ -1,0 +1,30 @@
+{# Shown in Contenu until a template is chosen for it (Modèle › Aperçu des fiches). #}
+{% set sheet = team or edition %}
+{% set background = sheet.background_color or '#ffffff' %}
+{% set text = sheet.text_color or background|readable %}
+<mj-body background-color="{{ background }}">
+  {% if sheet.banner %}
+  <mj-section padding="0"><mj-column><mj-image src="{{ sheet.banner }}" alt="{{ sheet.name }}" padding="0" /></mj-column></mj-section>
+  {% endif %}
+  {% if sheet.logo %}
+  <mj-section padding="16px 0 0 0"><mj-column><mj-image src="{{ sheet.logo }}" alt="" width="120px" /></mj-column></mj-section>
+  {% endif %}
+  <mj-section background-color="{{ sheet.color or background }}" padding="16px 0">
+    <mj-column>
+      <mj-text align="center" font-family="Helvetica, Arial, sans-serif" font-size="24px" font-weight="bold" color="{{ sheet.color|readable or text }}">{{ sheet.name }}</mj-text>
+    </mj-column>
+  </mj-section>
+  {% if sheet.secondary_color %}
+  <mj-section background-color="{{ sheet.secondary_color }}" padding="0"><mj-column><mj-spacer height="6px" /></mj-column></mj-section>
+  {% endif %}
+  <mj-section padding="16px 0">
+    <mj-column>
+      {% if sheet.description %}
+      <mj-text font-family="Helvetica, Arial, sans-serif" font-size="15px" line-height="1.5" color="{{ text }}">{{ sheet.description }}</mj-text>
+      {% endif %}
+      {% for detail in sheet.details %}
+      <mj-text font-family="Helvetica, Arial, sans-serif" font-size="15px" line-height="1.5" color="{{ text }}" padding="4px 25px"><strong>{{ detail.label }} :</strong> {{ detail.value }}</mj-text>
+      {% endfor %}
+    </mj-column>
+  </mj-section>
+</mj-body>

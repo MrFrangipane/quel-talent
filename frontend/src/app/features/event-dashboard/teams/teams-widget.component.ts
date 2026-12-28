@@ -1,11 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
-import { ColorPickerModule } from 'primeng/colorpicker';
-import { DialogModule } from 'primeng/dialog';
 import { FieldsetModule } from 'primeng/fieldset';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -22,7 +21,6 @@ import {
   BulkAssignmentRequest,
   IBulkAssignmentRequest,
   OccurrenceResponse,
-  TeamRequest,
   TeamResponse,
   TeamsClient,
 } from '../../../core/api/api-client';
@@ -31,21 +29,17 @@ import { LayoutService } from '../../../core/layout.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadFile } from '../../../core/utils/files';
 import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 import { AttendeeRow, countRows, filterRows, TeamFilter, toAttendeeRow } from './attendee-rows';
 import { TeamCardsComponent } from './team-cards.component';
 
 @Component({
   selector: 'app-teams-widget',
   imports: [
-    BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     NgTemplateOutlet,
     FormsModule,
     ButtonModule,
     CheckboxModule,
-    ColorPickerModule,
-    DialogModule,
     FieldsetModule,
     IconFieldModule,
     InputIconModule,
@@ -54,6 +48,7 @@ import { TeamCardsComponent } from './team-cards.component';
     SelectModule,
     TableModule,
     TeamCardsComponent,
+    RouterLink,
   ],
   templateUrl: './teams-widget.component.html',
   styles: `
@@ -98,13 +93,12 @@ export class TeamsWidgetComponent {
   readonly teams = signal<TeamResponse[]>([]);
   readonly loading = signal(false);
   readonly assigning = signal(false);
-  readonly teamsDialogVisible = signal(false);
-  newTeamName = '';
-  newTeamColor = '#ec4899';
-  readonly editedTeamId = signal<number | null>(null);
-  readonly savingTeam = signal(false);
-  editedTeamName = '';
-  editedTeamColor = '';
+  readonly loaded = signal(false);
+  /** Teams are created and described in Contenu. */
+  readonly contentParams = computed(() => ({
+    occurrence_id: this.occurrence().id,
+    dashboard_widget: 'content',
+  }));
 
   readonly teamsById = computed(() => new Map(this.teams().map((team) => [team.id, team])));
   readonly rows = computed<AttendeeRow[]>(() =>
@@ -184,6 +178,7 @@ export class TeamsWidgetComponent {
 
   load(): void {
     const occurrenceId = this.occurrence().id;
+    this.loaded.set(false);
     this.loading.set(true);
     forkJoin({
       attendees: this.attendeesClient.get_attendees(occurrenceId),
@@ -192,6 +187,7 @@ export class TeamsWidgetComponent {
       next: ({ attendees, teams }) => {
         this.attendees.set(attendees);
         this.teams.set(teams);
+        this.loaded.set(true);
         this.loading.set(false);
       },
       error: (error) => {
@@ -306,64 +302,6 @@ export class TeamsWidgetComponent {
     });
   }
 
-  createTeam(): void {
-    const name = this.newTeamName.trim();
-    if (!name) return;
-    const color = this.newTeamColor.startsWith('#') ? this.newTeamColor : `#${this.newTeamColor}`;
-    this.teamsClient.create_team(this.occurrence().id, new TeamRequest({ name, color })).subscribe({
-      next: (team) => {
-        this.teams.update((teams) => [...teams, team]);
-        this.newTeamName = '';
-      },
-      error: (error) => this.error(error),
-    });
-  }
-
-  editTeam(team: TeamResponse): void {
-    this.editedTeamName = team.name;
-    this.editedTeamColor = team.color;
-    this.editedTeamId.set(team.id);
-  }
-
-  saveTeam(): void {
-    const id = this.editedTeamId();
-    const name = this.editedTeamName.trim();
-    if (id === null || !name || this.savingTeam()) return;
-    this.savingTeam.set(true);
-    this.teamsClient
-      .update_team(id, new TeamRequest({ name, color: this.editedTeamColor }))
-      .subscribe({
-        next: () => {
-          this.savingTeam.set(false);
-          this.editedTeamId.set(null);
-          this.refreshTeams();
-        },
-        error: (error) => {
-          this.savingTeam.set(false);
-          this.error(error);
-        },
-      });
-  }
-
-  removeTeam(team: TeamResponse): void {
-    this.confirmationService.confirm({
-      header: 'Supprimer une équipe',
-      message: `Supprimer l'équipe ${team.name} ? Ses membres n'auront plus d'équipe.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () =>
-        this.teamsClient.delete_team(team.id).subscribe({
-          next: () => {
-            if (this.teamFilter() === team.id) this.teamFilter.set(null);
-            this.load();
-          },
-          error: (error) => this.error(error),
-        }),
-    });
-  }
-
   private assignRandomTeams(reshuffle: boolean, summary: string): void {
     this.assigning.set(true);
     this.attendeesClient.assign_random_teams(this.occurrence().id, reshuffle).subscribe({
@@ -386,13 +324,6 @@ export class TeamsWidgetComponent {
     this.attendees.update((items) =>
       items.map((item) => (item.id === id ? new AttendeeResponse({ ...item, ...change }) : item)),
     );
-  }
-
-  private refreshTeams(): void {
-    this.teamsClient.get_teams(this.occurrence().id).subscribe({
-      next: (teams) => this.teams.set(teams),
-      error: (error) => this.error(error),
-    });
   }
 
   private error(error: unknown): void {

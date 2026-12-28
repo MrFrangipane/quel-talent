@@ -3,6 +3,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.mailing.domain.models.content_sheet import MissingValue
 from app.shared.domain.errors import BusinessRuleViolation
 
 
@@ -11,6 +12,7 @@ class RenderedMail:
     subject: str
     html: str
     text: str
+    missing: tuple[MissingValue, ...] = ()  # what it writes that nobody filled in
 
 
 class MailRenderingError(BusinessRuleViolation):
@@ -18,21 +20,18 @@ class MailRenderingError(BusinessRuleViolation):
 
 
 class MailRenderer(ABC):
-    """Turns a template written by a user (subject + MJML body with `{{ variables }}`) into an email."""
+    """Turns a template written by a user (subject + MJML email with `{{ variables }}`) into an email."""
 
     @abstractmethod
     def check(self, subject: str, body_mjml: str, allowed_variables: Collection[str]) -> list[str]:
         """Problems that stop the template from being saved: syntax errors (Jinja or MJML) and
-        variables not in `allowed_variables` (top-level names, e.g. `team` for `{{ team.name }}`).
+        variables or fields not in `allowed_variables` (dotted names, e.g. `team` and `team.name`; the
+        fields of a variable listed without any are not checked).
         Empty when valid."""
 
     @abstractmethod
     def render(
-        self,
-        subject: str,
-        body_mjml: str,
-        variables: Mapping[str, Any],
-        unsubscribe_url: str = "",
+        self, subject: str, body_mjml: str, variables: Mapping[str, Any], unsubscribe_url: str = ""
     ) -> RenderedMail:
-        """The complete email: subject, body inside the common layout (with the unsubscribe link when
-        given), plain-text version. Raises `MailRenderingError`."""
+        """The complete email: subject, the template's email followed by the unsubscribe footer, plain-text
+        version, and the empty values it wrote. Raises `MailRenderingError`."""
