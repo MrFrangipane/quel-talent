@@ -52,7 +52,7 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
             [accept]="mode() === 'image' ? IMAGES : IMAGES + ',.pdf'"
             (change)="upload(fileInput)"
           />
-          <span class="text-sm text-color-secondary">
+          <span class="text-sm text-orange-600">
             Toute personne qui a l'adresse d'un fichier peut l'ouvrir, sans compte.
           </span>
         </div>

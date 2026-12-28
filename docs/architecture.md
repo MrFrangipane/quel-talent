@@ -74,6 +74,17 @@ their own `admin` role or deactivate themselves.
 2. The use case works in a single transaction, saved when the request ends and cancelled on any error.
 3. An email cannot be taken back, so generating an expense report saves first (`UnitOfWork`), then sends.
 
+## People: invitees and ticket holders
+
+*Personnes* shows one row per person: an invitee, a HelloAsso ticket holder, or both when they are matched
+(`ticketing/domain/services/invitee_matching.py`). HelloAsso only gives the buyer's email, so the friends of a buyer
+are known by name only. An invitee is a holder when an admin said so, when their email bought a single ticket, or when
+one of the tickets it bought has their name. Anything less sure is never matched, but asked about (`checks()`, « À
+vérifier »); the answer is saved on the invitee (`linked_attendee_id`, `other_attendee_ids`).
+
+Only ticket holders have a team or are staff. The invite list and the emails are for admins: staff and accountants get
+the same tab with the ticket holders and their teams.
+
 ## Email campaigns
 
 An admin writes a template (the whole email in MJML, with Jinja variables, rendered in a sandbox), picks the

@@ -222,20 +222,26 @@ export function reachable(contacts: MailContactResponse[]): MailContactResponse[
   return contacts.filter((contact) => !isDeclined(contact) && !contact.unsubscribed);
 }
 
+/** Lower case without accents: "helene" finds "Hélène". */
+function searchable(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
 export function filterContacts(
   contacts: MailContactResponse[],
   filter: ContactFilter,
 ): MailContactResponse[] {
-  const search = filter.search.trim().toLowerCase();
+  const words = searchable(filter.search).split(/\s+/).filter(Boolean);
   const rows = contacts.filter(
     (contact) =>
       (!filter.status || matchesStatus(contact, filter.status)) &&
       (!filter.groups.length || filter.groups.includes(contact.group)) &&
       (filter.notReceivedSeriesId === null || !hasReceived(contact, filter.notReceivedSeriesId)) &&
       matchesTicketCriteria(contact, filter) &&
-      (!search ||
-        contact.full_name.toLowerCase().includes(search) ||
-        contact.email.toLowerCase().includes(search)),
+      words.every((word) => searchable(`${contact.full_name} ${contact.email}`).includes(word)),
   );
   // The waiting list reads in order: by place in line, then whoever was offered a place directly.
   if (filter.status === 'waitlist') {
