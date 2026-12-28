@@ -10873,6 +10873,8 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
     date!: string;
     description!: string;
     comment!: string;
+    reviewed_by_user_id!: string | undefined;
+    reviewed_at!: string | undefined;
     is_internal!: boolean;
     is_deleted!: boolean;
     is_locked!: boolean;
@@ -10911,6 +10913,8 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
             this.date = _data["date"];
             this.description = _data["description"];
             this.comment = _data["comment"];
+            this.reviewed_by_user_id = _data["reviewed_by_user_id"];
+            this.reviewed_at = _data["reviewed_at"];
             this.is_internal = _data["is_internal"];
             this.is_deleted = _data["is_deleted"];
             this.is_locked = _data["is_locked"];
@@ -10944,6 +10948,8 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
         data["date"] = this.date;
         data["description"] = this.description;
         data["comment"] = this.comment;
+        data["reviewed_by_user_id"] = this.reviewed_by_user_id;
+        data["reviewed_at"] = this.reviewed_at;
         data["is_internal"] = this.is_internal;
         data["is_deleted"] = this.is_deleted;
         data["is_locked"] = this.is_locked;
@@ -10966,6 +10972,8 @@ export interface IExpenseProofResponse {
     date: string;
     description: string;
     comment: string;
+    reviewed_by_user_id: string | undefined;
+    reviewed_at: string | undefined;
     is_internal: boolean;
     is_deleted: boolean;
     is_locked: boolean;

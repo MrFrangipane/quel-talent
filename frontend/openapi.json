@@ -7564,6 +7564,18 @@
             "type": "string",
             "title": "Comment"
           },
+          "reviewed_by_user_id": {
+            "title": "Reviewed By User Id",
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reviewed_at": {
+            "title": "Reviewed At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "is_internal": {
             "type": "boolean",
             "title": "Is Internal"
@@ -7605,6 +7617,8 @@
           "date",
           "description",
           "comment",
+          "reviewed_by_user_id",
+          "reviewed_at",
           "is_internal",
           "is_deleted",
           "is_locked",
