@@ -14,8 +14,10 @@ import {
   EventResponse,
   OccurrenceResponse,
   OccurrencesClient,
+  Permission,
   UpdateOccurrenceRequest,
 } from '../../../../core/api/api-client';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../../../core/utils/dates';
@@ -53,13 +55,15 @@ import { OccurrenceFieldsComponent, OccurrenceForm } from './occurrence-fields.c
           <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
           <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
         </p-select>
-        <p-button
-          label="Nouvelle occurrence"
-          icon="pi pi-plus"
-          size="small"
-          [disabled]="!event()"
-          (onClick)="openNew()"
-        />
+        @if (authService.can(Permission.Create_events)) {
+          <p-button
+            label="Nouvelle occurrence"
+            icon="pi pi-plus"
+            size="small"
+            [disabled]="!event()"
+            (onClick)="openNew()"
+          />
+        }
       </div>
       <p-table
         [value]="items()"
@@ -132,6 +136,8 @@ import { OccurrenceFieldsComponent, OccurrenceForm } from './occurrence-fields.c
 })
 export class OccurrencesCardComponent extends EditableCard<OccurrenceResponse, OccurrenceForm> {
   readonly store = inject(ReferenceDataStore);
+  readonly authService = inject(AuthService);
+  readonly Permission = Permission;
   private readonly client = inject(OccurrencesClient);
   private readonly confirmationService = inject(ConfirmationService);
 
