@@ -6,7 +6,8 @@ from fastapi import Depends, HTTPException, Query, status
 
 from app.config import settings
 from app.identity.dependencies import get_user_repo
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.permission import Permission
+from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.maintenance.domain.services.ports import BackupBundler, DatabaseDumper, DownloadLinkSigner
 from app.maintenance.infrastructure.database_dumpers import database_dumper_for
@@ -36,11 +37,11 @@ async def require_admin_download_link(
     repo: Annotated[UserRepository, Depends(get_user_repo)],
 ) -> User:
     """Auth for links followed by the browser itself (no Authorization header): the signed token,
-    and its user must still be an active admin."""
+    and its user must still be active and allowed to."""
     user_id = signer.verify(token)
     user = await repo.find_user_by_id(user_id) if user_id else None
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Lien de téléchargement expiré")
-    if not user.has_any_role(Role.ADMIN):
+    if not user.can(Permission.MANAGE_DATA):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     return user

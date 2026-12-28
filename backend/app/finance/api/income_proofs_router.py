@@ -36,7 +36,8 @@ from app.finance.domain.repositories.proof_repository import IncomeProofReposito
 from app.finance.domain.repositories.reference_repository import IncomeTypeRepository
 from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.finance_directory import FinanceDirectory
-from app.identity.dependencies import require_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.shared.application.money import PositiveMoney
 
@@ -61,7 +62,7 @@ async def submit_income_proof(
     date: Annotated[datetime.date, Form()],
     description: Annotated[str, Form(min_length=1, max_length=2000)],
     file: Annotated[UploadFile, File()],
-    current_user: Annotated[User, Depends(require_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
     type_repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
@@ -86,7 +87,7 @@ async def submit_income_proof(
 
 @router.get("/income-proofs", response_model=list[IncomeProofResponse], operation_id="get_income_proofs")
 async def get_income_proofs(
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
     occurrence_id: Annotated[int | None, Query()] = None,
 ):
@@ -99,7 +100,7 @@ async def get_income_proofs(
 async def update_income_proof(
     proof_id: int,
     body: UpdateIncomeProofRequest,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
     type_repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
     directory: Annotated[FinanceDirectory, Depends(get_finance_directory)],
@@ -117,7 +118,7 @@ async def update_income_proof(
 )
 async def mark_income_proof_deleted(
     proof_id: int,
-    current_user: Annotated[User, Depends(require_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
 ):
     result = await SetIncomeProofDeletedCommand(repo).execute(actor_of(current_user), proof_id, True)
@@ -133,7 +134,7 @@ async def mark_income_proof_deleted(
 )
 async def restore_income_proof(
     proof_id: int,
-    current_user: Annotated[User, Depends(require_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
 ):
     result = await SetIncomeProofDeletedCommand(repo).execute(actor_of(current_user), proof_id, False)
@@ -151,7 +152,7 @@ async def restore_income_proof(
 async def get_income_proof_page(
     proof_id: int,
     page: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
     thumbnail: Annotated[bool, Query()] = False,
@@ -170,7 +171,7 @@ async def get_income_proof_page(
 )
 async def get_income_proof_file(
     proof_id: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
 ):

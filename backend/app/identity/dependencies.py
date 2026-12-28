@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Callable, Coroutine
+from functools import cache
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, status
@@ -7,7 +8,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.permission import Permission
+from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.identity.domain.services.identity_provider import IdentityProvider
 from app.identity.domain.services.token_service import TokenService
@@ -91,18 +93,14 @@ async def get_current_user(
     return user
 
 
-def require_roles(*roles: Role) -> Callable[..., Coroutine[Any, Any, User]]:
-    """Guard factory: the user needs any of `roles` (admins always pass)."""
+@cache  # one guard per permission: FastAPI runs a dependency once per request
+def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, Any, User]]:
+    """Guard factory: the user needs a role that gives `permission`."""
 
     async def guard(current_user: Annotated[User, Depends(get_current_user)]) -> User:
-        if not current_user.has_any_role(*roles):
+        if not current_user.can(permission):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
         return current_user
 
+    guard.permission = permission  # read by tests/test_openapi.py
     return guard
-
-
-require_staff = require_roles(Role.STAFF)
-require_accountant = require_roles(Role.ACCOUNTANT)
-require_admin = require_roles(Role.ADMIN)
-require_staff_or_accountant = require_roles(Role.STAFF, Role.ACCOUNTANT)

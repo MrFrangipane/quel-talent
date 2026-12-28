@@ -17,13 +17,14 @@ from app.content.application.dto.content_dto import (
 )
 from app.content.dependencies import get_content_repo, get_edition_contents
 from app.content.domain.repositories.content_repository import ContentRepository
-from app.identity.dependencies import require_admin, require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 
 content_router = APIRouter()
 
-Writer = Annotated[User, Depends(require_staff_or_accountant)]
-Admin = Annotated[User, Depends(require_admin)]
+ContentWriter = Annotated[User, Depends(require_permission(Permission.WRITE_CONTENT))]
+Configurator = Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))]
 Repo = Annotated[ContentRepository, Depends(get_content_repo)]
 Contents = Annotated[EditionContents, Depends(get_edition_contents)]
 
@@ -39,7 +40,7 @@ def _found(result):
     response_model=EditionContentResponse,
     operation_id="get_edition_content",
 )
-async def get_edition_content(occurrence_id: int, _: Writer, contents: Contents):
+async def get_edition_content(occurrence_id: int, _: ContentWriter, contents: Contents):
     return _found(await GetEditionContentQuery(contents).execute(occurrence_id))
 
 
@@ -49,7 +50,7 @@ async def get_edition_content(occurrence_id: int, _: Writer, contents: Contents)
     operation_id="save_edition_content",
 )
 async def save_edition_content(
-    occurrence_id: int, body: EditionContentRequest, _: Writer, repo: Repo, contents: Contents
+    occurrence_id: int, body: EditionContentRequest, _: ContentWriter, repo: Repo, contents: Contents
 ):
     return _found(await SaveEditionContentCommand(repo, contents).execute(occurrence_id, body))
 
@@ -59,7 +60,7 @@ async def save_edition_content(
     response_model=list[ContentFieldResponse],
     operation_id="get_content_fields",
 )
-async def get_content_fields(occurrence_id: int, _: Writer, repo: Repo):
+async def get_content_fields(occurrence_id: int, _: ContentWriter, repo: Repo):
     return [to_field_response(field) for field in await repo.get_fields(occurrence_id)]
 
 
@@ -69,6 +70,6 @@ async def get_content_fields(occurrence_id: int, _: Writer, repo: Repo):
     operation_id="save_content_fields",
 )
 async def save_content_fields(
-    occurrence_id: int, body: ContentFieldsRequest, _: Admin, repo: Repo, contents: Contents
+    occurrence_id: int, body: ContentFieldsRequest, _: Configurator, repo: Repo, contents: Contents
 ):
     return _found(await SaveContentFieldsCommand(repo, contents).execute(occurrence_id, body))

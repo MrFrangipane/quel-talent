@@ -12,7 +12,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import {
   DepartmentBudgetRequest,
   DepartmentBudgetsClient,
-  Role,
+  Permission,
 } from '../../../core/api/api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
@@ -46,6 +46,7 @@ type Person = 'chief' | 'deputyChief' | 'deputyChief2';
 export class DepartmentEditDialogComponent {
   /** Only accountants (and admins) set allocations; the API refuses it to staff. */
   readonly authService = inject(AuthService);
+  readonly Permission = Permission;
   private readonly store = inject(ReferenceDataStore);
   private readonly client = inject(DepartmentBudgetsClient);
   private readonly messageService = inject(MessageService);
@@ -64,13 +65,11 @@ export class DepartmentEditDialogComponent {
   ];
   people: Record<Person, string | null> = { chief: null, deputyChief: null, deputyChief2: null };
 
+  /** Active members of the association: those who may submit expenses. */
   readonly staffMembers = computed(() =>
     this.store
       .users()
-      .filter(
-        (user) =>
-          user.is_active && (user.roles.includes(Role.Staff) || user.roles.includes(Role.Admin)),
-      )
+      .filter((user) => user.is_active && user.permissions.includes(Permission.Submit_expenses))
       .sort((a, b) => a.display_name.localeCompare(b.display_name)),
   );
 

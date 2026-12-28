@@ -81,7 +81,7 @@
     <span>Nom</span>
     <input pInputText [ngModel]="form().surname" (ngModelChange)="updateForm('surname', $event)" />
   </label>
-  <div class="flex flex-wrap gap-3">
+  <div class="flex flex-column gap-3">
     @for (role of roles; track role) {
       <div class="flex align-items-center">
         <p-checkbox
@@ -91,7 +91,10 @@
           (ngModelChange)="toggleRole(role, $event)"
           [disabled]="isSelf() && role === 'admin'"
         />
-        <label [for]="'role-' + role" class="ml-2">{{ roleLabels[role] }}</label>
+        <label [for]="'role-' + role" class="ml-2">
+          {{ roleLabels[role] }}
+          <small class="block text-color-secondary">{{ roleHints[role] }}</small>
+        </label>
       </div>
     }
   </div>

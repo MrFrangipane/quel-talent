@@ -1,4 +1,6 @@
 from app.identity.dependencies import get_identity_provider
+from app.identity.domain.models.permission import Permission
+from app.identity.domain.models.role import Role
 from app.identity.domain.services.identity_provider import IdpRole
 from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD, MockIdentityProvider
 from app.main import app
@@ -12,7 +14,7 @@ async def test_login_rejects_wrong_password(client):
 
 async def test_first_user_becomes_admin_and_next_users_wait_for_roles(client, admin):
     me = (await client.get("/api/v1/auth/me", headers=admin)).json()
-    assert set(me["roles"]) == {"admin", "staff", "accountant"}
+    assert set(me["roles"]) == set(Role)
 
     newcomer = await login(client, NEWCOMER)
     assert (await client.get("/api/v1/auth/me", headers=newcomer)).json()["roles"] == []
@@ -33,7 +35,7 @@ async def test_user_updates_own_profile(client, member):
 
 
 async def test_only_admin_manages_users(client, admin, member):
-    users = (await client.get("/api/v1/users", headers=member)).json()
+    users = (await client.get("/api/v1/users", headers=admin)).json()
     target = next(u for u in users if u["email"] == ADMIN)
     body = {"name": "X", "surname": "Y", "roles": ["staff"], "is_active": True}
     assert (await client.put(f"/api/v1/users/{target['id']}", headers=member, json=body)).status_code == 403
@@ -110,3 +112,33 @@ async def test_legacy_idp_roles_are_copied_once_at_first_login(client, admin):
     assert (await client.put(f"/api/v1/users/{me['id']}", headers=admin, json=body)).status_code == 200
     member = await login(client, MEMBER)
     assert (await client.get("/api/v1/auth/me", headers=member)).json()["roles"] == ["staff"]
+
+
+async def test_the_api_tells_users_what_they_may_do(client, admin, member, treasurer):
+    async def permissions(headers) -> set[str]:
+        return set((await client.get("/api/v1/auth/me", headers=headers)).json()["permissions"])
+
+    assert await permissions(await login(client, "nouveau@quel-talent.local")) == set()
+    assert "submit_expenses" in await permissions(member)
+    assert "review_expenses" not in await permissions(member)
+    assert {"submit_expenses", "review_expenses"} <= await permissions(treasurer)  # those of both roles
+    assert "manage_users" not in await permissions(treasurer)
+    assert await permissions(admin) == set(Permission)
+
+
+async def test_members_only_see_the_names_of_the_others(client, admin, member):
+    await login(client, NEWCOMER)  # has no name yet: its email must not show instead
+
+    assert (await client.get("/api/v1/users", headers=member)).status_code == 403
+    names = (await client.get("/api/v1/users/names", headers=member)).json()
+
+    assert all(set(user) == {"id", "full_name"} for user in names)
+    assert sorted(user["full_name"] for user in names) == ["", "Ada Admin", "Mona Membre"]
+
+
+async def test_communication_reaches_mailings_but_no_money_nor_users(client, communication, setup_data):
+    occurrence = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    for path in (f"{occurrence}/invitees", f"{occurrence}/mail-contacts", "/api/v1/mail-templates"):
+        assert (await client.get(path, headers=communication)).status_code == 200, path
+    for path in ("/api/v1/users", "/api/v1/expense-proofs", f"{occurrence}/department-budgets"):
+        assert (await client.get(path, headers=communication)).status_code == 403, path

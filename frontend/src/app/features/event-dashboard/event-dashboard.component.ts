@@ -148,7 +148,7 @@ export class EventDashboardComponent implements OnInit {
   readonly occurrence = this.current.occurrence;
   readonly sidebarOpen = signal(true);
   readonly widgets = computed(() =>
-    WIDGETS.filter((widget) => this.authService.hasAnyRole(widget.roles)),
+    WIDGETS.filter((widget) => this.authService.can(widget.permission)),
   );
   readonly widgetId = signal('departments');
 

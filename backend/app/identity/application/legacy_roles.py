@@ -1,6 +1,7 @@
 import logging
 
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.role import Role
+from app.identity.domain.models.user import User
 from app.identity.domain.services.identity_provider import IdentityProvider
 
 _logger = logging.getLogger(__name__)

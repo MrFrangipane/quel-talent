@@ -51,7 +51,7 @@
             (onClick)="restore(survey)"
           />
         } @else {
-          @if (authService.isAccountant()) {
+          @if (authService.can(Permission.Manage_survey_answers)) {
             <p-button
               size="small"
               label="Voir les réponses"

@@ -231,6 +231,37 @@
         ]
       }
     },
+    "/api/v1/users/names": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get User Names",
+        "description": "Shows who the department chiefs are, without anyone's email or roles.",
+        "operationId": "get_user_names",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserNameResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get User Names"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/users/{user_id}": {
       "put": {
         "tags": [
@@ -9669,6 +9700,38 @@
         ],
         "title": "OrderLookupResponse"
       },
+      "Permission": {
+        "type": "string",
+        "enum": [
+          "submit_expenses",
+          "access_own_expenses",
+          "review_expenses",
+          "manage_incomes",
+          "read_budgets",
+          "read_budget_details",
+          "allocate_budgets",
+          "assign_chiefs",
+          "read_events",
+          "create_events",
+          "manage_editions",
+          "read_sales",
+          "write_content",
+          "read_attendees",
+          "export_attendees",
+          "manage_teams",
+          "read_surveys",
+          "manage_surveys",
+          "manage_survey_answers",
+          "manage_invitees",
+          "manage_mailing",
+          "read_users",
+          "manage_users",
+          "manage_configuration",
+          "manage_data"
+        ],
+        "title": "Permission",
+        "description": "What a user may do. Routes and pages check permissions, never roles: what each role may do is\ndecided in `ROLE_PERMISSIONS` alone."
+      },
       "ProofStateRequest": {
         "properties": {
           "name": {
@@ -9953,10 +10016,13 @@
         "type": "string",
         "enum": [
           "staff",
+          "organizer",
+          "communication",
           "accountant",
           "admin"
         ],
-        "title": "Role"
+        "title": "Role",
+        "description": "A job in the association. What each role may do is in `ROLE_PERMISSIONS`."
       },
       "SaveAnswersRequest": {
         "properties": {
@@ -10953,6 +11019,26 @@
         ],
         "title": "UpdateUserRequest"
       },
+      "UserNameResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name"
+        ],
+        "title": "UserNameResponse",
+        "description": "What every member may know of the others."
+      },
       "UserResponse": {
         "properties": {
           "id": {
@@ -10983,6 +11069,13 @@
             "type": "array",
             "title": "Roles"
           },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
@@ -10996,6 +11089,7 @@
           "surname",
           "display_name",
           "roles",
+          "permissions",
           "is_active"
         ],
         "title": "UserResponse"

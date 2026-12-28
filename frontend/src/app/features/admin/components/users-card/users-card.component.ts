@@ -28,9 +28,20 @@ interface UserForm {
 }
 
 const ROLE_LABELS: Record<Role, string> = {
-  [Role.Staff]: 'Staff',
+  [Role.Staff]: 'Membre',
+  [Role.Organizer]: 'Organisateur',
+  [Role.Communication]: 'Communication',
   [Role.Accountant]: 'Comptable',
   [Role.Admin]: 'Admin',
+};
+
+const ROLE_HINTS: Record<Role, string> = {
+  [Role.Staff]: 'Ses dépenses ; voit les évènements et le total des budgets',
+  [Role.Organizer]:
+    'Éditions, participants, équipes, questionnaires, contenu et responsables de pôle',
+  [Role.Communication]: 'Invités, envois et modèles d’emails, contenu et équipes',
+  [Role.Accountant]: 'Dépenses, recettes, budgets et ventes ; et tout ce que fait un organisateur',
+  [Role.Admin]: 'Tout, dont les utilisateurs et la configuration',
 };
 
 @Component({
@@ -54,8 +65,9 @@ export class UsersCardComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly messageService = inject(MessageService);
 
-  readonly roles = [Role.Staff, Role.Accountant, Role.Admin];
+  readonly roles = [Role.Staff, Role.Organizer, Role.Communication, Role.Accountant, Role.Admin];
   readonly roleLabels = ROLE_LABELS;
+  readonly roleHints = ROLE_HINTS;
   readonly items = signal<UserResponse[]>([]);
   readonly loading = signal(false);
   readonly sendingTestEmail = signal(false);

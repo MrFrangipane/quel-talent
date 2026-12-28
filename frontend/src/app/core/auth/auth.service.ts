@@ -6,7 +6,7 @@ import {
   AuthClient,
   CodeLoginRequest,
   LoginRequest,
-  Role,
+  Permission,
   TokenResponse,
   UserResponse,
 } from '../api/api-client';
@@ -20,9 +20,6 @@ export class AuthService {
   private readonly router = inject(Router);
 
   readonly currentUser = signal<UserResponse | null>(null);
-  readonly isAdmin = computed(() => this.hasRole(Role.Admin));
-  readonly isAccountant = computed(() => this.hasRole(Role.Accountant));
-  readonly isStaff = computed(() => this.hasRole(Role.Staff));
   readonly needsProfile = computed(() => {
     const user = this.currentUser();
     return !!user && (!user.name || !user.surname);
@@ -90,21 +87,21 @@ export class AuthService {
     }
   }
 
-  /** Admins pass every role check, like on the backend. */
-  hasRole(role: Role): boolean {
-    const roles = this.currentUser()?.roles ?? [];
-    return roles.includes(Role.Admin) || roles.includes(role);
+  /** What the user may do, as decided by the backend from their roles. */
+  can(permission: Permission): boolean {
+    return this.currentUser()?.permissions.includes(permission) ?? false;
   }
 
-  hasAnyRole(roles: Role[]): boolean {
-    return roles.some((role) => this.hasRole(role));
+  canAny(permissions: Permission[]): boolean {
+    return permissions.some((permission) => this.can(permission));
   }
 
   getDefaultRoute(): string {
     if (!this.isAuthenticated()) return '/login';
-    if (this.isStaff()) return '/my-expenses';
-    if (this.isAccountant()) return '/review-expenses';
-    if (this.isAdmin()) return '/admin';
+    if (this.can(Permission.Submit_expenses)) return '/my-expenses';
+    if (this.can(Permission.Review_expenses)) return '/review-expenses';
+    if (this.can(Permission.Manage_configuration)) return '/admin';
+    if (this.can(Permission.Read_events)) return '/event-dashboard';
     return '/pending-access';
   }
 }

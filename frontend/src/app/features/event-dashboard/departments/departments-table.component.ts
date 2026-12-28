@@ -7,6 +7,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 
+import { Permission } from '../../../core/api/api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LayoutService } from '../../../core/layout.service';
 import { ConsumptionBarComponent } from './consumption-bar.component';
@@ -31,6 +32,7 @@ import { RowOrder } from './row-order';
 })
 export class DepartmentsTableComponent {
   readonly authService = inject(AuthService);
+  readonly Permission = Permission;
   private readonly layout = inject(LayoutService);
 
   readonly rows = input.required<DepartmentRow[]>();
@@ -46,9 +48,9 @@ export class DepartmentsTableComponent {
 
   /** The "Recettes" column only shows when a pôle has income of its own. */
   readonly hasDepartmentIncome = computed(() => this.rows().some((row) => row.earned !== 0));
-  /** Only accountants (and admins) set allocations; phones keep the dialog. */
+  /** Whoever sets allocations types them in the table; phones keep the dialog. */
   readonly canEditAllocatedInline = computed(
-    () => this.authService.isAccountant() && !this.layout.isMobile(),
+    () => this.authService.can(Permission.Allocate_budgets) && !this.layout.isMobile(),
   );
   readonly editingId = signal<number | null>(null);
   draftAllocated: number | null = 0;

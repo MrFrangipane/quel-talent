@@ -1,11 +1,11 @@
-import { Role } from '../../core/api/api-client';
+import { Permission } from '../../core/api/api-client';
 
 export interface WidgetDefinition {
   id: string;
   name: string;
   icon: string;
-  /** Hidden from users without these roles (the API would refuse anyway). */
-  roles: Role[];
+  /** Hidden from users without it (the API would refuse anyway). */
+  permission: Permission;
 }
 
 /** Tabs that were merged into another one, so old links still land somewhere sensible. */
@@ -20,27 +20,32 @@ export const WIDGETS: WidgetDefinition[] = [
     id: 'departments',
     name: 'Budget & pôles',
     icon: 'pi pi-euro',
-    roles: [Role.Staff, Role.Accountant],
+    permission: Permission.Read_budgets,
   },
-  { id: 'tickets-sold', name: 'Ventes', icon: 'pi pi-ticket', roles: [Role.Accountant] },
-  { id: 'hello-asso', name: 'HelloAsso', icon: 'pi pi-link', roles: [Role.Accountant] },
+  { id: 'tickets-sold', name: 'Ventes', icon: 'pi pi-ticket', permission: Permission.Read_sales },
+  {
+    id: 'hello-asso',
+    name: 'HelloAsso',
+    icon: 'pi pi-link',
+    permission: Permission.Manage_editions,
+  },
   {
     id: 'people',
     name: 'Personnes',
     icon: 'pi pi-users',
-    roles: [Role.Staff, Role.Accountant],
+    permission: Permission.Read_attendees,
   },
   {
     id: 'content',
     name: 'Contenu',
     icon: 'pi pi-id-card',
-    roles: [Role.Staff, Role.Accountant],
+    permission: Permission.Write_content,
   },
-  { id: 'mailing', name: 'Envois', icon: 'pi pi-envelope', roles: [Role.Admin] },
+  { id: 'mailing', name: 'Envois', icon: 'pi pi-envelope', permission: Permission.Manage_mailing },
   {
     id: 'surveys',
     name: 'Questionnaires',
     icon: 'pi pi-question',
-    roles: [Role.Staff, Role.Accountant],
+    permission: Permission.Read_surveys,
   },
 ];

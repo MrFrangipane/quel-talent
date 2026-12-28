@@ -67,14 +67,31 @@ routes are rate-limited per client, and the server drops answers to questions th
 ## Users and roles
 
 Auth0 checks the login (or a mock provider in development), then the backend issues its own token. Users and their
-roles (`staff`, `accountant`, `admin`) are in the app's database, and a user can have several roles. The first user
+roles are in the app's database, and a user can have several roles. The first user
 to log in gets all of them, later ones get none until an administrator grants one. Administrators cannot remove
 their own `admin` role or deactivate themselves.
 
+| Role | In the app | For |
+|---|---|---|
+| `staff` | Membre | Their own expenses; sees the events, the budget totals and who the chiefs are |
+| `organizer` | Organisateur | Edition settings, ticket holders, teams, surveys and their answers, content, department chiefs |
+| `communication` | Communication | Invitees, campaigns and email templates, with the content and teams the emails show |
+| `accountant` | Comptable | Expenses, incomes, budgets, sales, and all an organizer does |
+| `admin` | Admin | Everything, users and configuration included |
+
+Only `staff` (and `admin`) can submit expenses, so give it along with the others. Members get the names of the other
+users (`/users/names`), never their emails or roles.
+
+Code never checks a role, only a permission (`identity/domain/models/permission.py`). `ROLE_PERMISSIONS`, in the same
+file, is the only place that says what each role may do; a user has the permissions of all their roles, and `admin` has
+every one. The API sends them with the user, and the frontend hides what they do not allow (`AuthService.can`,
+`permissionGuard`). `tests/test_openapi.py` lists the permission of every route and the roles that have it, so a change
+of access is always deliberate.
+
 ## One request
 
-1. The router's guard (for example `require_accountant`) checks the token, then the user's roles. `admin` passes
-   every check.
+1. The router's guard (for example `require_permission(Permission.REVIEW_EXPENSES)`) checks the token, then the user's
+   permissions.
 2. The use case works in a single transaction, saved when the request ends and cancelled on any error.
 3. An email cannot be taken back, so generating an expense report saves first (`UnitOfWork`), then sends.
 
@@ -149,7 +166,7 @@ backend: see [API client](../README.md#api-client).
 2. `infrastructure/persistence`: the table and the repository. Import a new table module in `alembic/env.py`,
    then run `uv run migrate-create "message"` and review the result.
 3. `application`: one command or query per action.
-4. `api`: the route, with an `operation_id` (it names the method of the generated client). Include a new router
-   in `main.py`.
+4. `api`: the route, with an `operation_id` (it names the method of the generated client) and a permission. Include a
+   new router in `main.py`, and add the route to `EXPECTED_ACCESS` in `tests/test_openapi.py`.
 5. A test in `backend/tests/`, going through the API.
 6. Regenerate the API client, then build the page in `features/`.

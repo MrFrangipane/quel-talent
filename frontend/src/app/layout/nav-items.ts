@@ -1,45 +1,56 @@
-import { Role } from '../core/api/api-client';
+import { Permission } from '../core/api/api-client';
+import { ADMIN_PERMISSIONS } from '../features/admin/admin-tabs';
 
 export interface NavItem {
   path: string;
   label: string;
   icon: string;
-  /** Any of these roles (admins see everything). Empty = admin only. */
-  roles: Role[];
+  /** Hidden from users with none of these, like the page itself. */
+  permissions: Permission[];
 }
 
 /** Same entries, labels and icons as the legacy sidebar. */
 export const NAV_ITEMS: NavItem[] = [
-  { path: '/my-expenses', label: 'Mes Dépenses', icon: 'pi pi-euro', roles: [Role.Staff] },
+  {
+    path: '/my-expenses',
+    label: 'Mes Dépenses',
+    icon: 'pi pi-euro',
+    permissions: [Permission.Submit_expenses],
+  },
   {
     path: '/submit-expense',
     label: 'Enregistrer une dépense',
     icon: 'pi pi-receipt',
-    roles: [Role.Staff],
+    permissions: [Permission.Submit_expenses],
   },
   {
     path: '/submit-income',
     label: 'Enregistrer une recette',
     icon: 'pi pi-plus',
-    roles: [Role.Accountant],
+    permissions: [Permission.Manage_incomes],
   },
   {
     path: '/event-dashboard',
     label: 'Gérer un évènement',
     icon: 'pi pi-calendar',
-    roles: [Role.Staff, Role.Accountant],
+    permissions: [Permission.Read_events],
   },
   {
     path: '/review-expenses',
     label: 'Revue des dépenses',
     icon: 'pi pi-eye',
-    roles: [Role.Accountant],
+    permissions: [Permission.Review_expenses],
   },
   {
     path: '/statistics',
     label: 'Statistiques',
     icon: 'pi pi-chart-bar',
-    roles: [Role.Staff, Role.Accountant],
+    permissions: [Permission.Read_budgets],
   },
-  { path: '/admin', label: 'Configuration', icon: 'pi pi-cog', roles: [] },
+  {
+    path: '/admin',
+    label: 'Configuration',
+    icon: 'pi pi-cog',
+    permissions: ADMIN_PERMISSIONS,
+  },
 ];

@@ -1,7 +1,8 @@
 import uuid
 
 from app.identity.application.dto.identity_dto import UpdateUserRequest, UserResponse, to_user_response
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.role import Role
+from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.shared.domain.errors import BusinessRuleViolation
 

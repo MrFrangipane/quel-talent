@@ -84,13 +84,10 @@ export class AppShellComponent {
     if (occurrence) this.current.pickerVisible.set(false);
   }
 
-  /** Entries the user's roles give access to (admins see everything). */
-  readonly navItems = computed<NavItem[]>(() => {
-    this.authService.currentUser();
-    return NAV_ITEMS.filter((item) =>
-      item.roles.length ? this.authService.hasAnyRole(item.roles) : this.authService.isAdmin(),
-    );
-  });
+  /** Entries the user has access to. */
+  readonly navItems = computed<NavItem[]>(() =>
+    NAV_ITEMS.filter((item) => this.authService.canAny(item.permissions)),
+  );
 
   readonly userLabel = computed(() => {
     const user = this.authService.currentUser();

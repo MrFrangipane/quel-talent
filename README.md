@@ -39,13 +39,13 @@ Without Auth0 settings the backend uses a mock login. Every mock account has the
 | Email | Notes |
 |---|---|
 | `admin@quel-talent.local` | Log in first: the first user to log in gets every role. |
-| `tresorier@quel-talent.local`, `membre@quel-talent.local`, `nouveau@quel-talent.local` | No role until an admin grants one (Configuration → Utilisateurs). |
+| `tresorier@`, `organisateur@`, `communication@`, `membre@` and `nouveau@quel-talent.local` | No role until an admin grants one (Configuration → Utilisateurs). |
 
 Without HelloAsso settings, ticketing uses demo events `demo-week-end` and `demo-soiree` (orders 1001–1005).
 Associate one of them with an occurrence in *Gérer un évènement → HelloAsso*. Without SMTP settings, emails
 are written to the backend log.
 
-Email campaigns (*Mailing*, admins only) are sent through Brevo. Without `BREVO_API_KEY` they are only written to
+Email campaigns (*Mailing*, for the communication role) are sent through Brevo. Without `BREVO_API_KEY` they are only written to
 the backend log, and the *Mailing* pages say so. With a key in your `.env`, the attendees really receive them.
 
 A new database has no event, department or expense type: create them in *Configuration* before submitting an

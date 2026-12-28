@@ -14,7 +14,7 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
         <p class="mt-0">
           Votre compte est bien créé, mais aucun accès ne vous a encore été attribué.
         </p>
-        <p>Un administrateur doit vous donner un rôle (membre, trésorier…).</p>
+        <p>Un administrateur doit vous donner un rôle (membre, organisateur…).</p>
         <p-button label="Réessayer" icon="pi pi-refresh" (onClick)="retry()" />
       </p-card>
     </app-page-frame>

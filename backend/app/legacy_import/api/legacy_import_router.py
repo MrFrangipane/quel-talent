@@ -3,7 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, UploadFile
 
-from app.identity.dependencies import require_admin
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.legacy_import.application.commands.import_legacy_backup import ImportLegacyBackupCommand
 from app.legacy_import.application.dto.legacy_import_dto import (
@@ -20,7 +21,7 @@ router = APIRouter()
 @router.post("/admin/legacy-import", response_model=LegacyImportResponse, operation_id="import_legacy_backup")
 async def import_legacy_backup(
     file: Annotated[UploadFile, File(description="Backup zip of the legacy app")],
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_DATA))],
     store: Annotated[LegacyDataStore, Depends(get_legacy_data_store)],
     users: Annotated[LegacyUserDirectory, Depends(get_legacy_user_directory)],
     upload_root: Annotated[Path, Depends(get_upload_root)],

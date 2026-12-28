@@ -115,7 +115,7 @@
       </td>
       <td class="departments-table__actions">
         <div class="flex gap-1 justify-content-end">
-          @if (authService.isAccountant()) {
+          @if (authService.can(Permission.Read_budget_details)) {
             <p-button
               icon="pi pi-euro"
               size="small"
@@ -127,16 +127,18 @@
               (onClick)="showItems.emit(row)"
             />
           }
-          <p-button
-            icon="pi pi-pencil"
-            size="small"
-            severity="secondary"
-            [text]="true"
-            pTooltip="Modifier"
-            ariaLabel="Modifier"
-            tooltipPosition="left"
-            (onClick)="edit.emit(row)"
-          />
+          @if (authService.can(Permission.Assign_chiefs)) {
+            <p-button
+              icon="pi pi-pencil"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              pTooltip="Modifier"
+              ariaLabel="Modifier"
+              tooltipPosition="left"
+              (onClick)="edit.emit(row)"
+            />
+          }
         </div>
       </td>
     </tr>

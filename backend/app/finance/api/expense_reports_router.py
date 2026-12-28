@@ -34,7 +34,8 @@ from app.finance.domain.repositories.reference_repository import ExpenseTypeRepo
 from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.expense_report_renderer import ExpenseReportRenderer
 from app.finance.domain.services.finance_directory import FinanceDirectory
-from app.identity.dependencies import require_accountant, require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.shared.dependencies import get_unit_of_work
 from app.shared.domain.services.unit_of_work import UnitOfWork
@@ -52,7 +53,7 @@ ReportRepo = Annotated[ExpenseReportRepository, Depends(get_expense_report_repo)
 )
 async def generate_expense_report(
     body: GenerateExpenseReportRequest,
-    current_user: Annotated[User, Depends(require_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.REVIEW_EXPENSES))],
     proof_repo: Annotated[ExpenseProofRepository, Depends(get_expense_proof_repo)],
     report_repo: ReportRepo,
     state_repo: Annotated[ProofStateRepository, Depends(get_proof_state_repo)],
@@ -86,7 +87,7 @@ async def generate_expense_report(
 )
 async def send_expense_report_email(
     report_id: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.REVIEW_EXPENSES))],
     report_repo: ReportRepo,
     directory: Annotated[FinanceDirectory, Depends(get_finance_directory)],
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
@@ -103,7 +104,7 @@ async def send_expense_report_email(
     "/expense-reports", response_model=list[ExpenseReportResponse], operation_id="get_expense_reports"
 )
 async def get_expense_reports(
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.REVIEW_EXPENSES))],
     repo: ReportRepo,
     occurrence_id: Annotated[int | None, Query()] = None,
     user_id: Annotated[uuid.UUID | None, Query()] = None,
@@ -119,7 +120,7 @@ async def get_expense_reports(
 )
 async def get_expense_report_pdf(
     report_id: int,
-    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.ACCESS_OWN_EXPENSES))],
     repo: ReportRepo,
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
 ):

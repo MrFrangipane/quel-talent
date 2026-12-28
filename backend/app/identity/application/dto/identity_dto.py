@@ -2,7 +2,9 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.permission import Permission
+from app.identity.domain.models.role import Role
+from app.identity.domain.models.user import User
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -44,7 +46,15 @@ class UserResponse(BaseModel):
     surname: str
     display_name: str
     roles: list[Role]
+    permissions: list[Permission]  # those the roles give
     is_active: bool
+
+
+class UserNameResponse(BaseModel):
+    """What every member may know of the others."""
+
+    id: uuid.UUID
+    full_name: str  # empty for an imported user who never logged in
 
 
 class TestEmailResponse(BaseModel):
@@ -59,5 +69,6 @@ def to_user_response(user: User) -> UserResponse:
         surname=user.surname,
         display_name=user.display_name,
         roles=sorted(user.roles),
+        permissions=sorted(user.permissions),
         is_active=user.is_active,
     )

@@ -39,6 +39,18 @@ class MockIdentityProvider(IdentityProvider):
                 IdpUserInfo(
                     sub="mock|membre", email="membre@quel-talent.local", name="Mona", surname="Membre"
                 ),
+                IdpUserInfo(
+                    sub="mock|organisateur",
+                    email="organisateur@quel-talent.local",
+                    name="Omar",
+                    surname="Organisateur",
+                ),
+                IdpUserInfo(
+                    sub="mock|communication",
+                    email="communication@quel-talent.local",
+                    name="Cleo",
+                    surname="Communication",
+                ),
                 IdpUserInfo(sub="mock|nouveau", email="nouveau@quel-talent.local"),
             ]
         }

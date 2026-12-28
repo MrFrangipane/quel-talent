@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 
 import { AuthService } from '../core/auth/auth.service';
 
-/** `/` → the first page the user's roles give access to. */
+/** `/` → the first page the user has access to. */
 @Component({ selector: 'app-home-redirect', template: '' })
 export class HomeRedirectComponent implements OnInit {
   private readonly router = inject(Router);

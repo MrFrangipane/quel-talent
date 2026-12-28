@@ -4,7 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 
-from app.identity.dependencies import require_accountant, require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.reporting.application.dto.reporting_dto import (
     BudgetItemResponse,
@@ -28,7 +29,9 @@ ReadModel = Annotated[ReportingReadModel, Depends(get_reporting_read_model)]
 
 
 @router.get("/reporting/seasons", response_model=list[SeasonResponse], operation_id="get_seasons")
-async def get_seasons(_: Annotated[User, Depends(require_staff_or_accountant)], read_model: ReadModel):
+async def get_seasons(
+    _: Annotated[User, Depends(require_permission(Permission.READ_BUDGETS))], read_model: ReadModel
+):
     return await GetSeasonsQuery(read_model).execute()
 
 
@@ -40,7 +43,7 @@ async def get_seasons(_: Annotated[User, Depends(require_staff_or_accountant)], 
 async def get_occurrence_balances(
     start_date: Annotated[date, Query()],
     end_date: Annotated[date, Query()],
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_BUDGETS))],
     read_model: ReadModel,
 ):
     try:
@@ -56,7 +59,9 @@ async def get_occurrence_balances(
     operation_id="get_occurrence_budget",
 )
 async def get_occurrence_budget(
-    occurrence_id: int, _: Annotated[User, Depends(require_staff_or_accountant)], read_model: ReadModel
+    occurrence_id: int,
+    _: Annotated[User, Depends(require_permission(Permission.READ_BUDGETS))],
+    read_model: ReadModel,
 ):
     return await GetOccurrenceBudgetQuery(read_model).execute(occurrence_id)
 
@@ -68,7 +73,9 @@ async def get_occurrence_budget(
     operation_id="export_occurrence_budget_csv",
 )
 async def export_occurrence_budget_csv(
-    occurrence_id: int, _: Annotated[User, Depends(require_accountant)], read_model: ReadModel
+    occurrence_id: int,
+    _: Annotated[User, Depends(require_permission(Permission.READ_BUDGET_DETAILS))],
+    read_model: ReadModel,
 ):
     content = await GetOccurrenceBudgetQuery(read_model).execute_csv(occurrence_id)
     return StreamingResponse(
@@ -86,7 +93,7 @@ async def export_occurrence_budget_csv(
 async def get_budget_items(
     occurrence_id: int,
     department_id: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_BUDGET_DETAILS))],
     read_model: ReadModel,
 ):
     return await GetBudgetItemsQuery(read_model).execute(occurrence_id, department_id)
@@ -98,7 +105,9 @@ async def get_budget_items(
     operation_id="get_general_income_items",
 )
 async def get_general_income_items(
-    occurrence_id: int, _: Annotated[User, Depends(require_accountant)], read_model: ReadModel
+    occurrence_id: int,
+    _: Annotated[User, Depends(require_permission(Permission.READ_BUDGET_DETAILS))],
+    read_model: ReadModel,
 ):
     """Income attached to no department (ticket sales...), newest first."""
     return await GetBudgetItemsQuery(read_model).execute(occurrence_id, None)

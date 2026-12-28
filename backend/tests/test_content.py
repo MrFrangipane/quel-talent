@@ -77,22 +77,22 @@ async def test_edition_and_teams_have_the_same_sheet(client, admin, treasurer, s
     "change",
     [{"logo_url": "javascript:alert(1)"}, {"banner_url": "/logo.png"}, {"text_color": "red"}, {"name": ""}],
 )
-async def test_an_invalid_sheet_is_refused(client, member, setup_data, change):
+async def test_an_invalid_sheet_is_refused(client, organizer, setup_data, change):
     base = _base(setup_data)
-    assert (await client.put(f"{base}/content", headers=member, json=SHEET | change)).status_code == 422
-    assert (await client.post(f"{base}/teams", headers=member, json=SHEET | change)).status_code == 422
+    assert (await client.put(f"{base}/content", headers=organizer, json=SHEET | change)).status_code == 422
+    assert (await client.post(f"{base}/teams", headers=organizer, json=SHEET | change)).status_code == 422
 
 
-async def test_a_field_keeps_its_variable_and_its_values(client, admin, member, setup_data):
+async def test_a_field_keeps_its_variable_and_its_values(client, admin, organizer, setup_data):
     base = _base(setup_data)
     carte = {"scope": "team", "label": "Carte", "type": "image"}
     biome, carte = await _save_fields(client, admin, setup_data, BIOME, carte)
     assert (biome["key"], biome["variable"]) == ("biome", "team.biome")
     team = {"name": "Rouge", "color": "#ff0000", "field_values": {"biome": "désert", "carte": "non"}}
-    refused = await client.post(f"{base}/teams", headers=member, json=team)
+    refused = await client.post(f"{base}/teams", headers=organizer, json=team)
     assert refused.status_code == 400 and refused.json()["detail"].startswith("Carte : ")
     team["field_values"]["carte"] = "https://x.example.org/c.png"
-    team_id = (await client.post(f"{base}/teams", headers=member, json=team)).json()["id"]
+    team_id = (await client.post(f"{base}/teams", headers=organizer, json=team)).json()["id"]
 
     # Renamed, reordered, another text type; a removed field's values come back with it.
     renamed = {**biome, "label": "Paysage", "type": "long_text"}
@@ -100,11 +100,13 @@ async def test_a_field_keeps_its_variable_and_its_values(client, admin, member, 
     assert [f["key"] for f in after] == ["carte", "biome"] and after[1]["label"] == "Paysage"
     await _save_fields(client, admin, setup_data, renamed)
     values = {"biome": "forêt"}
-    kept = await client.put(f"/api/v1/teams/{team_id}", headers=member, json={**team, "field_values": values})
+    kept = await client.put(
+        f"/api/v1/teams/{team_id}", headers=organizer, json={**team, "field_values": values}
+    )
     assert kept.json()["field_values"] == values | {"carte": "https://x.example.org/c.png"}
 
 
-async def test_field_refusals(client, admin, member, setup_data):
+async def test_field_refusals(client, admin, organizer, setup_data):
     url = f"{_base(setup_data)}/content-fields"
     (biome,) = await _save_fields(client, admin, setup_data, BIOME)
     for fields in (
@@ -115,8 +117,8 @@ async def test_field_refusals(client, admin, member, setup_data):
         assert (await client.put(url, headers=admin, json={"fields": fields})).status_code == 400
     blank = {"fields": [{**BIOME, "label": " "}]}
     assert (await client.put(url, headers=admin, json=blank)).status_code == 422
-    assert (await client.put(url, headers=member, json={"fields": []})).status_code == 403
-    assert len((await client.get(url, headers=member)).json()) == 1
+    assert (await client.put(url, headers=organizer, json={"fields": []})).status_code == 403
+    assert len((await client.get(url, headers=organizer)).json()) == 1
     assert (
         await client.put(
             url.replace(str(setup_data["occurrence_id"]), "999"), headers=admin, json={"fields": []}
@@ -140,11 +142,11 @@ async def _create_template(client, admin, name: str, body: str, **more) -> dict:
     return response.json()
 
 
-async def test_a_sheet_is_previewed_while_it_is_filled_in(client, admin, member, setup_data):
+async def test_a_sheet_is_previewed_while_it_is_filled_in(client, admin, organizer, setup_data):
     url, base = "/api/v1/mail-templates/preview-content", _base(setup_data)
     await _save_fields(client, admin, setup_data, BIOME)
     red = (
-        await client.post(f"{base}/teams", headers=member, json={"name": "Rouge", "color": "#ff0000"})
+        await client.post(f"{base}/teams", headers=organizer, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
     draft = {
         "occurrence_id": setup_data["occurrence_id"],
@@ -154,7 +156,7 @@ async def test_a_sheet_is_previewed_while_it_is_filled_in(client, admin, member,
     }
 
     async def preview(**change) -> dict:
-        response = await client.post(url, headers=member, json=draft | change)
+        response = await client.post(url, headers=organizer, json=draft | change)
         assert response.status_code == 200, response.text
         return response.json()
 
@@ -177,7 +179,7 @@ async def test_a_sheet_is_previewed_while_it_is_filled_in(client, admin, member,
     assert [t["preview_scope"] for t in listed] == [None, "team"] and listed[0]["id"] == first["id"]
 
     assert (await client.post(url, json=draft)).status_code == 401
-    assert (await client.post(url, headers=member, json=draft | {"occurrence_id": 999})).status_code == 404
+    assert (await client.post(url, headers=organizer, json=draft | {"occurrence_id": 999})).status_code == 404
 
 
 async def test_the_summary_says_what_is_empty_and_for_how_many(client, admin, setup_data):

@@ -1,12 +1,8 @@
 import uuid
 from dataclasses import dataclass, field
-from enum import StrEnum
 
-
-class Role(StrEnum):
-    STAFF = "staff"  # association member: submits expenses, manages events
-    ACCOUNTANT = "accountant"  # treasurer: reviews expenses, incomes, budgets, reports
-    ADMIN = "admin"  # configuration and user management; passes every role check
+from app.identity.domain.models.permission import ROLE_PERMISSIONS, Permission
+from app.identity.domain.models.role import Role
 
 
 @dataclass
@@ -20,9 +16,17 @@ class User:
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
     @property
-    def display_name(self) -> str:
-        return f"{self.name} {self.surname}".strip() or self.email
+    def full_name(self) -> str:
+        return f"{self.name} {self.surname}".strip()
 
-    def has_any_role(self, *roles: Role) -> bool:
-        """Admins pass every check; otherwise the user needs at least one of `roles`."""
-        return Role.ADMIN in self.roles or any(role in self.roles for role in roles)
+    @property
+    def display_name(self) -> str:
+        return self.full_name or self.email
+
+    @property
+    def permissions(self) -> frozenset[Permission]:
+        """Those of all the user's roles together."""
+        return frozenset[Permission]().union(*(ROLE_PERMISSIONS[role] for role in self.roles))
+
+    def can(self, permission: Permission) -> bool:
+        return permission in self.permissions

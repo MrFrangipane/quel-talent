@@ -21,6 +21,7 @@ import { Observable } from 'rxjs';
 import {
   ExpenseProofResponse,
   ExpenseProofsClient,
+  Permission,
   UpdateExpenseProofRequest,
 } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
@@ -142,7 +143,7 @@ import { ReportEmailButtonComponent } from './report-email-button.component';
             <i class="pi pi-lock mr-2"></i>Verrouillé car dans la note de frais
             {{ proof().report_id }}
           </div>
-          @if (auth.isAccountant() && proof().report_id; as reportId) {
+          @if (auth.can(Permission.Review_expenses) && proof().report_id; as reportId) {
             <div class="text-center">
               <app-report-email-button [reportId]="reportId" />
             </div>
@@ -177,6 +178,7 @@ import { ReportEmailButtonComponent } from './report-email-button.component';
 export class ProofEditorComponent {
   readonly store = inject(ReferenceDataStore);
   readonly auth = inject(AuthService);
+  readonly Permission = Permission;
   private readonly client = inject(ExpenseProofsClient);
   private readonly messageService = inject(MessageService);
 

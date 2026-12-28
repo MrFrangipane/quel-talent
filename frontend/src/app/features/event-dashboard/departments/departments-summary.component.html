@@ -62,7 +62,7 @@
     <h3 class="summary__title">Recettes générales</h3>
     <p class="summary__big num">{{ generalEarned() | currency: 'EUR' : 'symbol' : '1.0-0' }}</p>
     <p class="summary__note">Billetterie, subventions… hors budget des pôles</p>
-    @if (authService.isAccountant()) {
+    @if (authService.can(Permission.Read_budget_details)) {
       <p-button
         label="Détail"
         icon="pi pi-list"
@@ -88,7 +88,7 @@
       Recettes {{ generalEarned() + total.earned | currency: 'EUR' : 'symbol' : '1.0-0' }} −
       dépenses {{ total.spent | currency: 'EUR' : 'symbol' : '1.0-0' }}
     </p>
-    @if (authService.isAccountant()) {
+    @if (authService.can(Permission.Read_budget_details)) {
       <p-button
         label="Exporter (.csv)"
         icon="pi pi-download"

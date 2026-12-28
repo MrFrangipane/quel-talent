@@ -3,7 +3,8 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.role import Role
+from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.identity.infrastructure.persistence.sqlalchemy_user_orm import UserORM
 

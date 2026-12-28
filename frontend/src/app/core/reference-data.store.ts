@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { forkJoin, Observable, tap } from 'rxjs';
+import { forkJoin, Observable, of, tap } from 'rxjs';
 
 import {
   DepartmentResponse,
@@ -10,12 +10,15 @@ import {
   IncomeTypesClient,
   OccurrenceResponse,
   OccurrencesClient,
+  Permission,
   ProofStateResponse,
   ProofStatesClient,
   TypeResponse,
+  UserNameResponse,
   UserResponse,
   UsersClient,
 } from './api/api-client';
+import { AuthService } from './auth/auth.service';
 
 /**
  * Small cache of the reference data used by most pages (events, occurrences, departments, types,
@@ -30,6 +33,7 @@ export class ReferenceDataStore {
   private readonly incomeTypesClient = inject(IncomeTypesClient);
   private readonly proofStatesClient = inject(ProofStatesClient);
   private readonly usersClient = inject(UsersClient);
+  private readonly authService = inject(AuthService);
 
   readonly events = signal<EventResponse[]>([]);
   readonly occurrences = signal<OccurrenceResponse[]>([]);
@@ -37,8 +41,12 @@ export class ReferenceDataStore {
   readonly expenseTypes = signal<TypeResponse[]>([]);
   readonly incomeTypes = signal<TypeResponse[]>([]);
   readonly proofStates = signal<ProofStateResponse[]>([]);
+  /** With their emails and roles: empty for those who may not read them. */
   readonly users = signal<UserResponse[]>([]);
+  readonly userNames = signal<UserNameResponse[]>([]);
   readonly loaded = signal(false);
+  /** What is loaded depends on the user: someone else logging in gets their own. */
+  private loadedFor: string | undefined;
 
   readonly eventsById = computed(() => new Map(this.events().map((item) => [item.id, item])));
   readonly occurrencesById = computed(
@@ -53,14 +61,23 @@ export class ReferenceDataStore {
   readonly incomeTypesById = computed(
     () => new Map(this.incomeTypes().map((item) => [item.id, item])),
   );
-  readonly usersById = computed(() => new Map(this.users().map((item) => [item.id, item])));
+  /** Everyone's name; by email those without one, for whoever may see it. */
+  private readonly namesById = computed(
+    () =>
+      new Map([
+        ...this.userNames().map((item): [string, string] => [item.id, item.full_name]),
+        ...this.users().map((item): [string, string] => [item.id, item.display_name]),
+      ]),
+  );
 
-  /** Loads once; later calls are no-ops. */
+  /** Loads once per user; later calls are no-ops. */
   load(): void {
-    if (!this.loaded()) this.refresh().subscribe();
+    if (!this.loaded() || this.loadedFor !== this.authService.currentUser()?.id)
+      this.refresh().subscribe();
   }
 
   refresh(): Observable<unknown> {
+    const userId = this.authService.currentUser()?.id;
     return forkJoin({
       events: this.eventsClient.get_events(),
       occurrences: this.occurrencesClient.get_occurrences(undefined, false),
@@ -68,7 +85,8 @@ export class ReferenceDataStore {
       expenseTypes: this.expenseTypesClient.get_expense_types(),
       incomeTypes: this.incomeTypesClient.get_income_types(),
       proofStates: this.proofStatesClient.get_proof_states(false),
-      users: this.usersClient.get_users(),
+      userNames: this.usersClient.get_user_names(),
+      users: this.authService.can(Permission.Read_users) ? this.usersClient.get_users() : of([]),
     }).pipe(
       tap((data) => {
         this.events.set(data.events);
@@ -77,7 +95,9 @@ export class ReferenceDataStore {
         this.expenseTypes.set(data.expenseTypes);
         this.incomeTypes.set(data.incomeTypes);
         this.proofStates.set(data.proofStates);
+        this.userNames.set(data.userNames);
         this.users.set(data.users);
+        this.loadedFor = userId;
         this.loaded.set(true);
       }),
     );
@@ -105,6 +125,6 @@ export class ReferenceDataStore {
 
   userName(userId: string | null | undefined): string {
     if (!userId) return '';
-    return this.usersById().get(userId)?.display_name ?? '';
+    return this.namesById().get(userId) ?? '';
   }
 }

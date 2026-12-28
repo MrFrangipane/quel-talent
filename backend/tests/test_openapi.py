@@ -1,22 +1,15 @@
 from fastapi.routing import APIRoute, RouteContext, iter_route_contexts
 
 from app.identity import dependencies as identity
+from app.identity.domain.models.permission import ROLE_PERMISSIONS, Permission
+from app.identity.domain.models.role import Role
 from app.main import app
 from app.maintenance.dependencies import require_admin_download_link
 
 PUBLIC = "public"
 
-# Compared by identity: every guard made by `require_roles` has the same `__name__`.
-_GUARDS = {
-    identity.require_staff: "require_staff",
-    identity.require_accountant: "require_accountant",
-    identity.require_admin: "require_admin",
-    identity.require_staff_or_accountant: "require_staff_or_accountant",
-    require_admin_download_link: "require_admin_download_link",
-}
-
-# Who may call each route (admins pass every role check). A new route, or a changed guard, fails the
-# test below until it is written here: that makes every change of access a deliberate one.
+# The permission each route needs. A new route, or a changed guard, fails the test below until it is written
+# here: that makes every change of access a deliberate one.
 EXPECTED_ACCESS = {
     # No account needed.
     PUBLIC: {
@@ -42,64 +35,26 @@ EXPECTED_ACCESS = {
         "get_me",
         "update_me",
     },
-    "require_staff": {
+    Permission.SUBMIT_EXPENSES: {
         "submit_expense_proof",
         "get_my_expense_proofs",
     },
-    "require_staff_or_accountant": {
-        "get_edition_content",
-        "save_edition_content",
-        "get_content_fields",
-        "get_departments",
-        "get_department_budgets",
-        "save_department_budget",
-        "get_events",
-        "get_occurrences",
-        "get_occurrence",
+    Permission.ACCESS_OWN_EXPENSES: {
         "update_expense_proof",
         "mark_expense_proof_deleted",
         "restore_expense_proof",
         "get_expense_proof_page",
         "get_expense_proof_file",
         "get_expense_report_pdf",
-        "get_expense_types",
-        "get_income_types",
-        "get_proof_states",
-        "get_users",
-        "preview_mail_content",
-        "get_media_files",
-        "upload_media_file",
-        "delete_media_file",
-        "get_seasons",
-        "get_occurrence_balances",
-        "get_occurrence_budget",
-        "get_surveys",
-        "create_survey",
-        "get_survey",
-        "update_survey",
-        "mark_survey_deleted",
-        "restore_survey",
-        "get_attendees",
-        "update_attendee",
-        "update_attendees",
-        "assign_random_teams",
-        "get_teams",
-        "create_team",
-        "update_team",
-        "delete_team",
-        "get_helloasso_events",
-        "get_option_sales",
     },
-    "require_accountant": {
-        "update_occurrence",
-        "set_occurrence_helloasso_slugs",
-        "mark_occurrence_deleted",
-        "restore_occurrence",
+    Permission.REVIEW_EXPENSES: {
         "get_expense_proofs",
         "review_expense_proof",
         "generate_expense_report",
         "send_expense_report_email",
         "get_expense_reports",
+    },
+    Permission.MANAGE_INCOMES: {
         "submit_income_proof",
         "get_income_proofs",
         "update_income_proof",
@@ -107,33 +62,105 @@ EXPECTED_ACCESS = {
         "restore_income_proof",
         "get_income_proof_page",
         "get_income_proof_file",
+    },
+    Permission.READ_BUDGETS: {
+        "get_department_budgets",
+        "get_seasons",
+        "get_occurrence_balances",
+        "get_occurrence_budget",
+    },
+    Permission.READ_BUDGET_DETAILS: {
         "export_occurrence_budget_csv",
         "get_budget_items",
         "get_general_income_items",
+    },
+    Permission.ASSIGN_CHIEFS: {
+        "save_department_budget",
+    },
+    Permission.READ_EVENTS: {
+        "get_events",
+        "get_occurrences",
+        "get_occurrence",
+        "get_departments",
+        "get_expense_types",
+        "get_income_types",
+        "get_proof_states",
+        "get_teams",
+        "get_user_names",
+        "get_helloasso_events",
+        "get_option_sales",
+    },
+    Permission.CREATE_EVENTS: {
+        "create_event",
+        "update_event",
+        "create_occurrence",
+    },
+    Permission.MANAGE_EDITIONS: {
+        "update_occurrence",
+        "set_occurrence_helloasso_slugs",
+        "mark_occurrence_deleted",
+        "restore_occurrence",
+    },
+    Permission.READ_SALES: {
+        "get_ticket_sales",
+    },
+    Permission.WRITE_CONTENT: {
+        "preview_mail_content",
+        "get_edition_content",
+        "save_edition_content",
+        "get_content_fields",
+        "get_media_files",
+        "upload_media_file",
+        "delete_media_file",
+    },
+    Permission.READ_ATTENDEES: {
+        "get_attendees",
+    },
+    Permission.EXPORT_ATTENDEES: {
+        "export_attendees_csv",
+    },
+    Permission.MANAGE_TEAMS: {
+        "update_attendee",
+        "update_attendees",
+        "assign_random_teams",
+        "create_team",
+        "update_team",
+        "delete_team",
+    },
+    Permission.READ_SURVEYS: {
+        "get_surveys",
+        "get_survey",
+    },
+    Permission.MANAGE_SURVEYS: {
+        "create_survey",
+        "update_survey",
+        "mark_survey_deleted",
+        "restore_survey",
+    },
+    Permission.MANAGE_SURVEY_ANSWERS: {
         "set_survey_lock",
         "get_survey_answers",
         "export_survey_answers_csv",
         "get_survey_missing_answers",
         "export_survey_missing_answers_csv",
-        "export_attendees_csv",
-        "get_ticket_sales",
     },
-    "require_admin": {
-        "save_content_fields",
-        "create_department",
-        "update_department",
-        "create_event",
-        "update_event",
-        "create_occurrence",
-        "create_expense_type",
-        "update_expense_type",
-        "create_income_type",
-        "update_income_type",
-        "create_proof_state",
-        "update_proof_state",
-        "update_user",
-        "send_test_email",
-        "import_legacy_backup",
+    Permission.MANAGE_INVITEES: {
+        "get_invitees",
+        "import_invitees",
+        "invite_holders",
+        "join_waitlist",
+        "leave_waitlist",
+        "mark_offered",
+        "set_declined",
+        "set_group",
+        "delete_invitees",
+        "delete_occurrence_invitees",
+        "update_invitee",
+        "link_invitee",
+        "set_invitee_not_holders",
+        "delete_invitee",
+    },
+    Permission.MANAGE_MAILING: {
         "get_mail_templates",
         "get_mail_template",
         "create_mail_template",
@@ -157,22 +184,58 @@ EXPECTED_ACCESS = {
         "get_mail_suppressions",
         "add_mail_suppression",
         "remove_mail_suppression",
-        "create_backup_link",
-        "get_invitees",
-        "import_invitees",
-        "invite_holders",
-        "join_waitlist",
-        "leave_waitlist",
-        "mark_offered",
-        "set_declined",
-        "set_group",
-        "delete_invitees",
-        "delete_occurrence_invitees",
-        "update_invitee",
-        "link_invitee",
-        "set_invitee_not_holders",
-        "delete_invitee",
     },
+    Permission.READ_USERS: {
+        "get_users",
+    },
+    Permission.MANAGE_USERS: {
+        "update_user",
+        "send_test_email",
+    },
+    Permission.MANAGE_CONFIGURATION: {
+        "create_department",
+        "update_department",
+        "create_expense_type",
+        "update_expense_type",
+        "create_income_type",
+        "update_income_type",
+        "create_proof_state",
+        "update_proof_state",
+        "save_content_fields",
+    },
+    Permission.MANAGE_DATA: {
+        "import_legacy_backup",
+        "create_backup_link",
+    },
+}
+
+# The roles that have each permission.
+EXPECTED_ROLES = {
+    Permission.SUBMIT_EXPENSES: {Role.STAFF, Role.ADMIN},
+    Permission.ACCESS_OWN_EXPENSES: {Role.STAFF, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.REVIEW_EXPENSES: {Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_INCOMES: {Role.ACCOUNTANT, Role.ADMIN},
+    Permission.READ_BUDGETS: {Role.STAFF, Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.READ_BUDGET_DETAILS: {Role.ACCOUNTANT, Role.ADMIN},
+    Permission.ALLOCATE_BUDGETS: {Role.ACCOUNTANT, Role.ADMIN},
+    Permission.ASSIGN_CHIEFS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.READ_EVENTS: {Role.STAFF, Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.CREATE_EVENTS: {Role.ADMIN},
+    Permission.MANAGE_EDITIONS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.READ_SALES: {Role.ACCOUNTANT, Role.ADMIN},
+    Permission.WRITE_CONTENT: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.READ_ATTENDEES: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.EXPORT_ATTENDEES: {Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_TEAMS: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.READ_SURVEYS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_SURVEYS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_SURVEY_ANSWERS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_INVITEES: {Role.COMMUNICATION, Role.ADMIN},
+    Permission.MANAGE_MAILING: {Role.COMMUNICATION, Role.ADMIN},
+    Permission.READ_USERS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_USERS: {Role.ADMIN},
+    Permission.MANAGE_CONFIGURATION: {Role.ADMIN},
+    Permission.MANAGE_DATA: {Role.ADMIN},
 }
 
 
@@ -193,9 +256,11 @@ def _dependency_calls(dependant) -> set:
 
 def _access(route: RouteContext) -> str:
     calls = _dependency_calls(route.dependant)
-    guards = sorted(name for guard, name in _GUARDS.items() if guard in calls)
+    guards = [call.permission for call in calls if hasattr(call, "permission")]
+    if require_admin_download_link in calls:
+        guards.append("require_admin_download_link")
     if guards:
-        return " + ".join(guards)
+        return " + ".join(sorted(guards))
     return "get_current_user" if identity.get_current_user in calls else PUBLIC
 
 
@@ -216,6 +281,12 @@ def test_every_route_has_the_expected_access():
     }
     assert len(expected) == sum(len(operations) for operations in EXPECTED_ACCESS.values()), "Listed twice"
     assert {route.operation_id: _access(route) for route in _api_routes()} == expected
+
+
+def test_every_permission_belongs_to_the_expected_roles():
+    assert set(ROLE_PERMISSIONS) == set(Role)
+    actual = {p: {role for role in Role if p in ROLE_PERMISSIONS[role]} for p in Permission}
+    assert actual == EXPECTED_ROLES
 
 
 def test_openapi_has_no_nullable_anyof_refs(client=None):

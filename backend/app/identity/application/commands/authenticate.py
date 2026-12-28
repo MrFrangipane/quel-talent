@@ -2,7 +2,8 @@ import logging
 
 from app.identity.application.dto.identity_dto import TokenResponse
 from app.identity.application.legacy_roles import copy_legacy_roles
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.role import Role
+from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.identity.domain.services.identity_provider import IdentityProvider, IdpUserInfo
 from app.identity.domain.services.token_service import TokenService
@@ -40,7 +41,7 @@ class AuthenticateCommand:
                 name=info.name,
                 surname=info.surname,
                 # The very first user bootstraps the application; others wait for an admin to grant roles.
-                roles={Role.ADMIN, Role.STAFF, Role.ACCOUNTANT} if is_first_user else set(),
+                roles=set(Role) if is_first_user else set(),
             )
             _logger.info("Provisioning user %s (first user: %s)", user.id, is_first_user)
             await copy_legacy_roles(self._identity_provider, user)

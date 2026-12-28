@@ -7,7 +7,8 @@ from fastapi.responses import StreamingResponse
 
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
-from app.identity.dependencies import require_accountant, require_admin, require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.shared.dependencies import get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
@@ -87,8 +88,10 @@ Directory = Annotated[OccurrenceDirectory, Depends(get_occurrence_directory)]
 Catalog = Annotated[TicketingCatalog, Depends(get_ticketing_catalog)]
 AssignmentRepo = Annotated[AttendeeAssignmentRepository, Depends(get_attendee_assignment_repo)]
 TeamRepo = Annotated[TeamRepository, Depends(get_team_repo)]
-Staff = Annotated[User, Depends(require_staff_or_accountant)]
-Admin = Annotated[User, Depends(require_admin)]
+AttendeeReader = Annotated[User, Depends(require_permission(Permission.READ_ATTENDEES))]
+TeamManager = Annotated[User, Depends(require_permission(Permission.MANAGE_TEAMS))]
+EventReader = Annotated[User, Depends(require_permission(Permission.READ_EVENTS))]
+InviteeManager = Annotated[User, Depends(require_permission(Permission.MANAGE_INVITEES))]
 ContentRepo = Annotated[ContentRepository, Depends(get_content_repo)]
 InviteeRepo = Annotated[InviteeRepository, Depends(get_invitee_repo)]
 
@@ -109,7 +112,7 @@ def _found(result, error: HTTPException = _OCCURRENCE_NOT_FOUND):
     operation_id="get_attendees",
 )
 async def get_attendees(
-    occurrence_id: int, _: Staff, directory: Directory, catalog: Catalog, repo: AssignmentRepo
+    occurrence_id: int, _: AttendeeReader, directory: Directory, catalog: Catalog, repo: AssignmentRepo
 ):
     return _found(await GetAttendeesQuery(directory, catalog, repo).execute(occurrence_id))
 
@@ -123,7 +126,7 @@ async def update_attendee(
     occurrence_id: int,
     attendee_id: str,
     body: AttendeeAssignmentRequest,
-    _: Staff,
+    _: TeamManager,
     directory: Directory,
     catalog: Catalog,
     repo: AssignmentRepo,
@@ -143,7 +146,7 @@ async def update_attendee(
 async def update_attendees(
     occurrence_id: int,
     body: BulkAssignmentRequest,
-    _: Staff,
+    _: TeamManager,
     directory: Directory,
     catalog: Catalog,
     repo: AssignmentRepo,
@@ -160,7 +163,7 @@ async def update_attendees(
 )
 async def assign_random_teams(
     occurrence_id: int,
-    _: Staff,
+    _: TeamManager,
     directory: Directory,
     catalog: Catalog,
     repo: AssignmentRepo,
@@ -180,7 +183,7 @@ async def assign_random_teams(
 )
 async def export_attendees_csv(
     occurrence_id: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.EXPORT_ATTENDEES))],
     directory: Directory,
     catalog: Catalog,
     repo: AssignmentRepo,
@@ -200,7 +203,7 @@ async def export_attendees_csv(
 )
 async def get_teams(
     occurrence_id: int,
-    _: Staff,
+    _: EventReader,
     directory: Directory,
     catalog: Catalog,
     repo: TeamRepo,
@@ -218,7 +221,7 @@ async def get_teams(
 async def create_team(
     occurrence_id: int,
     body: TeamRequest,
-    _: Staff,
+    _: TeamManager,
     directory: Directory,
     repo: TeamRepo,
     contents: ContentRepo,
@@ -231,7 +234,7 @@ async def create_team(
 async def update_team(
     team_id: int,
     body: TeamRequest,
-    _: Staff,
+    _: TeamManager,
     directory: Directory,
     catalog: Catalog,
     repo: TeamRepo,
@@ -245,7 +248,7 @@ async def update_team(
 
 
 @teams_router.delete("/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_team")
-async def delete_team(team_id: int, _: Staff, repo: TeamRepo, assignment_repo: AssignmentRepo):
+async def delete_team(team_id: int, _: TeamManager, repo: TeamRepo, assignment_repo: AssignmentRepo):
     if not await DeleteTeamCommand(repo, assignment_repo).execute(team_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
 
@@ -254,7 +257,7 @@ async def delete_team(team_id: int, _: Staff, repo: TeamRepo, assignment_repo: A
 @helloasso_router.get(
     "/helloasso/events", response_model=list[TicketedEventResponse], operation_id="get_helloasso_events"
 )
-async def get_helloasso_events(_: Staff, catalog: Catalog):
+async def get_helloasso_events(_: EventReader, catalog: Catalog):
     return await GetTicketedEventsQuery(catalog).execute()
 
 
@@ -265,7 +268,7 @@ async def get_helloasso_events(_: Staff, catalog: Catalog):
 )
 async def get_ticket_sales(
     occurrence_id: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_SALES))],
     directory: Directory,
     catalog: Catalog,
 ):
@@ -277,7 +280,7 @@ async def get_ticket_sales(
     response_model=list[OptionSalesResponse],
     operation_id="get_option_sales",
 )
-async def get_option_sales(occurrence_id: int, _: Staff, directory: Directory, catalog: Catalog):
+async def get_option_sales(occurrence_id: int, _: EventReader, directory: Directory, catalog: Catalog):
     return _found(await GetOptionSalesQuery(directory, catalog).execute(occurrence_id))
 
 
@@ -288,7 +291,7 @@ async def get_option_sales(occurrence_id: int, _: Staff, directory: Directory, c
 )
 async def get_invitees(
     occurrence_id: int,
-    _: Admin,
+    _: InviteeManager,
     directory: Directory,
     catalog: Catalog,
     assignment_repo: AssignmentRepo,
@@ -303,7 +306,11 @@ async def get_invitees(
     operation_id="import_invitees",
 )
 async def import_invitees(
-    occurrence_id: int, body: InviteeImportRequest, user: Admin, directory: Directory, repo: InviteeRepo
+    occurrence_id: int,
+    body: InviteeImportRequest,
+    user: InviteeManager,
+    directory: Directory,
+    repo: InviteeRepo,
 ):
     return _found(await ImportInviteesCommand(directory, repo).execute(occurrence_id, body, user.email))
 
@@ -316,7 +323,7 @@ async def import_invitees(
 async def invite_holders(
     occurrence_id: int,
     body: InviteHoldersRequest,
-    user: Admin,
+    user: InviteeManager,
     directory: Directory,
     catalog: Catalog,
     assignment_repo: AssignmentRepo,
@@ -332,7 +339,7 @@ def _state_route(path: str, operation_id: str, command_class, request_class, sum
     async def route(
         occurrence_id: int,
         body: request_class,  # type: ignore[valid-type]
-        _: Admin,
+        _: InviteeManager,
         directory: Directory,
         catalog: Catalog,
         assignment_repo: AssignmentRepo,
@@ -393,7 +400,7 @@ _state_route(
     operation_id="delete_invitees",
 )
 async def delete_invitees(
-    occurrence_id: int, body: InviteeIdsRequest, _: Admin, directory: Directory, repo: InviteeRepo
+    occurrence_id: int, body: InviteeIdsRequest, _: InviteeManager, directory: Directory, repo: InviteeRepo
 ):
     deleted = _found(await DeleteInviteesCommand(directory, repo).execute(occurrence_id, body))
     return InviteesDeletedResponse(deleted=deleted)
@@ -404,7 +411,9 @@ async def delete_invitees(
     response_model=InviteesDeletedResponse,
     operation_id="delete_occurrence_invitees",
 )
-async def delete_occurrence_invitees(occurrence_id: int, _: Admin, directory: Directory, repo: InviteeRepo):
+async def delete_occurrence_invitees(
+    occurrence_id: int, _: InviteeManager, directory: Directory, repo: InviteeRepo
+):
     deleted = _found(await DeleteOccurrenceInviteesCommand(directory, repo).execute(occurrence_id))
     return InviteesDeletedResponse(deleted=deleted)
 
@@ -413,7 +422,7 @@ async def delete_occurrence_invitees(occurrence_id: int, _: Admin, directory: Di
 async def update_invitee(
     invitee_id: int,
     body: InviteeUpdateRequest,
-    _: Admin,
+    _: InviteeManager,
     directory: Directory,
     catalog: Catalog,
     assignment_repo: AssignmentRepo,
@@ -429,7 +438,7 @@ async def update_invitee(
 async def link_invitee(
     invitee_id: int,
     body: InviteeLinkRequest,
-    _: Admin,
+    _: InviteeManager,
     directory: Directory,
     catalog: Catalog,
     assignment_repo: AssignmentRepo,
@@ -447,7 +456,7 @@ async def link_invitee(
 async def set_invitee_not_holders(
     invitee_id: int,
     body: InviteeNotHoldersRequest,
-    _: Admin,
+    _: InviteeManager,
     directory: Directory,
     catalog: Catalog,
     assignment_repo: AssignmentRepo,
@@ -460,6 +469,6 @@ async def set_invitee_not_holders(
 @invitees_router.delete(
     "/invitees/{invitee_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_invitee"
 )
-async def delete_invitee(invitee_id: int, _: Admin, repo: InviteeRepo):
+async def delete_invitee(invitee_id: int, _: InviteeManager, repo: InviteeRepo):
     if not await DeleteInviteeCommand(repo).execute(invitee_id):
         raise _INVITEE_NOT_FOUND

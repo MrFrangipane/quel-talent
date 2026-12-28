@@ -12,6 +12,7 @@ import {
   SurveyAnswersLockRequest,
   SurveyResponse,
   SurveysClient,
+  Permission,
 } from '../../../core/api/api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
@@ -33,6 +34,7 @@ import { SurveyEditorDialogComponent } from './survey-editor-dialog.component';
 })
 export class SurveysWidgetComponent {
   readonly authService = inject(AuthService);
+  readonly Permission = Permission;
   private readonly client = inject(SurveysClient);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -57,20 +59,20 @@ export class SurveysWidgetComponent {
 
   /** Opens the card's "⋯" menu with the secondary actions of that survey. */
   openActions(menu: Menu, event: Event, survey: SurveyResponse): void {
-    const accountant = this.authService.isAccountant();
+    const managesAnswers = this.authService.can(Permission.Manage_survey_answers);
     this.menuItems.set([
       { label: 'Modifier', icon: 'pi pi-pencil', command: () => this.openEdit(survey) },
       { label: 'Copier le lien', icon: 'pi pi-copy', command: () => this.copyLink(survey) },
       {
         label: 'Télécharger CSV',
         icon: 'pi pi-download',
-        visible: accountant,
+        visible: managesAnswers,
         command: () => this.downloadCsv(survey),
       },
       {
         label: survey.answers_locked ? 'Déverrouiller' : 'Verrouiller',
         icon: survey.answers_locked ? 'pi pi-lock-open' : 'pi pi-lock',
-        visible: accountant,
+        visible: managesAnswers,
         command: () => this.setLock(survey, !survey.answers_locked),
       },
       { separator: true },

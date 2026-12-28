@@ -401,6 +401,65 @@ export class UsersClient {
     }
 
     /**
+     * Get User Names
+     * @return Successful Response
+     */
+    get_user_names(): Observable<UserNameResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/users/names";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_user_names(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_user_names(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<UserNameResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<UserNameResponse[]>;
+        }));
+    }
+
+    protected processGet_user_names(response: HttpResponseBase): Observable<UserNameResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(UserNameResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Update User
      * @return Successful Response
      */
@@ -14992,6 +15051,35 @@ export interface IOrderLookupResponse {
     [key: string]: any;
 }
 
+/** What a user may do. Routes and pages check permissions, never roles: what each role may do is decided in `ROLE_PERMISSIONS` alone. */
+export enum Permission {
+    Submit_expenses = "submit_expenses",
+    Access_own_expenses = "access_own_expenses",
+    Review_expenses = "review_expenses",
+    Manage_incomes = "manage_incomes",
+    Read_budgets = "read_budgets",
+    Read_budget_details = "read_budget_details",
+    Allocate_budgets = "allocate_budgets",
+    Assign_chiefs = "assign_chiefs",
+    Read_events = "read_events",
+    Create_events = "create_events",
+    Manage_editions = "manage_editions",
+    Read_sales = "read_sales",
+    Write_content = "write_content",
+    Read_attendees = "read_attendees",
+    Export_attendees = "export_attendees",
+    Manage_teams = "manage_teams",
+    Read_surveys = "read_surveys",
+    Manage_surveys = "manage_surveys",
+    Manage_survey_answers = "manage_survey_answers",
+    Manage_invitees = "manage_invitees",
+    Manage_mailing = "manage_mailing",
+    Read_users = "read_users",
+    Manage_users = "manage_users",
+    Manage_configuration = "manage_configuration",
+    Manage_data = "manage_data",
+}
+
 export class ProofStateRequest implements IProofStateRequest {
     name!: string;
     description?: string;
@@ -15497,8 +15585,11 @@ export interface IReviewExpenseProofRequest {
     [key: string]: any;
 }
 
+/** A job in the association. What each role may do is in `ROLE_PERMISSIONS`. */
 export enum Role {
     Staff = "staff",
+    Organizer = "organizer",
+    Communication = "communication",
     Accountant = "accountant",
     Admin = "admin",
 }
@@ -17492,6 +17583,60 @@ export interface IUpdateUserRequest {
     [key: string]: any;
 }
 
+/** What every member may know of the others. */
+export class UserNameResponse implements IUserNameResponse {
+    id!: string;
+    full_name!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IUserNameResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.full_name = _data["full_name"];
+        }
+    }
+
+    static fromJS(data: any): UserNameResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserNameResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["full_name"] = this.full_name;
+        return data;
+    }
+}
+
+/** What every member may know of the others. */
+export interface IUserNameResponse {
+    id: string;
+    full_name: string;
+
+    [key: string]: any;
+}
+
 export class UserResponse implements IUserResponse {
     id!: string;
     email!: string;
@@ -17499,6 +17644,7 @@ export class UserResponse implements IUserResponse {
     surname!: string;
     display_name!: string;
     roles!: Role[];
+    permissions!: Permission[];
     is_active!: boolean;
 
     [key: string]: any;
@@ -17512,6 +17658,7 @@ export class UserResponse implements IUserResponse {
         }
         if (!data) {
             this.roles = [];
+            this.permissions = [];
         }
     }
 
@@ -17530,6 +17677,11 @@ export class UserResponse implements IUserResponse {
                 this.roles = [] as any;
                 for (let item of _data["roles"])
                     this.roles!.push(item);
+            }
+            if (Array.isArray(_data["permissions"])) {
+                this.permissions = [] as any;
+                for (let item of _data["permissions"])
+                    this.permissions!.push(item);
             }
             this.is_active = _data["is_active"];
         }
@@ -17558,6 +17710,11 @@ export class UserResponse implements IUserResponse {
             for (let item of this.roles)
                 data["roles"].push(item);
         }
+        if (Array.isArray(this.permissions)) {
+            data["permissions"] = [];
+            for (let item of this.permissions)
+                data["permissions"].push(item);
+        }
         data["is_active"] = this.is_active;
         return data;
     }
@@ -17570,6 +17727,7 @@ export interface IUserResponse {
     surname: string;
     display_name: string;
     roles: Role[];
+    permissions: Permission[];
     is_active: boolean;
 
     [key: string]: any;

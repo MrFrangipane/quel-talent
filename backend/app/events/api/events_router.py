@@ -21,7 +21,8 @@ from app.events.application.queries.get_events import GetEventsQuery
 from app.events.application.queries.get_occurrences import GetOccurrenceQuery, GetOccurrencesQuery
 from app.events.dependencies import get_event_repo, get_occurrence_repo
 from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
-from app.identity.dependencies import require_accountant, require_admin, require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 
 events_router = APIRouter()
@@ -34,7 +35,7 @@ _NOT_FOUND_OCCURRENCE = HTTPException(status_code=status.HTTP_404_NOT_FOUND, det
 # ── Events ────────────────────────────────────────────────
 @events_router.get("/events", response_model=list[EventResponse], operation_id="get_events")
 async def get_events(
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[EventRepository, Depends(get_event_repo)],
 ):
     return await GetEventsQuery(repo).execute()
@@ -45,7 +46,7 @@ async def get_events(
 )
 async def create_event(
     body: EventRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.CREATE_EVENTS))],
     repo: Annotated[EventRepository, Depends(get_event_repo)],
 ):
     return await CreateEventCommand(repo).execute(body)
@@ -55,7 +56,7 @@ async def create_event(
 async def update_event(
     event_id: int,
     body: EventRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.CREATE_EVENTS))],
     repo: Annotated[EventRepository, Depends(get_event_repo)],
 ):
     result = await UpdateEventCommand(repo).execute(event_id, body)
@@ -69,7 +70,7 @@ async def update_event(
     "/occurrences", response_model=list[OccurrenceResponse], operation_id="get_occurrences"
 )
 async def get_occurrences(
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
     event_id: Annotated[int | None, Query()] = None,
     include_deleted: Annotated[bool, Query()] = False,
@@ -82,7 +83,7 @@ async def get_occurrences(
 )
 async def get_occurrence(
     occurrence_id: int,
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
 ):
     result = await GetOccurrenceQuery(repo).execute(occurrence_id)
@@ -100,7 +101,7 @@ async def get_occurrence(
 async def create_occurrence(
     event_id: int,
     body: CreateOccurrenceRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.CREATE_EVENTS))],
     event_repo: Annotated[EventRepository, Depends(get_event_repo)],
     repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
 ):
@@ -116,7 +117,7 @@ async def create_occurrence(
 async def update_occurrence(
     occurrence_id: int,
     body: UpdateOccurrenceRequest,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
 ):
     result = await UpdateOccurrenceCommand(repo).execute(occurrence_id, body)
@@ -133,7 +134,7 @@ async def update_occurrence(
 async def set_occurrence_helloasso_slugs(
     occurrence_id: int,
     body: OccurrenceHelloAssoRequest,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
 ):
     result = await SetOccurrenceHelloAssoSlugsCommand(repo).execute(occurrence_id, body.helloasso_slugs)
@@ -149,7 +150,7 @@ async def set_occurrence_helloasso_slugs(
 )
 async def mark_occurrence_deleted(
     occurrence_id: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
 ):
     result = await SetOccurrenceDeletedCommand(repo).execute(occurrence_id, deleted=True)
@@ -165,7 +166,7 @@ async def mark_occurrence_deleted(
 )
 async def restore_occurrence(
     occurrence_id: int,
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
 ):
     result = await SetOccurrenceDeletedCommand(repo).execute(occurrence_id, deleted=False)

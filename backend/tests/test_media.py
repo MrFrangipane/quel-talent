@@ -122,17 +122,17 @@ async def test_other_files_are_refused(content):
 # ── Library ───────────────────────────────────────────────
 
 
-async def test_an_uploaded_file_is_listed_and_public(client, member, setup_data):
+async def test_an_uploaded_file_is_listed_and_public(client, organizer, setup_data):
     occurrence_id = setup_data["occurrence_id"]
-    created = await _upload(client, member, occurrence_id)
+    created = await _upload(client, organizer, occurrence_id)
     assert created.status_code == 201, created.text
     file = created.json()
     assert file["filename"] == "Equipe-rouge.png" and file["is_image"]
     assert (file["width"], file["height"]) == (40, 30)
-    pdf = (await _upload(client, member, occurrence_id, "Infos.pdf", _pdf())).json()
+    pdf = (await _upload(client, organizer, occurrence_id, "Infos.pdf", _pdf())).json()
     assert not pdf["is_image"] and pdf["width"] is None
 
-    listed = (await client.get(f"/api/v1/occurrences/{occurrence_id}/media", headers=member)).json()
+    listed = (await client.get(f"/api/v1/occurrences/{occurrence_id}/media", headers=organizer)).json()
     assert [f["id"] for f in listed] == [pdf["id"], file["id"]]
 
     shown = await client.get(_path(file["url"]))  # no account
@@ -144,19 +144,19 @@ async def test_an_uploaded_file_is_listed_and_public(client, member, setup_data)
     assert (await client.get("/api/v1/public/media/..%2Fx/a.png")).status_code == 404
 
 
-async def test_the_same_file_twice_gets_two_addresses(client, member, setup_data):
-    first, second = [(await _upload(client, member, setup_data["occurrence_id"])).json() for _ in range(2)]
+async def test_the_same_file_twice_gets_two_addresses(client, organizer, setup_data):
+    first, second = [(await _upload(client, organizer, setup_data["occurrence_id"])).json() for _ in range(2)]
     assert first["url"] != second["url"]
 
 
-async def test_upload_refusals(client, member, setup_data, monkeypatch):
+async def test_upload_refusals(client, organizer, setup_data, monkeypatch):
     occurrence_id = setup_data["occurrence_id"]
     assert (await _upload(client, {}, occurrence_id)).status_code == 401
     assert (await client.get(f"/api/v1/occurrences/{occurrence_id}/media")).status_code == 401
-    assert (await _upload(client, member, 999)).status_code == 404
-    assert (await _upload(client, member, occurrence_id, "a.png", b"not an image")).status_code == 400
+    assert (await _upload(client, organizer, 999)).status_code == 404
+    assert (await _upload(client, organizer, occurrence_id, "a.png", b"not an image")).status_code == 400
     monkeypatch.setattr("app.config.settings.max_upload_size_bytes", 10)
-    assert "volumineux" in (await _upload(client, member, occurrence_id)).json()["detail"]
+    assert "volumineux" in (await _upload(client, organizer, occurrence_id)).json()["detail"]
 
 
 async def test_a_used_file_cannot_be_deleted(client, admin, setup_data):

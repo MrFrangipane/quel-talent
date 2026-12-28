@@ -39,6 +39,7 @@ import {
   StaffFilter,
   TeamResponse,
   TeamsClient,
+  Permission,
 } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { LayoutService } from '../../core/layout.service';
@@ -115,7 +116,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
 
 /**
  * "Gérer un évènement" › Personnes: one row per person, invited, with a ticket, or both; their team, and what
- * they received. The invite list and the emails are for admins: the others see the ticket holders and teams.
+ * they received. The invite list and the emails are for the communication role: the others see the ticket holders and teams.
  */
 @Component({
   selector: 'app-people-widget',
@@ -152,7 +153,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
         <div class="flex flex-column gap-1">
           <span class="text-color-secondary text-sm">
             {{
-              isAdmin()
+              managesInvitees()
                 ? 'Les invités et les billets HelloAsso : une ligne par personne, avec son équipe et ses emails.'
                 : 'Les billets HelloAsso : une ligne par personne, avec son équipe.'
             }}
@@ -164,7 +165,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
           }
         </div>
         <div class="flex gap-2">
-          @if (isAdmin()) {
+          @if (managesInvitees()) {
             <p-button
               label="Ajouter des invités"
               icon="pi pi-user-plus"
@@ -331,7 +332,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
               </span>
             }
           }
-          @if (isAdmin()) {
+          @if (managesInvitees()) {
             <p-button
               [label]="writeLabel()"
               icon="pi pi-envelope"
@@ -401,7 +402,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
             }
             <th>Personne</th>
             @if (!phone()) {
-              @if (isAdmin()) {
+              @if (managesInvitees()) {
                 <th>Statut</th>
               }
               <th style="width: 13rem">Équipe</th>
@@ -470,7 +471,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
               </div>
               @if (phone()) {
                 <div class="flex flex-wrap align-items-center gap-2 mt-1 text-xs">
-                  @if (isAdmin()) {
+                  @if (managesInvitees()) {
                     <ng-container
                       *ngTemplateOutlet="statusField; context: { $implicit: contact }"
                     />
@@ -485,7 +486,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
               }
             </td>
             @if (!phone()) {
-              @if (isAdmin()) {
+              @if (managesInvitees()) {
                 <td>
                   <ng-container *ngTemplateOutlet="statusField; context: { $implicit: contact }" />
                 </td>
@@ -533,7 +534,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
                     </div>
                   }
                   <span class="text-color-secondary">{{ details(contact) }}</span>
-                  @if (isAdmin()) {
+                  @if (managesInvitees()) {
                     <div class="flex flex-wrap gap-2">
                       @for (item of rowMenuItems(contact); track item.label) {
                         <p-button
@@ -560,8 +561,10 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
                 Personne ne correspond à ces filtres.
               } @else if (data()) {
                 Personne pour l'instant :
-                {{ isAdmin() ? "ajoutez des invités, ou liez l'édition" : "liez l'édition" }} à un
-                évènement HelloAsso.
+                {{
+                  managesInvitees() ? "ajoutez des invités, ou liez l'édition" : "liez l'édition"
+                }}
+                à un évènement HelloAsso.
               }
             </td>
           </tr>
@@ -633,7 +636,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
             />
           </div>
           <div class="flex flex-wrap align-items-center gap-2">
-            @if (isAdmin()) {
+            @if (managesInvitees()) {
               <p-button
                 [label]="'Écrire (' + selectedCount() + ')'"
                 icon="pi pi-envelope"
@@ -833,7 +836,12 @@ export class PeopleWidgetComponent {
   readonly plural = plural;
   readonly pageSize = PAGE_SIZE;
   readonly fillToast = FILL_TOAST;
-  readonly isAdmin = this.authService.isAdmin;
+  /** Sees the invitees and writes to people; others only get the ticket holders and their teams. */
+  readonly managesInvitees = computed(
+    () =>
+      this.authService.can(Permission.Manage_invitees) &&
+      this.authService.can(Permission.Manage_mailing),
+  );
   readonly phone = this.layout.isMobile;
   readonly occurrence = input.required<OccurrenceResponse>();
   private readonly occurrenceId = computed(() => this.occurrence().id);
@@ -913,7 +921,7 @@ export class PeopleWidgetComponent {
         severity: 'danger',
       },
     ];
-    if (!this.isAdmin()) return [];
+    if (!this.managesInvitees()) return [];
     // A status nobody is in: no chip, unless it is the filter in use.
     return chips
       .filter((chip) => chip.always || counts[chip.value] || this.status() === chip.value)
@@ -989,7 +997,7 @@ export class PeopleWidgetComponent {
   readonly columnCount = computed(() => {
     const always = 2 + (this.showPosition() ? 1 : 0);
     if (this.phone()) return always;
-    return always + 2 + (this.isAdmin() ? 1 : 0) + (this.series().length ? 1 : 0);
+    return always + 2 + (this.managesInvitees() ? 1 : 0) + (this.series().length ? 1 : 0);
   });
   readonly invitedCount = computed(() => this.invitees()?.invitees.length ?? 0);
   readonly receivedHeaderTooltip = computed(
@@ -1079,14 +1087,14 @@ export class PeopleWidgetComponent {
 
   readonly moreItems = computed<MenuItem[]>(() => {
     const items: MenuItem[] = [];
-    if (this.authService.isAccountant()) {
+    if (this.authService.can(Permission.Export_attendees)) {
       items.push({
         label: 'Télécharger les participants (CSV)',
         icon: 'pi pi-download',
         command: () => this.downloadCsv(),
       });
     }
-    if (this.isAdmin()) {
+    if (this.managesInvitees()) {
       items.push(
         {
           label: 'Désinscrits',
@@ -1696,7 +1704,7 @@ export class PeopleWidgetComponent {
     if (!id) return;
     this.loading.set(true);
     const teams = this.teamsClient.get_teams(id);
-    const request: Observable<Loaded> = this.isAdmin()
+    const request: Observable<Loaded> = this.managesInvitees()
       ? forkJoin({
           teams,
           contacts: this.campaignsClient.get_mail_contacts(id),

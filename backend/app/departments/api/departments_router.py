@@ -20,8 +20,9 @@ from app.departments.domain.repositories.department_repository import (
     DepartmentBudgetRepository,
     DepartmentRepository,
 )
-from app.identity.dependencies import require_admin, require_staff_or_accountant
-from app.identity.domain.models.user import Role, User
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
+from app.identity.domain.models.user import User
 
 departments_router = APIRouter()
 department_budgets_router = APIRouter()
@@ -34,7 +35,7 @@ _NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Depart
     "/departments", response_model=list[DepartmentResponse], operation_id="get_departments"
 )
 async def get_departments(
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
 ):
     return await GetDepartmentsQuery(repo).execute()
@@ -48,7 +49,7 @@ async def get_departments(
 )
 async def create_department(
     body: DepartmentRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
 ):
     return await CreateDepartmentCommand(repo).execute(body)
@@ -60,7 +61,7 @@ async def create_department(
 async def update_department(
     department_id: int,
     body: DepartmentRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
 ):
     result = await UpdateDepartmentCommand(repo).execute(department_id, body)
@@ -77,7 +78,7 @@ async def update_department(
 )
 async def get_department_budgets(
     occurrence_id: int,
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_BUDGETS))],
     department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
     budget_repo: Annotated[DepartmentBudgetRepository, Depends(get_department_budget_repo)],
 ):
@@ -93,12 +94,12 @@ async def save_department_budget(
     occurrence_id: int,
     department_id: int,
     body: DepartmentBudgetRequest,
-    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.ASSIGN_CHIEFS))],
     department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
     budget_repo: Annotated[DepartmentBudgetRepository, Depends(get_department_budget_repo)],
 ):
     result = await SaveDepartmentBudgetCommand(department_repo, budget_repo).execute(
-        occurrence_id, department_id, body, can_allocate=current_user.has_any_role(Role.ACCOUNTANT)
+        occurrence_id, department_id, body, can_allocate=current_user.can(Permission.ALLOCATE_BUDGETS)
     )
     if result is None:
         raise _NOT_FOUND

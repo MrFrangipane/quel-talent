@@ -3,7 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 
 from app.config import settings
-from app.identity.dependencies import require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.media.application.commands.manage_media import DeleteMediaCommand, UploadMediaCommand
 from app.media.application.dto.media_dto import MediaFileResponse
@@ -24,7 +25,7 @@ from app.shared.domain.services.unit_of_work import UnitOfWork
 media_router = APIRouter()
 public_media_router = APIRouter()  # no account: opened from an email
 
-Staff = Annotated[User, Depends(require_staff_or_accountant)]
+ContentWriter = Annotated[User, Depends(require_permission(Permission.WRITE_CONTENT))]
 Repo = Annotated[MediaRepository, Depends(get_media_repo)]
 Storage = Annotated[MediaStorage, Depends(get_media_storage)]
 Usage = Annotated[MediaUsage, Depends(get_media_usage)]
@@ -36,7 +37,7 @@ Links = Annotated[MediaLinks, Depends(get_media_links)]
     response_model=list[MediaFileResponse],
     operation_id="get_media_files",
 )
-async def get_media_files(occurrence_id: int, _: Staff, repo: Repo, links: Links):
+async def get_media_files(occurrence_id: int, _: ContentWriter, repo: Repo, links: Links):
     return await GetMediaFilesQuery(repo, links).execute(occurrence_id)
 
 
@@ -49,7 +50,7 @@ async def get_media_files(occurrence_id: int, _: Staff, repo: Repo, links: Links
 async def upload_media_file(
     occurrence_id: int,
     file: Annotated[UploadFile, File()],
-    user: Staff,
+    user: ContentWriter,
     repo: Repo,
     preparer: Annotated[MediaPreparer, Depends(get_media_preparer)],
     storage: Storage,
@@ -69,7 +70,7 @@ async def upload_media_file(
 )
 async def delete_media_file(
     file_id: int,
-    _: Staff,
+    _: ContentWriter,
     repo: Repo,
     storage: Storage,
     usage: Usage,

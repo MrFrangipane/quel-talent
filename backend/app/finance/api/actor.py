@@ -4,11 +4,12 @@ from urllib.parse import quote
 from fastapi import Response
 
 from app.finance.domain.models.actor import Actor
-from app.identity.domain.models.user import Role, User
+from app.identity.domain.models.permission import Permission
+from app.identity.domain.models.user import User
 
 
 def actor_of(user: User) -> Actor:
-    return Actor(user_id=user.id, is_manager=user.has_any_role(Role.ACCOUNTANT))
+    return Actor(user_id=user.id, is_manager=user.can(Permission.REVIEW_EXPENSES))
 
 
 def image_media_type(content: bytes) -> str:

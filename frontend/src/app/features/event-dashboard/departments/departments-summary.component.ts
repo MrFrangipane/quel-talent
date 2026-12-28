@@ -3,6 +3,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 
+import { Permission } from '../../../core/api/api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConsumptionBarComponent } from './consumption-bar.component';
 import { DepartmentRow, departmentTotals } from './department-rows';
@@ -16,6 +17,7 @@ import { DepartmentRow, departmentTotals } from './department-rows';
 })
 export class DepartmentsSummaryComponent {
   readonly authService = inject(AuthService);
+  readonly Permission = Permission;
 
   readonly rows = input.required<DepartmentRow[]>();
   /** Income attached to no pôle (ticket sales, grants…): in the result, in no pôle's budget. */

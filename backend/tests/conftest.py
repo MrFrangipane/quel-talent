@@ -69,6 +69,8 @@ def _reference_data() -> list:
 ADMIN = "admin@quel-talent.local"
 TREASURER = "tresorier@quel-talent.local"
 MEMBER = "membre@quel-talent.local"
+ORGANIZER = "organisateur@quel-talent.local"
+COMMUNICATION = "communication@quel-talent.local"
 NEWCOMER = "nouveau@quel-talent.local"
 
 
@@ -124,7 +126,7 @@ async def login(client: AsyncClient, email: str) -> dict[str, str]:
 
 @pytest.fixture
 async def admin(client) -> dict[str, str]:
-    """The first user to log in: admin + staff + accountant."""
+    """The first user to log in: every role."""
     return await login(client, ADMIN)
 
 
@@ -150,6 +152,17 @@ async def grant(
 @pytest.fixture
 async def member(client, admin) -> dict[str, str]:
     return await grant(client, admin, MEMBER, ["staff"])
+
+
+@pytest.fixture
+async def organizer(client, admin) -> dict[str, str]:
+    return await grant(client, admin, ORGANIZER, ["staff", "organizer"])
+
+
+@pytest.fixture
+async def communication(client, admin) -> dict[str, str]:
+    """This role alone, to check it is enough for the invitees and mailings."""
+    return await grant(client, admin, COMMUNICATION, ["communication"])
 
 
 @pytest.fixture

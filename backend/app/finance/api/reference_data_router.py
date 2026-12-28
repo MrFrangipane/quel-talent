@@ -24,7 +24,8 @@ from app.finance.domain.repositories.reference_repository import (
     IncomeTypeRepository,
     ProofStateRepository,
 )
-from app.identity.dependencies import require_admin, require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 
 expense_types_router = APIRouter()
@@ -43,7 +44,7 @@ def _found(result, what: str):
     "/expense-types", response_model=list[TypeResponse], operation_id="get_expense_types"
 )
 async def get_expense_types(
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[ExpenseTypeRepository, Depends(get_expense_type_repo)],
 ):
     return await GetExpenseTypesQuery(repo).execute()
@@ -57,7 +58,7 @@ async def get_expense_types(
 )
 async def create_expense_type(
     body: TypeRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[ExpenseTypeRepository, Depends(get_expense_type_repo)],
 ):
     return await SaveExpenseTypeCommand(repo).execute(None, body)
@@ -69,7 +70,7 @@ async def create_expense_type(
 async def update_expense_type(
     type_id: int,
     body: TypeRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[ExpenseTypeRepository, Depends(get_expense_type_repo)],
 ):
     return _found(await SaveExpenseTypeCommand(repo).execute(type_id, body), "Expense type")
@@ -78,7 +79,7 @@ async def update_expense_type(
 # ── Income types ──────────────────────────────────────────
 @income_types_router.get("/income-types", response_model=list[TypeResponse], operation_id="get_income_types")
 async def get_income_types(
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
 ):
     return await GetIncomeTypesQuery(repo).execute()
@@ -92,7 +93,7 @@ async def get_income_types(
 )
 async def create_income_type(
     body: TypeRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
 ):
     return await SaveIncomeTypeCommand(repo).execute(None, body)
@@ -104,7 +105,7 @@ async def create_income_type(
 async def update_income_type(
     type_id: int,
     body: TypeRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
 ):
     return _found(await SaveIncomeTypeCommand(repo).execute(type_id, body), "Income type")
@@ -115,7 +116,7 @@ async def update_income_type(
     "/proof-states", response_model=list[ProofStateResponse], operation_id="get_proof_states"
 )
 async def get_proof_states(
-    _: Annotated[User, Depends(require_staff_or_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[ProofStateRepository, Depends(get_proof_state_repo)],
     manually_assignable_only: Annotated[bool, Query()] = False,
 ):
@@ -130,7 +131,7 @@ async def get_proof_states(
 )
 async def create_proof_state(
     body: ProofStateRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[ProofStateRepository, Depends(get_proof_state_repo)],
 ):
     return await SaveProofStateCommand(repo).execute(None, body)
@@ -142,7 +143,7 @@ async def create_proof_state(
 async def update_proof_state(
     state_id: int,
     body: ProofStateRequest,
-    _: Annotated[User, Depends(require_admin)],
+    _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[ProofStateRepository, Depends(get_proof_state_repo)],
 ):
     return _found(await SaveProofStateCommand(repo).execute(state_id, body), "Proof state")

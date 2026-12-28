@@ -68,23 +68,23 @@ def test_ticket_sales_are_cumulative_and_merge_carries_last_value():
     assert merged.values == [2, 2, 3] and merged.tickets_sold == 3
 
 
-async def test_attendees_teams_and_csv(client, member, treasurer, setup_data):
+async def test_attendees_teams_and_csv(client, organizer, treasurer, setup_data):
     occurrence_id = setup_data["occurrence_id"]
-    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=member)).json()
+    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=organizer)).json()
     assert len(attendees) == 5  # the refunded ticket is excluded
     assert all(a["team_id"] is None and not a["is_staff"] for a in attendees)
 
     red = (
         await client.post(
             f"/api/v1/occurrences/{occurrence_id}/teams",
-            headers=member,
+            headers=organizer,
             json={"name": "Rouge", "color": "#ff0000"},
         )
     ).json()
     blue = (
         await client.post(
             f"/api/v1/occurrences/{occurrence_id}/teams",
-            headers=member,
+            headers=organizer,
             json={"name": "Bleue", "color": "0000ff"},
         )
     ).json()
@@ -93,18 +93,18 @@ async def test_attendees_teams_and_csv(client, member, treasurer, setup_data):
     staff = attendees[0]
     response = await client.put(
         f"/api/v1/occurrences/{occurrence_id}/attendees/{staff['id']}",
-        headers=member,
+        headers=organizer,
         json={"is_staff": True, "team_id": red["id"]},
     )
     assert response.json()["is_staff"] is True
 
     assigned = (
         await client.post(
-            f"/api/v1/occurrences/{occurrence_id}/attendees/assign-random-teams", headers=member
+            f"/api/v1/occurrences/{occurrence_id}/attendees/assign-random-teams", headers=organizer
         )
     ).json()
     assert all(a["team_id"] in (red["id"], blue["id"]) for a in assigned)
-    teams = (await client.get(f"/api/v1/occurrences/{occurrence_id}/teams", headers=member)).json()
+    teams = (await client.get(f"/api/v1/occurrences/{occurrence_id}/teams", headers=organizer)).json()
     assert sum(t["headcount"] for t in teams) == 5
 
     csv = await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees/csv", headers=treasurer)
@@ -113,17 +113,19 @@ async def test_attendees_teams_and_csv(client, member, treasurer, setup_data):
     )
     assert "Festival-2026-participants.csv" in csv.headers["content-disposition"]
 
-    assert (await client.delete(f"/api/v1/teams/{red['id']}", headers=member)).status_code == 204
-    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=member)).json()
+    assert (await client.delete(f"/api/v1/teams/{red['id']}", headers=organizer)).status_code == 204
+    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=organizer)).json()
     assert red["id"] not in [a["team_id"] for a in attendees]
 
 
 async def test_reshuffle_rename_and_headcount_without_refunded_attendees(
-    client, member, setup_data, session_factory
+    client, organizer, setup_data, session_factory
 ):
     base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
     teams = [
-        (await client.post(f"{base}/teams", headers=member, json={"name": name, "color": "#ff0000"})).json()
+        (
+            await client.post(f"{base}/teams", headers=organizer, json={"name": name, "color": "#ff0000"})
+        ).json()
         for name in ("Bleue", "Rouge")
     ]
     async with session_factory() as session, session.begin():
@@ -132,38 +134,38 @@ async def test_reshuffle_rename_and_headcount_without_refunded_attendees(
                 attendee_id="refunded", occurrence_id=setup_data["occurrence_id"], team_id=teams[0]["id"]
             )
         )
-    for attendee in (await client.get(f"{base}/attendees", headers=member)).json():
+    for attendee in (await client.get(f"{base}/attendees", headers=organizer)).json():
         await client.put(
             f"{base}/attendees/{attendee['id']}",
-            headers=member,
+            headers=organizer,
             json={"is_staff": False, "team_id": teams[0]["id"]},
         )
 
     async def headcounts() -> list[int]:
-        return [t["headcount"] for t in (await client.get(f"{base}/teams", headers=member)).json()]
+        return [t["headcount"] for t in (await client.get(f"{base}/teams", headers=organizer)).json()]
 
     url = f"{base}/attendees/assign-random-teams"
     assert await headcounts() == [5, 0]
-    assert (await client.post(url, headers=member)).status_code == 200
+    assert (await client.post(url, headers=organizer)).status_code == 200
     assert await headcounts() == [5, 0]  # nobody was left to assign
-    assert (await client.post(url, headers=member, params={"reshuffle": True})).status_code == 200
+    assert (await client.post(url, headers=organizer, params={"reshuffle": True})).status_code == 200
     assert sorted(await headcounts()) == [2, 3]
 
     renamed = await client.put(
-        f"/api/v1/teams/{teams[0]['id']}", headers=member, json={"name": "Azur", "color": "#00ffff"}
+        f"/api/v1/teams/{teams[0]['id']}", headers=organizer, json={"name": "Azur", "color": "#00ffff"}
     )
     assert (renamed.json()["name"], renamed.json()["headcount"]) == ("Azur", (await headcounts())[0])
 
 
-async def test_bulk_update_changes_only_what_is_asked(client, member, setup_data):
+async def test_bulk_update_changes_only_what_is_asked(client, organizer, setup_data):
     base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
     team = (
-        await client.post(f"{base}/teams", headers=member, json={"name": "Rouge", "color": "#ff0000"})
+        await client.post(f"{base}/teams", headers=organizer, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
-    ids = [a["id"] for a in (await client.get(f"{base}/attendees", headers=member)).json()]
+    ids = [a["id"] for a in (await client.get(f"{base}/attendees", headers=organizer)).json()]
 
     async def patch(**body):
-        return await client.patch(f"{base}/attendees", headers=member, json=body)
+        return await client.patch(f"{base}/attendees", headers=organizer, json=body)
 
     def state(response) -> list[tuple]:
         return [(a["is_staff"], a["team_id"]) for a in response.json()]
@@ -182,14 +184,14 @@ async def test_bulk_update_changes_only_what_is_asked(client, member, setup_data
     assert (await patch(attendee_ids=[], is_staff=True)).status_code == 422
 
 
-async def test_helloasso_sales(client, member, treasurer, setup_data):
-    events = (await client.get("/api/v1/helloasso/events", headers=member)).json()
+async def test_helloasso_sales(client, organizer, treasurer, setup_data):
+    events = (await client.get("/api/v1/helloasso/events", headers=organizer)).json()
     assert {e["slug"] for e in events} == {"demo-week-end", "demo-soiree"}
     sales = (
         await client.get(f"/api/v1/occurrences/{setup_data['occurrence_id']}/ticket-sales", headers=treasurer)
     ).json()
     assert sales["tickets_sold"] == 5 and sales["values"][-1] == 5
     options = (
-        await client.get(f"/api/v1/occurrences/{setup_data['occurrence_id']}/option-sales", headers=member)
+        await client.get(f"/api/v1/occurrences/{setup_data['occurrence_id']}/option-sales", headers=organizer)
     ).json()
     assert {o["title"]: o["count"] for o in options} == {"Repas du samedi": 4, "T-shirt": 1}

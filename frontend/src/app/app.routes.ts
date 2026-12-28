@@ -8,8 +8,9 @@ function dashboardWidget(widget: string): UrlTree {
   });
 }
 
-import { Role } from './core/api/api-client';
-import { adminGuard, roleGuard } from './core/guards/role.guard';
+import { Permission } from './core/api/api-client';
+import { ADMIN_PERMISSIONS } from './features/admin/admin-tabs';
+import { permissionGuard } from './core/guards/permission.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
@@ -47,15 +48,15 @@ export const routes: Routes = [
     children: [
       {
         path: 'my-expenses',
-        canActivate: [roleGuard],
-        data: { roles: [Role.Staff] },
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Submit_expenses] },
         loadComponent: () =>
           import('./features/my-expenses/my-expenses.component').then((m) => m.MyExpensesComponent),
       },
       {
         path: 'submit-expense',
-        canActivate: [roleGuard],
-        data: { roles: [Role.Staff], occurrenceContext: true },
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Submit_expenses], occurrenceContext: true },
         loadComponent: () =>
           import('./features/submit-expense/submit-expense.component').then(
             (m) => m.SubmitExpenseComponent,
@@ -63,8 +64,8 @@ export const routes: Routes = [
       },
       {
         path: 'submit-income',
-        canActivate: [roleGuard],
-        data: { roles: [Role.Accountant], occurrenceContext: true },
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Manage_incomes], occurrenceContext: true },
         loadComponent: () =>
           import('./features/submit-income/submit-income.component').then(
             (m) => m.SubmitIncomeComponent,
@@ -72,15 +73,15 @@ export const routes: Routes = [
       },
       {
         path: 'statistics',
-        canActivate: [roleGuard],
-        data: { roles: [Role.Staff, Role.Accountant] },
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Read_budgets] },
         loadComponent: () =>
           import('./features/statistics/statistics.component').then((m) => m.StatisticsComponent),
       },
       {
         path: 'review-expenses',
-        canActivate: [roleGuard],
-        data: { roles: [Role.Accountant], occurrenceContext: true },
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Review_expenses], occurrenceContext: true },
         loadComponent: () =>
           import('./features/review-expenses/review-expenses.component').then(
             (m) => m.ReviewExpensesComponent,
@@ -88,8 +89,8 @@ export const routes: Routes = [
       },
       {
         path: 'event-dashboard',
-        canActivate: [roleGuard],
-        data: { roles: [Role.Staff, Role.Accountant], occurrenceContext: true },
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Read_events], occurrenceContext: true },
         loadComponent: () =>
           import('./features/event-dashboard/event-dashboard.component').then(
             (m) => m.EventDashboardComponent,
@@ -97,7 +98,8 @@ export const routes: Routes = [
       },
       {
         path: 'mailing',
-        canActivate: [adminGuard],
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Manage_mailing] },
         children: [
           {
             // Campaigns and invitees live in "Gérer un évènement" (old links land there).
@@ -141,7 +143,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin',
-        canActivate: [adminGuard],
+        canActivate: [permissionGuard],
+        data: { permissions: ADMIN_PERMISSIONS },
         loadComponent: () =>
           import('./features/admin/admin.component').then((m) => m.AdminComponent),
       },

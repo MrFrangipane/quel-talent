@@ -16,6 +16,7 @@ import {
   TeamRequest,
   TeamResponse,
   TeamsClient,
+  Permission,
 } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -58,7 +59,7 @@ const NEW_TEAM_COLOR = '#ec4899';
             [outlined]="true"
             (onClick)="libraryVisible.set(true)"
           />
-          @if (authService.isAdmin()) {
+          @if (authService.can(Permission.Manage_configuration)) {
             <p-button
               label="Champs"
               icon="pi pi-list"
@@ -219,6 +220,7 @@ const NEW_TEAM_COLOR = '#ec4899';
 })
 export class ContentWidgetComponent {
   readonly authService = inject(AuthService);
+  readonly Permission = Permission;
   private readonly contentClient = inject(ContentClient);
   private readonly teamsClient = inject(TeamsClient);
   private readonly messageService = inject(MessageService);

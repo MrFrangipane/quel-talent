@@ -587,7 +587,7 @@ async def _load_audience(session_factory, occurrence_id: int):
 
 
 async def test_audience_carries_the_content_of_the_edition_and_of_every_team(
-    client, admin, member, setup_data, session_factory
+    client, admin, organizer, setup_data, session_factory
 ):
     base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
     fields = [
@@ -602,11 +602,11 @@ async def test_audience_carries_the_content_of_the_edition_and_of_every_team(
         "field_values": {"biome": "métropole"},
     }
     for body in (lore, {"name": "Rouge", "color": "#ff0000"}):
-        assert (await client.post(f"{base}/teams", headers=member, json=body)).status_code == 201
+        assert (await client.post(f"{base}/teams", headers=organizer, json=body)).status_code == 201
     before = (await _load_audience(session_factory, setup_data["occurrence_id"])).occurrence
     assert before.edition_sheet.variables()["name"] == "Festival 2026"
     await client.put(
-        f"{base}/content", headers=member, json={"name": "TMRLD", "field_values": {"lieu": "Lille"}}
+        f"{base}/content", headers=organizer, json={"name": "TMRLD", "field_values": {"lieu": "Lille"}}
     )
     occurrence = (await _load_audience(session_factory, setup_data["occurrence_id"])).occurrence
     edition, team = occurrence.edition_sheet.variables(), occurrence.teams[0].variables()
@@ -616,17 +616,17 @@ async def test_audience_carries_the_content_of_the_edition_and_of_every_team(
 
 
 async def test_audience_is_the_attendees_with_team_staff_options_and_order(
-    client, member, setup_data, session_factory
+    client, organizer, setup_data, session_factory
 ):
     occurrence_id = setup_data["occurrence_id"]
     base = f"/api/v1/occurrences/{occurrence_id}"
     red = (
-        await client.post(f"{base}/teams", headers=member, json={"name": "Rouge", "color": "#ff0000"})
+        await client.post(f"{base}/teams", headers=organizer, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
-    attendees = (await client.get(f"{base}/attendees", headers=member)).json()
+    attendees = (await client.get(f"{base}/attendees", headers=organizer)).json()
     bruno = next(a for a in attendees if a["name"] == "Bruno")
     await client.put(
-        f"{base}/attendees/{bruno['id']}", headers=member, json={"is_staff": True, "team_id": red["id"]}
+        f"{base}/attendees/{bruno['id']}", headers=organizer, json={"is_staff": True, "team_id": red["id"]}
     )
 
     audience = await _load_audience(session_factory, occurrence_id)

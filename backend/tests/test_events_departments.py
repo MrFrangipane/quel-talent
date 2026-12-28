@@ -48,7 +48,9 @@ async def test_event_and_occurrence_lifecycle(client, admin, member):
     ).status_code == 403
 
 
-async def test_department_budgets_default_to_zero_until_saved(client, admin, member, treasurer, setup_data):
+async def test_department_budgets_default_to_zero_until_saved(
+    client, admin, member, organizer, treasurer, setup_data
+):
     occurrence_id = setup_data["occurrence_id"]
     budgets = (
         await client.get(f"/api/v1/occurrences/{occurrence_id}/department-budgets", headers=member)
@@ -57,13 +59,13 @@ async def test_department_budgets_default_to_zero_until_saved(client, admin, mem
 
     me = (await client.get("/api/v1/auth/me", headers=member)).json()
     url = f"/api/v1/occurrences/{occurrence_id}/department-budgets/{setup_data['bar_id']}"
-    # Staff set the team but not the allocation
+    chief = {"allocated_budget": 0, "chief_user_id": me["id"]}
+    assert (await client.put(url, headers=member, json=chief)).status_code == 403
+    # Organizers set the team but not the allocation
     assert (
-        await client.put(url, headers=member, json={"allocated_budget": 500, "chief_user_id": me["id"]})
+        await client.put(url, headers=organizer, json={"allocated_budget": 500, "chief_user_id": me["id"]})
     ).status_code == 403
-    assert (
-        await client.put(url, headers=member, json={"allocated_budget": 0, "chief_user_id": me["id"]})
-    ).status_code == 200
+    assert (await client.put(url, headers=organizer, json=chief)).status_code == 200
     response = await client.put(
         url, headers=treasurer, json={"allocated_budget": 500, "chief_user_id": me["id"]}
     )

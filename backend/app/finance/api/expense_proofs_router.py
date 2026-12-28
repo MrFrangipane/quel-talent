@@ -40,7 +40,8 @@ from app.finance.domain.repositories.proof_repository import ExpenseProofReposit
 from app.finance.domain.repositories.reference_repository import ExpenseTypeRepository, ProofStateRepository
 from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.finance_directory import FinanceDirectory
-from app.identity.dependencies import require_accountant, require_staff, require_staff_or_accountant
+from app.identity.dependencies import require_permission
+from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.shared.application.money import PositiveMoney
 
@@ -67,7 +68,7 @@ async def submit_expense_proof(
     date: Annotated[datetime.date, Form()],
     description: Annotated[str, Form(min_length=1, max_length=2000)],
     file: Annotated[UploadFile, File()],
-    current_user: Annotated[User, Depends(require_staff)],
+    current_user: Annotated[User, Depends(require_permission(Permission.SUBMIT_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
     type_repo: Annotated[ExpenseTypeRepository, Depends(get_expense_type_repo)],
@@ -95,7 +96,7 @@ async def submit_expense_proof(
     "/expense-proofs/mine", response_model=list[ExpenseProofResponse], operation_id="get_my_expense_proofs"
 )
 async def get_my_expense_proofs(
-    current_user: Annotated[User, Depends(require_staff)],
+    current_user: Annotated[User, Depends(require_permission(Permission.SUBMIT_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
@@ -106,7 +107,7 @@ async def get_my_expense_proofs(
 
 @router.get("/expense-proofs", response_model=list[ExpenseProofResponse], operation_id="get_expense_proofs")
 async def get_expense_proofs(
-    _: Annotated[User, Depends(require_accountant)],
+    _: Annotated[User, Depends(require_permission(Permission.REVIEW_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
     occurrence_id: Annotated[int | None, Query()] = None,
@@ -121,7 +122,7 @@ async def get_expense_proofs(
 async def update_expense_proof(
     proof_id: int,
     body: UpdateExpenseProofRequest,
-    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.ACCESS_OWN_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
     type_repo: Annotated[ExpenseTypeRepository, Depends(get_expense_type_repo)],
@@ -143,7 +144,7 @@ async def update_expense_proof(
 async def review_expense_proof(
     proof_id: int,
     body: ReviewExpenseProofRequest,
-    current_user: Annotated[User, Depends(require_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.REVIEW_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
@@ -160,7 +161,7 @@ async def review_expense_proof(
 )
 async def mark_expense_proof_deleted(
     proof_id: int,
-    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.ACCESS_OWN_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
@@ -179,7 +180,7 @@ async def mark_expense_proof_deleted(
 )
 async def restore_expense_proof(
     proof_id: int,
-    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.ACCESS_OWN_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
@@ -200,7 +201,7 @@ async def restore_expense_proof(
 async def get_expense_proof_page(
     proof_id: int,
     page: int,
-    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.ACCESS_OWN_EXPENSES))],
     repo: ProofRepo,
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
     thumbnail: Annotated[bool, Query()] = False,
@@ -221,7 +222,7 @@ async def get_expense_proof_page(
 )
 async def get_expense_proof_file(
     proof_id: int,
-    current_user: Annotated[User, Depends(require_staff_or_accountant)],
+    current_user: Annotated[User, Depends(require_permission(Permission.ACCESS_OWN_EXPENSES))],
     repo: ProofRepo,
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
 ):
