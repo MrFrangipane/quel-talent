@@ -24,7 +24,7 @@ MAX_BODY_LENGTH = 200_000
 class MailTemplateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     subject: str = Field(min_length=1, max_length=500)
-    body_html: str = Field(max_length=MAX_BODY_LENGTH)
+    body_mjml: str = Field(max_length=MAX_BODY_LENGTH)
 
 
 class MailTemplateSummaryResponse(BaseModel):
@@ -36,7 +36,7 @@ class MailTemplateSummaryResponse(BaseModel):
 
 
 class MailTemplateResponse(MailTemplateSummaryResponse):
-    body_html: str
+    body_mjml: str
 
 
 class MailVariableResponse(BaseModel):
@@ -49,7 +49,7 @@ class MailVariableResponse(BaseModel):
 # ── Preview ───────────────────────────────────────────────
 class MailPreviewRequest(BaseModel):
     subject: str = Field(max_length=500)
-    body_html: str = Field(max_length=MAX_BODY_LENGTH)
+    body_mjml: str = Field(max_length=MAX_BODY_LENGTH)
     occurrence_id: int
     contact_key: str | None = Field(default=None, max_length=80)  # default: the first contact
 
@@ -367,7 +367,7 @@ def to_template_summary(template: MailTemplate) -> MailTemplateSummaryResponse:
 
 
 def to_template_response(template: MailTemplate) -> MailTemplateResponse:
-    return MailTemplateResponse(**to_template_summary(template).model_dump(), body_html=template.body_html)
+    return MailTemplateResponse(**to_template_summary(template).model_dump(), body_mjml=template.body_mjml)
 
 
 def to_variable_response(variable: MailVariable) -> MailVariableResponse:

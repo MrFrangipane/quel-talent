@@ -9,8 +9,9 @@ from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailDeliveryORM
+from tests.conftest import mjml
 
-TEMPLATE = {"name": "Infos", "subject": "Infos", "body_html": "<p>Salut {{ first_name }}</p>"}
+TEMPLATE = {"name": "Infos", "subject": "Infos", "body_mjml": mjml("<p>Salut {{ first_name }}</p>")}
 HOME = settings.home_url.rstrip("/")
 
 
@@ -57,7 +58,11 @@ async def test_previews_and_test_emails_show_an_example_link(client, admin, setu
         await client.post(
             "/api/v1/mail-templates/preview",
             headers=admin,
-            json={"subject": "x", "body_html": "<p>x</p>", "occurrence_id": setup_data["occurrence_id"]},
+            json={
+                "subject": "x",
+                "body_mjml": mjml("<p>x</p>"),
+                "occurrence_id": setup_data["occurrence_id"],
+            },
         )
     ).json()
     assert f'href="{HOME}/unsubscribe/exemple"' in preview["html"]

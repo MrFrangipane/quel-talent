@@ -30,7 +30,7 @@ class SqlAlchemyMailTemplateRepository(MailTemplateRepository):
             self._session.add(orm)
         orm.name = template.name
         orm.subject = template.subject
-        orm.body_html = template.body_html
+        orm.body_mjml = template.body_mjml
         orm.updated_by_email = template.updated_by_email
         await self._session.flush()
         await self._session.refresh(orm)  # server-side updated_at
@@ -50,7 +50,7 @@ class SqlAlchemyMailTemplateRepository(MailTemplateRepository):
             id=orm.id,
             name=orm.name,
             subject=orm.subject,
-            body_html=orm.body_html,
+            body_mjml=orm.body_mjml,
             updated_by_email=orm.updated_by_email,
             updated_at=orm.updated_at,
         )

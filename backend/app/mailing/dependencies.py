@@ -29,7 +29,7 @@ from app.mailing.infrastructure.persistence.sqlalchemy_suppression_repository im
 from app.mailing.infrastructure.persistence.sqlalchemy_template_repository import (
     SqlAlchemyMailTemplateRepository,
 )
-from app.mailing.infrastructure.rendering.sandboxed_jinja_renderer import SandboxedJinjaRenderer
+from app.mailing.infrastructure.rendering.mjml_mail_renderer import MjmlMailRenderer
 from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
 from app.shared.dependencies import get_db_session, get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
@@ -89,7 +89,7 @@ _mail_sender: MailSender = (
     else ConsoleMailSender()
 )
 
-_mail_renderer: MailRenderer = SandboxedJinjaRenderer(
+_mail_renderer: MailRenderer = MjmlMailRenderer(
     layout_folder=Path(settings.resources_path) / "mailing-templates",
     layout_variables={
         "app_name": settings.app_name,

@@ -18,18 +18,19 @@ class MailRenderingError(BusinessRuleViolation):
 
 
 class MailRenderer(ABC):
-    """Turns a template written by a user (subject + HTML body with `{{ variables }}`) into an email."""
+    """Turns a template written by a user (subject + MJML body with `{{ variables }}`) into an email."""
 
     @abstractmethod
-    def check(self, subject: str, body_html: str, allowed_variables: Collection[str]) -> list[str]:
-        """Problems that stop the template from being saved: syntax errors and variables not in
-        `allowed_variables` (top-level names, e.g. `team` for `{{ team.name }}`). Empty when valid."""
+    def check(self, subject: str, body_mjml: str, allowed_variables: Collection[str]) -> list[str]:
+        """Problems that stop the template from being saved: syntax errors (Jinja or MJML) and
+        variables not in `allowed_variables` (top-level names, e.g. `team` for `{{ team.name }}`).
+        Empty when valid."""
 
     @abstractmethod
     def render(
         self,
         subject: str,
-        body_html: str,
+        body_mjml: str,
         variables: Mapping[str, Any],
         unsubscribe_url: str = "",
     ) -> RenderedMail:

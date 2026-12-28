@@ -8040,10 +8040,10 @@
             "maxLength": 500,
             "title": "Subject"
           },
-          "body_html": {
+          "body_mjml": {
             "type": "string",
             "maxLength": 200000,
-            "title": "Body Html"
+            "title": "Body Mjml"
           },
           "occurrence_id": {
             "type": "integer",
@@ -8059,7 +8059,7 @@
         "type": "object",
         "required": [
           "subject",
-          "body_html",
+          "body_mjml",
           "occurrence_id"
         ],
         "title": "MailPreviewRequest"
@@ -8360,17 +8360,17 @@
             "minLength": 1,
             "title": "Subject"
           },
-          "body_html": {
+          "body_mjml": {
             "type": "string",
             "maxLength": 200000,
-            "title": "Body Html"
+            "title": "Body Mjml"
           }
         },
         "type": "object",
         "required": [
           "name",
           "subject",
-          "body_html"
+          "body_mjml"
         ],
         "title": "MailTemplateRequest"
       },
@@ -8398,9 +8398,9 @@
             "type": "string",
             "title": "Updated By Email"
           },
-          "body_html": {
+          "body_mjml": {
             "type": "string",
-            "title": "Body Html"
+            "title": "Body Mjml"
           }
         },
         "type": "object",
@@ -8410,7 +8410,7 @@
           "subject",
           "updated_at",
           "updated_by_email",
-          "body_html"
+          "body_mjml"
         ],
         "title": "MailTemplateResponse"
       },

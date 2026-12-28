@@ -8,6 +8,7 @@ import datetime
 
 from app.ticketing.domain.models.invitee import Invitee
 from app.ticketing.domain.services.invitee_waitlist import InviteeState, invitee_state, waitlist_positions
+from tests.conftest import mjml
 
 T1 = datetime.datetime(2026, 3, 1, 10)
 T2 = datetime.datetime(2026, 3, 2, 10)
@@ -102,7 +103,7 @@ async def _setup(client, admin, setup_data) -> dict:
         json={
             "name": "Place",
             "subject": "Place",
-            "body_html": "<p>{{ first_name }} n°{{ waitlist_position }}</p>",
+            "body_mjml": mjml("<p>{{ first_name }} n°{{ waitlist_position }}</p>"),
         },
     )
     return {"occurrence_id": occurrence_id, "base": base, "template_id": template.json()["id"]}
@@ -222,7 +223,7 @@ async def test_campaigns_to_the_waiting_list(client, admin, setup_data):
         headers=admin,
         json={
             "subject": "x",
-            "body_html": "{{ waitlist_position }}",
+            "body_mjml": mjml("{{ waitlist_position }}"),
             "occurrence_id": ctx["occurrence_id"],
             "contact_key": f"invitee:{yann}",
         },

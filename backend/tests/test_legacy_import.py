@@ -210,7 +210,7 @@ async def test_import_deletes_campaigns_and_invitees_and_keeps_templates(
     )
     assert invited.json()["added"] == 1
     async with session_factory() as session, session.begin():
-        template = MailTemplateORM(name="Équipes", subject="Objet", body_html="<p>Bonjour</p>")
+        template = MailTemplateORM(name="Équipes", subject="Objet", body_mjml="<p>Bonjour</p>")
         session.add(template)
         await session.flush()
         campaign = MailCampaignORM(

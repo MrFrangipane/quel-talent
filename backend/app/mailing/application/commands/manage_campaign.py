@@ -65,7 +65,7 @@ async def _create_campaign(
         template_id=plan.template.id,
         template_name=plan.template.name,
         subject_source=plan.template.subject,
-        body_source=plan.template.body_html,
+        body_source=plan.template.body_mjml,
         recipient_filter=recipient_filter,
         created_by_email=author_email,
         client_request_id=client_request_id,

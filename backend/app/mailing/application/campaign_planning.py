@@ -83,7 +83,7 @@ class CampaignPlanner:
             token = new_unsubscribe_token()
             try:
                 mail = self._renderer.render(
-                    template.subject, template.body_html, recipient.variables(), self._links.page_url(token)
+                    template.subject, template.body_mjml, recipient.variables(), self._links.page_url(token)
                 )
                 plan.rendered.append(PlannedMail(recipient, mail, token))
             except MailRenderingError as error:

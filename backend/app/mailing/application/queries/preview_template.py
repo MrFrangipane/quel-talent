@@ -37,12 +37,12 @@ class PreviewMailTemplateQuery:
             if recipient
             else None
         )
-        errors = self._renderer.check(body.subject, body.body_html, ALLOWED_VARIABLE_NAMES)
+        errors = self._renderer.check(body.subject, body.body_mjml, ALLOWED_VARIABLE_NAMES)
         if not errors:
             variables = (recipient or example_recipient(audience.occurrence)).variables()
             try:
                 mail = self._renderer.render(
-                    body.subject, body.body_html, variables, self._links.page_url(EXAMPLE_TOKEN)
+                    body.subject, body.body_mjml, variables, self._links.page_url(EXAMPLE_TOKEN)
                 )
                 return MailPreviewResponse(
                     subject=mail.subject, html=mail.html, text=mail.text, errors=[], recipient=shown

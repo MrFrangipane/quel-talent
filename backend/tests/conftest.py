@@ -194,6 +194,11 @@ async def setup_data(client, admin) -> dict[str, int]:
     }
 
 
+def mjml(text: str) -> str:
+    """The content of an email template: one block of text."""
+    return f"<mj-section><mj-column><mj-text>{text}</mj-text></mj-column></mj-section>"
+
+
 def png_bytes(width: int = 40, height: int = 30) -> bytes:
     buffer = io.BytesIO()
     Image.new("RGB", (width, height), (200, 30, 90)).save(buffer, format="PNG")

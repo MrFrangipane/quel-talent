@@ -13,7 +13,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
@@ -31,15 +31,12 @@ import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { MailSelectionStore } from '../mail-selection.store';
+import { MJML_BLOCKS, STARTER_TEMPLATES, StarterTemplate } from './starter-templates';
 import { TemplatePreviewComponent } from './template-preview.component';
 import { VariableChipsComponent } from './variable-chips.component';
 
 const PREVIEW_DELAY_MS = 400;
-const STARTER_BODY = `<p>Bonjour {{ first_name }},</p>
-
-<p>…</p>
-
-<p>À bientôt !</p>`;
+const STARTER_BODY = STARTER_TEMPLATES[0].body;
 
 interface Draft {
   name: string;
@@ -48,7 +45,7 @@ interface Draft {
 }
 
 /**
- * HTML on the left, the email as an attendee will receive it on the right. The server renders the
+ * MJML on the left, the email as an attendee will receive it on the right. The server renders the
  * preview (the same code as sending), a moment after the last keystroke.
  */
 @Component({
@@ -128,6 +125,21 @@ interface Draft {
           <app-variable-chips (insert)="insert($event)" />
         </div>
 
+        @if (isNew()) {
+          <div class="flex flex-wrap align-items-center gap-2">
+            <span class="text-sm text-color-secondary">Partir de :</span>
+            @for (starter of starters; track starter.label) {
+              <p-button
+                [label]="starter.label"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="startFrom(starter)"
+              />
+            }
+          </div>
+        }
+
         @if (saveErrors().length) {
           <p-message severity="error" styleClass="w-full">
             <ul class="m-0 pl-3">
@@ -140,7 +152,21 @@ interface Draft {
 
         <div class="grid">
           <div class="col-12 lg:col-6 flex flex-column gap-2">
-            <span class="text-sm font-semibold">Contenu (HTML)</span>
+            <span class="text-sm font-semibold">Contenu (MJML)</span>
+            <div class="flex flex-wrap align-items-center gap-1">
+              <span class="text-sm text-color-secondary mr-1">Ajouter à la fin :</span>
+              @for (block of blocks; track block.label) {
+                <p-button
+                  [label]="block.label"
+                  [icon]="block.icon"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  styleClass="py-1 px-2 text-xs"
+                  (onClick)="addBlock(block.code)"
+                />
+              }
+            </div>
             <textarea
               #bodyInput
               (focus)="target.set('body')"
@@ -149,7 +175,7 @@ interface Draft {
               (ngModelChange)="body.set($event)"
               spellcheck="false"
               class="w-full font-mono text-sm body-input"
-              aria-label="Contenu HTML de l'email"
+              aria-label="Contenu MJML de l'email"
             ></textarea>
             @if (preview()?.errors?.length) {
               <p-message severity="error" styleClass="w-full">
@@ -162,7 +188,10 @@ interface Draft {
             }
             <span class="text-xs text-color-secondary">
               L'en-tête (logo) et le pied de page sont ajoutés à l'envoi. Conditions :
-              <code>{{ conditionExample }}</code>
+              <code>{{ conditionExample }}</code>.
+              <a href="https://documentation.mjml.io/#components" target="_blank" rel="noopener"
+                >Toutes les balises MJML</a
+              >
             </span>
           </div>
           <div class="col-12 lg:col-6 flex flex-column gap-2">
@@ -189,6 +218,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
   private readonly client = inject(MailTemplatesClient);
   private readonly current = inject(CurrentOccurrenceStore);
   private readonly messageService = inject(MessageService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly selectionStore = inject(MailSelectionStore);
   private readonly destroyRef = inject(DestroyRef);
@@ -204,6 +234,8 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
   );
   readonly isNew = computed(() => this.id() === 'new');
 
+  readonly starters = STARTER_TEMPLATES;
+  readonly blocks = MJML_BLOCKS;
   readonly conditionExample = '{% if team %}…{% endif %}';
   readonly subjectExample = 'Ex. {{ event.name }} : ton équipe';
 
@@ -237,7 +269,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
     if (!occurrence) return null;
     return new MailPreviewRequest({
       subject: this.subject(),
-      body_html: this.body(),
+      body_mjml: this.body(),
       occurrence_id: occurrence.id,
       contact_key: this.contactKey() ?? undefined,
     });
@@ -267,7 +299,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
     if (this.isNew()) return;
     this.client.get_mail_template(Number(this.id())).subscribe({
       next: (template) => {
-        const draft = { name: template.name, subject: template.subject, body: template.body_html };
+        const draft = { name: template.name, subject: template.subject, body: template.body_mjml };
         this.apply(draft);
       },
       error: (error) => {
@@ -284,6 +316,37 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
   @HostListener('window:beforeunload', ['$event'])
   warnBeforeClosing(event: BeforeUnloadEvent): void {
     if (this.dirty()) event.preventDefault();
+  }
+
+  /** Replaces the content; asks first when it was changed. */
+  startFrom(starter: StarterTemplate): void {
+    const replace = () => {
+      this.body.set(starter.body);
+      this.saved.update((saved) => ({ ...saved, body: starter.body }));
+    };
+    if (this.body() === this.saved().body) return replace();
+    this.confirmationService.confirm({
+      header: 'Remplacer le contenu',
+      message: `Remplacer ce que vous avez écrit par « ${starter.label} » ?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remplacer',
+      rejectLabel: 'Annuler',
+      accept: replace,
+    });
+  }
+
+  /** Adds a complete section at the end, and selects it. */
+  addBlock(code: string): void {
+    const before = this.body().trimEnd();
+    const start = before ? before.length + 2 : 0;
+    this.body.set(before ? `${before}\n\n${code}` : code);
+    this.target.set('body');
+    requestAnimationFrame(() => {
+      const field = this.bodyInput().nativeElement;
+      field.focus();
+      field.setSelectionRange(start, start + code.length);
+      field.scrollTop = field.scrollHeight;
+    });
   }
 
   /** Puts a variable where the cursor was in the field used last (or replaces its selection). */
@@ -305,7 +368,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
     const request = new MailTemplateRequest({
       name: this.name().trim(),
       subject: this.subject(),
-      body_html: this.body(),
+      body_mjml: this.body(),
     });
     this.saving.set(true);
     this.saveErrors.set([]);
@@ -315,7 +378,7 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
     call.subscribe({
       next: (template) => {
         this.saving.set(false);
-        this.apply({ name: template.name, subject: template.subject, body: template.body_html });
+        this.apply({ name: template.name, subject: template.subject, body: template.body_mjml });
         this.messageService.add({ severity: 'success', summary: 'Modèle enregistré' });
         if (this.isNew()) {
           // Created while writing an email: it is the template of that email.

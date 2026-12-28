@@ -7,12 +7,15 @@ Demo tickets (`demo-week-end`): Alice, Bruno and Emma bought their own; Chloé b
 from sqlalchemy import select, update
 
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailDeliveryORM, MailSuppressionORM
+from tests.conftest import mjml
 
 TEMPLATE = {
     "name": "Infos",
     "subject": "{{ event.name }}",
-    "body_html": "<p>Salut {{ first_name }}, {% if has_ticket %}merci{% else %}{{ ticket_url }}{% endif %}"
-    "{% if team %} ({{ team.name }}){% endif %}.</p>",
+    "body_mjml": mjml(
+        "<p>Salut {{ first_name }}, {% if has_ticket %}merci{% else %}{{ ticket_url }}{% endif %}"
+        "{% if team %} ({{ team.name }}){% endif %}.</p>"
+    ),
 }
 
 

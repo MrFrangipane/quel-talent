@@ -40,7 +40,7 @@ class SendTestMailCommand:
             recipient = loaded.recipients[0] if loaded.recipients else example_recipient(loaded.occurrence)
 
         mail = self._renderer.render(
-            template.subject, template.body_html, recipient.variables(), self._links.page_url(EXAMPLE_TOKEN)
+            template.subject, template.body_mjml, recipient.variables(), self._links.page_url(EXAMPLE_TOKEN)
         )
         subject = f"[TEST] {mail.subject}"
         try:

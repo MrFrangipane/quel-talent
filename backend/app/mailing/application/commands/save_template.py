@@ -20,7 +20,7 @@ async def _validate(
     homonym = await repo.find_template_by_name(name)
     if homonym is not None and homonym.id != template_id:
         raise AlreadyExists("Un modèle porte déjà ce nom")
-    problems = renderer.check(body.subject, body.body_html, ALLOWED_VARIABLE_NAMES)
+    problems = renderer.check(body.subject, body.body_mjml, ALLOWED_VARIABLE_NAMES)
     if problems:
         raise BusinessRuleViolation("\n".join(problems))
     return name
@@ -35,7 +35,7 @@ class CreateMailTemplateCommand:
         name = await _validate(self._repo, self._renderer, body, None)
         template = await self._repo.save_template(
             MailTemplate(
-                name=name, subject=body.subject, body_html=body.body_html, updated_by_email=author_email
+                name=name, subject=body.subject, body_mjml=body.body_mjml, updated_by_email=author_email
             )
         )
         return to_template_response(template)
@@ -54,7 +54,7 @@ class UpdateMailTemplateCommand:
             return None
         template.name = await _validate(self._repo, self._renderer, body, template_id)
         template.subject = body.subject
-        template.body_html = body.body_html
+        template.body_mjml = body.body_mjml
         template.updated_by_email = author_email
         return to_template_response(await self._repo.save_template(template))
 

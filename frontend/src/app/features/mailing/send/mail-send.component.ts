@@ -490,7 +490,7 @@ export class MailSendComponent {
       if (!template || !occurrence || this.step() !== Step.Send) return null;
       return new MailPreviewRequest({
         subject: template.subject,
-        body_html: template.body_html,
+        body_mjml: template.body_mjml,
         occurrence_id: occurrence.id,
         contact_key: this.previewContactKey() ?? undefined,
       });

@@ -12170,7 +12170,7 @@ export interface IMailPreviewRecipientResponse {
 
 export class MailPreviewRequest implements IMailPreviewRequest {
     subject!: string;
-    body_html!: string;
+    body_mjml!: string;
     occurrence_id!: number;
     contact_key?: string | undefined;
 
@@ -12192,7 +12192,7 @@ export class MailPreviewRequest implements IMailPreviewRequest {
                     this[property] = _data[property];
             }
             this.subject = _data["subject"];
-            this.body_html = _data["body_html"];
+            this.body_mjml = _data["body_mjml"];
             this.occurrence_id = _data["occurrence_id"];
             this.contact_key = _data["contact_key"];
         }
@@ -12212,7 +12212,7 @@ export class MailPreviewRequest implements IMailPreviewRequest {
                 data[property] = this[property];
         }
         data["subject"] = this.subject;
-        data["body_html"] = this.body_html;
+        data["body_mjml"] = this.body_mjml;
         data["occurrence_id"] = this.occurrence_id;
         data["contact_key"] = this.contact_key;
         return data;
@@ -12221,7 +12221,7 @@ export class MailPreviewRequest implements IMailPreviewRequest {
 
 export interface IMailPreviewRequest {
     subject: string;
-    body_html: string;
+    body_mjml: string;
     occurrence_id: number;
     contact_key?: string | undefined;
 
@@ -12821,7 +12821,7 @@ export interface IMailSuppressionResponse {
 export class MailTemplateRequest implements IMailTemplateRequest {
     name!: string;
     subject!: string;
-    body_html!: string;
+    body_mjml!: string;
 
     [key: string]: any;
 
@@ -12842,7 +12842,7 @@ export class MailTemplateRequest implements IMailTemplateRequest {
             }
             this.name = _data["name"];
             this.subject = _data["subject"];
-            this.body_html = _data["body_html"];
+            this.body_mjml = _data["body_mjml"];
         }
     }
 
@@ -12861,7 +12861,7 @@ export class MailTemplateRequest implements IMailTemplateRequest {
         }
         data["name"] = this.name;
         data["subject"] = this.subject;
-        data["body_html"] = this.body_html;
+        data["body_mjml"] = this.body_mjml;
         return data;
     }
 }
@@ -12869,7 +12869,7 @@ export class MailTemplateRequest implements IMailTemplateRequest {
 export interface IMailTemplateRequest {
     name: string;
     subject: string;
-    body_html: string;
+    body_mjml: string;
 
     [key: string]: any;
 }
@@ -12880,7 +12880,7 @@ export class MailTemplateResponse implements IMailTemplateResponse {
     subject!: string;
     updated_at!: string | undefined;
     updated_by_email!: string;
-    body_html!: string;
+    body_mjml!: string;
 
     [key: string]: any;
 
@@ -12904,7 +12904,7 @@ export class MailTemplateResponse implements IMailTemplateResponse {
             this.subject = _data["subject"];
             this.updated_at = _data["updated_at"];
             this.updated_by_email = _data["updated_by_email"];
-            this.body_html = _data["body_html"];
+            this.body_mjml = _data["body_mjml"];
         }
     }
 
@@ -12926,7 +12926,7 @@ export class MailTemplateResponse implements IMailTemplateResponse {
         data["subject"] = this.subject;
         data["updated_at"] = this.updated_at;
         data["updated_by_email"] = this.updated_by_email;
-        data["body_html"] = this.body_html;
+        data["body_mjml"] = this.body_mjml;
         return data;
     }
 }
@@ -12937,7 +12937,7 @@ export interface IMailTemplateResponse {
     subject: string;
     updated_at: string | undefined;
     updated_by_email: string;
-    body_html: string;
+    body_mjml: string;
 
     [key: string]: any;
 }

@@ -74,7 +74,7 @@ their own `admin` role or deactivate themselves.
 
 ## Email campaigns
 
-An admin writes a template (HTML with Jinja variables from a fixed list, rendered in a sandbox), picks the
+An admin writes a template (MJML with Jinja variables from a fixed list, rendered in a sandbox), picks the
 attendees of an occurrence, and confirms. The request renders every email and saves them as a queue in
 `mail_deliveries`; nothing is sent during the request.
 
