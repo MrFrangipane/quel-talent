@@ -47,6 +47,10 @@ HTTP statuses.
 **Finance rules.** Who may edit an expense, what a review requires and what goes into an expense report are
 decided in `finance/domain/models/`, and tested alone in `tests/test_finance_rules.py`.
 
+Nobody decides on their own money, admins included: someone else reviews an accountant's expenses and generates their
+expense report. For their own expenses, accountants have the rights of any owner, so they cannot change one once it is
+validated. The last reviewer and the date are saved on the proof (`reviewed_by_user_id`, `reviewed_at`).
+
 A proof becomes "Payé" only when an expense report is generated with it. From then on it is locked.
 
 **Amounts** are exact: `Decimal` in Python, `Numeric(12, 2)` in the database, never `float`. Use the types of

@@ -383,3 +383,39 @@ async def test_new_state_can_be_the_default_one(client, admin):
     assert created.status_code == 201, created.text
     states = (await client.get("/api/v1/proof-states", headers=admin)).json()
     assert [s["name"] for s in states if s["is_default"]] == ["Nouveau"]
+
+
+async def test_nobody_approves_or_reimburses_their_own_expenses(client, admin, treasurer, setup_data):
+    treasurer_id = (await client.get("/api/v1/auth/me", headers=treasurer)).json()["id"]
+    admin_id = (await client.get("/api/v1/auth/me", headers=admin)).json()["id"]
+    for owner, owner_id, other, other_id in (
+        (treasurer, treasurer_id, admin, admin_id),
+        (admin, admin_id, treasurer, treasurer_id),  # admins pass every role check, but not this one
+    ):
+        proof = (await submit_expense(client, owner, setup_data)).json()
+        assert proof["reviewed_by_user_id"] is None and proof["reviewed_at"] is None
+        url = f"/api/v1/expense-proofs/{proof['id']}"
+        assert (await client.put(f"{url}/review", headers=owner, json={"state_id": 2})).status_code == 403
+
+        approved = await client.put(f"{url}/review", headers=other, json={"state_id": 2})
+        assert approved.status_code == 200, approved.text
+        assert approved.json()["reviewed_by_user_id"] == other_id and approved.json()["reviewed_at"]
+
+        # Once approved, the owner can no longer raise the amount.
+        body = {
+            "event_id": setup_data["event_id"],
+            "occurrence_id": setup_data["occurrence_id"],
+            "department_id": setup_data["bar_id"],
+            "expense_type_id": setup_data["expense_type_id"],
+            "amount": 1000,
+            "date": "2026-03-01",
+            "description": "Glaçons",
+        }
+        assert (await client.put(url, headers=owner, json=body)).status_code == 423
+
+        request = {"user_id": owner_id, "occurrence_id": setup_data["occurrence_id"]}
+        assert (await client.post("/api/v1/expense-reports", headers=owner, json=request)).status_code == 403
+        paid = await client.post("/api/v1/expense-reports", headers=other, json=request)
+        assert paid.status_code == 201 and paid.json()["amount"] == 12.5
+        mine = (await client.get("/api/v1/expense-proofs/mine", headers=owner)).json()
+        assert mine[0]["is_locked"] and mine[0]["reviewed_by_user_id"] == other_id

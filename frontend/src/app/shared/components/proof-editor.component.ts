@@ -34,7 +34,7 @@ import { ProofOccurrenceFieldsComponent } from './proof-occurrence-fields.compon
 import { ReportEmailButtonComponent } from './report-email-button.component';
 
 /** Edit an expense proof (legacy `app-proof-editor`). Read-only when locked in a report, or for its
- * owner once its state no longer allows them to edit it (validated, paid...): accountants still can. */
+ * owner once its state no longer allows them to edit it (validated, paid...): another accountant can. */
 @Component({
   selector: 'app-proof-editor',
   imports: [
@@ -153,7 +153,7 @@ import { ReportEmailButtonComponent } from './report-email-button.component';
             trésorier de le repasser en attente pour le modifier
           </div>
         } @else {
-          @if (!inline() && backToReview()) {
+          @if (backToReview()) {
             <small class="text-color-secondary line-height-3">
               <i class="pi pi-info-circle mr-1"></i>Enregistrer vos modifications renverra ce
               justificatif en vérification.
@@ -184,17 +184,16 @@ export class ProofEditorComponent {
   readonly saved = output<ExpenseProofResponse>();
   /** False when the host already shows the proof (the review workspace). */
   readonly framed = input(true);
-  /** Review workspace: always editable, compact actions shown once something changed. */
+  /** Review workspace: compact actions, shown once something changed. */
   readonly inline = input(false);
 
-  /** Same rule as the server: owners edit only in the states that allow it, accountants always. */
-  readonly ownerLocked = computed(
-    () => !this.auth.isAccountant() && !this.proof().state.editable_by_owner,
-  );
+  /** Accountants are owners like any other for their own expenses. */
+  private readonly own = computed(() => this.proof().user_id === this.auth.currentUser()?.id);
+  /** Same rule as the server: owners edit only in the states that allow it, accountants the expenses
+   * of others always. */
+  readonly ownerLocked = computed(() => this.own() && !this.proof().state.editable_by_owner);
   /** An owner fixing a proof outside the default state (e.g. rejected) sends it back to review. */
-  readonly backToReview = computed(
-    () => !this.auth.isAccountant() && !this.proof().state.is_default,
-  );
+  readonly backToReview = computed(() => this.own() && !this.proof().state.is_default);
 
   readonly form = new ExpenseProofForm();
   readonly valid = this.form.valid;

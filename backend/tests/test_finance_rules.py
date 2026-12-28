@@ -31,6 +31,7 @@ STATES = ProofStates(
 OWNER = Actor(uuid.uuid4(), is_manager=False)
 STRANGER = Actor(uuid.uuid4(), is_manager=False)
 TREASURER = Actor(uuid.uuid4(), is_manager=True)
+OWNING_TREASURER = Actor(OWNER.user_id, is_manager=True)
 
 
 def expense(state_id=PENDING, amount="12.50", **fields) -> ExpenseProof:
@@ -76,6 +77,8 @@ def edit(proof: ExpenseProof, actor: Actor) -> None:
         (STRANGER, PENDING, None, PermissionDenied),
         (TREASURER, VALIDATED, None, None),
         (TREASURER, PAID, 7, ResourceLocked),
+        (OWNING_TREASURER, PENDING, None, None),
+        (OWNING_TREASURER, VALIDATED, None, ResourceLocked),
     ],
 )
 def test_who_may_edit_or_delete(actor, state_id, report_id, error):
@@ -101,11 +104,29 @@ def test_review():
     proof = expense()
     for state_id, comment in ((PAID, "ok"), (REJECTED, "  "), (99, "ok")):
         with pytest.raises(BusinessRuleViolation):
-            proof.review(state_id, comment, STATES)
-    proof.review(REJECTED, " Illisible ", STATES)
+            proof.review(TREASURER, state_id, comment, STATES)
+    assert proof.reviewed_by_user_id is None and proof.reviewed_at is None
+    proof.review(TREASURER, REJECTED, " Illisible ", STATES)
     assert (proof.state_id, proof.comment) == (REJECTED, "Illisible")
+    assert proof.reviewed_by_user_id == TREASURER.user_id and proof.reviewed_at is not None
     with pytest.raises(ResourceLocked):
-        expense(PAID, report_id=7).review(PENDING, "", STATES)
+        expense(PAID, report_id=7).review(TREASURER, PENDING, "", STATES)
+
+
+def test_nobody_reviews_their_own_proof():
+    for state_id in (PENDING, VALIDATED, REJECTED):
+        proof = expense()
+        with pytest.raises(PermissionDenied):
+            proof.review(OWNING_TREASURER, state_id, "ok", STATES)
+        assert proof == expense()  # untouched
+
+
+def test_a_treasurer_fixing_their_own_proof_sends_it_back_to_review():
+    proof = expense()
+    proof.review(TREASURER, REJECTED, "Montant faux", STATES)
+    edit(proof, OWNING_TREASURER)
+    assert proof.state_id == PENDING
+    assert proof.reviewed_by_user_id is None and proof.reviewed_at is None
 
 
 def test_proofs_to_reimburse():

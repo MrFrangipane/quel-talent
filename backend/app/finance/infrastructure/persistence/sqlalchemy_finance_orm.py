@@ -68,6 +68,10 @@ class ExpenseProofORM(Base):
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     comment: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", name="fk_expense_proofs_reviewed_by_user_id_users"), nullable=True
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     is_internal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     upload_folder: Mapped[str] = mapped_column(String(64), nullable=False)

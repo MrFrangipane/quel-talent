@@ -4,6 +4,7 @@ from datetime import datetime
 
 from app.finance.application.dto.finance_dto import GeneratedExpenseReportResponse, to_report_response
 from app.finance.application.expense_report_mailer import ExpenseReportMailer
+from app.finance.domain.models.actor import Actor
 from app.finance.domain.models.expense_report import (
     ExpenseReport,
     ExpenseReportDocument,
@@ -21,6 +22,7 @@ from app.finance.domain.repositories.reference_repository import ExpenseTypeRepo
 from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.expense_report_renderer import ExpenseReportRenderer
 from app.finance.domain.services.finance_directory import FinanceDirectory
+from app.shared.domain.errors import PermissionDenied
 from app.shared.domain.services.unit_of_work import UnitOfWork
 
 _logger = logging.getLogger(__name__)
@@ -31,7 +33,8 @@ class GenerateExpenseReportCommand:
 
     Takes every non-internal, non-deleted, unlocked proof whose state is valid for report and not yet
     paid; locks them into a new report and moves them to the "paid" state; renders the PDF; archives it;
-    saves everything, then emails it to the organization and the member.
+    saves everything, then emails it to the organization and the member. Someone else than the member
+    must do it.
     """
 
     def __init__(
@@ -56,7 +59,13 @@ class GenerateExpenseReportCommand:
         self._mailer = mailer
         self._unit_of_work = unit_of_work
 
-    async def execute(self, user_id: uuid.UUID, occurrence_id: int) -> GeneratedExpenseReportResponse | None:
+    async def execute(
+        self, actor: Actor, user_id: uuid.UUID, occurrence_id: int
+    ) -> GeneratedExpenseReportResponse | None:
+        if actor.owns(user_id):
+            raise PermissionDenied(
+                "Vous ne pouvez pas générer votre propre note de frais : demandez à un autre trésorier"
+            )
         member = await self._directory.find_member(user_id)
         label = await self._directory.find_occurrence_label(occurrence_id)
         if member is None or label is None:

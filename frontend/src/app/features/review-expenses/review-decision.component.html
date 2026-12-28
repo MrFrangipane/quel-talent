@@ -41,6 +41,20 @@
   />
 </div>
 
+@if (proof.reviewed_by_user_id) {
+  <small class="block text-color-secondary mb-3">
+    <i class="pi pi-user mr-1"></i>Dernière décision :
+    {{ store.userName(proof.reviewed_by_user_id) }}, le {{ proof.reviewed_at | date: 'dd/MM/yyyy' }}
+  </small>
+}
+
+@if (needsSomeoneElse()) {
+  <p class="mt-0 mb-2 text-color-secondary">
+    <i class="pi pi-info-circle mr-1"></i>C'est votre propre dépense : un autre trésorier doit la
+    traiter.
+  </p>
+}
+
 @if (canReview()) {
   @let pending = pendingState();
   <p-floatlabel variant="on" class="block mb-1">

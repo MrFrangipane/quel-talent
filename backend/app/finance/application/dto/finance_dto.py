@@ -110,6 +110,8 @@ class ExpenseProofResponse(BaseModel):
     date: datetime.date
     description: str
     comment: str
+    reviewed_by_user_id: uuid.UUID | None  # None: not reviewed, or before reviewers were recorded
+    reviewed_at: datetime.datetime | None
     is_internal: bool
     is_deleted: bool
     is_locked: bool
@@ -189,6 +191,8 @@ def to_expense_proof_response(proof: ExpenseProof, state: ProofState) -> Expense
         date=proof.date,
         description=proof.description,
         comment=proof.comment,
+        reviewed_by_user_id=proof.reviewed_by_user_id,
+        reviewed_at=proof.reviewed_at,
         is_internal=proof.is_internal,
         is_deleted=proof.is_deleted,
         is_locked=proof.is_locked,

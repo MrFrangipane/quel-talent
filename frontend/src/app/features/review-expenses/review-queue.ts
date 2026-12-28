@@ -9,6 +9,7 @@ import {
   UpdateExpenseProofRequest,
   UserResponse,
 } from '../../core/api/api-client';
+import { AuthService } from '../../core/auth/auth.service';
 import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
@@ -18,6 +19,7 @@ export class ReviewQueue {
   private readonly proofsClient = inject(ExpenseProofsClient);
   private readonly messageService = inject(MessageService);
   private readonly current = inject(CurrentOccurrenceStore);
+  private readonly auth = inject(AuthService);
 
   /** Lifts the current-event filter on this page only (the shell's choice is kept). */
   readonly allEvents = signal(false);
@@ -59,6 +61,11 @@ export class ReviewQueue {
           !proof.state.mark_as_paid,
       ).length,
   );
+
+  /** Same rule as the backend: nobody reviews or reimburses their own expenses, admins included. */
+  isMe(userId: string | undefined): boolean {
+    return !!userId && userId === this.auth.currentUser()?.id;
+  }
 
   load(): void {
     this.loading.set(true);

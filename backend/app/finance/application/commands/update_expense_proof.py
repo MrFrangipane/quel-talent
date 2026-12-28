@@ -46,18 +46,20 @@ class UpdateExpenseProofCommand:
 
 
 class ReviewExpenseProofCommand:
-    """Accountant review: assign a state, with a comment."""
+    """Accountant review of someone else's proof: assign a state, with a comment."""
 
     def __init__(self, repo: ExpenseProofRepository, state_repo: ProofStateRepository):
         self._repo = repo
         self._state_repo = state_repo
 
-    async def execute(self, proof_id: int, body: ReviewExpenseProofRequest) -> ExpenseProofResponse | None:
+    async def execute(
+        self, actor: Actor, proof_id: int, body: ReviewExpenseProofRequest
+    ) -> ExpenseProofResponse | None:
         proof = await self._repo.find_expense_proof_by_id(proof_id)
         if proof is None:
             return None
         states = ProofStates(await self._state_repo.get_all_states())
-        proof.review(body.state_id, body.comment, states)
+        proof.review(actor, body.state_id, body.comment, states)
         saved = await self._repo.save_expense_proof(proof)
         return to_expense_proof_response(saved, states[saved.state_id])
 

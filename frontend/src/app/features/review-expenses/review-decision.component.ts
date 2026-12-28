@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { FloatLabelModule } from 'primeng/floatlabel';
@@ -30,13 +31,21 @@ export interface Decision {
 /** State of the reviewed expense, previous / next, and the decision with its comment. */
 @Component({
   selector: 'app-review-decision',
-  imports: [FormsModule, ButtonModule, FloatLabelModule, InputTextModule, TagModule, TooltipModule],
+  imports: [
+    DatePipe,
+    FormsModule,
+    ButtonModule,
+    FloatLabelModule,
+    InputTextModule,
+    TagModule,
+    TooltipModule,
+  ],
   templateUrl: './review-decision.component.html',
   styleUrl: './review-decision.component.scss',
 })
 export class ReviewDecisionComponent {
   readonly queue = inject(ReviewQueue);
-  private readonly store = inject(ReferenceDataStore);
+  readonly store = inject(ReferenceDataStore);
 
   readonly proof = input.required<ExpenseProofResponse>();
   /** The details have unsaved changes: they are saved with the decision. */
@@ -54,10 +63,14 @@ export class ReviewDecisionComponent {
   readonly manualStates = computed(() =>
     this.store.proofStates().filter((state) => state.allow_manual_assignation),
   );
-  readonly canReview = computed(() => {
+  private readonly reviewable = computed(() => {
     const proof = this.proof();
     return !proof.is_locked && !proof.is_internal && !proof.is_deleted;
   });
+  private readonly own = computed(() => this.queue.isMe(this.proof().user_id));
+  readonly canReview = computed(() => this.reviewable() && !this.own());
+  /** The reviewer's own expense: another accountant has to decide. */
+  readonly needsSomeoneElse = computed(() => this.reviewable() && this.own());
 
   protected readonly buttonSeverity = buttonSeverity;
   protected readonly tagSeverity = tagSeverity;

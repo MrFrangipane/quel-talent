@@ -143,11 +143,11 @@ async def update_expense_proof(
 async def review_expense_proof(
     proof_id: int,
     body: ReviewExpenseProofRequest,
-    _: Annotated[User, Depends(require_accountant)],
+    current_user: Annotated[User, Depends(require_accountant)],
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
-    result = await ReviewExpenseProofCommand(repo, state_repo).execute(proof_id, body)
+    result = await ReviewExpenseProofCommand(repo, state_repo).execute(actor_of(current_user), proof_id, body)
     if result is None:
         raise _NOT_FOUND
     return result

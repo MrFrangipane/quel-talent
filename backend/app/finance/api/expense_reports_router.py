@@ -52,7 +52,7 @@ ReportRepo = Annotated[ExpenseReportRepository, Depends(get_expense_report_repo)
 )
 async def generate_expense_report(
     body: GenerateExpenseReportRequest,
-    _: Annotated[User, Depends(require_accountant)],
+    current_user: Annotated[User, Depends(require_accountant)],
     proof_repo: Annotated[ExpenseProofRepository, Depends(get_expense_proof_repo)],
     report_repo: ReportRepo,
     state_repo: Annotated[ProofStateRepository, Depends(get_proof_state_repo)],
@@ -73,7 +73,7 @@ async def generate_expense_report(
         pdf_renderer,
         mailer,
         unit_of_work,
-    ).execute(body.user_id, body.occurrence_id)
+    ).execute(actor_of(current_user), body.user_id, body.occurrence_id)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member or occurrence not found")
     return result

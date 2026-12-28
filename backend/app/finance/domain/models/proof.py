@@ -1,6 +1,6 @@
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from app.finance.domain.models.actor import Actor
@@ -33,6 +33,10 @@ class ExpenseProof:
     state_id: int
     is_internal: bool = False
     comment: str = ""
+    # Who gave the current state, and when; None while it waits for a review (or if reviewed before
+    # reviewers were recorded).
+    reviewed_by_user_id: uuid.UUID | None = None
+    reviewed_at: datetime | None = None
     report_id: int | None = None
     is_deleted: bool = False
     id: int | None = None
@@ -49,12 +53,12 @@ class ExpenseProof:
             )
 
     def check_editable_by(self, actor: Actor, states: ProofStates) -> None:
-        """Owners edit (or delete) their own proofs, in the states that allow it; managers any proof.
-        Nobody edits a proof included in a report."""
+        """Owners (managers too, for their own) edit or delete their proofs in the states that allow it;
+        managers any proof of someone else. Nobody edits a proof included in a report."""
         if not actor.can_edit(self.user_id):
             raise PermissionDenied("Vous ne pouvez modifier que vos propres dépenses")
         self.check_unlocked()
-        if not actor.is_manager and not states[self.state_id].editable_by_owner:
+        if actor.owns(self.user_id) and not states[self.state_id].editable_by_owner:
             raise ResourceLocked(
                 "Ce justificatif a déjà été traité : demandez à un trésorier de le repasser en attente "
                 "pour le modifier"
@@ -85,11 +89,18 @@ class ExpenseProof:
         self.date = date
         self.description = description.strip()
         self.is_internal = is_internal
-        if not actor.is_manager and states.default is not None:
+        if actor.owns(self.user_id) and states.default is not None:
             self.state_id = states.default.id
+            self.reviewed_by_user_id = None
+            self.reviewed_at = None
 
-    def review(self, state_id: int, comment: str, states: ProofStates) -> None:
-        """Give the state chosen by an accountant, with a comment when that state requires one."""
+    def review(self, actor: Actor, state_id: int, comment: str, states: ProofStates) -> None:
+        """Give the state chosen by an accountant, with a comment when that state requires one. Someone
+        else than the owner must do it."""
+        if actor.owns(self.user_id):
+            raise PermissionDenied(
+                "Vous ne pouvez pas traiter vos propres dépenses : demandez à un autre trésorier"
+            )
         self.check_unlocked()
         state = states.find(state_id)
         if state is None or not state.allow_manual_assignation:
@@ -98,6 +109,8 @@ class ExpenseProof:
             raise BusinessRuleViolation(f"Un commentaire est requis pour l'état « {state.name} »")
         self.state_id = state.id
         self.comment = comment.strip()
+        self.reviewed_by_user_id = actor.user_id
+        self.reviewed_at = datetime.now()
 
     def set_deleted(self, deleted: bool, actor: Actor, states: ProofStates) -> None:
         """Soft delete or restore, under the same conditions as editing."""

@@ -19,6 +19,8 @@ _EXPENSE_FIELDS = (
     "date",
     "description",
     "comment",
+    "reviewed_by_user_id",
+    "reviewed_at",
     "is_internal",
     "is_deleted",
 )

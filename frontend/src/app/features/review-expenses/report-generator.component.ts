@@ -42,10 +42,13 @@ export class ReportGeneratorComponent {
   readonly dialogVisible = signal(false);
   readonly report = signal<GeneratedExpenseReportResponse | null>(null);
 
+  readonly ownReport = computed(() => this.queue.isMe(this.queue.member()?.id));
+
   readonly reportLabel = computed(() => {
     if (!this.queue.member() || !this.queue.occurrence()) {
       return 'Veuillez sélectionner une occurrence et un membre';
     }
+    if (this.ownReport()) return 'Un autre trésorier doit générer votre note de frais';
     const count = this.queue.reportableCount();
     return count === 0
       ? 'Aucune dépense disponible pour générer la note de frais'
