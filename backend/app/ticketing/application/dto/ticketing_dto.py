@@ -155,7 +155,6 @@ class InviteeUpdateRequest(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     first_name: str = Field(default="", max_length=255)
     last_name: str = Field(default="", max_length=255)
-    group: str = Field(default="", max_length=64)
 
 
 class InviteeLinkRequest(BaseModel):
@@ -172,6 +171,10 @@ class InviteeIdsRequest(BaseModel):
 
 class InviteesDeclinedRequest(InviteeIdsRequest):
     declined: bool  # false takes back a "cannot come"
+
+
+class InviteesGroupRequest(InviteeIdsRequest):
+    group: str = Field(max_length=64)  # empty takes them out of their group
 
 
 class InviteesChangedResponse(BaseModel):

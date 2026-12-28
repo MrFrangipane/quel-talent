@@ -16,6 +16,7 @@ from app.ticketing.application.commands.assign_attendees import (
 )
 from app.ticketing.application.commands.manage_invitees import (
     DeleteInviteeCommand,
+    DeleteInviteesCommand,
     DeleteOccurrenceInviteesCommand,
     ImportInviteesCommand,
     InviteHoldersCommand,
@@ -24,6 +25,7 @@ from app.ticketing.application.commands.manage_invitees import (
     LinkInviteeCommand,
     MarkOfferedCommand,
     SetDeclinedCommand,
+    SetGroupCommand,
     UpdateInviteeCommand,
 )
 from app.ticketing.application.commands.save_team import (
@@ -43,6 +45,7 @@ from app.ticketing.application.dto.ticketing_dto import (
     InviteesChangedResponse,
     InviteesDeclinedRequest,
     InviteesDeletedResponse,
+    InviteesGroupRequest,
     InviteesResponse,
     InviteeUpdateRequest,
     InviteHoldersRequest,
@@ -309,7 +312,7 @@ async def invite_holders(
 
 
 def _state_route(path: str, operation_id: str, command_class, request_class, summary: str):
-    """One admin route per waiting-list action: same arguments, same answer."""
+    """One admin route per action on several invitees: same arguments, same answer."""
 
     async def route(
         occurrence_id: int,
@@ -360,6 +363,25 @@ _state_route(
     InviteesDeclinedRequest,
     "Record that invitees cannot come, or take it back.",
 )
+_state_route(
+    "group",
+    "set_group",
+    SetGroupCommand,
+    InviteesGroupRequest,
+    "Move invitees to a group, or out of any group.",
+)
+
+
+@invitees_router.post(
+    "/occurrences/{occurrence_id}/invitees/remove",
+    response_model=InviteesDeletedResponse,
+    operation_id="delete_invitees",
+)
+async def delete_invitees(
+    occurrence_id: int, body: InviteeIdsRequest, _: Admin, directory: Directory, repo: InviteeRepo
+):
+    deleted = _found(await DeleteInviteesCommand(directory, repo).execute(occurrence_id, body))
+    return InviteesDeletedResponse(deleted=deleted)
 
 
 @invitees_router.delete(

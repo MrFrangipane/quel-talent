@@ -24,6 +24,7 @@ import {
   InviteeResponse,
   InviteesChangedResponse,
   InviteesDeclinedRequest,
+  InviteesGroupRequest,
   InviteesClient,
   InviteesResponse,
   MailCampaignsClient,
@@ -35,11 +36,12 @@ import {
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { plural } from '../mailing-model';
-import { MailSelectionStore } from '../mail-selection.store';
+import { MailSelection, MailSelectionStore } from '../mail-selection.store';
 import { describeAudience, toSelectionFilter } from '../send/send-model';
 import {
   CONTACT_STATUS,
   ContactFilter,
+  EMPTY_CONTACT_FILTER,
   NO_TEAM,
   StatusFilter,
   contactCounts,
@@ -52,9 +54,32 @@ import {
   statusLabel,
 } from './contacts-model';
 import { InviteeEditDialogComponent } from './invitee-edit-dialog.component';
+import { GroupRequest, InviteeGroupDialogComponent } from './invitee-group-dialog.component';
 import { InviteeImportDialogComponent } from './invitee-import-dialog.component';
 import { InviteeLinkDialogComponent } from './invitee-link-dialog.component';
 import { SuppressionsDialogComponent } from './suppressions-dialog.component';
+
+/** Some people (the selection, or one row) and the ids each action would apply to among them. */
+interface ActionTargets {
+  contacts: MailContactResponse[];
+  /** Those on the invite list. */
+  inviteeIds: number[];
+  /** Attendee ids of the ticket holders who can join it. */
+  addable: string[];
+  toWaitlist: number[];
+  offWaitlist: number[];
+  toDecline: number[];
+  undecline: number[];
+  offerable: number[];
+}
+
+function countSuffix(ids: number[], counted: boolean): string {
+  return counted ? ` (${ids.length})` : '';
+}
+
+function changedMessage({ changed }: InviteesChangedResponse): { summary: string } {
+  return { summary: plural(changed, 'personne modifiée', 'personnes modifiées') };
+}
 
 /** "Gérer un évènement" › Invités: the invite list, the ticket holders nobody invited, what each received. */
 @Component({
@@ -75,6 +100,7 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
     TagModule,
     TooltipModule,
     InviteeEditDialogComponent,
+    InviteeGroupDialogComponent,
     InviteeImportDialogComponent,
     InviteeLinkDialogComponent,
     SuppressionsDialogComponent,
@@ -333,27 +359,14 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
               </td>
             }
             <td pFrozenColumn alignFrozen="right" class="text-right">
-              @if (contact.invitee_id) {
-                <p-button
-                  icon="pi pi-ellipsis-h"
-                  severity="secondary"
-                  [text]="true"
-                  [rounded]="true"
-                  [ariaLabel]="'Actions pour ' + (contact.full_name || contact.email)"
-                  (onClick)="openRowMenu(contact, rowMenu, $event)"
-                />
-              } @else {
-                <p-button
-                  icon="pi pi-user-plus"
-                  severity="secondary"
-                  [text]="true"
-                  [rounded]="true"
-                  ariaLabel="Ajouter aux invités"
-                  [pTooltip]="inviteTooltip(contact)"
-                  [disabled]="isEmailInvited(contact)"
-                  (onClick)="invite(contact)"
-                />
-              }
+              <p-button
+                icon="pi pi-ellipsis-h"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                [ariaLabel]="'Actions pour ' + (contact.full_name || contact.email)"
+                (onClick)="openRowMenu(contact, rowMenu, $event)"
+              />
             </td>
           </tr>
         </ng-template>
@@ -395,28 +408,28 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
               [label]="'Envoyer un email (' + selectedCount() + ')'"
               icon="pi pi-envelope"
               size="small"
-              (onClick)="emailSelected()"
+              (onClick)="emailTo(bulk())"
             />
-            @if (bulk().toWaitlist.length) {
+            @if (bulk().inviteeIds.length) {
               <p-button
-                [label]="bulkLabels().toWaitlist"
-                icon="pi pi-hourglass"
+                [label]="'Changer le groupe (' + bulk().inviteeIds.length + ')…'"
+                icon="pi pi-tag"
                 severity="secondary"
                 [outlined]="true"
                 size="small"
                 [disabled]="busy()"
-                (onClick)="changeState('join', bulk().toWaitlist)"
+                (onClick)="changeGroup(bulk())"
               />
             }
-            @if (bulk().offWaitlist.length) {
+            @if (bulk().addable.length) {
               <p-button
-                [label]="bulkLabels().offWaitlist"
-                icon="pi pi-times"
+                [label]="'Ajouter aux invités (' + bulk().addable.length + ')…'"
+                icon="pi pi-user-plus"
                 severity="secondary"
                 [outlined]="true"
                 size="small"
                 [disabled]="busy()"
-                (onClick)="changeState('leave', bulk().offWaitlist)"
+                (onClick)="addToInvitees(bulk())"
               />
             }
             @if (bulk().toDecline.length) {
@@ -430,47 +443,20 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
                 (onClick)="changeState('decline', bulk().toDecline)"
               />
             }
-            @if (bulk().undecline.length) {
+            @if (bulkMoreItems().length) {
               <p-button
-                [label]="'Annuler « ne vient pas » (' + bulk().undecline.length + ')'"
-                icon="pi pi-undo"
+                label="Plus"
+                icon="pi pi-ellipsis-h"
                 severity="secondary"
                 [outlined]="true"
                 size="small"
+                ariaLabel="Plus d'actions sur la sélection"
                 [disabled]="busy()"
-                (onClick)="changeState('undecline', bulk().undecline)"
+                (onClick)="bulkMenu.toggle($event)"
               />
             }
+            <p-menu #bulkMenu [model]="bulkMoreItems()" [popup]="true" appendTo="body" />
           </div>
-          @if (bulk().addable.length) {
-            <div class="flex flex-wrap align-items-center gap-2">
-              <input
-                pInputText
-                pSize="small"
-                list="bulk-groups"
-                maxlength="64"
-                placeholder="Groupe (facultatif)"
-                aria-label="Groupe des nouveaux invités"
-                style="width: 12rem"
-                [ngModel]="bulkGroup()"
-                (ngModelChange)="bulkGroup.set($event)"
-              />
-              <datalist id="bulk-groups">
-                @for (existing of groups(); track existing) {
-                  <option [value]="existing"></option>
-                }
-              </datalist>
-              <p-button
-                [label]="'Ajouter aux invités (' + bulk().addable.length + ')'"
-                icon="pi pi-user-plus"
-                severity="secondary"
-                [outlined]="true"
-                size="small"
-                [loading]="inviting()"
-                (onClick)="inviteSelected()"
-              />
-            </div>
-          }
         </div>
       }
     </div>
@@ -481,7 +467,13 @@ import { SuppressionsDialogComponent } from './suppressions-dialog.component';
       [groups]="groups()"
       (imported)="load()"
     />
-    <app-invitee-edit-dialog [(invitee)]="editing" [groups]="groups()" (saved)="load()" />
+    <app-invitee-edit-dialog [(invitee)]="editing" (saved)="load()" />
+    <app-invitee-group-dialog
+      [(request)]="grouping"
+      [groups]="groups()"
+      [saving]="busy()"
+      (applied)="applyGroup($event)"
+    />
     <app-invitee-link-dialog
       [(invitee)]="linking"
       [uninvitedHolders]="invitees()?.uninvited_holders ?? []"
@@ -550,8 +542,6 @@ export class InviteesWidgetComponent {
   /** Contacts (contact keys) picked to act on together. */
   readonly emptySelection: ReadonlySet<string> = new Set();
   readonly selected = signal<ReadonlySet<string>>(this.emptySelection);
-  readonly bulkGroup = signal('');
-  readonly inviting = signal(false);
   readonly busy = signal(false);
   readonly firstCount = signal(1);
   readonly rowItems = signal<MenuItem[]>([]);
@@ -560,6 +550,7 @@ export class InviteesWidgetComponent {
   readonly suppressionsVisible = signal(false);
   readonly editing = signal<InviteeResponse | null>(null);
   readonly linking = signal<InviteeResponse | null>(null);
+  readonly grouping = signal<GroupRequest | null>(null);
 
   readonly contacts = computed(() => this.data()?.contacts ?? []);
   /** Oldest first, so the columns read in the order the emails went out. */
@@ -676,24 +667,18 @@ export class InviteesWidgetComponent {
     const keys = this.selected();
     return this.contacts().filter((contact) => keys.has(contact.contact_key));
   });
-  /** What each bulk action would apply to among the selected people. */
-  readonly bulk = computed(() => {
-    const contacts = this.selectedContacts();
-    const invitees = contacts.filter((contact) => !!contact.invitee_id);
-    const ids = (rows: MailContactResponse[]) => rows.map((contact) => contact.invitee_id!);
-    return {
-      addable: contacts.filter((contact) => this.isAddable(contact)).map((c) => c.attendee_id!),
-      toWaitlist: ids(invitees.filter((c) => !c.has_ticket && !isWaiting(c))),
-      offWaitlist: ids(invitees.filter((c) => isWaiting(c))),
-      toDecline: ids(invitees.filter((c) => !isDeclined(c))),
-      undecline: ids(invitees.filter((c) => isDeclined(c))),
-      offerable: ids(invitees.filter((c) => !c.has_ticket && !isDeclined(c))),
-    };
+  readonly bulk = computed(() => this.targetsOf(this.selectedContacts()));
+  /** The selection's less common actions, behind "Plus": the same as in the menu of a row. */
+  readonly bulkMoreItems = computed<MenuItem[]>(() => {
+    const targets = this.bulk();
+    const items = this.stateItems(targets, true);
+    if (targets.undecline.length) items.push(this.undeclineItem(targets, true));
+    if (targets.inviteeIds.length) {
+      if (items.length) items.push({ separator: true });
+      items.push(this.removeItem(targets, true));
+    }
+    return items;
   });
-  readonly bulkLabels = computed(() => ({
-    toWaitlist: `Mettre en liste d'attente (${this.bulk().toWaitlist.length})`,
-    offWaitlist: `Retirer de la liste d'attente (${this.bulk().offWaitlist.length})`,
-  }));
   /** On the waiting list and not offered a place yet, in order. */
   readonly firstWaiting = computed(() =>
     this.filtered().filter((contact) => contact.state === ContactState.Waitlisted),
@@ -729,7 +714,7 @@ export class InviteesWidgetComponent {
     {
       label: 'Vider la liste des invités',
       icon: 'pi pi-trash',
-      styleClass: 'text-red-500',
+      styleClass: 'menu-item-danger',
       disabled: !this.invitedCount(),
       command: () => this.clear(),
     },
@@ -743,12 +728,21 @@ export class InviteesWidgetComponent {
       untracked(() => {
         this.data.set(null);
         this.invitees.set(null);
-        this.groupFilter.set([]);
-        this.notReceivedSeriesId.set(null);
-        this.teamFilter.set([]);
-        this.staffFilter.set(StaffFilter.All);
-        this.optionFilter.set([]);
-        this.selected.set(this.emptySelection);
+        // Back from writing an email: the list is as it was left.
+        const left = this.selectionStore.takeListState(occurrence);
+        const filter = left?.filter ?? {
+          ...EMPTY_CONTACT_FILTER,
+          status: this.status(),
+          search: this.search(),
+        };
+        this.status.set(filter.status);
+        this.search.set(filter.search);
+        this.groupFilter.set(filter.groups);
+        this.notReceivedSeriesId.set(filter.notReceivedSeriesId);
+        this.teamFilter.set(filter.teamIds);
+        this.staffFilter.set(filter.staff);
+        this.optionFilter.set(filter.options);
+        this.selected.set(left?.selected ?? this.emptySelection);
         if (occurrence) this.load();
       });
     });
@@ -770,12 +764,6 @@ export class InviteesWidgetComponent {
     return this.invitedEmails().has(contact.email);
   }
 
-  inviteTooltip(contact: MailContactResponse): string {
-    return this.isEmailInvited(contact)
-      ? `Son billet a été pris avec ${contact.email}, déjà sur la liste : liez plutôt cet invité au billet`
-      : 'Ajouter aux invités';
-  }
-
   edit(contact: MailContactResponse): void {
     this.editing.set(this.inviteeOf(contact));
   }
@@ -784,21 +772,28 @@ export class InviteesWidgetComponent {
     this.linking.set(this.inviteeOf(contact));
   }
 
-  remove(contact: MailContactResponse): void {
-    const invitee = this.inviteeOf(contact);
-    if (!invitee) return;
+  /** Takes one or several invitees off the list, once confirmed. */
+  remove({ contacts, inviteeIds }: ActionTargets): void {
+    const several = inviteeIds.length > 1;
+    const [first] = contacts.filter((contact) => contact.invitee_id);
+    const who = several ? `${inviteeIds.length} personnes` : first.full_name || first.email;
     this.confirmationService.confirm({
       header: 'Retirer de la liste',
-      message: `Retirer ${contact.full_name || contact.email} des invités ? Son historique d'envois est gardé.`,
+      message: `Retirer ${who} des invités ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,
       icon: 'pi pi-trash',
-      acceptLabel: 'Retirer',
+      acceptLabel: several ? `Retirer ${who}` : 'Retirer',
       rejectLabel: 'Annuler',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () =>
-        this.inviteesClient.delete_invitee(invitee.id).subscribe({
-          next: () => this.load(),
-          error: (error) => this.error(error),
-        }),
+        this.run(
+          this.inviteesClient.delete_invitees(
+            this.occurrenceId(),
+            new InviteeIdsRequest({ invitee_ids: inviteeIds }),
+          ),
+          ({ deleted }) => ({
+            summary: plural(deleted, 'personne retirée', 'personnes retirées'),
+          }),
+        ),
     });
   }
 
@@ -845,54 +840,153 @@ export class InviteesWidgetComponent {
     menu.toggle(event);
   }
 
+  /** What each action would apply to among some people: the selection, or one row. */
+  private targetsOf(contacts: MailContactResponse[]): ActionTargets {
+    const invitees = contacts.filter((contact) => !!contact.invitee_id);
+    const ids = (rows: MailContactResponse[]) => rows.map((contact) => contact.invitee_id!);
+    return {
+      contacts,
+      inviteeIds: ids(invitees),
+      addable: contacts.filter((contact) => this.isAddable(contact)).map((c) => c.attendee_id!),
+      toWaitlist: ids(invitees.filter((c) => !c.has_ticket && !isWaiting(c))),
+      offWaitlist: ids(invitees.filter((c) => isWaiting(c))),
+      toDecline: ids(invitees.filter((c) => !isDeclined(c))),
+      undecline: ids(invitees.filter((c) => isDeclined(c))),
+      offerable: ids(invitees.filter((c) => !c.has_ticket && !isDeclined(c))),
+    };
+  }
+
+  /** The bar's actions for one person, plus those that only make sense for one. */
   private rowMenuItems(contact: MailContactResponse): MenuItem[] {
-    const id = contact.invitee_id!;
-    const items: MenuItem[] = [
-      { label: 'Modifier', icon: 'pi pi-pencil', command: () => this.edit(contact) },
-      { label: 'Lier à un billet', icon: 'pi pi-ticket', command: () => this.link(contact) },
+    const targets = this.targetsOf([contact]);
+    const email: MenuItem = {
+      label: 'Envoyer un email',
+      icon: 'pi pi-envelope',
+      command: () => this.emailTo(targets),
+    };
+    if (!contact.invitee_id) {
+      return [
+        email,
+        targets.addable.length
+          ? {
+              label: 'Ajouter aux invités…',
+              icon: 'pi pi-user-plus',
+              command: () => this.addToInvitees(targets),
+            }
+          : {
+              label: 'Email déjà invité : liez cet invité au billet',
+              icon: 'pi pi-info-circle',
+              disabled: true,
+            },
+      ];
+    }
+    return [
+      email,
+      {
+        label: 'Changer le groupe…',
+        icon: 'pi pi-tag',
+        command: () => this.changeGroup(targets),
+      },
+      {
+        label: 'Modifier nom et email…',
+        icon: 'pi pi-pencil',
+        command: () => this.edit(contact),
+      },
+      { label: 'Lier à un billet…', icon: 'pi pi-ticket', command: () => this.link(contact) },
       { separator: true },
-    ];
-    if (isWaiting(contact)) {
-      items.push({
-        label: "Retirer de la liste d'attente",
-        icon: 'pi pi-times',
-        command: () => this.changeState('leave', [id]),
-      });
-    } else if (!contact.has_ticket) {
-      items.push({
-        label: "Mettre en liste d'attente",
-        icon: 'pi pi-hourglass',
-        command: () => this.changeState('join', [id]),
-      });
-    }
-    if (!contact.has_ticket && !isDeclined(contact)) {
-      items.push({
-        label: 'Marquer « place proposée »',
-        icon: 'pi pi-send',
-        command: () => this.changeState('offered', [id]),
-      });
-    }
-    items.push(
-      isDeclined(contact)
-        ? {
-            label: 'Annuler « ne vient pas »',
-            icon: 'pi pi-undo',
-            command: () => this.changeState('undecline', [id]),
-          }
+      ...this.stateItems(targets),
+      targets.undecline.length
+        ? this.undeclineItem(targets)
         : {
             label: 'Ne vient pas',
             icon: 'pi pi-user-minus',
-            command: () => this.changeState('decline', [id]),
+            command: () => this.changeState('decline', targets.toDecline),
           },
       { separator: true },
-      {
-        label: 'Retirer de la liste',
-        icon: 'pi pi-trash',
-        styleClass: 'text-red-500',
-        command: () => this.remove(contact),
-      },
-    );
+      this.removeItem(targets),
+    ];
+  }
+
+  /** The waiting-list actions that apply; `counted` says to how many people, as in the bar. */
+  private stateItems(targets: ActionTargets, counted = false): MenuItem[] {
+    const items: MenuItem[] = [];
+    if (targets.toWaitlist.length) {
+      items.push({
+        label: "Mettre en liste d'attente" + countSuffix(targets.toWaitlist, counted),
+        icon: 'pi pi-hourglass',
+        command: () => this.changeState('join', targets.toWaitlist),
+      });
+    }
+    if (targets.offWaitlist.length) {
+      items.push({
+        label: "Retirer de la liste d'attente" + countSuffix(targets.offWaitlist, counted),
+        icon: 'pi pi-times',
+        command: () => this.changeState('leave', targets.offWaitlist),
+      });
+    }
+    if (targets.offerable.length) {
+      items.push({
+        label: 'Marquer « place proposée »' + countSuffix(targets.offerable, counted),
+        icon: 'pi pi-send',
+        command: () => this.changeState('offered', targets.offerable),
+      });
+    }
     return items;
+  }
+
+  private undeclineItem(targets: ActionTargets, counted = false): MenuItem {
+    return {
+      label: 'Annuler « ne vient pas »' + countSuffix(targets.undecline, counted),
+      icon: 'pi pi-undo',
+      command: () => this.changeState('undecline', targets.undecline),
+    };
+  }
+
+  private removeItem(targets: ActionTargets, counted = false): MenuItem {
+    return {
+      label: 'Retirer de la liste' + countSuffix(targets.inviteeIds, counted),
+      icon: 'pi pi-trash',
+      styleClass: 'menu-item-danger',
+      command: () => this.remove(targets),
+    };
+  }
+
+  changeGroup({ contacts, inviteeIds }: ActionTargets): void {
+    const groups = new Set(contacts.filter((c) => c.invitee_id).map((c) => c.group));
+    const [current] = groups;
+    this.grouping.set({ kind: 'change', inviteeIds, current: groups.size === 1 ? current : null });
+  }
+
+  /** Ticket holders nobody invited join the list, each linked to their ticket. */
+  addToInvitees({ addable }: ActionTargets): void {
+    this.grouping.set({ kind: 'add', attendeeIds: addable });
+  }
+
+  applyGroup(group: string): void {
+    const request = this.grouping();
+    if (!request) return;
+    if (request.kind === 'change') {
+      this.run(
+        this.inviteesClient.set_group(
+          this.occurrenceId(),
+          new InviteesGroupRequest({ invitee_ids: request.inviteeIds, group }),
+        ),
+        changedMessage,
+      );
+      return;
+    }
+    this.run(
+      this.inviteesClient.invite_holders(
+        this.occurrenceId(),
+        new InviteHoldersRequest({ attendee_ids: request.attendeeIds, group }),
+      ),
+      ({ added, skipped }) => ({
+        summary: plural(added, 'invité ajouté', 'invités ajoutés'),
+        detail: skipped
+          ? `${plural(skipped, 'billet laissé', 'billets laissés')} de côté : déjà sur la liste, ou pris avec une adresse déjà invitée (liez-le à la main).`
+          : undefined,
+      }),
+    );
   }
 
   /** Waiting list and "cannot come" for several invitees; "cannot come" is confirmed first. */
@@ -946,18 +1040,29 @@ export class InviteesWidgetComponent {
           new InviteesDeclinedRequest({ invitee_ids: inviteeIds, declined: false }),
         ),
     };
+    this.run(requests[action](), changedMessage);
+  }
+
+  /** Saves a change to one or several people, says what it did, and reloads the list. */
+  private run<T>(
+    request: Observable<T>,
+    message: (result: T) => { summary: string; detail?: string },
+  ): void {
+    if (this.busy()) return;
     this.busy.set(true);
-    requests[action]().subscribe({
+    request.subscribe({
       next: (result) => {
         this.busy.set(false);
+        this.grouping.set(null);
         this.selected.set(this.emptySelection);
-        if (inviteeIds.length > 1) {
-          this.messageService.add({
-            severity: 'success',
-            summary: plural(result.changed, 'personne modifiée', 'personnes modifiées'),
-            life: 3000,
-          });
-        }
+        const { summary, detail } = message(result);
+        // A detail says what was left aside: it stays longer.
+        this.messageService.add({
+          severity: detail ? 'warn' : 'success',
+          summary,
+          detail,
+          life: detail ? 8000 : 3000,
+        });
         this.load();
       },
       error: (error) => {
@@ -967,16 +1072,15 @@ export class InviteesWidgetComponent {
     });
   }
 
-  /** Opens a new campaign for exactly the selected people. */
-  emailSelected(): void {
-    const keys = [...this.selected()];
-    this.selectionStore.set({
+  /** Opens a new campaign for exactly these people. */
+  emailTo({ contacts, offerable }: ActionTargets): void {
+    const keys = contacts.map((contact) => contact.contact_key);
+    this.writeTo({
       occurrenceId: this.occurrenceId(),
       filter: toSelectionFilter(this.occurrenceId(), keys),
       description: plural(keys.length, 'personne choisie', 'personnes choisies'),
-      offerableInviteeIds: this.bulk().offerable,
+      offerableInviteeIds: offerable,
     });
-    this.router.navigate(['/mailing/new']);
   }
 
   /**
@@ -999,51 +1103,20 @@ export class InviteesWidgetComponent {
       this.status() === 'waitlist'
         ? shown.filter((c) => c.invitee_id != null && !c.has_ticket).map((c) => c.invitee_id!)
         : [];
-    this.selectionStore.set({
+    this.writeTo({
       occurrenceId,
       filter,
       description: describeAudience(filter, this.teamNames()),
       offerableInviteeIds: offerable,
     });
-    this.router.navigate(['/mailing/new']);
   }
 
-  /** A ticket holder nobody invited joins the list, linked to their ticket. */
-  invite(contact: MailContactResponse): void {
-    if (contact.attendee_id) this.addHolders([contact.attendee_id], '');
-  }
-
-  inviteSelected(): void {
-    this.addHolders(this.bulk().addable, this.bulkGroup().trim());
-  }
-
-  private addHolders(attendeeIds: string[], group: string): void {
-    const occurrence = this.occurrence();
-    if (!occurrence || !attendeeIds.length || this.inviting()) return;
-    this.inviting.set(true);
-    const body = new InviteHoldersRequest({ attendee_ids: attendeeIds, group });
-    this.inviteesClient.invite_holders(occurrence.id, body).subscribe({
-      next: (result) => {
-        this.inviting.set(false);
-        this.selected.set(this.emptySelection);
-        this.bulkGroup.set('');
-        if (attendeeIds.length > 1 || result.skipped) {
-          this.messageService.add({
-            severity: result.skipped ? 'warn' : 'success',
-            summary: plural(result.added, 'invité ajouté', 'invités ajoutés'),
-            detail: result.skipped
-              ? `${plural(result.skipped, 'billet laissé', 'billets laissés')} de côté : déjà sur la liste, ou pris avec une adresse déjà invitée (liez-le à la main).`
-              : undefined,
-            life: result.skipped ? 8000 : 3000,
-          });
-        }
-        this.load();
-      },
-      error: (error) => {
-        this.inviting.set(false);
-        this.error(error);
-      },
+  private writeTo(selection: MailSelection): void {
+    this.selectionStore.set(selection, {
+      filter: this.contactFilter(),
+      selected: this.selected(),
     });
+    this.router.navigate(['/mailing/new']);
   }
 
   load(): void {
@@ -1059,6 +1132,9 @@ export class InviteesWidgetComponent {
         this.loading.set(false);
         this.data.set(contacts);
         this.invitees.set(invitees);
+        // Whoever left the list meanwhile is no longer selected.
+        const keys = new Set(contacts.contacts.map((contact) => contact.contact_key));
+        this.selected.update((selected) => new Set([...selected].filter((key) => keys.has(key))));
       },
       error: (error) => {
         this.loading.set(false);

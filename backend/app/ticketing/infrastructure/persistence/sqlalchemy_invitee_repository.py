@@ -67,6 +67,11 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
         await self._session.flush()
         return bool(result.rowcount)
 
+    async def delete_invitees_by_id(self, invitee_ids: list[int]) -> int:
+        result = await self._session.execute(delete(InviteeORM).where(InviteeORM.id.in_(invitee_ids)))
+        await self._session.flush()
+        return result.rowcount or 0
+
     async def delete_invitees(self, occurrence_id: int) -> int:
         query = delete(InviteeORM).where(InviteeORM.occurrence_id == occurrence_id)
         result = await self._session.execute(query)

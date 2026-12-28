@@ -1,6 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
 
 import { RecipientFilterDto } from '../../core/api/api-client';
+import { ContactFilter } from './contacts/contacts-model';
 
 /** Who to email, as chosen in the invite list: what it shows, or the people ticked in it. */
 export interface MailSelection {
@@ -12,19 +13,55 @@ export interface MailSelection {
   offerableInviteeIds: number[];
 }
 
-/** Hands a selection from the invite list to the new-campaign page, which takes it once. */
+/** The invite list as it was left to write an email: its filters and the people ticked. */
+export interface InviteListState {
+  filter: ContactFilter;
+  selected: ReadonlySet<string>;
+}
+
+/**
+ * Carries a selection from the invite list to the new-campaign page, and the list's state back.
+ * Kept until the email is sent, so that a detour (the template, the list) loses nothing.
+ */
 @Injectable({ providedIn: 'root' })
 export class MailSelectionStore {
-  private readonly selection = signal<MailSelection | null>(null);
+  private selection: MailSelection | null = null;
+  private listState: InviteListState | null = null;
+  /** The new-campaign page was opened since the list was last shown: going back restores it. */
+  private returning = false;
+  /** The template chosen on the new-campaign page. */
+  private templateId: number | null = null;
 
-  set(selection: MailSelection): void {
-    this.selection.set(selection);
+  set(selection: MailSelection, listState: InviteListState): void {
+    this.selection = selection;
+    this.listState = listState;
+    this.returning = false;
+    this.templateId = null;
   }
 
-  /** The selection for this edition, if any; it is then forgotten (a later visit starts afresh). */
-  take(occurrenceId: number): MailSelection | null {
-    const selection = this.selection();
-    this.selection.set(null);
-    return selection?.occurrenceId === occurrenceId ? selection : null;
+  /** For the new-campaign page: the selection for this edition, if any. */
+  open(occurrenceId: number): { selection: MailSelection; templateId: number | null } | null {
+    if (this.selection?.occurrenceId !== occurrenceId) return null;
+    this.returning = true;
+    return { selection: this.selection, templateId: this.templateId };
+  }
+
+  keepTemplate(templateId: number | null): void {
+    this.templateId = templateId;
+  }
+
+  /** For the invite list: how it was left. Once per visit to the new-campaign page. */
+  takeListState(occurrenceId: number): InviteListState | null {
+    if (!this.returning || this.selection?.occurrenceId !== occurrenceId) return null;
+    this.returning = false;
+    return this.listState;
+  }
+
+  /** The email is sent: the next visits start afresh. */
+  clear(): void {
+    this.selection = null;
+    this.listState = null;
+    this.returning = false;
+    this.templateId = null;
   }
 }

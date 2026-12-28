@@ -30,6 +30,7 @@ import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
+import { MailSelectionStore } from '../mail-selection.store';
 import { TemplatePreviewComponent } from './template-preview.component';
 import { VariableChipsComponent } from './variable-chips.component';
 
@@ -68,12 +69,12 @@ interface Draft {
       <div class="flex flex-column gap-3">
         <div class="flex flex-wrap align-items-center justify-content-between gap-2">
           <p-button
-            label="Modèles"
+            [label]="back().label"
             icon="pi pi-arrow-left"
             severity="secondary"
             [text]="true"
-            routerLink="/admin"
-            [queryParams]="{ tab: 'emails' }"
+            [routerLink]="back().link"
+            [queryParams]="back().queryParams"
           />
           <div class="flex align-items-center gap-2">
             @if (dirty()) {
@@ -189,10 +190,18 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
   private readonly current = inject(CurrentOccurrenceStore);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
+  private readonly selectionStore = inject(MailSelectionStore);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Route parameter: `new` or a template id. */
   readonly id = input.required<string>();
+  /** Query parameter: `send` when opened while writing an email, to go back to it. */
+  readonly from = input<string>();
+  readonly back = computed(() =>
+    this.from() === 'send'
+      ? { label: 'Nouvel envoi', link: '/mailing/new', queryParams: {} }
+      : { label: 'Modèles', link: '/admin', queryParams: { tab: 'emails' } },
+  );
   readonly isNew = computed(() => this.id() === 'new');
 
   readonly conditionExample = '{% if team %}…{% endif %}';
@@ -309,7 +318,12 @@ export class TemplateEditorComponent implements OnInit, HasUnsavedChanges {
         this.apply({ name: template.name, subject: template.subject, body: template.body_html });
         this.messageService.add({ severity: 'success', summary: 'Modèle enregistré' });
         if (this.isNew()) {
-          this.router.navigate(['/mailing/templates', template.id], { replaceUrl: true });
+          // Created while writing an email: it is the template of that email.
+          if (this.from() === 'send') this.selectionStore.keepTemplate(template.id);
+          this.router.navigate(['/mailing/templates', template.id], {
+            replaceUrl: true,
+            queryParamsHandling: 'preserve',
+          });
         }
       },
       error: (error) => {

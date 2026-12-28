@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { Component, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -13,13 +13,13 @@ import {
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
 
-/** Name, email and group of one invitee. */
+/** Name and email of one invitee (the group is changed on its own, for one or several people). */
 @Component({
   selector: 'app-invitee-edit-dialog',
   imports: [FormsModule, BackClosesDialogDirective, ButtonModule, DialogModule, InputTextModule],
   template: `
     <p-dialog
-      header="Modifier l'invité"
+      header="Modifier nom et email"
       [modal]="true"
       [visible]="!!invitee()"
       (visibleChange)="!$event && invitee.set(null)"
@@ -49,22 +49,6 @@ import { BackClosesDialogDirective } from '../../../shared/directives/back-close
             <input pInputText id="invitee-last" name="last" [(ngModel)]="lastName" />
           </div>
         </div>
-        <div class="flex flex-column gap-1">
-          <label for="invitee-group" class="text-sm font-semibold">Groupe</label>
-          <input
-            pInputText
-            id="invitee-group"
-            name="group"
-            list="edit-groups"
-            maxlength="64"
-            [(ngModel)]="group"
-          />
-          <datalist id="edit-groups">
-            @for (existing of groups(); track existing) {
-              <option [value]="existing"></option>
-            }
-          </datalist>
-        </div>
         <div class="flex justify-content-end gap-2">
           <p-button
             label="Annuler"
@@ -89,13 +73,11 @@ export class InviteeEditDialogComponent {
 
   /** The invitee being edited; null closes the dialog. */
   readonly invitee = model<InviteeResponse | null>(null);
-  readonly groups = input<string[]>([]);
   readonly saved = output<void>();
 
   readonly email = signal('');
   readonly firstName = signal('');
   readonly lastName = signal('');
-  readonly group = signal('');
   readonly saving = signal(false);
 
   constructor() {
@@ -106,7 +88,6 @@ export class InviteeEditDialogComponent {
         this.email.set(invitee.email);
         this.firstName.set(invitee.first_name);
         this.lastName.set(invitee.last_name);
-        this.group.set(invitee.group);
       });
     });
   }
@@ -119,7 +100,6 @@ export class InviteeEditDialogComponent {
       email: this.email().trim(),
       first_name: this.firstName().trim(),
       last_name: this.lastName().trim(),
-      group: this.group().trim(),
     });
     this.client.update_invitee(invitee.id, body).subscribe({
       next: () => {

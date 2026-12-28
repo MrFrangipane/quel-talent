@@ -4951,6 +4951,138 @@ export class InviteesClient {
     }
 
     /**
+     * Set Group
+     * @return Successful Response
+     */
+    set_group(occurrence_id: number, body: InviteesGroupRequest): Observable<InviteesChangedResponse> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/group";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSet_group(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSet_group(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<InviteesChangedResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<InviteesChangedResponse>;
+        }));
+    }
+
+    protected processSet_group(response: HttpResponseBase): Observable<InviteesChangedResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = InviteesChangedResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Delete Invitees
+     * @return Successful Response
+     */
+    delete_invitees(occurrence_id: number, body: InviteeIdsRequest): Observable<InviteesDeletedResponse> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/remove";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDelete_invitees(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDelete_invitees(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<InviteesDeletedResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<InviteesDeletedResponse>;
+        }));
+    }
+
+    protected processDelete_invitees(response: HttpResponseBase): Observable<InviteesDeletedResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = InviteesDeletedResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Update Invitee
      * @return Successful Response
      */
@@ -10766,7 +10898,6 @@ export class InviteeUpdateRequest implements IInviteeUpdateRequest {
     email!: string;
     first_name?: string;
     last_name?: string;
-    group?: string;
 
     [key: string]: any;
 
@@ -10780,7 +10911,6 @@ export class InviteeUpdateRequest implements IInviteeUpdateRequest {
         if (!data) {
             this.first_name = "";
             this.last_name = "";
-            this.group = "";
         }
     }
 
@@ -10793,7 +10923,6 @@ export class InviteeUpdateRequest implements IInviteeUpdateRequest {
             this.email = _data["email"];
             this.first_name = _data["first_name"] !== undefined ? _data["first_name"] : "";
             this.last_name = _data["last_name"] !== undefined ? _data["last_name"] : "";
-            this.group = _data["group"] !== undefined ? _data["group"] : "";
         }
     }
 
@@ -10813,7 +10942,6 @@ export class InviteeUpdateRequest implements IInviteeUpdateRequest {
         data["email"] = this.email;
         data["first_name"] = this.first_name;
         data["last_name"] = this.last_name;
-        data["group"] = this.group;
         return data;
     }
 }
@@ -10822,7 +10950,6 @@ export interface IInviteeUpdateRequest {
     email: string;
     first_name?: string;
     last_name?: string;
-    group?: string;
 
     [key: string]: any;
 }
@@ -10982,6 +11109,69 @@ export class InviteesDeletedResponse implements IInviteesDeletedResponse {
 
 export interface IInviteesDeletedResponse {
     deleted: number;
+
+    [key: string]: any;
+}
+
+export class InviteesGroupRequest implements IInviteesGroupRequest {
+    invitee_ids!: number[];
+    group!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IInviteesGroupRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.invitee_ids = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["invitee_ids"])) {
+                this.invitee_ids = [] as any;
+                for (let item of _data["invitee_ids"])
+                    this.invitee_ids!.push(item);
+            }
+            this.group = _data["group"];
+        }
+    }
+
+    static fromJS(data: any): InviteesGroupRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new InviteesGroupRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.invitee_ids)) {
+            data["invitee_ids"] = [];
+            for (let item of this.invitee_ids)
+                data["invitee_ids"].push(item);
+        }
+        data["group"] = this.group;
+        return data;
+    }
+}
+
+export interface IInviteesGroupRequest {
+    invitee_ids: number[];
+    group: string;
 
     [key: string]: any;
 }

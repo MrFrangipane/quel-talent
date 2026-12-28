@@ -63,11 +63,12 @@ const enum Step {
       <div class="flex flex-column gap-3">
         <div class="flex flex-wrap align-items-center justify-content-between gap-2">
           <p-button
-            label="Envois"
+            label="Invités"
             icon="pi pi-arrow-left"
             severity="secondary"
             [text]="true"
-            routerLink="/mailing"
+            routerLink="/event-dashboard"
+            [queryParams]="inviteesParams()"
           />
           @if (occurrence(); as occurrence) {
             <span class="font-semibold">{{ references.occurrenceLabel(occurrence.id) }}</span>
@@ -116,7 +117,9 @@ const enum Step {
                     @if (!templates().length && !templatesLoading()) {
                       <p class="m-0">
                         Aucun modèle.
-                        <a routerLink="/mailing/templates/new">Créer un modèle</a>
+                        <a routerLink="/mailing/templates/new" [queryParams]="fromSend"
+                          >Créer un modèle</a
+                        >
                       </p>
                     }
                     <p-select
@@ -136,7 +139,11 @@ const enum Step {
                       <div class="text-sm">
                         <span class="text-color-secondary">Objet :</span> {{ template.subject }}
                         ·
-                        <a [routerLink]="['/mailing/templates', template.id]">Modifier le modèle</a>
+                        <a
+                          [routerLink]="['/mailing/templates', template.id]"
+                          [queryParams]="fromSend"
+                          >Modifier le modèle</a
+                        >
                       </div>
                     }
                     @if (selection.offerableInviteeIds.length) {
@@ -243,6 +250,8 @@ export class MailSendComponent {
   /** Who to email, chosen in the invite list (none: the page sends there first). */
   readonly selection = signal<MailSelection | null>(null);
   readonly markOffered = signal(false);
+  /** Tells the template editor to come back here. */
+  readonly fromSend = { from: 'send' };
   readonly inviteesParams = computed(() => ({
     occurrence_id: this.occurrence()?.id,
     dashboard_widget: 'invitees',
@@ -285,7 +294,11 @@ export class MailSendComponent {
     this.references.load();
     this.loadTemplates();
     const startOccurrence = this.occurrence();
-    if (startOccurrence) this.selection.set(this.selectionStore.take(startOccurrence.id));
+    const opened = startOccurrence && this.selectionStore.open(startOccurrence.id);
+    if (opened) {
+      this.selection.set(opened.selection);
+      this.templateId.set(opened.templateId);
+    }
 
     // Another occurrence: what was chosen for the previous one no longer applies.
     effect(() => {
@@ -299,6 +312,7 @@ export class MailSendComponent {
 
     effect(() => {
       const templateId = this.templateId();
+      this.selectionStore.keepTemplate(templateId);
       untracked(() => this.template.set(null));
       if (templateId === null) return;
       this.templatesClient.get_mail_template(templateId).subscribe({
@@ -384,6 +398,7 @@ export class MailSendComponent {
     this.campaignsClient.create_mail_campaign(request).subscribe({
       next: (campaign) => {
         this.creating.set(false);
+        this.selectionStore.clear();
         const offered = this.offeredInviteeIds();
         if (offered.length) this.recordOffers(campaign.id, offered);
         else this.router.navigate(['/mailing/campaigns', campaign.id]);

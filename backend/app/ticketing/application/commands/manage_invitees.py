@@ -12,6 +12,7 @@ from app.ticketing.application.dto.ticketing_dto import (
     InviteeResponse,
     InviteesChangedResponse,
     InviteesDeclinedRequest,
+    InviteesGroupRequest,
     InviteeUpdateRequest,
     InviteHoldersRequest,
     InviteHoldersResponse,
@@ -153,7 +154,6 @@ class UpdateInviteeCommand(_InviteeCommand):
         invitee.email = email
         invitee.first_name = body.first_name.strip()
         invitee.last_name = body.last_name.strip()
-        invitee.group = body.group.strip()
         return await self._response(invitee)
 
 
@@ -204,9 +204,32 @@ def _now() -> datetime.datetime:
     return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
 
 
+def _wanted_ids(invitees: list[Invitee], body: InviteeIdsRequest) -> list[int]:
+    """The requested ids, once each. Refused when one is not an invitee of the occurrence."""
+    known = {invitee.id for invitee in invitees}
+    wanted = list(dict.fromkeys(body.invitee_ids))
+    if any(invitee_id not in known for invitee_id in wanted):
+        raise BusinessRuleViolation("Certains invités ne sont pas sur la liste de cette édition")
+    return wanted
+
+
+class DeleteInviteesCommand:
+    """Takes several invitees of one occurrence off the list. One unknown id and nothing is deleted."""
+
+    def __init__(self, directory: OccurrenceDirectory, repo: InviteeRepository):
+        self._directory = directory
+        self._repo = repo
+
+    async def execute(self, occurrence_id: int, body: InviteeIdsRequest) -> int | None:
+        if await self._directory.find_occurrence(occurrence_id) is None:
+            return None
+        wanted = _wanted_ids(await self._repo.get_invitees(occurrence_id), body)
+        return await self._repo.delete_invitees_by_id(wanted)
+
+
 class _InviteesStateCommand(_InviteeCommand, ABC):
-    """Changes the waiting-list state of several invitees of one occurrence, through the `Invitee` methods
-    (the rules live there). Ids of another occurrence, or unknown, are refused: nothing is changed."""
+    """Changes several invitees of one occurrence together (the waiting-list rules live in the `Invitee`
+    methods). Ids of another occurrence, or unknown, are refused: nothing is changed."""
 
     async def execute(self, occurrence_id: int, body: InviteeIdsRequest) -> InviteesChangedResponse | None:
         occurrence = await self._directory.find_occurrence(occurrence_id)
@@ -214,9 +237,7 @@ class _InviteesStateCommand(_InviteeCommand, ABC):
             return None
         invitees = await self._repo.get_invitees(occurrence_id)
         by_id = {invitee.id: invitee for invitee in invitees}
-        wanted = list(dict.fromkeys(body.invitee_ids))
-        if any(invitee_id not in by_id for invitee_id in wanted):
-            raise BusinessRuleViolation("Certains invités ne sont pas sur la liste de cette édition")
+        wanted = _wanted_ids(invitees, body)
         attendees = await load_attendees(occurrence, self._catalog, self._assignment_repo)
         matching = match_invitees(invitees, attendees)
         now = _now()
@@ -260,3 +281,15 @@ class SetDeclinedCommand(_InviteesStateCommand):
     def _apply(self, invitee, has_ticket, now, body) -> bool:
         assert isinstance(body, InviteesDeclinedRequest)
         return invitee.decline(now) if body.declined else invitee.undecline()
+
+
+class SetGroupCommand(_InviteesStateCommand):
+    """Moves invitees to a group, or out of any group when it is empty."""
+
+    def _apply(self, invitee, has_ticket, now, body) -> bool:
+        assert isinstance(body, InviteesGroupRequest)
+        group = body.group.strip()
+        if invitee.group == group:
+            return False
+        invitee.group = group
+        return True

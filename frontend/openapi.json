@@ -3644,6 +3644,121 @@
         }
       }
     },
+    "/api/v1/occurrences/{occurrence_id}/invitees/group": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Set Group",
+        "description": "Move invitees to a group, or out of any group.",
+        "operationId": "set_group",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteesGroupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesChangedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/invitees/remove": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Delete Invitees",
+        "operationId": "delete_invitees",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeIdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteesDeletedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitees/{invitee_id}": {
       "put": {
         "tags": [
@@ -7253,12 +7368,6 @@
             "maxLength": 255,
             "title": "Last Name",
             "default": ""
-          },
-          "group": {
-            "type": "string",
-            "maxLength": 64,
-            "title": "Group",
-            "default": ""
           }
         },
         "type": "object",
@@ -7315,6 +7424,30 @@
           "deleted"
         ],
         "title": "InviteesDeletedResponse"
+      },
+      "InviteesGroupRequest": {
+        "properties": {
+          "invitee_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Invitee Ids"
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Group"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invitee_ids",
+          "group"
+        ],
+        "title": "InviteesGroupRequest"
       },
       "InviteesResponse": {
         "properties": {

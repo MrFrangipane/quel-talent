@@ -37,5 +37,9 @@ class InviteeRepository(ABC):
         """Delete an invitee. False when it did not exist."""
 
     @abstractmethod
+    async def delete_invitees_by_id(self, invitee_ids: list[int]) -> int:
+        """Delete several invitees. Returns the number deleted."""
+
+    @abstractmethod
     async def delete_invitees(self, occurrence_id: int) -> int:
         """Delete every invitee of an occurrence. Returns the number deleted."""
