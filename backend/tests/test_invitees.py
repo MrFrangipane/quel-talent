@@ -3,10 +3,12 @@
 Demo tickets (`demo-week-end`): Alice, Bruno and Emma bought their own; Chloé bought hers and David's
 (both with chloe@example.org); Félix was refunded."""
 
+import datetime
+
 from app.ticketing.domain.models.attendee import Attendee
 from app.ticketing.domain.models.invitee import Invitee
 from app.ticketing.domain.services.invitee_import import MAX_LINES, parse_invitees
-from app.ticketing.domain.services.invitee_matching import match_invitees, same_name
+from app.ticketing.domain.services.invitee_matching import CheckReason, match_invitees, same_name
 
 # ── Pasted list ───────────────────────────────────────────
 
@@ -112,6 +114,40 @@ def test_a_link_by_hand_wins_and_is_not_matched_again():
     assert zoe_match.person == EMMA and zoe_match.has_ticket and zoe_match.is_linked_by_hand
     assert emma_match.has_ticket and emma_match.person is None  # Emma's ticket is Zoé's person
     assert EMMA not in matching.uninvited
+
+
+def test_a_buyer_of_several_tickets_is_asked_which_is_theirs():
+    invitee = _invitee(1, "chloe@example.org", "Zoé", "Autre")
+    [check] = match_invitees([invitee], TICKETS).checks()
+    assert (check.invitee, check.reason, check.candidates) == (
+        invitee,
+        CheckReason.BOUGHT_SEVERAL,
+        [CHLOE, DAVID],
+    )
+    invitee.is_not(["c", "d"])
+    assert match_invitees([invitee], TICKETS).checks() == []
+
+
+def test_a_namesake_with_a_ticket_is_asked_about_and_never_matched_alone():
+    david = _invitee(1, "david@example.org", "david", "LEROY")
+    matching = match_invitees([david, _invitee(2, "chloe@example.org", "Chloé", "Petit")], TICKETS)
+    assert matching.invitees[0].person is None
+    [check] = matching.checks()
+    assert (check.invitee, check.reason, check.candidates) == (david, CheckReason.SAME_NAME, [DAVID])
+    david.declined_at = datetime.datetime(2026, 1, 1)
+    assert match_invitees([david], TICKETS).checks() == []
+
+
+def test_the_last_ticket_left_of_several_is_asked_about():
+    zoe, david = _invitee(1, "chloe@example.org", "Zoé", "Autre"), _invitee(2, "d@example.org", link="d")
+    matching = match_invitees([zoe, david], TICKETS)
+    assert matching.invitees[0].person is None and matching.invitees[1].person == DAVID
+    assert [check.candidates for check in matching.checks()] == [[CHLOE]]
+
+
+def test_nothing_to_check_without_a_name_or_once_linked():
+    assert match_invitees([_invitee(1, "nora@example.org")], TICKETS).checks() == []
+    assert match_invitees([_invitee(1, "d@example.org", "David", "Leroy", "d")], TICKETS).checks() == []
 
 
 def test_a_link_to_a_ticket_that_is_gone_is_ignored():
@@ -349,3 +385,36 @@ async def test_only_admins_manage_invitees(client, admin, member, setup_data):
             json={"invitee_ids": [1], **extra},
         )
         assert response.status_code == 403
+
+
+async def test_answering_which_ticket_is_whose(client, admin, member, setup_data):
+    occurrence_id = setup_data["occurrence_id"]
+    await _import(client, admin, occurrence_id, "autre@example.org;David;Leroy\nchloe@example.org;Zoé;Autre")
+    checks = {c["email"]: c for c in (await _invitees(client, admin, occurrence_id))["to_check"]}
+    assert checks["autre@example.org"]["reason"] == "same_name"
+    assert [t["full_name"] for t in checks["autre@example.org"]["tickets"]] == ["David Leroy"]
+    buyer = checks["chloe@example.org"]
+    assert buyer["reason"] == "bought_several" and len(buyer["tickets"]) == 2
+
+    url = f"/api/v1/invitees/{buyer['invitee_id']}/not-holders"
+    body = {"attendee_ids": [ticket["attendee_id"] for ticket in buyer["tickets"]]}
+    assert (await client.post(url, headers=member, json=body)).status_code == 403
+    assert (await client.post(url, headers=admin, json={"attendee_ids": []})).status_code == 422
+    assert (
+        await client.post("/api/v1/invitees/9999/not-holders", headers=admin, json=body)
+    ).status_code == 404
+    assert (await client.post(url, headers=admin, json=body)).status_code == 200
+    left = (await _invitees(client, admin, occurrence_id))["to_check"]
+    assert [check["email"] for check in left] == ["autre@example.org"]
+
+
+async def test_tickets_bought_together_share_their_order(client, admin, setup_data):
+    occurrence_id = setup_data["occurrence_id"]
+    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=admin)).json()
+    contacts = (await client.get(f"/api/v1/occurrences/{occurrence_id}/mail-contacts", headers=admin)).json()[
+        "contacts"
+    ]
+    orders = {a["name"]: a["order_id"] for a in attendees}
+    assert orders["Chloé"] == orders["David"] != orders["Alice"]
+    assert {c["full_name"]: c["ticket_email"] for c in contacts}["David Leroy"] == "chloe@example.org"
+    assert {c["attendee_id"]: c["order_id"] for c in contacts} == {a["id"]: a["order_id"] for a in attendees}

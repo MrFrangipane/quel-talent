@@ -23,7 +23,6 @@ import {
   TeamsClient,
 } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { MediaLibraryDialogComponent } from '../media/media-library-dialog.component';
 import { MailSenderBadgeComponent } from './mail-sender-badge.component';
 import { CAMPAIGN_STATUS, fromApiDateTime, isCampaignActive } from './mailing-model';
 import { describeAudience } from './send/send-model';
@@ -38,7 +37,6 @@ const REFRESH_MS = 5000;
     RouterLink,
     ButtonModule,
     MailSenderBadgeComponent,
-    MediaLibraryDialogComponent,
     TableModule,
     TagModule,
     TooltipModule,
@@ -54,13 +52,6 @@ const REFRESH_MS = 5000;
         </div>
         <div class="flex flex-wrap gap-2">
           <p-button
-            label="Médiathèque"
-            icon="pi pi-images"
-            severity="secondary"
-            [outlined]="true"
-            (onClick)="libraryVisible.set(true)"
-          />
-          <p-button
             label="Modèles"
             icon="pi pi-file-edit"
             severity="secondary"
@@ -72,7 +63,7 @@ const REFRESH_MS = 5000;
           <p-button
             label="Nouvel envoi"
             icon="pi pi-send"
-            pTooltip="Choisissez les destinataires dans Invités, puis « Écrire »"
+            pTooltip="Choisissez les destinataires dans Personnes, puis « Écrire »"
             tooltipPosition="bottom"
             routerLink="/event-dashboard"
             [queryParams]="inviteesParams()"
@@ -135,8 +126,6 @@ const REFRESH_MS = 5000;
         </ng-template>
       </p-table>
     </div>
-
-    <app-media-library-dialog [occurrenceId]="occurrence().id" [(visible)]="libraryVisible" />
   `,
 })
 export class MailingWidgetComponent implements OnDestroy {
@@ -144,7 +133,7 @@ export class MailingWidgetComponent implements OnDestroy {
   private readonly occurrenceId = computed(() => this.occurrence().id);
   readonly inviteesParams = computed(() => ({
     occurrence_id: this.occurrenceId(),
-    dashboard_widget: 'invitees',
+    dashboard_widget: 'people',
   }));
   private readonly client = inject(MailCampaignsClient);
   private readonly teamsClient = inject(TeamsClient);
@@ -155,7 +144,6 @@ export class MailingWidgetComponent implements OnDestroy {
   /** Team names, to say which teams a campaign was for. */
   private readonly teamNames = signal<ReadonlyMap<number, string>>(new Map());
   readonly loading = signal(false);
-  readonly libraryVisible = signal(false);
   private readonly anyActive = computed(() =>
     this.campaigns().some((c) => isCampaignActive(c.status)),
   );

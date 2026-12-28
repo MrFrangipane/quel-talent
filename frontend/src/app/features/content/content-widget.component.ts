@@ -20,6 +20,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { MediaLibraryDialogComponent } from '../media/media-library-dialog.component';
 import { ColorFieldComponent } from './color-field.component';
 import { ContentFieldsDialogComponent } from './content-fields-dialog.component';
 import { emptyLabels, fieldsOf, isHexColor, Sheet, withHash } from './content-model';
@@ -38,6 +39,7 @@ const NEW_TEAM_COLOR = '#ec4899';
     ContentFieldsDialogComponent,
     DialogModule,
     InputTextModule,
+    MediaLibraryDialogComponent,
     SheetDialogComponent,
     SkeletonModule,
   ],
@@ -48,7 +50,14 @@ const NEW_TEAM_COLOR = '#ec4899';
           Une fiche pour l'édition et une par équipe : leurs textes, couleurs et images se
           retrouvent dans les emails.
         </span>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+          <p-button
+            label="Médiathèque"
+            icon="pi pi-images"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="libraryVisible.set(true)"
+          />
           @if (authService.isAdmin()) {
             <p-button
               label="Champs"
@@ -103,7 +112,7 @@ const NEW_TEAM_COLOR = '#ec4899';
             } @empty {
               <span class="font-italic text-color-secondary">
                 Aucune équipe pour l'instant : créez-les ici, puis répartissez les participants dans
-                l'onglet Equipes.
+                l'onglet Personnes.
               </span>
             }
           </div>
@@ -117,6 +126,7 @@ const NEW_TEAM_COLOR = '#ec4899';
       (saved)="replace($event)"
       (deleted)="removeTeam($event)"
     />
+    <app-media-library-dialog [occurrenceId]="occurrence().id" [(visible)]="libraryVisible" />
     <app-content-fields-dialog
       [occurrenceId]="occurrence().id"
       [fields]="fields()"
@@ -221,6 +231,7 @@ export class ContentWidgetComponent {
   readonly fields = signal<ContentFieldResponse[]>([]);
   readonly loading = signal(false);
   readonly fieldsVisible = signal(false);
+  readonly libraryVisible = signal(false);
 
   readonly opened = signal<Sheet | null>(null);
   readonly openedFields = computed(() =>

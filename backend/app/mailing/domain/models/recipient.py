@@ -196,6 +196,7 @@ class RecipientContext:
     team: RecipientTeam | None = None
     options: tuple[str, ...] = ()
     order_id: int | None = None
+    ticket_email: str = ""  # the buyer's: a friend's ticket has the email of whoever bought it
     invitee_state: str = ""
     is_waitlisted: bool = False
     waitlist_position: int | None = None

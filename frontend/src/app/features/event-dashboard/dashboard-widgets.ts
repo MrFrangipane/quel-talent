@@ -9,7 +9,11 @@ export interface WidgetDefinition {
 }
 
 /** Tabs that were merged into another one, so old links still land somewhere sensible. */
-export const WIDGET_ALIASES: Record<string, string> = { budget: 'departments' };
+export const WIDGET_ALIASES: Record<string, string> = {
+  budget: 'departments',
+  invitees: 'people',
+  'teams-assignation': 'people',
+};
 
 export const WIDGETS: WidgetDefinition[] = [
   {
@@ -20,17 +24,16 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   { id: 'tickets-sold', name: 'Ventes', icon: 'pi pi-ticket', roles: [Role.Accountant] },
   { id: 'hello-asso', name: 'HelloAsso', icon: 'pi pi-link', roles: [Role.Accountant] },
-  { id: 'invitees', name: 'Invités', icon: 'pi pi-user-plus', roles: [Role.Admin] },
+  {
+    id: 'people',
+    name: 'Personnes',
+    icon: 'pi pi-users',
+    roles: [Role.Staff, Role.Accountant],
+  },
   {
     id: 'content',
     name: 'Contenu',
     icon: 'pi pi-id-card',
-    roles: [Role.Staff, Role.Accountant],
-  },
-  {
-    id: 'teams-assignation',
-    name: 'Equipes',
-    icon: 'pi pi-users',
     roles: [Role.Staff, Role.Accountant],
   },
   { id: 'mailing', name: 'Envois', icon: 'pi pi-envelope', roles: [Role.Admin] },

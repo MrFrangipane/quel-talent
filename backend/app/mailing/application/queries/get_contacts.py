@@ -67,6 +67,8 @@ class GetMailContactsQuery:
                     team_name=recipient.team.name if recipient.team else None,
                     is_staff=recipient.is_staff,
                     options=list(recipient.options),
+                    order_id=recipient.order_id,
+                    ticket_email=recipient.ticket_email,
                     unsubscribed=recipient.email in suppressed,
                     series=[
                         MailContactSeriesResponse(series_id=series_id, status=status)

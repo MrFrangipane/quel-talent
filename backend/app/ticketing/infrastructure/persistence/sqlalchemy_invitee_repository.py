@@ -86,6 +86,7 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
         orm.last_name = invitee.last_name
         orm.group = invitee.group
         orm.linked_attendee_id = invitee.linked_attendee_id
+        orm.other_attendee_ids = sorted(invitee.other_attendee_ids)
         orm.added_by_email = invitee.added_by_email
         orm.waitlisted_at = invitee.waitlisted_at
         orm.offered_at = invitee.offered_at
@@ -101,6 +102,7 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
             last_name=orm.last_name,
             group=orm.group,
             linked_attendee_id=orm.linked_attendee_id,
+            other_attendee_ids=frozenset(orm.other_attendee_ids or []),
             added_by_email=orm.added_by_email,
             added_at=orm.added_at,
             waitlisted_at=orm.waitlisted_at,

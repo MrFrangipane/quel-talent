@@ -63,7 +63,7 @@ const enum Step {
       <div class="flex flex-column gap-3">
         <div class="flex flex-wrap align-items-center justify-content-between gap-2">
           <p-button
-            label="Invités"
+            label="Personnes"
             icon="pi pi-arrow-left"
             severity="secondary"
             [text]="true"
@@ -89,11 +89,11 @@ const enum Step {
         } @else if (!selection()) {
           <div class="flex flex-column align-items-start gap-2">
             <p class="m-0">
-              Les destinataires se choisissent dans la liste des invités : filtrez-la ou cochez des
+              Les destinataires se choisissent dans Personnes : filtrez la liste ou cochez des
               personnes, puis « Écrire ».
             </p>
             <p-button
-              label="Choisir dans Invités"
+              label="Choisir dans Personnes"
               icon="pi pi-users"
               routerLink="/event-dashboard"
               [queryParams]="inviteesParams()"
@@ -254,7 +254,7 @@ export class MailSendComponent {
   readonly fromSend = { from: 'send' };
   readonly inviteesParams = computed(() => ({
     occurrence_id: this.occurrence()?.id,
-    dashboard_widget: 'invitees',
+    dashboard_widget: 'people',
   }));
   readonly markOfferedLabel = computed(() => {
     const count = this.selection()?.offerableInviteeIds.length ?? 0;

@@ -58,6 +58,7 @@ class InviteeORM(Base):
     last_name: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
     group: Mapped[str] = mapped_column("group_name", String(64), nullable=False, server_default="")
     linked_attendee_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    other_attendee_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, server_default="[]")
     added_by_email: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
     added_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
     waitlisted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

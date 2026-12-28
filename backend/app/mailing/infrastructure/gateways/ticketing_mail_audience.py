@@ -92,6 +92,7 @@ class TicketingMailAudience(MailAudience):
                 "team": teams.get(attendee.team_id) if attendee.team_id is not None else None,
                 "options": tuple(attendee.paid_options),
                 "order_id": attendee.order_id,
+                "ticket_email": normalize_email(attendee.email),
             }
 
         states = matching.states()

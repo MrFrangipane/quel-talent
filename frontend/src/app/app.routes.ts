@@ -129,7 +129,7 @@ export const routes: Routes = [
                 (m) => m.MailSendComponent,
               ),
           },
-          { path: 'contacts', redirectTo: () => dashboardWidget('invitees') },
+          { path: 'contacts', redirectTo: () => dashboardWidget('people') },
           {
             path: 'campaigns/:id',
             loadComponent: () =>

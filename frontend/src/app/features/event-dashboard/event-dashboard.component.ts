@@ -22,12 +22,11 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
 import { WIDGET_ALIASES, WIDGETS } from './dashboard-widgets';
 import { ContentWidgetComponent } from '../content/content-widget.component';
 import { DepartmentsWidgetComponent } from './departments/departments-widget.component';
-import { InviteesWidgetComponent } from '../mailing/contacts/invitees-widget.component';
 import { MailingWidgetComponent } from '../mailing/mailing-widget.component';
+import { PeopleWidgetComponent } from '../people/people-widget.component';
 import { HelloAssoWidgetComponent } from './helloasso/helloasso-widget.component';
 import { SalesWidgetComponent } from './sales/sales-widget.component';
 import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
-import { TeamsWidgetComponent } from './teams/teams-widget.component';
 
 @Component({
   selector: 'app-event-dashboard',
@@ -37,11 +36,10 @@ import { TeamsWidgetComponent } from './teams/teams-widget.component';
     ContentWidgetComponent,
     DepartmentsWidgetComponent,
     HelloAssoWidgetComponent,
-    InviteesWidgetComponent,
     MailingWidgetComponent,
+    PeopleWidgetComponent,
     SalesWidgetComponent,
     SurveysWidgetComponent,
-    TeamsWidgetComponent,
   ],
   template: `
     <!-- The event is picked in the shell's context bar; on phones the bar and the active tab
@@ -100,17 +98,14 @@ import { TeamsWidgetComponent } from './teams/teams-widget.component';
               @case ('content') {
                 <app-content-widget [occurrence]="occurrence()!" />
               }
-              @case ('teams-assignation') {
-                <app-teams-widget [occurrence]="occurrence()!" />
-              }
               @case ('hello-asso') {
                 <app-helloasso-widget
                   [occurrence]="occurrence()!"
                   (occurrenceChange)="store.upsertOccurrence($event)"
                 />
               }
-              @case ('invitees') {
-                <app-invitees-widget [occurrence]="occurrence()!" />
+              @case ('people') {
+                <app-people-widget [occurrence]="occurrence()!" />
               }
               @case ('mailing') {
                 <app-mailing-widget [occurrence]="occurrence()!" />
@@ -186,7 +181,7 @@ export class EventDashboardComponent implements OnInit {
     if (!this.showWidget(params.get('dashboard_widget')) && this.widgets().length) {
       this.widgetId.set(this.widgets()[0].id);
     }
-    // A link from inside the page (Envois › Nouvel envoi opens Invités) switches the widget too.
+    // A link from inside the page (Envois › Nouvel envoi opens Personnes) switches the widget too.
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((query) => this.showWidget(query.get('dashboard_widget')));

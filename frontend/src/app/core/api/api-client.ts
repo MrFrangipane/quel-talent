@@ -5271,6 +5271,72 @@ export class InviteesClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Set Invitee Not Holders
+     * @return Successful Response
+     */
+    set_invitee_not_holders(invitee_id: number, body: InviteeNotHoldersRequest): Observable<InviteeResponse> {
+        let url_ = this.baseUrl + "/api/v1/invitees/{invitee_id}/not-holders";
+        if (invitee_id === undefined || invitee_id === null)
+            throw new globalThis.Error("The parameter 'invitee_id' must be defined.");
+        url_ = url_.replace("{invitee_id}", encodeURIComponent("" + invitee_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSet_invitee_not_holders(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSet_invitee_not_holders(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<InviteeResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<InviteeResponse>;
+        }));
+    }
+
+    protected processSet_invitee_not_holders(response: HttpResponseBase): Observable<InviteeResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = InviteeResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable()
@@ -9346,6 +9412,7 @@ export class AttendeeResponse implements IAttendeeResponse {
     paid_options!: string[];
     is_staff!: boolean;
     team_id!: number | undefined;
+    order_id!: number;
 
     [key: string]: any;
 
@@ -9378,6 +9445,7 @@ export class AttendeeResponse implements IAttendeeResponse {
             }
             this.is_staff = _data["is_staff"];
             this.team_id = _data["team_id"];
+            this.order_id = _data["order_id"];
         }
     }
 
@@ -9405,6 +9473,7 @@ export class AttendeeResponse implements IAttendeeResponse {
         }
         data["is_staff"] = this.is_staff;
         data["team_id"] = this.team_id;
+        data["order_id"] = this.order_id;
         return data;
     }
 }
@@ -9417,6 +9486,7 @@ export interface IAttendeeResponse {
     paid_options: string[];
     is_staff: boolean;
     team_id: number | undefined;
+    order_id: number;
 
     [key: string]: any;
 }
@@ -9680,6 +9750,11 @@ export enum CampaignStatus {
     Sending = "sending",
     Done = "done",
     Cancelled = "cancelled",
+}
+
+export enum CheckReason {
+    Bought_several = "bought_several",
+    Same_name = "same_name",
 }
 
 export class CodeLoginRequest implements ICodeLoginRequest {
@@ -11430,6 +11505,83 @@ export interface IInviteHoldersResponse {
     [key: string]: any;
 }
 
+/** Which of these tickets, if any, is the invitee's? Answered with the link, or "not these holders". */
+export class InviteeCheckResponse implements IInviteeCheckResponse {
+    invitee_id!: number;
+    full_name!: string;
+    email!: string;
+    reason!: CheckReason;
+    tickets!: InviteeTicketResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IInviteeCheckResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.tickets = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.invitee_id = _data["invitee_id"];
+            this.full_name = _data["full_name"];
+            this.email = _data["email"];
+            this.reason = _data["reason"];
+            if (Array.isArray(_data["tickets"])) {
+                this.tickets = [] as any;
+                for (let item of _data["tickets"])
+                    this.tickets!.push(InviteeTicketResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): InviteeCheckResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new InviteeCheckResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["invitee_id"] = this.invitee_id;
+        data["full_name"] = this.full_name;
+        data["email"] = this.email;
+        data["reason"] = this.reason;
+        if (Array.isArray(this.tickets)) {
+            data["tickets"] = [];
+            for (let item of this.tickets)
+                data["tickets"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** Which of these tickets, if any, is the invitee's? Answered with the link, or "not these holders". */
+export interface IInviteeCheckResponse {
+    invitee_id: number;
+    full_name: string;
+    email: string;
+    reason: CheckReason;
+    tickets: InviteeTicketResponse[];
+
+    [key: string]: any;
+}
+
 /** Invitees of the occurrence in the URL, to change together. */
 export class InviteeIdsRequest implements IInviteeIdsRequest {
     invitee_ids!: number[];
@@ -11661,6 +11813,67 @@ export class InviteeLinkRequest implements IInviteeLinkRequest {
 /** The ticket holder who is this invitee (bought under another email or name); null to unlink. */
 export interface IInviteeLinkRequest {
     attendee_id?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Ticket holders who are not this invitee: they are no longer suggested. */
+export class InviteeNotHoldersRequest implements IInviteeNotHoldersRequest {
+    attendee_ids!: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IInviteeNotHoldersRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.attendee_ids = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["attendee_ids"])) {
+                this.attendee_ids = [] as any;
+                for (let item of _data["attendee_ids"])
+                    this.attendee_ids!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): InviteeNotHoldersRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new InviteeNotHoldersRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.attendee_ids)) {
+            data["attendee_ids"] = [];
+            for (let item of this.attendee_ids)
+                data["attendee_ids"].push(item);
+        }
+        return data;
+    }
+}
+
+/** Ticket holders who are not this invitee: they are no longer suggested. */
+export interface IInviteeNotHoldersRequest {
+    attendee_ids: string[];
 
     [key: string]: any;
 }
@@ -12139,6 +12352,7 @@ export class InviteesResponse implements IInviteesResponse {
     invitees!: InviteeResponse[];
     uninvited_holders!: UninvitedHolderResponse[];
     groups!: string[];
+    to_check!: InviteeCheckResponse[];
 
     [key: string]: any;
 
@@ -12153,6 +12367,7 @@ export class InviteesResponse implements IInviteesResponse {
             this.invitees = [];
             this.uninvited_holders = [];
             this.groups = [];
+            this.to_check = [];
         }
     }
 
@@ -12176,6 +12391,11 @@ export class InviteesResponse implements IInviteesResponse {
                 this.groups = [] as any;
                 for (let item of _data["groups"])
                     this.groups!.push(item);
+            }
+            if (Array.isArray(_data["to_check"])) {
+                this.to_check = [] as any;
+                for (let item of _data["to_check"])
+                    this.to_check!.push(InviteeCheckResponse.fromJS(item));
             }
         }
     }
@@ -12208,6 +12428,11 @@ export class InviteesResponse implements IInviteesResponse {
             for (let item of this.groups)
                 data["groups"].push(item);
         }
+        if (Array.isArray(this.to_check)) {
+            data["to_check"] = [];
+            for (let item of this.to_check)
+                data["to_check"].push(item ? item.toJSON() : undefined as any);
+        }
         return data;
     }
 }
@@ -12216,6 +12441,7 @@ export interface IInviteesResponse {
     invitees: InviteeResponse[];
     uninvited_holders: UninvitedHolderResponse[];
     groups: string[];
+    to_check: InviteeCheckResponse[];
 
     [key: string]: any;
 }
@@ -12587,6 +12813,8 @@ export class MailContactResponse implements IMailContactResponse {
     team_name!: string | undefined;
     is_staff!: boolean;
     options!: string[];
+    order_id!: number | undefined;
+    ticket_email!: string;
     unsubscribed!: boolean;
     series!: MailContactSeriesResponse[];
     state!: ContactState;
@@ -12632,6 +12860,8 @@ export class MailContactResponse implements IMailContactResponse {
                 for (let item of _data["options"])
                     this.options!.push(item);
             }
+            this.order_id = _data["order_id"];
+            this.ticket_email = _data["ticket_email"];
             this.unsubscribed = _data["unsubscribed"];
             if (Array.isArray(_data["series"])) {
                 this.series = [] as any;
@@ -12675,6 +12905,8 @@ export class MailContactResponse implements IMailContactResponse {
             for (let item of this.options)
                 data["options"].push(item);
         }
+        data["order_id"] = this.order_id;
+        data["ticket_email"] = this.ticket_email;
         data["unsubscribed"] = this.unsubscribed;
         if (Array.isArray(this.series)) {
             data["series"] = [];
@@ -12704,6 +12936,8 @@ export interface IMailContactResponse {
     team_name: string | undefined;
     is_staff: boolean;
     options: string[];
+    order_id: number | undefined;
+    ticket_email: string;
     unsubscribed: boolean;
     series: MailContactSeriesResponse[];
     state: ContactState;

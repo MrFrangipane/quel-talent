@@ -3911,6 +3911,63 @@
         }
       }
     },
+    "/api/v1/invitees/{invitee_id}/not-holders": {
+      "post": {
+        "tags": [
+          "Invitees"
+        ],
+        "summary": "Set Invitee Not Holders",
+        "operationId": "set_invitee_not_holders",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invitee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Invitee Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteeNotHoldersRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/occurrences/{occurrence_id}/surveys": {
       "get": {
         "tags": [
@@ -6732,6 +6789,10 @@
             "title": "Team Id",
             "type": "integer",
             "nullable": true
+          },
+          "order_id": {
+            "type": "integer",
+            "title": "Order Id"
           }
         },
         "type": "object",
@@ -6742,7 +6803,8 @@
           "surname",
           "paid_options",
           "is_staff",
-          "team_id"
+          "team_id",
+          "order_id"
         ],
         "title": "AttendeeResponse"
       },
@@ -6877,6 +6939,14 @@
           "cancelled"
         ],
         "title": "CampaignStatus"
+      },
+      "CheckReason": {
+        "type": "string",
+        "enum": [
+          "bought_several",
+          "same_name"
+        ],
+        "title": "CheckReason"
       },
       "CodeLoginRequest": {
         "properties": {
@@ -7792,6 +7862,42 @@
         ],
         "title": "InviteHoldersResponse"
       },
+      "InviteeCheckResponse": {
+        "properties": {
+          "invitee_id": {
+            "type": "integer",
+            "title": "Invitee Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/CheckReason"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/InviteeTicketResponse"
+            },
+            "type": "array",
+            "title": "Tickets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invitee_id",
+          "full_name",
+          "email",
+          "reason",
+          "tickets"
+        ],
+        "title": "InviteeCheckResponse",
+        "description": "Which of these tickets, if any, is the invitee's? Answered with the link, or \"not these holders\"."
+      },
       "InviteeIdsRequest": {
         "properties": {
           "invitee_ids": {
@@ -7870,6 +7976,25 @@
         "type": "object",
         "title": "InviteeLinkRequest",
         "description": "The ticket holder who is this invitee (bought under another email or name); null to unlink."
+      },
+      "InviteeNotHoldersRequest": {
+        "properties": {
+          "attendee_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Attendee Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attendee_ids"
+        ],
+        "title": "InviteeNotHoldersRequest",
+        "description": "Ticket holders who are not this invitee: they are no longer suggested."
       },
       "InviteeResponse": {
         "properties": {
@@ -8134,13 +8259,21 @@
             },
             "type": "array",
             "title": "Groups"
+          },
+          "to_check": {
+            "items": {
+              "$ref": "#/components/schemas/InviteeCheckResponse"
+            },
+            "type": "array",
+            "title": "To Check"
           }
         },
         "type": "object",
         "required": [
           "invitees",
           "uninvited_holders",
-          "groups"
+          "groups",
+          "to_check"
         ],
         "title": "InviteesResponse"
       },
@@ -8416,6 +8549,15 @@
             "type": "array",
             "title": "Options"
           },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "ticket_email": {
+            "type": "string",
+            "title": "Ticket Email"
+          },
           "unsubscribed": {
             "type": "boolean",
             "title": "Unsubscribed"
@@ -8468,6 +8610,8 @@
           "team_name",
           "is_staff",
           "options",
+          "order_id",
+          "ticket_email",
           "unsubscribed",
           "series",
           "state",

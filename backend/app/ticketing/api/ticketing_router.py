@@ -28,6 +28,7 @@ from app.ticketing.application.commands.manage_invitees import (
     MarkOfferedCommand,
     SetDeclinedCommand,
     SetGroupCommand,
+    SetNotHoldersCommand,
     UpdateInviteeCommand,
 )
 from app.ticketing.application.commands.save_team import (
@@ -43,6 +44,7 @@ from app.ticketing.application.dto.ticketing_dto import (
     InviteeImportRequest,
     InviteeImportResponse,
     InviteeLinkRequest,
+    InviteeNotHoldersRequest,
     InviteeResponse,
     InviteesChangedResponse,
     InviteesDeclinedRequest,
@@ -434,6 +436,24 @@ async def link_invitee(
     repo: InviteeRepo,
 ):
     command = LinkInviteeCommand(directory, catalog, assignment_repo, repo)
+    return _found(await command.execute(invitee_id, body), _INVITEE_NOT_FOUND)
+
+
+@invitees_router.post(
+    "/invitees/{invitee_id}/not-holders",
+    response_model=InviteeResponse,
+    operation_id="set_invitee_not_holders",
+)
+async def set_invitee_not_holders(
+    invitee_id: int,
+    body: InviteeNotHoldersRequest,
+    _: Admin,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    command = SetNotHoldersCommand(directory, catalog, assignment_repo, repo)
     return _found(await command.execute(invitee_id, body), _INVITEE_NOT_FOUND)
 
 

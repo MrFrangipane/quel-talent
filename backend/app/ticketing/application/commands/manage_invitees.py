@@ -9,6 +9,7 @@ from app.ticketing.application.dto.ticketing_dto import (
     InviteeImportRequest,
     InviteeImportResponse,
     InviteeLinkRequest,
+    InviteeNotHoldersRequest,
     InviteeResponse,
     InviteesChangedResponse,
     InviteesDeclinedRequest,
@@ -175,6 +176,17 @@ class LinkInviteeCommand(_InviteeCommand):
             if other is not None and other.id != invitee.id:
                 raise StateConflict(f"Ce billet est déjà lié à {other.full_name or other.email}")
         invitee.linked_attendee_id = body.attendee_id
+        return await self._response(invitee)
+
+
+class SetNotHoldersCommand(_InviteeCommand):
+    """Says that some ticket holders are not this invitee, so that the page stops asking."""
+
+    async def execute(self, invitee_id: int, body: InviteeNotHoldersRequest) -> InviteeResponse | None:
+        invitee = await self._repo.find_invitee(invitee_id)
+        if invitee is None:
+            return None
+        invitee.is_not(body.attendee_ids)
         return await self._response(invitee)
 
 

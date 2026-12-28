@@ -6,6 +6,7 @@ when that can be told for sure (see `match_invitees`)."""
 
 import unicodedata
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from app.ticketing.domain.models.attendee import Attendee
 from app.ticketing.domain.models.invitee import Invitee, normalize_email
@@ -24,6 +25,20 @@ class InviteeMatch:
         return self.person is not None and self.person.id == self.invitee.linked_attendee_id
 
 
+class CheckReason(StrEnum):
+    BOUGHT_SEVERAL = "bought_several"  # bought several tickets, and none can be told to be theirs
+    SAME_NAME = "same_name"  # has no ticket, but someone else bought one in that name
+
+
+@dataclass(frozen=True)
+class InviteeCheck:
+    """A question only a person can answer: which of these holders, if any, is the invitee?"""
+
+    invitee: Invitee
+    reason: CheckReason
+    candidates: list[Attendee]
+
+
 @dataclass(frozen=True)
 class InviteeMatching:
     invitees: list[InviteeMatch]
@@ -32,6 +47,29 @@ class InviteeMatching:
 
     def match_of(self, invitee_id: int) -> InviteeMatch | None:
         return next((m for m in self.invitees if m.invitee.id == invitee_id), None)
+
+    def checks(self) -> list[InviteeCheck]:
+        """The matches worth asking about. Nothing is matched on a name alone: it may be a namesake."""
+        checks = []
+        for match in self.invitees:
+            invitee = match.invitee
+            if match.person is not None or invitee.declined_at is not None:
+                continue
+            if match.has_ticket:
+                reason = CheckReason.BOUGHT_SEVERAL
+                candidates = [ticket for ticket in match.tickets if ticket in self.uninvited]
+            else:
+                reason = CheckReason.SAME_NAME
+                candidates = [
+                    holder
+                    for holder in self.uninvited
+                    if invitee.full_name
+                    and same_name(holder.name, holder.surname, invitee.first_name, invitee.last_name)
+                ]
+            candidates = [c for c in candidates if c.id not in invitee.other_attendee_ids]
+            if candidates:
+                checks.append(InviteeCheck(invitee, reason, candidates))
+        return checks
 
     def states(self) -> dict[int, tuple["InviteeState", int | None]]:
         """Invitee id → their state and waiting-list position (None when not on the list)."""
@@ -59,7 +97,8 @@ def match_invitees(invitees: list[Invitee], attendees: list[Attendee]) -> Invite
     current holder. They *are* one holder when, in order:
 
     1. an admin linked them to it (`linked_attendee_id`);
-    2. exactly one ticket was bought with their email;
+    2. exactly one ticket was bought with their email (the last one left of several proves nothing: it is
+       asked about, see `InviteeMatching.checks`);
     3. exactly one of the tickets bought with their email has the same first and last name.
 
     A holder linked by hand to an invitee is never matched automatically to another one. Holders that are
@@ -81,7 +120,7 @@ def match_invitees(invitees: list[Invitee], attendees: list[Attendee]) -> Invite
         person = by_id.get(invitee.linked_attendee_id) if invitee.linked_attendee_id else None
         if person is None:
             candidates = [t for t in bought if t.id not in linked]
-            if len(candidates) == 1:
+            if len(bought) == 1 and candidates:
                 person = candidates[0]
             else:
                 named = [

@@ -278,6 +278,8 @@ class MailContactResponse(BaseModel):
     team_name: str | None
     is_staff: bool
     options: list[str]  # paid options of their ticket
+    order_id: int | None  # of their ticket: the same for tickets bought together
+    ticket_email: str  # the buyer's, empty without a ticket
     unsubscribed: bool
     series: list[MailContactSeriesResponse]  # only series with a delivery to them
     state: ContactState

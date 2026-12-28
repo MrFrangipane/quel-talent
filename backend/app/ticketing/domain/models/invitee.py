@@ -1,4 +1,5 @@
 import datetime
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 
@@ -13,7 +14,8 @@ class Invitee:
     """Someone the association invites to an occurrence, before (and whether or not) they buy a ticket.
 
     `linked_attendee_id` is set by an admin when the person bought under another email or name; otherwise
-    tickets are matched by email (see `invitee_matching`).
+    tickets are matched by email (see `invitee_matching`). `other_attendee_ids` are ticket holders an
+    admin said are someone else, so the question is not asked again.
 
     Waiting list: `waitlisted_at` (joined the list, sets the order), `offered_at` (last time a place was
     offered) and `declined_at` (said they cannot come). Change them only through the methods below: the
@@ -27,6 +29,7 @@ class Invitee:
     group: str = ""
     added_by_email: str = ""
     linked_attendee_id: str | None = None
+    other_attendee_ids: frozenset[str] = frozenset()
     added_at: datetime.datetime | None = None
     waitlisted_at: datetime.datetime | None = None
     offered_at: datetime.datetime | None = None
@@ -36,6 +39,10 @@ class Invitee:
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
+
+    def is_not(self, attendee_ids: Iterable[str]) -> None:
+        """These ticket holders are other people."""
+        self.other_attendee_ids = self.other_attendee_ids | frozenset(attendee_ids)
 
     def join_waitlist(self, now: datetime.datetime, has_ticket: bool) -> bool:
         """Someone with a ticket has no reason to wait. Joining again keeps the first date (and so the

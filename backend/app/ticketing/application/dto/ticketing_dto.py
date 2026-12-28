@@ -7,7 +7,7 @@ from app.content.application.dto.content_dto import Color, ContentRequest, Conte
 from app.shared.domain.models.ticketing import TicketedEvent
 from app.ticketing.domain.models.attendee import Attendee, OptionSales, Team, TicketSales
 from app.ticketing.domain.models.invitee import Invitee
-from app.ticketing.domain.services.invitee_matching import InviteeMatch, InviteeMatching
+from app.ticketing.domain.services.invitee_matching import CheckReason, InviteeMatch, InviteeMatching
 from app.ticketing.domain.services.invitee_waitlist import InviteeState
 
 
@@ -47,6 +47,7 @@ class AttendeeResponse(BaseModel):
     paid_options: list[str]
     is_staff: bool
     team_id: int | None
+    order_id: int  # the same for tickets bought together
 
 
 class TeamResponse(ContentResponse):
@@ -95,6 +96,7 @@ def to_attendee_response(attendee: Attendee) -> AttendeeResponse:
         paid_options=attendee.paid_options,
         is_staff=attendee.is_staff,
         team_id=attendee.team_id,
+        order_id=attendee.order_id,
     )
 
 
@@ -156,6 +158,12 @@ class InviteeLinkRequest(BaseModel):
     """The ticket holder who is this invitee (bought under another email or name); null to unlink."""
 
     attendee_id: str | None = Field(default=None, max_length=64)
+
+
+class InviteeNotHoldersRequest(BaseModel):
+    """Ticket holders who are not this invitee: they are no longer suggested."""
+
+    attendee_ids: list[str] = Field(min_length=1, max_length=500)
 
 
 class InviteeIdsRequest(BaseModel):
@@ -231,10 +239,21 @@ class UninvitedHolderResponse(BaseModel):
     bought_by_invitee_id: int | None  # an invitee bought this ticket (for a friend)
 
 
+class InviteeCheckResponse(BaseModel):
+    """Which of these tickets, if any, is the invitee's? Answered with the link, or "not these holders"."""
+
+    invitee_id: int
+    full_name: str
+    email: str
+    reason: CheckReason
+    tickets: list[InviteeTicketResponse]
+
+
 class InviteesResponse(BaseModel):
     invitees: list[InviteeResponse]
     uninvited_holders: list[UninvitedHolderResponse]
     groups: list[str]
+    to_check: list[InviteeCheckResponse]
 
 
 class InviteesDeletedResponse(BaseModel):
@@ -288,4 +307,14 @@ def to_invitees_response(invitees: list[Invitee], matching: InviteeMatching) -> 
             for attendee in matching.uninvited
         ],
         groups=sorted({invitee.group for invitee in invitees if invitee.group}, key=str.lower),
+        to_check=[
+            InviteeCheckResponse(
+                invitee_id=check.invitee.id or 0,
+                full_name=check.invitee.full_name,
+                email=check.invitee.email,
+                reason=check.reason,
+                tickets=[to_ticket_response(ticket) for ticket in check.candidates],
+            )
+            for check in matching.checks()
+        ],
     )
