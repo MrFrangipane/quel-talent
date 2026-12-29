@@ -19,6 +19,10 @@ class PlanningDirectory(ABC):
         """Whether there is such an occurrence."""
 
     @abstractmethod
+    async def get_occurrence_ids(self) -> set[int]:
+        """The occurrences that are not deleted."""
+
+    @abstractmethod
     async def department_exists(self, department_id: int) -> bool:
         """Whether there is such a department."""
 

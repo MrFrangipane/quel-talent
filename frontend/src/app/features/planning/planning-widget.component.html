@@ -33,6 +33,16 @@
       }
     </div>
     <div class="flex flex-wrap gap-2">
+      @if (missions().length) {
+        <p-button
+          [label]="layout.isMobile() ? '' : 'Imprimer'"
+          icon="pi pi-print"
+          size="small"
+          severity="secondary"
+          ariaLabel="Imprimer le planning"
+          [routerLink]="['/planning', occurrence().id, 'print']"
+        />
+      }
       @if (planning()?.can_edit_all) {
         <p-button
           label="Bénévoles"

@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { Menu, MenuModule } from 'primeng/menu';
@@ -18,6 +19,7 @@ import {
   VolunteerPoolResponse,
   VolunteersClient,
 } from '../../core/api/api-client';
+import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { AssignmentNoteDialogComponent } from './assignment-note-dialog.component';
@@ -37,6 +39,7 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
   selector: 'app-planning-widget',
   imports: [
     FormsModule,
+    RouterLink,
     ButtonModule,
     MenuModule,
     ProgressSpinnerModule,
@@ -50,6 +53,7 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
 })
 export class PlanningWidgetComponent {
   readonly store = inject(ReferenceDataStore);
+  readonly layout = inject(LayoutService);
   private readonly client = inject(PlanningClient);
   private readonly volunteersClient = inject(VolunteersClient);
   private readonly messageService = inject(MessageService);

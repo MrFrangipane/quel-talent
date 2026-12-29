@@ -90,6 +90,7 @@ EXPECTED_ACCESS = {
         "get_helloasso_events",
         "get_option_sales",
         "get_planning",
+        "get_my_missions",
         "get_volunteers",
         # Then only for the departments one leads, unless one manages the planning: see test_planning.py.
         "create_mission",

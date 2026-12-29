@@ -21,12 +21,17 @@ from app.planning.application.dto.planning_dto import (
     MissionRequest,
     MissionResponse,
     MissionSeriesRequest,
+    MyMissionsResponse,
     PlanningResponse,
     VolunteerPoolResponse,
     VolunteerRequest,
     VolunteerResponse,
 )
-from app.planning.application.queries.get_planning import GetPlanningQuery, GetVolunteersQuery
+from app.planning.application.queries.get_planning import (
+    GetMyMissionsQuery,
+    GetPlanningQuery,
+    GetVolunteersQuery,
+)
 from app.planning.dependencies import get_mission_repo, get_planning_directory, get_volunteer_repo
 from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
@@ -53,6 +58,11 @@ def _manages(user: User) -> bool:
 
 
 # ── Missions ──────────────────────────────────────────────
+@planning_router.get("/my-missions", response_model=MyMissionsResponse, operation_id="get_my_missions")
+async def get_my_missions(user: Reader, missions: Missions, volunteers: Volunteers, directory: Directory):
+    return await GetMyMissionsQuery(missions, volunteers, directory).execute(user.id)
+
+
 @planning_router.get(
     "/occurrences/{occurrence_id}/planning", response_model=PlanningResponse, operation_id="get_planning"
 )

@@ -1,0 +1,36 @@
+// Phones: tabs of the same width, all visible. Tablets: a row. Desktop: a sidebar.
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.tabs__item {
+  flex: 1 1 0;
+  justify-content: center;
+  padding-inline: 0.25rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabs__icon {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .tabs__item {
+    flex: none;
+    padding-inline: 0.75rem;
+  }
+
+  .tabs__icon {
+    display: inline;
+  }
+}
+
+@media (min-width: 1024px) {
+  .tabs {
+    flex-direction: column;
+    min-width: 10rem;
+  }
+}

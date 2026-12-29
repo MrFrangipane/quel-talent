@@ -111,3 +111,25 @@ body .p-inputtext-sm {
     box-shadow: 0 0 0 100vmax rgb(0 0 0 / 40%);
   }
 }
+
+// On paper: the page alone, without the app around it.
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+
+  .topbar,
+  .p-toast {
+    display: none !important;
+  }
+
+  main.content {
+    padding: 0;
+  }
+}

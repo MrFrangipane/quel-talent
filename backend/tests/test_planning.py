@@ -280,6 +280,40 @@ async def test_adding_the_same_person_twice_at_once(session_factory, client, adm
         assert len((await missions.find_mission_by_id(mission["id"])).assignments) == 1  # still usable
 
 
+async def test_my_missions(client, admin, member, setup_data):
+    async def mine() -> dict:
+        response = await client.get("/api/v1/my-missions", headers=member)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    # Their account is not linked to a volunteer yet.
+    assert await mine() == {"volunteer_id": None, "missions": []}
+
+    member_id = (await client.get("/api/v1/auth/me", headers=member)).json()["id"]
+    late = await _create(client, admin, setup_data, title="Bar", day="2026-10-30", start="22:00")
+    early = await _create(client, admin, setup_data, title="Caisse", day="2026-10-30", start="19:00")
+    await _create(client, admin, setup_data, title="VJ")  # not theirs
+    for mission in (late, early):
+        url = f"/api/v1/missions/{mission['id']}/assignments"
+        added = await client.post(url, headers=admin, json={"user_id": member_id})
+        assert added.status_code in (200, 201), added.text
+    await client.post(f"/api/v1/missions/{late['id']}/assignments", headers=admin, json={"new_name": "Jadou"})
+
+    result = await mine()
+    assert [m["title"] for m in result["missions"]] == ["Caisse", "Bar"]
+    bar = result["missions"][1]
+    assert bar["occurrence_id"] == setup_data["occurrence_id"]
+    assert bar["assignments"][0]["volunteer_id"] == result["volunteer_id"]
+    assert bar["assignments"][1]["name"] == "Jadou"  # and who is with them
+    assert (await client.get("/api/v1/my-missions", headers=admin)).json()["missions"] == []
+
+    # Those of a deleted edition are no longer to do.
+    url = f"/api/v1/occurrences/{setup_data['occurrence_id']}/mark-deleted"
+    deleted = await client.post(url, headers=admin)
+    assert deleted.status_code == 200, deleted.text
+    assert (await mine())["missions"] == []
+
+
 async def test_volunteers_and_accounts(client, admin, organizer, setup_data):
     member = await grant(client, admin, MEMBER, ["staff"])
     no_role = await grant(client, admin, NEWCOMER, [])

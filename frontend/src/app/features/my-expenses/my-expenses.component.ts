@@ -8,7 +8,6 @@ import { ExpenseProofResponse, ExpenseProofsClient } from '../../core/api/api-cl
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { LayoutService } from '../../core/layout.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
@@ -21,30 +20,27 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
     NoTouchAutofocusDirective,
     ButtonModule,
     DialogModule,
-    PageFrameComponent,
     ProofEditorComponent,
     ProofTableComponent,
     RouterLink,
   ],
   template: `
-    <app-page-frame title="Mes dépenses">
-      <app-proof-table
-        mode="user"
-        [compact]="layout.isMobile()"
-        [proofs]="proofs()"
-        [loading]="loading()"
-        (details)="selected.set($event)"
-        (select)="selected.set($event)"
-        (refresh)="load()"
-      >
-        <p-button
-          label="Ajouter une dépense"
-          icon="pi pi-plus"
-          size="small"
-          routerLink="/submit-expense"
-        />
-      </app-proof-table>
-    </app-page-frame>
+    <app-proof-table
+      mode="user"
+      [compact]="layout.isMobile()"
+      [proofs]="proofs()"
+      [loading]="loading()"
+      (details)="selected.set($event)"
+      (select)="selected.set($event)"
+      (refresh)="load()"
+    >
+      <p-button
+        label="Ajouter une dépense"
+        icon="pi pi-plus"
+        size="small"
+        routerLink="/submit-expense"
+      />
+    </app-proof-table>
 
     <p-dialog
       header="Détails"

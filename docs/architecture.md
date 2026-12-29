@@ -119,8 +119,18 @@ have no account. A volunteer belongs to the association, and may be linked to on
   (`PlanningEditor`), not the guard of the route.
 
 - **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
+- **On paper.** `planning/:occurrenceId/print` is the planning by moment or by person, in A4. The print rules that hide the
+  app around a page are in `styles.scss`.
 - **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only
   inform: nothing is refused because of them.
+
+## Home page
+
+*Accueil* (`/home`) is what concerns the user, in every edition: *Aperçu*, *Missions* (`GET /my-missions`, through the
+volunteer linked to the account) and *Dépenses*. Two rules:
+
+- All its tabs fit on a phone without scrolling: four at most, with short names.
+- *Aperçu* only summarises the other tabs. Figures about an edition belong in *Gérer un évènement*.
 
 ## Email campaigns
 

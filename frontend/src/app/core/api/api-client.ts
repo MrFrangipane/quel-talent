@@ -6819,6 +6819,58 @@ export class PlanningClient {
     }
 
     /**
+     * Get My Missions
+     * @return Successful Response
+     */
+    get_my_missions(): Observable<MyMissionsResponse> {
+        let url_ = this.baseUrl + "/api/v1/my-missions";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_my_missions(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_my_missions(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MyMissionsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MyMissionsResponse>;
+        }));
+    }
+
+    protected processGet_my_missions(response: HttpResponseBase): Observable<MyMissionsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyMissionsResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Get Planning
      * @return Successful Response
      */
@@ -15996,6 +16048,170 @@ export interface IMissionSeriesRequest {
     people_needed?: number | undefined;
     note?: string;
     every_minutes: number;
+
+    [key: string]: any;
+}
+
+export class MyMissionResponse implements IMyMissionResponse {
+    id!: number;
+    title!: string;
+    department_id!: number | undefined;
+    day!: string | undefined;
+    start!: string | undefined;
+    end!: string | undefined;
+    place!: string;
+    people_needed!: number | undefined;
+    note!: string;
+    assignments!: AssignmentResponse[];
+    occurrence_id!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IMyMissionResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.assignments = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.title = _data["title"];
+            this.department_id = _data["department_id"];
+            this.day = _data["day"];
+            this.start = _data["start"];
+            this.end = _data["end"];
+            this.place = _data["place"];
+            this.people_needed = _data["people_needed"];
+            this.note = _data["note"];
+            if (Array.isArray(_data["assignments"])) {
+                this.assignments = [] as any;
+                for (let item of _data["assignments"])
+                    this.assignments!.push(AssignmentResponse.fromJS(item));
+            }
+            this.occurrence_id = _data["occurrence_id"];
+        }
+    }
+
+    static fromJS(data: any): MyMissionResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyMissionResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["title"] = this.title;
+        data["department_id"] = this.department_id;
+        data["day"] = this.day;
+        data["start"] = this.start;
+        data["end"] = this.end;
+        data["place"] = this.place;
+        data["people_needed"] = this.people_needed;
+        data["note"] = this.note;
+        if (Array.isArray(this.assignments)) {
+            data["assignments"] = [];
+            for (let item of this.assignments)
+                data["assignments"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["occurrence_id"] = this.occurrence_id;
+        return data;
+    }
+}
+
+export interface IMyMissionResponse {
+    id: number;
+    title: string;
+    department_id: number | undefined;
+    day: string | undefined;
+    start: string | undefined;
+    end: string | undefined;
+    place: string;
+    people_needed: number | undefined;
+    note: string;
+    assignments: AssignmentResponse[];
+    occurrence_id: number;
+
+    [key: string]: any;
+}
+
+/** The missions of the current user, in every occurrence. */
+export class MyMissionsResponse implements IMyMissionsResponse {
+    volunteer_id!: number | undefined;
+    missions!: MyMissionResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IMyMissionsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.missions = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.volunteer_id = _data["volunteer_id"];
+            if (Array.isArray(_data["missions"])) {
+                this.missions = [] as any;
+                for (let item of _data["missions"])
+                    this.missions!.push(MyMissionResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): MyMissionsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyMissionsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["volunteer_id"] = this.volunteer_id;
+        if (Array.isArray(this.missions)) {
+            data["missions"] = [];
+            for (let item of this.missions)
+                data["missions"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** The missions of the current user, in every occurrence. */
+export interface IMyMissionsResponse {
+    volunteer_id: number | undefined;
+    missions: MyMissionResponse[];
 
     [key: string]: any;
 }

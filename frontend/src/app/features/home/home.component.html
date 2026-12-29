@@ -1,0 +1,39 @@
+<app-page-frame title="Accueil">
+  <div class="flex flex-column gap-3 lg:flex-row">
+    @if (tabs().length > 1) {
+      <nav class="tabs" aria-label="Accueil">
+        @for (item of tabs(); track item.id) {
+          <a
+            pButton
+            [routerLink]="[]"
+            [queryParams]="item.id === 'overview' ? {} : { tab: item.id }"
+            [severity]="item.id === tabId() ? 'primary' : 'secondary'"
+            [attr.aria-current]="item.id === tabId() ? 'page' : null"
+            size="small"
+            class="tabs__item"
+          >
+            <i class="{{ item.icon }} tabs__icon" aria-hidden="true"></i>
+            {{ item.name }}
+          </a>
+        }
+      </nav>
+    }
+    <div class="flex-grow-1" style="min-width: 0">
+      @switch (tabId()) {
+        @case ('overview') {
+          <app-home-overview [mine]="missions()" [missionsLoading]="missionsLoading()" />
+        }
+        @case ('missions') {
+          @if (missionsLoading() || !store.loaded()) {
+            <p-progress-spinner />
+          } @else if (missions(); as mine) {
+            <app-my-missions [mine]="mine" />
+          }
+        }
+        @case ('expenses') {
+          <app-my-expenses />
+        }
+      }
+    </div>
+  </div>
+</app-page-frame>

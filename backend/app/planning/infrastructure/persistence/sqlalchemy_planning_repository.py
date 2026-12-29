@@ -58,6 +58,12 @@ class SqlAlchemyMissionRepository(MissionRepository):
     async def get_all_missions(self, occurrence_id: int) -> list[Mission]:
         return await self._load(MissionORM.occurrence_id == occurrence_id)
 
+    async def get_missions_of(self, volunteer_id: int) -> list[Mission]:
+        theirs = select(MissionAssignmentORM.mission_id).where(
+            MissionAssignmentORM.volunteer_id == volunteer_id
+        )
+        return await self._load(MissionORM.id.in_(theirs))
+
     async def find_mission_by_id(self, mission_id: int) -> Mission | None:
         missions = await self._load(MissionORM.id == mission_id)
         return missions[0] if missions else None

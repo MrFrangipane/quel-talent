@@ -11,6 +11,7 @@ function dashboardWidget(widget: string): UrlTree {
 import { Permission } from './core/api/api-client';
 import { ADMIN_PERMISSIONS } from './features/admin/admin-tabs';
 import { permissionGuard } from './core/guards/permission.guard';
+import { HOME_PERMISSIONS } from './core/auth/home-permissions';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
@@ -47,11 +48,25 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
-        path: 'my-expenses',
+        path: 'home',
         canActivate: [permissionGuard],
-        data: { permissions: [Permission.Submit_expenses] },
+        data: { permissions: HOME_PERMISSIONS },
+        loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
+      },
+      {
+        // Now a tab of the home page: saved links keep working.
+        path: 'my-expenses',
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/home'], { queryParams: { tab: 'expenses' } }),
+      },
+      {
+        path: 'planning/:occurrenceId/print',
+        canActivate: [permissionGuard],
+        data: { permissions: [Permission.Read_events] },
         loadComponent: () =>
-          import('./features/my-expenses/my-expenses.component').then((m) => m.MyExpensesComponent),
+          import('./features/planning/print/planning-print.component').then(
+            (m) => m.PlanningPrintComponent,
+          ),
       },
       {
         path: 'submit-expense',

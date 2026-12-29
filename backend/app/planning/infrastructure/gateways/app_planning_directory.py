@@ -26,6 +26,10 @@ class AppPlanningDirectory(PlanningDirectory):
     async def occurrence_exists(self, occurrence_id: int) -> bool:
         return await self._occurrence_repo.find_occurrence_by_id(occurrence_id) is not None
 
+    async def get_occurrence_ids(self) -> set[int]:
+        occurrences = await self._occurrence_repo.get_all_occurrences(None, include_deleted=False)
+        return {occurrence.id for occurrence in occurrences}
+
     async def department_exists(self, department_id: int) -> bool:
         return await self._department_repo.find_department_by_id(department_id) is not None
 

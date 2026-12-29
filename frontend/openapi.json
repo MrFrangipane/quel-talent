@@ -5029,6 +5029,32 @@
         }
       }
     },
+    "/api/v1/my-missions": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get My Missions",
+        "operationId": "get_my_missions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMissionsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/occurrences/{occurrence_id}/planning": {
       "get": {
         "tags": [
@@ -10460,6 +10486,101 @@
         ],
         "title": "MissionSeriesRequest",
         "description": "The period from `start` to `end`, cut into missions of `every_minutes`."
+      },
+      "MyMissionResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "day": {
+            "title": "Day",
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "start": {
+            "title": "Start",
+            "type": "string",
+            "nullable": true
+          },
+          "end": {
+            "title": "End",
+            "type": "string",
+            "nullable": true
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "people_needed": {
+            "title": "People Needed",
+            "type": "integer",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentResponse"
+            },
+            "type": "array",
+            "title": "Assignments"
+          },
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "department_id",
+          "day",
+          "start",
+          "end",
+          "place",
+          "people_needed",
+          "note",
+          "assignments",
+          "occurrence_id"
+        ],
+        "title": "MyMissionResponse"
+      },
+      "MyMissionsResponse": {
+        "properties": {
+          "volunteer_id": {
+            "title": "Volunteer Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/MyMissionResponse"
+            },
+            "type": "array",
+            "title": "Missions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "volunteer_id",
+          "missions"
+        ],
+        "title": "MyMissionsResponse",
+        "description": "The missions of the current user, in every occurrence."
       },
       "OccurrenceBalanceResponse": {
         "properties": {

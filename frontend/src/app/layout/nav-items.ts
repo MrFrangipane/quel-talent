@@ -1,4 +1,5 @@
 import { Permission } from '../core/api/api-client';
+import { HOME_PERMISSIONS } from '../core/auth/home-permissions';
 import { ADMIN_PERMISSIONS } from '../features/admin/admin-tabs';
 
 export interface NavItem {
@@ -9,13 +10,13 @@ export interface NavItem {
   permissions: Permission[];
 }
 
-/** Same entries, labels and icons as the legacy sidebar. */
+/** Same labels and icons as the legacy sidebar. */
 export const NAV_ITEMS: NavItem[] = [
   {
-    path: '/my-expenses',
-    label: 'Mes Dépenses',
-    icon: 'pi pi-euro',
-    permissions: [Permission.Submit_expenses],
+    path: '/home',
+    label: 'Accueil',
+    icon: 'pi pi-home',
+    permissions: HOME_PERMISSIONS,
   },
   {
     path: '/submit-expense',

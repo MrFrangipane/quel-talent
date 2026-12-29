@@ -14,20 +14,25 @@ const longDay = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'long',
 });
-const dayAndMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
-
-export interface PlanningMoment {
-  label: string;
-  missions: MissionResponse[];
+/** « vendredi 30 octobre », from an API date. */
+export function longDate(day: string): string {
+  return longDay.format(fromApiDate(day));
 }
 
-export interface PlanningDay {
+const dayAndMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+
+export interface PlanningMoment<T extends MissionResponse = MissionResponse> {
+  label: string;
+  missions: T[];
+}
+
+export interface PlanningDay<T extends MissionResponse = MissionResponse> {
   /** The day, or empty for the missions without one. */
   key: string;
   /** « Jour J », « Veille »… or empty when the date says it all. */
   name: string;
   date: string;
-  moments: PlanningMoment[];
+  moments: PlanningMoment<T>[];
 }
 
 function daysBetween(from: string, to: string): number {
@@ -63,8 +68,11 @@ function momentOf(mission: MissionResponse): string {
 }
 
 /** The missions by day, then by moment. The API gives them in order. */
-export function planningDays(missions: MissionResponse[], occurrenceDate: string): PlanningDay[] {
-  const days: PlanningDay[] = [];
+export function planningDays<T extends MissionResponse>(
+  missions: T[],
+  occurrenceDate: string,
+): PlanningDay<T>[] {
+  const days: PlanningDay<T>[] = [];
   for (const mission of missions) {
     const key = mission.day ?? '';
     let day = days.at(-1);
@@ -72,7 +80,7 @@ export function planningDays(missions: MissionResponse[], occurrenceDate: string
       day = {
         key,
         name: key ? (RELATIVE_DAYS[daysBetween(occurrenceDate, key)] ?? '') : 'Sans horaire',
-        date: key ? longDay.format(fromApiDate(key)) : '',
+        date: key ? longDate(key) : '',
         moments: [],
       };
       days.push(day);
@@ -156,6 +164,32 @@ export interface Conflict {
   others: string;
 }
 
+export interface PersonMissions {
+  volunteerId: number;
+  name: string;
+  emoji: string;
+  /** With what was noted about them there. */
+  missions: { mission: MissionResponse; note: string }[];
+}
+
+/** Everyone who has something to do, by name, with their missions in the order of the planning. */
+export function planningPeople(missions: MissionResponse[]): PersonMissions[] {
+  const people = new Map<number, PersonMissions>();
+  for (const mission of missions) {
+    for (const { volunteer_id, name, emoji, note } of mission.assignments) {
+      const person = people.get(volunteer_id) ?? {
+        volunteerId: volunteer_id,
+        name,
+        emoji,
+        missions: [],
+      };
+      person.missions.push({ mission, note });
+      people.set(volunteer_id, person);
+    }
+  }
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+
 /** The conflicts of each mission, by its id. Ending when the other starts is not one. */
 export function planningConflicts(missions: MissionResponse[]): Map<number, Conflict[]> {
   const byVolunteer = new Map<
@@ -192,14 +226,41 @@ export function planningConflicts(missions: MissionResponse[]): Map<number, Conf
   return conflicts;
 }
 
+export function startsAtNight(start: string): boolean {
+  return start < NIGHT_ENDS_AT;
+}
+
+/**
+ * When a mission really starts and ends. What is not said is taken wide: without an end, until the end of
+ * the night; without a day, that of the edition.
+ */
+export function missionSpan(
+  mission: MissionResponse,
+  occurrenceDate: string,
+): { start: Date; end: Date } {
+  const day = fromApiDate(mission.day ?? occurrenceDate);
+  const at = (minutes: number) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
+  const endOfNight = DAY_MINUTES + minutesOf(NIGHT_ENDS_AT);
+  if (!mission.start) return { start: at(0), end: at(endOfNight) };
+  const start = minutesOf(mission.start) + (startsAtNight(mission.start) ? DAY_MINUTES : 0);
+  if (!mission.end) return { start: at(start), end: at(endOfNight) };
+  const { lastMinutes: length } = seriesShifts(mission.start, mission.end, DAY_MINUTES);
+  return { start: at(start), end: at(start + length) };
+}
+
+/** « nuit du 30 octobre au 31 octobre » */
+export function nightOf(day: Date): string {
+  const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+  return `nuit du ${dayAndMonth.format(day)} au ${dayAndMonth.format(next)}`;
+}
+
 /** Spells out which night it is, when the times go past midnight. */
 export function nightHint(day: Date | null, start: string, end: string): string {
   if (!day || !start) return '';
-  const startsAtNight = start < NIGHT_ENDS_AT;
-  if (!startsAtNight && !(end && end <= start)) return '';
-  const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
-  const night = `dans la nuit du ${dayAndMonth.format(day)} au ${dayAndMonth.format(next)}`;
-  return startsAtNight ? `Commence ${night}.` : `Se termine ${night}.`;
+  if (!startsAtNight(start) && !(end && end <= start)) return '';
+  const night = `dans la ${nightOf(day)}`;
+  return startsAtNight(start) ? `Commence ${night}.` : `Se termine ${night}.`;
 }
 
 export function canEdit(planning: PlanningResponse | null, departmentId?: number): boolean {

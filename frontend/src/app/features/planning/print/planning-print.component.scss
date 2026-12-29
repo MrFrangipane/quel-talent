@@ -1,0 +1,112 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+// On screen, a sheet of paper as it will come out.
+.sheet {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 1rem;
+  background: #fff;
+  color: #000;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.sheet__header {
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #000;
+
+  h1 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  p {
+    margin: 0.25rem 0 0.5rem;
+  }
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-style: italic;
+  font-weight: normal;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th {
+  padding: 0.25rem 0;
+  text-align: left;
+}
+
+td {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border-top: 1px solid #999;
+  vertical-align: top;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+// The name of a person, above their missions.
+.block h2 {
+  margin-bottom: 0.25rem;
+}
+
+.note {
+  white-space: pre-line;
+  font-style: italic;
+}
+
+.person {
+  display: inline-block; // never cut after the emoji
+  margin-right: 0.35rem;
+}
+
+// Written and framed: does not rely on a color.
+.gap {
+  padding: 0 0.35rem;
+  border: 1px solid #000;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+// After the name of the mission.
+.block .gap {
+  margin-left: 0.35rem;
+}
+
+// A mission is never cut between two pages, nor a person when they fit on one.
+tr,
+.block {
+  break-inside: avoid;
+}
+
+@media print {
+  .toolbar {
+    display: none;
+  }
+
+  .sheet {
+    max-width: none;
+    padding: 0;
+    font-size: 10pt;
+  }
+}

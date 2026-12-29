@@ -10,6 +10,7 @@ import {
   TokenResponse,
   UserResponse,
 } from '../api/api-client';
+import { HOME_PERMISSIONS } from './home-permissions';
 
 const TOKEN_KEY = 'access_token';
 const OAUTH_STATE_KEY = 'oauth_state';
@@ -98,10 +99,9 @@ export class AuthService {
 
   getDefaultRoute(): string {
     if (!this.isAuthenticated()) return '/login';
-    if (this.can(Permission.Submit_expenses)) return '/my-expenses';
+    if (this.canAny(HOME_PERMISSIONS)) return '/home';
     if (this.can(Permission.Review_expenses)) return '/review-expenses';
     if (this.can(Permission.Manage_configuration)) return '/admin';
-    if (this.can(Permission.Read_events)) return '/event-dashboard';
     return '/pending-access';
   }
 }

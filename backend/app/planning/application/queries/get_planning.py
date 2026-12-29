@@ -1,6 +1,8 @@
 import uuid
 
 from app.planning.application.dto.planning_dto import (
+    MyMissionResponse,
+    MyMissionsResponse,
     PlanningResponse,
     VolunteerPoolResponse,
     to_member_response,
@@ -28,6 +30,32 @@ class GetPlanningQuery:
             missions=[to_mission_response(m) for m in sorted(missions, key=lambda m: m.order)],
             can_edit_all=editor.edits_all,
             editable_department_ids=sorted(editor.department_ids),
+        )
+
+
+class GetMyMissionsQuery:
+    def __init__(
+        self, missions: MissionRepository, volunteers: VolunteerRepository, directory: PlanningDirectory
+    ):
+        self._missions = missions
+        self._volunteers = volunteers
+        self._directory = directory
+
+    async def execute(self, user_id: uuid.UUID) -> MyMissionsResponse:
+        volunteer = await self._volunteers.find_volunteer_by_user(user_id)
+        if volunteer is None:
+            return MyMissionsResponse(volunteer_id=None, missions=[])
+        occurrence_ids = await self._directory.get_occurrence_ids()
+        missions = await self._missions.get_missions_of(volunteer.id)
+        return MyMissionsResponse(
+            volunteer_id=volunteer.id,
+            missions=[
+                MyMissionResponse(
+                    **to_mission_response(mission).model_dump(), occurrence_id=mission.occurrence_id
+                )
+                for mission in sorted(missions, key=lambda m: m.order)
+                if mission.occurrence_id in occurrence_ids
+            ],
         )
 
 

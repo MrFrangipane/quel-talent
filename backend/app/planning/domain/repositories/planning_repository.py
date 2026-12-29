@@ -28,6 +28,10 @@ class MissionRepository(ABC):
         """Missions of an occurrence with who is on them, in no particular order."""
 
     @abstractmethod
+    async def get_missions_of(self, volunteer_id: int) -> list[Mission]:
+        """Missions a volunteer is on, in every occurrence, with everyone who is on them."""
+
+    @abstractmethod
     async def find_mission_by_id(self, mission_id: int) -> Mission | None:
         """Return a mission with who is on it."""
 
@@ -42,9 +46,7 @@ class MissionRepository(ABC):
     # One person at a time, so two organizers working together do not overwrite each other.
     @abstractmethod
     async def add_assignment(self, mission_id: int, volunteer_id: int) -> bool:
-        """False when they were already on it."""
-
-        """Put a volunteer on a mission."""
+        """Put a volunteer on a mission. False when they were already on it."""
 
     @abstractmethod
     async def set_assignment_note(self, mission_id: int, volunteer_id: int, note: str) -> None:

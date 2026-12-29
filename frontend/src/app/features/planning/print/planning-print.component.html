@@ -1,0 +1,165 @@
+<app-page-frame title="Imprimer le planning">
+  <div class="toolbar">
+    <a
+      pButton
+      severity="secondary"
+      size="small"
+      routerLink="/event-dashboard"
+      [queryParams]="{ occurrence_id: occurrenceId(), dashboard_widget: 'planning' }"
+      ><i class="pi pi-arrow-left" aria-hidden="true"></i> Planning</a
+    >
+    <div class="flex gap-2" role="group" aria-label="Présentation">
+      @for (item of layouts; track item.id) {
+        <button
+          pButton
+          type="button"
+          size="small"
+          [severity]="layout() === item.id ? 'primary' : 'secondary'"
+          [outlined]="layout() !== item.id"
+          [attr.aria-pressed]="layout() === item.id"
+          [label]="item.name"
+          (click)="layout.set(item.id)"
+        ></button>
+      }
+    </div>
+    <p-button
+      label="Imprimer"
+      icon="pi pi-print"
+      size="small"
+      [disabled]="!missions().length"
+      (onClick)="print()"
+    />
+  </div>
+
+  @if (loading() || !store.loaded()) {
+    <p-progress-spinner />
+  } @else if (occurrence(); as occurrence) {
+    <article class="sheet">
+      <header class="sheet__header">
+        <h1>Planning · {{ store.occurrenceLabel(occurrence.id) }}</h1>
+        <p>
+          {{ longDate(occurrence.date) }} · imprimé le {{ today | date: 'dd/MM/yyyy à HH:mm' }}
+          @if (gaps().length) {
+            · {{ gaps().length }} à pourvoir
+          }
+        </p>
+      </header>
+
+      @if (layout() === 'moments') {
+        @for (day of days(); track day.key) {
+          @for (moment of day.moments; track moment.label; let first = $first) {
+            <table>
+              <colgroup>
+                <col style="width: 22%" />
+                <col style="width: 33%" />
+                <col />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th colspan="3">
+                    @if (first) {
+                      <h2>{{ day.name }} {{ day.date }}</h2>
+                    }
+                    @if (moment.label) {
+                      <h3>{{ moment.label }}</h3>
+                    }
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (mission of moment.missions; track mission.id) {
+                  <tr>
+                    <td class="time">{{ missionTime(mission) }}</td>
+                    <td>
+                      <strong>{{ mission.title }}</strong>
+                      @if (details(mission); as text) {
+                        <div>{{ text }}</div>
+                      }
+                      @if (mission.note) {
+                        <div class="note">{{ mission.note }}</div>
+                      }
+                    </td>
+                    <td>
+                      @for (person of mission.assignments; track person.volunteer_id) {
+                        <span class="person"
+                          >{{ person.emoji }} {{ person.name
+                          }}{{ person.note ? ' (' + person.note + ')' : ''
+                          }}{{ $last ? '' : ',' }}</span
+                        >
+                      }
+                      @if (isUnderstaffed(mission)) {
+                        <span class="gap"
+                          >À pourvoir {{ mission.assignments.length }}/{{
+                            mission.people_needed
+                          }}</span
+                        >
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        } @empty {
+          <p>Aucune mission pour l'instant.</p>
+        }
+      } @else {
+        @for (person of people(); track person.volunteerId) {
+          <section class="block">
+            <h2>{{ person.emoji }} {{ person.name }}</h2>
+            <ng-container
+              [ngTemplateOutlet]="lines"
+              [ngTemplateOutletContext]="{ items: person.missions }"
+            />
+          </section>
+        } @empty {
+          <p>Personne n'est encore affecté.</p>
+        }
+        @if (gaps().length) {
+          <section class="block">
+            <h2>À pourvoir</h2>
+            <ng-container
+              [ngTemplateOutlet]="lines"
+              [ngTemplateOutletContext]="{ items: gapLines() }"
+            />
+          </section>
+        }
+      }
+    </article>
+  } @else {
+    <p>Cet évènement n'existe pas, ou il a été supprimé.</p>
+  }
+</app-page-frame>
+
+<ng-template #lines let-items="items">
+  <table>
+    <colgroup>
+      <col style="width: 30%" />
+      <col style="width: 20%" />
+      <col />
+    </colgroup>
+    <tbody>
+      @for (item of items; track item.mission.id) {
+        <tr>
+          <td>{{ dayLabel(item.mission) }}</td>
+          <td class="time">{{ missionTime(item.mission) }}</td>
+          <td>
+            <strong>{{ item.mission.title }}</strong>
+            @if (details(item.mission); as text) {
+              · {{ text }}
+            }
+            @if (item.missing) {
+              <span class="gap">{{ item.missing }}</span>
+            }
+            @if (item.note) {
+              <div>{{ item.note }}</div>
+            }
+            @if (item.mission.note) {
+              <div class="note">{{ item.mission.note }}</div>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-template>

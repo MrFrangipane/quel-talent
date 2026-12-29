@@ -101,6 +101,18 @@ class MissionResponse(BaseModel):
     assignments: list[AssignmentResponse]
 
 
+class MyMissionResponse(MissionResponse):
+    occurrence_id: int
+
+
+class MyMissionsResponse(BaseModel):
+    """The missions of the current user, in every occurrence."""
+
+    # Which of the people on the missions is the user. None: no volunteer is linked to the account.
+    volunteer_id: int | None
+    missions: list[MyMissionResponse]
+
+
 class PlanningResponse(BaseModel):
     """The missions in order, and what the current user may change."""
 
