@@ -109,6 +109,89 @@ export function parseTime(text: string): string | null {
   return `${match[1].padStart(2, '0')}:${`${minutes}`.padStart(2, '0')}`;
 }
 
+// ── Series ────────────────────────────────────────────────
+
+/** Same limits as the API. */
+export const MAX_SERIES = 50;
+export const MIN_SHIFT_MINUTES = 5;
+const DAY_MINUTES = 24 * 60;
+
+function minutesOf(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+/** How a period is cut into shifts: how many, and how long the last one is. An end at or before the start is the next day. */
+export function seriesShifts(
+  start: string,
+  end: string,
+  everyMinutes: number,
+): { count: number; lastMinutes: number } {
+  const length = (minutesOf(end) - minutesOf(start) + DAY_MINUTES) % DAY_MINUTES || DAY_MINUTES;
+  const count = Math.ceil(length / everyMinutes);
+  return { count, lastMinutes: length - (count - 1) * everyMinutes };
+}
+
+// ── Gaps and conflicts ────────────────────────────────────
+
+/** Fewer people than needed. Without a target, nobody is missing. */
+export function isUnderstaffed(mission: MissionResponse): boolean {
+  return !!mission.people_needed && mission.assignments.length < mission.people_needed;
+}
+
+/** Start and end in minutes, comparable from one day to another. Null when one of them is unknown. */
+function period(mission: MissionResponse): [number, number] | null {
+  if (!mission.day || !mission.start || !mission.end) return null;
+  const [year, month, day] = mission.day.split('-').map(Number);
+  const night = mission.start < NIGHT_ENDS_AT ? DAY_MINUTES : 0;
+  const start = Date.UTC(year, month - 1, day) / 60_000 + night + minutesOf(mission.start);
+  const { lastMinutes: length } = seriesShifts(mission.start, mission.end, DAY_MINUTES);
+  return [start, start + length];
+}
+
+/** Someone who is on another mission at the same time. */
+export interface Conflict {
+  volunteerId: number;
+  name: string;
+  others: string;
+}
+
+/** The conflicts of each mission, by its id. Ending when the other starts is not one. */
+export function planningConflicts(missions: MissionResponse[]): Map<number, Conflict[]> {
+  const byVolunteer = new Map<
+    number,
+    { mission: MissionResponse; name: string; start: number; end: number }[]
+  >();
+  for (const mission of missions) {
+    const times = period(mission);
+    if (!times) continue;
+    for (const person of mission.assignments) {
+      const theirs = byVolunteer.get(person.volunteer_id) ?? [];
+      theirs.push({ mission, name: person.name, start: times[0], end: times[1] });
+      byVolunteer.set(person.volunteer_id, theirs);
+    }
+  }
+  const conflicts = new Map<number, Conflict[]>();
+  for (const [volunteerId, theirs] of byVolunteer) {
+    for (const one of theirs) {
+      const others = theirs.filter(
+        (other) => other !== one && one.start < other.end && other.start < one.end,
+      );
+      if (!others.length) continue;
+      const list = conflicts.get(one.mission.id) ?? [];
+      list.push({
+        volunteerId,
+        name: one.name,
+        others: others
+          .map(({ mission }) => `${mission.title} (${missionTime(mission)})`)
+          .join(', '),
+      });
+      conflicts.set(one.mission.id, list);
+    }
+  }
+  return conflicts;
+}
+
 /** Spells out which night it is, when the times go past midnight. */
 export function nightHint(day: Date | null, start: string, end: string): string {
   if (!day || !start) return '';

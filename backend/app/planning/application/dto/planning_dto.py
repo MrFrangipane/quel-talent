@@ -34,6 +34,12 @@ class MissionRequest(BaseModel):
     note: Note = ""
 
 
+class MissionSeriesRequest(MissionRequest):
+    """The period from `start` to `end`, cut into missions of `every_minutes`."""
+
+    every_minutes: int = Field(ge=5, le=1440)
+
+
 class AssignRequest(BaseModel):
     """Who to put on the mission: a volunteer, a member who may not be one yet, or a new name."""
 

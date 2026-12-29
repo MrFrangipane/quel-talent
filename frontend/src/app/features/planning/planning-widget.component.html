@@ -2,7 +2,7 @@
   <div class="flex flex-wrap align-items-center justify-content-between gap-2">
     <div class="flex flex-wrap align-items-center gap-2">
       <span class="text-color-secondary">
-        {{ missions().length }} mission{{ missions().length > 1 ? 's' : '' }}
+        {{ missionCount() }} mission{{ missionCount() > 1 ? 's' : '' }}
       </span>
       @if (filterChoices().length > 1) {
         <p-select
@@ -17,6 +17,19 @@
           size="small"
           appendTo="body"
         />
+      }
+      @if (gapCount() || onlyGaps()) {
+        <button
+          pButton
+          type="button"
+          size="small"
+          icon="pi pi-filter"
+          [severity]="onlyGaps() ? 'primary' : 'secondary'"
+          [outlined]="!onlyGaps()"
+          [attr.aria-pressed]="onlyGaps()"
+          [label]="gapCount() + ' à pourvoir'"
+          (click)="onlyGaps.set(!onlyGaps())"
+        ></button>
       }
     </div>
     <div class="flex flex-wrap gap-2">
@@ -63,6 +76,7 @@
           <app-mission-row
             [mission]="mission"
             [department]="store.departmentsById().get(mission.department_id ?? 0)"
+            [conflicts]="conflicts().get(mission.id) ?? []"
             [editable]="isEditable(mission)"
             [assigning]="assigningId() === mission.id"
             [volunteers]="pool()?.volunteers ?? []"
@@ -76,7 +90,9 @@
       }
     </section>
   } @empty {
-    @if (planning()) {
+    @if (missionCount()) {
+      <p class="m-0 text-sm text-color-secondary">Il ne manque personne.</p>
+    } @else if (planning()) {
       <p class="m-0 text-sm text-color-secondary">
         Aucune mission pour l'instant.
         {{ canCreate() ? 'Ajoutez la première : « Installation », « Caisse », « VJ »…' : '' }}
@@ -91,7 +107,7 @@
   [mission]="editedMission()"
   [departments]="editableDepartments()"
   [departmentRequired]="!planning()?.can_edit_all"
-  (saved)="load()"
+  (saved)="missionSaved()"
 />
 
 <app-assignment-note-dialog

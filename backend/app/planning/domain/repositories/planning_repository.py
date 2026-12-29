@@ -41,7 +41,9 @@ class MissionRepository(ABC):
 
     # One person at a time, so two organizers working together do not overwrite each other.
     @abstractmethod
-    async def add_assignment(self, mission_id: int, volunteer_id: int) -> None:
+    async def add_assignment(self, mission_id: int, volunteer_id: int) -> bool:
+        """False when they were already on it."""
+
         """Put a volunteer on a mission."""
 
     @abstractmethod

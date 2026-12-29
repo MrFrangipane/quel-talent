@@ -23,7 +23,13 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 import { AssignmentNoteDialogComponent } from './assignment-note-dialog.component';
 import { MissionDialogComponent } from './mission-dialog.component';
 import { MissionRowComponent } from './mission-row.component';
-import { canEdit, PersonOption, planningDays } from './planning-model';
+import {
+  canEdit,
+  isUnderstaffed,
+  PersonOption,
+  planningConflicts,
+  planningDays,
+} from './planning-model';
 import { VolunteersDialogComponent } from './volunteers-dialog.component';
 
 /** Who does what, when and where in an edition. Every member reads it; organizers and chiefs edit it. */
@@ -56,6 +62,7 @@ export class PlanningWidgetComponent {
   readonly pool = signal<VolunteerPoolResponse | null>(null);
 
   readonly departmentFilter = signal<number | null>(null);
+  readonly onlyGaps = signal(false);
   /** The mission whose search field is open. */
   readonly assigningId = signal<number | null>(null);
   readonly personMenu = signal<MenuItem[]>([]);
@@ -72,10 +79,22 @@ export class PlanningWidgetComponent {
     const used = new Set(this.missions().map((mission) => mission.department_id));
     return this.store.departments().filter((department) => used.has(department.id));
   });
-  readonly shownMissions = computed(() => {
+  private readonly departmentMissions = computed(() => {
     const department = this.departmentFilter();
     return this.missions().filter((item) => !department || item.department_id === department);
   });
+  readonly missionCount = computed(() => this.departmentMissions().length);
+  readonly gapCount = computed(() => this.departmentMissions().filter(isUnderstaffed).length);
+  readonly shownMissions = computed(() => {
+    if (!this.onlyGaps()) return this.departmentMissions();
+    // The one being staffed stays until its field is closed, even once it has enough people.
+    const assigningId = this.assigningId();
+    return this.departmentMissions().filter(
+      (item) => isUnderstaffed(item) || item.id === assigningId,
+    );
+  });
+  /** Over the whole edition: the other mission may be filtered out. */
+  readonly conflicts = computed(() => planningConflicts(this.missions()));
   readonly days = computed(() => planningDays(this.shownMissions(), this.occurrence().date));
   readonly editableDepartments = computed(() =>
     this.store.departments().filter((item) => canEdit(this.planning(), item.id)),
@@ -90,6 +109,7 @@ export class PlanningWidgetComponent {
       untracked(() => {
         this.planning.set(null);
         this.departmentFilter.set(null);
+        this.onlyGaps.set(false);
         this.assigningId.set(null);
         this.load();
       });
@@ -133,6 +153,12 @@ export class PlanningWidgetComponent {
   openMission(mission: MissionResponse | null): void {
     this.editedMission.set(mission);
     this.dialogVisible.set(true);
+  }
+
+  missionSaved(): void {
+    // A new mission that the filter hides would seem lost.
+    if (!this.editedMission()) this.onlyGaps.set(false);
+    this.load();
   }
 
   setAssigning(mission: MissionResponse, open: boolean): void {

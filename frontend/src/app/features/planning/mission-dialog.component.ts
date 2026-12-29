@@ -2,17 +2,21 @@ import { Component, computed, effect, inject, input, model, output, signal } fro
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
+import { Observable } from 'rxjs';
 
 import {
   DepartmentResponse,
+  IMissionRequest,
   MissionRequest,
   MissionResponse,
+  MissionSeriesRequest,
   OccurrenceResponse,
   PlanningClient,
 } from '../../core/api/api-client';
@@ -20,7 +24,14 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
-import { dayShortcuts, nightHint, parseTime } from './planning-model';
+import {
+  dayShortcuts,
+  MAX_SERIES,
+  MIN_SHIFT_MINUTES,
+  nightHint,
+  parseTime,
+  seriesShifts,
+} from './planning-model';
 
 interface MissionForm {
   title: string;
@@ -32,6 +43,9 @@ interface MissionForm {
   place: string;
   peopleNeeded: number | null;
   note: string;
+  /** Creates one mission per shift, from the start to the end. */
+  isSeries: boolean;
+  everyMinutes: number | null;
 }
 
 const EMPTY_FORM: MissionForm = {
@@ -43,6 +57,8 @@ const EMPTY_FORM: MissionForm = {
   place: '',
   peopleNeeded: null,
   note: '',
+  isSeries: false,
+  everyMinutes: 60,
 };
 
 /** Creates a mission, or edits or deletes `mission`. */
@@ -53,6 +69,7 @@ const EMPTY_FORM: MissionForm = {
     BackClosesDialogDirective,
     NoTouchAutofocusDirective,
     ButtonModule,
+    CheckboxModule,
     DatePickerModule,
     DialogModule,
     InputNumberModule,
@@ -103,12 +120,41 @@ export class MissionDialogComponent {
       chosen: this.form().day?.getTime() === item.date.getTime(),
     })),
   );
+  readonly minShift = MIN_SHIFT_MINUTES;
+  /** What the series will be; null while a field is missing. */
+  readonly series = computed(() => {
+    const [start, end, every] = [this.start(), this.end(), this.form().everyMinutes];
+    if (!start || !end || !every || every < MIN_SHIFT_MINUTES) return null;
+    return seriesShifts(start, end, every);
+  });
+  readonly seriesError = computed(() => {
+    if (!this.start() || !this.end()) return 'Indiquez un début et une fin.';
+    const series = this.series();
+    if (!series) return `Indiquez une durée d'au moins ${MIN_SHIFT_MINUTES} minutes.`;
+    return series.count > MAX_SERIES ? `Pas plus de ${MAX_SERIES} missions à la fois.` : '';
+  });
+  readonly seriesSummary = computed(() => {
+    const series = this.series();
+    if (!series) return '';
+    const { count, lastMinutes } = series;
+    const shorter = count > 1 && lastMinutes < (this.form().everyMinutes ?? 0);
+    return (
+      `${count} mission${count > 1 ? 's' : ''}` +
+      (shorter ? `, la dernière de ${lastMinutes} minutes.` : '.')
+    );
+  });
+  readonly saveLabel = computed(() => {
+    const count = this.series()?.count ?? 0;
+    if (!this.form().isSeries || this.seriesError() || count < 2) return 'Enregistrer';
+    return `Créer ${count} missions`;
+  });
   readonly valid = computed(() => {
     const form = this.form();
     return (
       !!form.title.trim() &&
       this.start() !== null &&
       (!this.start() || (!!form.day && this.end() !== null)) &&
+      (!form.isSeries || !this.seriesError()) &&
       (!this.departmentRequired() || form.departmentId !== null)
     );
   });
@@ -120,6 +166,7 @@ export class MissionDialogComponent {
       const departments = this.departments();
       const form: MissionForm = mission
         ? {
+            ...EMPTY_FORM,
             title: mission.title,
             departmentId: mission.department_id ?? null,
             day: mission.day ? fromApiDate(mission.day) : null,
@@ -164,7 +211,7 @@ export class MissionDialogComponent {
     if (!this.valid() || this.saving()) return;
     const form = this.form();
     const mission = this.mission();
-    const body = new MissionRequest({
+    const fields = {
       title: form.title,
       department_id: form.departmentId ?? undefined,
       day: form.day ? toApiDate(form.day) : undefined,
@@ -173,12 +220,21 @@ export class MissionDialogComponent {
       place: form.place,
       people_needed: form.peopleNeeded ?? undefined,
       note: form.note,
-    });
+    };
     this.saving.set(true);
-    const request = mission
-      ? this.client.update_mission(mission.id, body)
-      : this.client.create_mission(this.occurrence().id, body);
-    request.subscribe({ next: () => this.done(), error: (error) => this.failed(error) });
+    this.request(mission, fields).subscribe({
+      next: () => this.done(),
+      error: (error) => this.failed(error),
+    });
+  }
+
+  private request(mission: MissionResponse | null, fields: IMissionRequest): Observable<unknown> {
+    if (mission) return this.client.update_mission(mission.id, new MissionRequest(fields));
+    const occurrenceId = this.occurrence().id;
+    const { isSeries, everyMinutes } = this.form();
+    if (!isSeries) return this.client.create_mission(occurrenceId, new MissionRequest(fields));
+    const series = new MissionSeriesRequest({ ...fields, every_minutes: everyMinutes! });
+    return this.client.create_mission_series(occurrenceId, series);
   }
 
   remove(): void {

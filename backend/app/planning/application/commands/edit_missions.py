@@ -1,3 +1,4 @@
+import datetime
 import uuid
 
 from app.planning.application.dto.planning_dto import (
@@ -5,6 +6,7 @@ from app.planning.application.dto.planning_dto import (
     AssignRequest,
     MissionRequest,
     MissionResponse,
+    MissionSeriesRequest,
     parse_time,
     to_mission_response,
 )
@@ -66,6 +68,17 @@ class CreateMissionCommand(_MissionCommand):
         return to_mission_response(await self._missions.save_mission(mission))
 
 
+class CreateMissionSeriesCommand(_MissionCommand):
+    async def execute(self, occurrence_id: int, body: MissionSeriesRequest) -> list[MissionResponse] | None:
+        if not await self._directory.occurrence_exists(occurrence_id):
+            return None
+        (await self._editor(occurrence_id)).check_can_edit(body.department_id)
+        period = Mission(occurrence_id=occurrence_id, title=body.title)
+        await self._fill(period, body)
+        shifts = period.split(datetime.timedelta(minutes=body.every_minutes))
+        return [to_mission_response(await self._missions.save_mission(shift)) for shift in shifts]
+
+
 class UpdateMissionCommand(_MissionCommand):
     async def execute(self, mission_id: int, body: MissionRequest) -> MissionResponse | None:
         mission = await self._find_editable(mission_id)
@@ -104,9 +117,9 @@ class AssignCommand(_MissionCommand):
         volunteer = await self._volunteer(body)
         if volunteer.is_archived:
             raise BusinessRuleViolation(f"{volunteer.name} est archivé·e")
-        if mission.assignment_of(volunteer.id):
+        is_on_it = mission.assignment_of(volunteer.id) is not None
+        if is_on_it or not await self._missions.add_assignment(mission_id, volunteer.id):
             raise AlreadyExists(f"{volunteer.name} est déjà sur cette mission")
-        await self._missions.add_assignment(mission_id, volunteer.id)
         return await self._reload(mission_id)
 
     async def _volunteer(self, body: AssignRequest) -> Volunteer:

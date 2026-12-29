@@ -70,9 +70,18 @@
         (onClick)="assigningChange.emit(true)"
       />
     }
+    @for (conflict of conflicts(); track conflict.volunteerId) {
+      <div class="mission__conflict">
+        <i class="pi pi-exclamation-triangle text-xs" aria-hidden="true"></i>
+        {{ conflict.name }} est aussi sur {{ conflict.others }}
+      </div>
+    }
   </div>
 
   <div class="mission__end">
+    @if (understaffed()) {
+      <p-tag value="À pourvoir" severity="warn" />
+    }
     @if (count()) {
       <span class="text-sm font-semibold" [attr.aria-label]="count() + ' personnes'">
         {{ count() }}

@@ -40,6 +40,14 @@
   min-width: 0;
 }
 
+// On its own line, under the people.
+.mission__conflict {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  color: var(--p-orange-700);
+  overflow-wrap: anywhere;
+}
+
 .mission__end {
   grid-area: end;
   display: flex;
@@ -86,7 +94,7 @@
 
 @media (min-width: 1024px) {
   .mission {
-    grid-template-columns: 8.5rem minmax(0, 2fr) minmax(0, 3fr) 5.5rem;
+    grid-template-columns: 8.5rem minmax(0, 2fr) minmax(0, 3fr) 10.5rem;
     grid-template-areas: 'time what people end';
     padding: 0.5rem 0.75rem;
   }

@@ -6947,6 +6947,79 @@ export class PlanningClient {
     }
 
     /**
+     * Create Mission Series
+     * @return Successful Response
+     */
+    create_mission_series(occurrence_id: number, body: MissionSeriesRequest): Observable<MissionResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/missions/series";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreate_mission_series(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreate_mission_series(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MissionResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MissionResponse[]>;
+        }));
+    }
+
+    protected processCreate_mission_series(response: HttpResponseBase): Observable<MissionResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData201)) {
+                result201 = [] as any;
+                for (let item of resultData201)
+                    result201!.push(MissionResponse.fromJS(item));
+            }
+            else {
+                result201 = null as any;
+            }
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Update Mission
      * @return Successful Response
      */
@@ -15837,6 +15910,92 @@ export interface IMissionResponse {
     people_needed: number | undefined;
     note: string;
     assignments: AssignmentResponse[];
+
+    [key: string]: any;
+}
+
+/** The period from `start` to `end`, cut into missions of `every_minutes`. */
+export class MissionSeriesRequest implements IMissionSeriesRequest {
+    title!: string;
+    department_id?: number | undefined;
+    day?: string | undefined;
+    start?: string | undefined;
+    end?: string | undefined;
+    place?: string;
+    people_needed?: number | undefined;
+    note?: string;
+    every_minutes!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IMissionSeriesRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.place = "";
+            this.note = "";
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.title = _data["title"];
+            this.department_id = _data["department_id"];
+            this.day = _data["day"];
+            this.start = _data["start"];
+            this.end = _data["end"];
+            this.place = _data["place"] !== undefined ? _data["place"] : "";
+            this.people_needed = _data["people_needed"];
+            this.note = _data["note"] !== undefined ? _data["note"] : "";
+            this.every_minutes = _data["every_minutes"];
+        }
+    }
+
+    static fromJS(data: any): MissionSeriesRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MissionSeriesRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["title"] = this.title;
+        data["department_id"] = this.department_id;
+        data["day"] = this.day;
+        data["start"] = this.start;
+        data["end"] = this.end;
+        data["place"] = this.place;
+        data["people_needed"] = this.people_needed;
+        data["note"] = this.note;
+        data["every_minutes"] = this.every_minutes;
+        return data;
+    }
+}
+
+/** The period from `start` to `end`, cut into missions of `every_minutes`. */
+export interface IMissionSeriesRequest {
+    title: string;
+    department_id?: number | undefined;
+    day?: string | undefined;
+    start?: string | undefined;
+    end?: string | undefined;
+    place?: string;
+    people_needed?: number | undefined;
+    note?: string;
+    every_minutes: number;
 
     [key: string]: any;
 }

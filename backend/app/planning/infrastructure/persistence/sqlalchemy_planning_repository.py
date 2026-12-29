@@ -1,6 +1,7 @@
 import uuid
 
 from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.planning.domain.models.planning import Assignment, Mission, Volunteer
@@ -83,9 +84,17 @@ class SqlAlchemyMissionRepository(MissionRepository):
         )
         await self._session.execute(delete(MissionORM).where(MissionORM.id == mission_id))
 
-    async def add_assignment(self, mission_id: int, volunteer_id: int) -> None:
-        self._session.add(MissionAssignmentORM(mission_id=mission_id, volunteer_id=volunteer_id, note=""))
-        await self._session.flush()
+    async def add_assignment(self, mission_id: int, volunteer_id: int) -> bool:
+        try:
+            # Savepoint: two people adding the same one at once only undoes this insert.
+            async with self._session.begin_nested():
+                self._session.add(
+                    MissionAssignmentORM(mission_id=mission_id, volunteer_id=volunteer_id, note="")
+                )
+                await self._session.flush()
+        except IntegrityError:
+            return False
+        return True
 
     async def set_assignment_note(self, mission_id: int, volunteer_id: int, note: str) -> None:
         await self._session.execute(

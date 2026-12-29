@@ -7,9 +7,10 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { AutoCompleteModule } from 'primeng/autocomplete';
+import { FormsModule, NgModel } from '@angular/forms';
+import { AutoComplete, AutoCompleteModule } from 'primeng/autocomplete';
 
 import {
   AssignmentResponse,
@@ -25,6 +26,8 @@ import { PersonOption, personOptions } from './planning-model';
   imports: [FormsModule, AutoCompleteModule, PersonBadgeComponent],
   template: `
     <p-autocomplete
+      #field
+      (click)="reopen(field, $event)"
       [ngModel]="text()"
       (ngModelChange)="text.set($event ?? '')"
       [suggestions]="suggestions()"
@@ -76,6 +79,9 @@ export class AssignFieldComponent {
   readonly text = signal<string | PersonOption>('');
   readonly suggestions = signal<PersonOption[]>([]);
   listOpen = false;
+  private readonly model = viewChild.required(NgModel);
+  /** Just chosen: the list takes a moment to close, and a double click would add them twice. */
+  private justChosen = '';
   private readonly assignedIds = computed(
     () => new Set(this.assignments().map((item) => item.volunteer_id)),
   );
@@ -90,10 +96,24 @@ export class AssignFieldComponent {
     );
   }
 
+  /** PrimeNG opens the list when the field gets the focus, but it keeps it after each person. */
+  reopen(field: AutoComplete, event: Event): void {
+    const input = event.target;
+    if (!this.listOpen && input instanceof HTMLInputElement) {
+      field.search(event, input.value, 'focus');
+    }
+  }
+
   choose(option: PersonOption): void {
-    this.chosen.emit(option);
-    // After PrimeNG has written the name of the person in the field.
-    setTimeout(() => this.text.set(''));
+    if (this.justChosen !== option.name) this.chosen.emit(option);
+    this.justChosen = option.name;
+    setTimeout(() => (this.justChosen = ''), 500);
+    // After PrimeNG has written the name in the field. Emptying `text` is not enough: when Angular has not
+    // seen the name in it yet, it sees no change and the name stays.
+    setTimeout(() => {
+      this.model().control.setValue('', { emitViewToModelChange: false });
+      this.text.set('');
+    });
   }
 
   /**

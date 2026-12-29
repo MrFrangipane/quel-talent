@@ -118,7 +118,9 @@ have no account. A volunteer belongs to the association, and may be linked to on
   department edit its missions, for the occurrence they lead it in. As this depends on the mission, the commands check it
   (`PlanningEditor`), not the guard of the route.
 
-What is planned next is in [`specs/planning-v1.md`](specs/planning-v1.md).
+- **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
+- **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only
+  inform: nothing is refused because of them.
 
 ## Email campaigns
 

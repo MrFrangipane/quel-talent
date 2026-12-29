@@ -8,6 +8,7 @@ from app.identity.domain.models.user import User
 from app.planning.application.commands.edit_missions import (
     AssignCommand,
     CreateMissionCommand,
+    CreateMissionSeriesCommand,
     DeleteMissionCommand,
     SetAssignmentNoteCommand,
     UnassignCommand,
@@ -19,6 +20,7 @@ from app.planning.application.dto.planning_dto import (
     AssignRequest,
     MissionRequest,
     MissionResponse,
+    MissionSeriesRequest,
     PlanningResponse,
     VolunteerPoolResponse,
     VolunteerRequest,
@@ -71,6 +73,22 @@ async def create_mission(
     occurrence_id: int, body: MissionRequest, user: Reader, missions: Missions, directory: Directory
 ):
     command = CreateMissionCommand(missions, directory, user.id, _manages(user))
+    result = await command.execute(occurrence_id, body)
+    if result is None:
+        raise _OCCURRENCE_NOT_FOUND
+    return result
+
+
+@planning_router.post(
+    "/occurrences/{occurrence_id}/missions/series",
+    response_model=list[MissionResponse],
+    status_code=status.HTTP_201_CREATED,
+    operation_id="create_mission_series",
+)
+async def create_mission_series(
+    occurrence_id: int, body: MissionSeriesRequest, user: Reader, missions: Missions, directory: Directory
+):
+    command = CreateMissionSeriesCommand(missions, directory, user.id, _manages(user))
     result = await command.execute(occurrence_id, body)
     if result is None:
         raise _OCCURRENCE_NOT_FOUND

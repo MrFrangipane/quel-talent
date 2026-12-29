@@ -5133,6 +5133,67 @@
         }
       }
     },
+    "/api/v1/occurrences/{occurrence_id}/missions/series": {
+      "post": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Create Mission Series",
+        "operationId": "create_mission_series",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionSeriesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissionResponse"
+                  },
+                  "title": "Response Create Mission Series"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/missions/{mission_id}": {
       "put": {
         "tags": [
@@ -10334,6 +10395,71 @@
           "assignments"
         ],
         "title": "MissionResponse"
+      },
+      "MissionSeriesRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "day": {
+            "title": "Day",
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "start": {
+            "title": "Start",
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "nullable": true
+          },
+          "end": {
+            "title": "End",
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "nullable": true
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Place",
+            "default": ""
+          },
+          "people_needed": {
+            "title": "People Needed",
+            "type": "integer",
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "every_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Every Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "every_minutes"
+        ],
+        "title": "MissionSeriesRequest",
+        "description": "The period from `start` to `end`, cut into missions of `every_minutes`."
       },
       "OccurrenceBalanceResponse": {
         "properties": {

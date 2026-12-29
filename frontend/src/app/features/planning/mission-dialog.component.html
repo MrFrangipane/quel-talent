@@ -58,7 +58,7 @@
           />
         </label>
         <label class="col-6 flex flex-column gap-1">
-          <span>Fin (facultatif)</span>
+          <span>{{ form().isSeries ? 'Fin' : 'Fin (facultatif)' }}</span>
           <input
             pInputText
             name="end"
@@ -117,6 +117,42 @@
         }}
       </small>
     </div>
+    @if (!mission()) {
+      <div class="flex flex-column gap-2">
+        <div class="flex align-items-center gap-2">
+          <p-checkbox
+            inputId="mission-series"
+            name="series"
+            [binary]="true"
+            [ngModel]="form().isSeries"
+            (ngModelChange)="update('isSeries', $event)"
+          />
+          <label for="mission-series">Créer une série de missions qui se suivent</label>
+        </div>
+        @if (form().isSeries) {
+          <div class="flex flex-column gap-1">
+            <label for="mission-every">Durée de chaque mission</label>
+            <p-input-number
+              inputId="mission-every"
+              name="every"
+              [ngModel]="form().everyMinutes"
+              (ngModelChange)="update('everyMinutes', $event)"
+              [min]="minShift"
+              [max]="1440"
+              [step]="15"
+              suffix=" min"
+              [showButtons]="true"
+              [fluid]="true"
+            />
+            @if (seriesError()) {
+              <small class="text-red-600" role="alert">{{ seriesError() }}</small>
+            } @else {
+              <small class="text-color-secondary" aria-live="polite">{{ seriesSummary() }}</small>
+            }
+          </div>
+        }
+      </div>
+    }
     <label class="flex flex-column gap-1">
       <span>Lieu (facultatif)</span>
       <input
@@ -129,7 +165,13 @@
       />
     </label>
     <div class="flex flex-column gap-1">
-      <label for="mission-people">Personnes nécessaires (facultatif)</label>
+      <label for="mission-people">
+        {{
+          form().isSeries
+            ? 'Personnes nécessaires par mission (facultatif)'
+            : 'Personnes nécessaires (facultatif)'
+        }}
+      </label>
       <p-input-number
         inputId="mission-people"
         name="people"
@@ -173,7 +215,7 @@
         class="ml-auto"
         [disabled]="!valid()"
         [loading]="saving()"
-        label="Enregistrer"
+        [label]="saveLabel()"
       ></button>
     </div>
   </ng-template>

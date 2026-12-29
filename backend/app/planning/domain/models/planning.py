@@ -1,11 +1,13 @@
 import datetime
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from app.shared.domain.errors import BusinessRuleViolation, PermissionDenied
 
 # An evening goes past midnight: what starts before this hour belongs to the night of the chosen day.
 NIGHT_ENDS_AT = datetime.time(5)
+# More than that is a typing mistake, not a series of shifts.
+MAX_SERIES = 50
 
 
 @dataclass
@@ -78,6 +80,25 @@ class Mission:
             self.title.casefold(),
             self.id or 0,
         )
+
+    def split(self, every: datetime.timedelta) -> list["Mission"]:
+        """The same mission as successive shifts, from its start to its end. The last one is shorter when
+        the period does not divide evenly."""
+        starts_at, ends_at = self.starts_at, self.ends_at
+        if starts_at is None or ends_at is None:
+            raise BusinessRuleViolation("Une série a besoin d'une heure de début et d'une heure de fin")
+        shifts = []
+        while starts_at < ends_at:
+            if len(shifts) == MAX_SERIES:
+                raise BusinessRuleViolation(f"Une série compte au plus {MAX_SERIES} missions")
+            shift_end = min(starts_at + every, ends_at)
+            is_night = starts_at.time() < NIGHT_ENDS_AT
+            day = starts_at.date() - datetime.timedelta(days=1) if is_night else starts_at.date()
+            shifts.append(
+                replace(self, day=day, start=starts_at.time(), end=shift_end.time(), assignments=[])
+            )
+            starts_at = shift_end
+        return shifts
 
     def assignment_of(self, volunteer_id: int) -> Assignment | None:
         return next((a for a in self.assignments if a.volunteer.id == volunteer_id), None)

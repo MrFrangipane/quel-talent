@@ -6,6 +6,9 @@ from app.legacy_import.infrastructure.persistence.sqlalchemy_legacy_data_store i
     SqlAlchemyLegacyDataStore,
 )
 from app.planning.domain.models.planning import Mission
+from app.planning.infrastructure.persistence.sqlalchemy_planning_repository import (
+    SqlAlchemyMissionRepository,
+)
 from tests.conftest import MEMBER, NEWCOMER, grant
 
 DAY = datetime.date(2026, 10, 30)
@@ -33,6 +36,26 @@ def test_a_night_belongs_to_the_evening_before(start, end, starts_at, ends_at):
     mission = _mission(start, end)
     assert mission.starts_at == datetime.datetime.fromisoformat(starts_at)
     assert mission.ends_at == datetime.datetime.fromisoformat(ends_at)
+
+
+def test_a_series_covers_the_whole_period():
+    def times(start: str, end: str, minutes: int) -> list[str]:
+        shifts = _mission(start, end).split(datetime.timedelta(minutes=minutes))
+        # Each one starts when the one before ends, also once read back from its day and times.
+        for before, after in zip(shifts, shifts[1:], strict=False):
+            assert before.ends_at == after.starts_at
+        return [f"{s.day:%d} {s.start:%H:%M}-{s.end:%H:%M}" for s in shifts]
+
+    assert times("19:30", "00:00", 60) == [
+        "30 19:30-20:30",
+        "30 20:30-21:30",
+        "30 21:30-22:30",
+        "30 22:30-23:30",
+        "30 23:30-00:00",  # shorter
+    ]
+    assert times("23:00", "02:00", 90) == ["30 23:00-00:30", "30 00:30-02:00"]  # still that night
+    assert times("03:00", "07:00", 120) == ["30 03:00-05:00", "31 05:00-07:00"]  # the next morning
+    assert times("10:00", "11:00", 120) == ["30 10:00-11:00"]
 
 
 async def _create(client, headers, setup_data, **fields) -> dict:
@@ -211,6 +234,50 @@ async def test_a_chief_has_no_right_on_another_edition(client, admin, member, se
         json={"title": "Bar", "department_id": setup_data["bar_id"]},
     )
     assert response.status_code == 403
+
+
+async def test_create_a_series(client, admin, member, setup_data):
+    await _lead_bar(client, admin, setup_data, member)
+    url = f"/api/v1/occurrences/{setup_data['occurrence_id']}/missions/series"
+    body = {
+        "title": "Caisse",
+        "department_id": setup_data["bar_id"],
+        "day": "2026-10-30",
+        "start": "19:30",
+        "end": "00:00",
+        "people_needed": 1,
+        "every_minutes": 60,
+    }
+    created = await client.post(url, headers=member, json=body)
+    assert created.status_code == 201, created.text
+    listed = (await _planning(client, member, setup_data))["missions"]
+    assert listed == created.json() and len({m["id"] for m in listed}) == 5
+    assert all(m["people_needed"] == 1 and m["title"] == "Caisse" for m in listed)
+
+    for change, expected in (
+        ({"department_id": setup_data["tech_id"]}, 403),  # not the department they lead
+        ({"end": None}, 400),
+        ({"start": None, "end": None}, 400),
+        ({"every_minutes": 0}, 422),
+        ({"start": "10:00", "end": "09:00", "every_minutes": 5}, 400),  # far too many
+    ):
+        response = await client.post(url, headers=member, json={**body, **change})
+        assert response.status_code == expected, response.text
+    assert len((await _planning(client, member, setup_data))["missions"]) == 5  # none half created
+    other = await client.post("/api/v1/occurrences/999/missions/series", headers=admin, json=body)
+    assert other.status_code == 404
+
+
+async def test_adding_the_same_person_twice_at_once(session_factory, client, admin, setup_data):
+    """Both requests read the mission before either adds them."""
+    mission = await _create(client, admin, setup_data, title="Bar")
+    url = f"/api/v1/missions/{mission['id']}/assignments"
+    added = await client.post(url, headers=admin, json={"new_name": "Tinmar"})
+    volunteer_id = added.json()["assignments"][0]["volunteer_id"]
+    async with session_factory() as session, session.begin():
+        missions = SqlAlchemyMissionRepository(session)
+        assert await missions.add_assignment(mission["id"], volunteer_id) is False
+        assert len((await missions.find_mission_by_id(mission["id"])).assignments) == 1  # still usable
 
 
 async def test_volunteers_and_accounts(client, admin, organizer, setup_data):
