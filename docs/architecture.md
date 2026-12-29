@@ -129,7 +129,9 @@ One template can be chosen to show the teams' sheets, and one the occurrence's, 
 **Media library** (`media`). Images and PDFs of an edition, in `uploads/media/`, shown by emails through
 `/api/v1/public/media/<token>/<name>`: no account needed, the random token protects the address. A file never
 changes; a new version is a new file, so emails already sent keep the old one. Images are resized to 1200px and
-lose their metadata. A file used by a sheet or a template cannot be deleted.
+lose their metadata. A file used by a sheet or a template cannot be deleted. Each file has a `key`, made from its
+name and unique across the editions, since templates belong to none: a template writes `{{ media.plan }}`, replaced
+by the address when the email is written, so no template holds the address of a server.
 
 A background task in each backend process (`mailing/infrastructure/worker/`, started by `main.py`) sends the
 queue one email at a time:

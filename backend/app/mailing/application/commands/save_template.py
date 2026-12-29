@@ -7,6 +7,7 @@ from app.mailing.application.dto.mailing_dto import (
 from app.mailing.domain.models.mail_template import MailTemplate
 from app.mailing.domain.models.recipient import allowed_variable_names
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
+from app.mailing.domain.services.mail_media import MailMedia
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation
 
@@ -15,6 +16,7 @@ async def _validate(
     repo: MailTemplateRepository,
     renderer: MailRenderer,
     contents: ContentRepository,
+    media: MailMedia,
     body: MailTemplateRequest,
     template_id: int | None,
 ) -> str:
@@ -26,22 +28,28 @@ async def _validate(
     homonym = await repo.find_template_by_name(name)
     if homonym is not None and homonym.id != template_id:
         raise AlreadyExists("Un modèle porte déjà ce nom")
-    problems = renderer.check(
-        body.subject, body.body_mjml, allowed_variable_names(await contents.get_all_fields())
-    )
+    allowed = allowed_variable_names(await contents.get_all_fields(), await media.get_addresses())
+    problems = renderer.check(body.subject, body.body_mjml, allowed)
     if problems:
         raise BusinessRuleViolation("\n".join(problems))
     return name
 
 
 class CreateMailTemplateCommand:
-    def __init__(self, repo: MailTemplateRepository, renderer: MailRenderer, contents: ContentRepository):
+    def __init__(
+        self,
+        repo: MailTemplateRepository,
+        renderer: MailRenderer,
+        contents: ContentRepository,
+        media: MailMedia,
+    ):
         self._repo = repo
         self._renderer = renderer
         self._contents = contents
+        self._media = media
 
     async def execute(self, body: MailTemplateRequest, author_email: str) -> MailTemplateResponse:
-        name = await _validate(self._repo, self._renderer, self._contents, body, None)
+        name = await _validate(self._repo, self._renderer, self._contents, self._media, body, None)
         template = await self._repo.save_template(
             MailTemplate(
                 name=name,
@@ -55,10 +63,17 @@ class CreateMailTemplateCommand:
 
 
 class UpdateMailTemplateCommand:
-    def __init__(self, repo: MailTemplateRepository, renderer: MailRenderer, contents: ContentRepository):
+    def __init__(
+        self,
+        repo: MailTemplateRepository,
+        renderer: MailRenderer,
+        contents: ContentRepository,
+        media: MailMedia,
+    ):
         self._repo = repo
         self._renderer = renderer
         self._contents = contents
+        self._media = media
 
     async def execute(
         self, template_id: int, body: MailTemplateRequest, author_email: str
@@ -66,7 +81,9 @@ class UpdateMailTemplateCommand:
         template = await self._repo.find_template_by_id(template_id)
         if template is None:
             return None
-        template.name = await _validate(self._repo, self._renderer, self._contents, body, template_id)
+        template.name = await _validate(
+            self._repo, self._renderer, self._contents, self._media, body, template_id
+        )
         template.subject = body.subject
         template.body_mjml = body.body_mjml
         template.preview_scope = body.preview_scope

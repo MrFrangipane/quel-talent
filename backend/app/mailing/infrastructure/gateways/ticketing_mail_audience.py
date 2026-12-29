@@ -13,6 +13,7 @@ from app.mailing.domain.models.recipient import (
     invitee_contact_key,
 )
 from app.mailing.domain.services.mail_audience import MailAudience
+from app.mailing.domain.services.mail_media import MailMedia
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
 from app.ticketing.domain.models.attendee import Attendee, Team
@@ -37,6 +38,7 @@ class TicketingMailAudience(MailAudience):
         team_repo: TeamRepository,
         invitee_repo: InviteeRepository,
         content_repo: ContentRepository,
+        media: MailMedia,
     ):
         self._event_repo = event_repo
         self._occurrence_repo = occurrence_repo
@@ -45,6 +47,7 @@ class TicketingMailAudience(MailAudience):
         self._team_repo = team_repo
         self._invitee_repo = invitee_repo
         self._content_repo = content_repo
+        self._media = media
 
     async def load_occurrence(self, occurrence_id: int) -> AudienceOccurrence | None:
         occurrence = await self._occurrence_repo.find_occurrence_by_id(occurrence_id)
@@ -61,6 +64,7 @@ class TicketingMailAudience(MailAudience):
             ticket_url=await self._ticket_url(list(occurrence.helloasso_slugs)),
             edition=ContentSheet(**_sheet(edition)) if edition else None,
             fields=fields,
+            media=await self._media.get_addresses(),
         )
         teams = tuple(
             RecipientTeam(**_sheet(team), fields=described.team_fields, id=team.id)

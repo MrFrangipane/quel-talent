@@ -9,6 +9,10 @@ class MediaRepository(ABC):
         """Files of an occurrence, the latest first."""
 
     @abstractmethod
+    async def get_all_files(self) -> list[MediaFile]:
+        """Files of every occurrence."""
+
+    @abstractmethod
     async def find_file_by_id(self, file_id: int) -> MediaFile | None:
         """Return a file by id."""
 

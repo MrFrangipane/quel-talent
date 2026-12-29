@@ -73,6 +73,7 @@ from app.mailing.dependencies import (
     get_mail_audience,
     get_mail_campaign_repo,
     get_mail_identity,
+    get_mail_media,
     get_mail_renderer,
     get_mail_sender,
     get_mail_suppression_repo,
@@ -83,6 +84,7 @@ from app.mailing.domain.repositories.campaign_repository import MailCampaignRepo
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
+from app.mailing.domain.services.mail_media import MailMedia
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailIdentity, MailSender
 from app.shared.dependencies import get_client_key, get_rate_limiter
@@ -101,6 +103,7 @@ Audience = Annotated[MailAudience, Depends(get_mail_audience)]
 Planner = Annotated[CampaignPlanner, Depends(get_campaign_planner)]
 SuppressionRepo = Annotated[MailSuppressionRepository, Depends(get_mail_suppression_repo)]
 Contents = Annotated[ContentRepository, Depends(get_content_repo)]
+Media = Annotated[MailMedia, Depends(get_mail_media)]
 Sender = Annotated[MailSender, Depends(get_mail_sender)]
 Identity = Annotated[MailIdentity, Depends(get_mail_identity)]
 
@@ -141,8 +144,9 @@ async def create_mail_template(
     repo: TemplateRepo,
     renderer: Renderer,
     contents: Contents,
+    media: Media,
 ):
-    return await CreateMailTemplateCommand(repo, renderer, contents).execute(body, user.email)
+    return await CreateMailTemplateCommand(repo, renderer, contents, media).execute(body, user.email)
 
 
 @templates_router.put(
@@ -155,8 +159,9 @@ async def update_mail_template(
     repo: TemplateRepo,
     renderer: Renderer,
     contents: Contents,
+    media: Media,
 ):
-    command = UpdateMailTemplateCommand(repo, renderer, contents)
+    command = UpdateMailTemplateCommand(repo, renderer, contents, media)
     return _found(await command.execute(template_id, body, user.email))
 
 

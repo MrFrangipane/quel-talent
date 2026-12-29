@@ -33,6 +33,7 @@ from app.mailing.domain.services.mail_sender import MailIdentity, MailSendingErr
 from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
+from app.mailing.infrastructure.gateways.library_mail_media import LibraryMailMedia
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
@@ -40,6 +41,8 @@ from app.mailing.infrastructure.rendering.mjml_mail_renderer import MjmlMailRend
 from app.mailing.infrastructure.rendering.mjml_source_checker import check_mjml
 from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
 from app.main import app
+from app.media.domain.services.media_links import MediaLinks
+from app.media.infrastructure.persistence.sqlalchemy_media_repository import SqlAlchemyMediaRepository
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog
 from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
     SqlAlchemyAttendeeAssignmentRepository,
@@ -387,9 +390,9 @@ LORE = RecipientTeam(
 
 def test_the_checked_names_are_the_provided_ones():
     edition = ContentSheet("Festival 2026", field_values={"lieu": "Lille"})
-    occurrence = replace(OCCURRENCE, teams=(LORE,), edition=edition, fields=FIELDS)
+    occurrence = replace(OCCURRENCE, teams=(LORE,), edition=edition, fields=FIELDS, media={"plan": "x"})
     recipient = replace(_recipient(team=LORE), occurrence=occurrence)
-    assert _names(recipient.variables()) == allowed_variable_names(FIELDS)
+    assert _names(recipient.variables()) == allowed_variable_names(FIELDS, ["plan"])
 
 
 # ── Empty values ──────────────────────────────────────────
@@ -583,6 +586,7 @@ async def _load_audience(session_factory, occurrence_id: int):
             SqlAlchemyTeamRepository(session),
             SqlAlchemyInviteeRepository(session),
             SqlAlchemyContentRepository(session),
+            LibraryMailMedia(SqlAlchemyMediaRepository(session), MediaLinks("https://qt.example.org")),
         ).load(occurrence_id)
 
 

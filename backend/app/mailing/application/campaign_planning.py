@@ -85,9 +85,11 @@ class CampaignPlanner:
         recipients = [r for r in not_received if r.email not in suppressed]
         plan.excluded_unsubscribed = len(not_received) - len(recipients)
 
-        # A field this edition does not have: nobody can get the email.
+        # A field this edition does not have, or a deleted file: nobody can get the email.
         problems = self._renderer.check(
-            template.subject, template.body_mjml, allowed_variable_names(loaded.occurrence.fields)
+            template.subject,
+            template.body_mjml,
+            allowed_variable_names(loaded.occurrence.fields, loaded.occurrence.media),
         )
         if problems:
             plan.failures = [RenderingFailure(recipient, "\n".join(problems)) for recipient in recipients]

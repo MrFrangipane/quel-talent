@@ -16,6 +16,7 @@ import { catchError, concatMap, EMPTY, finalize, from, tap } from 'rxjs';
 
 import { MediaClient, MediaFileResponse } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { mediaReference } from './media-reference';
 import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
 
 /** Images and PDFs of an edition, for its emails: add, copy the address, delete, or choose one. */
@@ -89,7 +90,10 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
                   size="small"
                   severity="secondary"
                   [text]="true"
-                  [ariaLabel]="'Copier l’adresse de ' + file.filename"
+                  [ariaLabel]="
+                    (mode() === 'any' ? 'Copier la variable de ' : 'Copier l’adresse de ') +
+                    file.filename
+                  "
                   (onClick)="copy(file)"
                 />
                 <p-button
@@ -156,7 +160,7 @@ export class MediaLibraryDialogComponent {
   readonly IMAGES = '.png,.jpg,.jpeg,.webp,.gif';
 
   readonly occurrenceId = input.required<number>();
-  /** `image` and `any` offer to choose a file (images only, or PDFs too); `manage` does not. */
+  /** `image` offers to choose an image, `any` a file for a template (PDFs too); `manage` does not. */
   readonly mode = input<'manage' | 'image' | 'any'>('manage');
   readonly visible = model(false);
   readonly picked = output<MediaFileResponse>();
@@ -214,11 +218,16 @@ export class MediaLibraryDialogComponent {
     this.picked.emit(file);
   }
 
+  /** In a template, the variable: an address would tie it to this server. */
   copy(file: MediaFileResponse): void {
-    navigator.clipboard.writeText(file.url).then(
-      () => this.messageService.add({ severity: 'success', summary: 'Adresse copiée' }),
+    const forTemplate = this.mode() === 'any';
+    navigator.clipboard.writeText(forTemplate ? mediaReference(file) : file.url).then(
       () =>
-        this.messageService.add({ severity: 'error', summary: "Impossible de copier l'adresse" }),
+        this.messageService.add({
+          severity: 'success',
+          summary: forTemplate ? 'Variable copiée' : 'Adresse copiée',
+        }),
+      () => this.messageService.add({ severity: 'error', summary: 'Impossible de copier' }),
     );
   }
 

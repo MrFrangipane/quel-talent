@@ -120,7 +120,8 @@ def _render(
     recipient: RecipientContext,
     shown: MailPreviewRecipientResponse | None,
 ) -> MailPreviewResponse:
-    errors = renderer.check(subject, body_mjml, allowed_variable_names(recipient.occurrence.fields))
+    occurrence = recipient.occurrence
+    errors = renderer.check(subject, body_mjml, allowed_variable_names(occurrence.fields, occurrence.media))
     if not errors:
         try:
             mail = renderer.render(subject, body_mjml, recipient.variables(), links.page_url(EXAMPLE_TOKEN))

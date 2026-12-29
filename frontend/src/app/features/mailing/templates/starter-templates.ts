@@ -1,4 +1,5 @@
 import { MediaFileResponse } from '../../../core/api/api-client';
+import { mediaReference } from '../../media/media-reference';
 
 /** What a new template can start from. */
 export interface StarterTemplate {
@@ -87,12 +88,12 @@ const TEAMS = `{% for t in teams %}
 {% endfor %}`;
 
 /** The section showing a file of the media library: an image, or a button that opens a PDF. */
-export function mediaBlock(file: Pick<MediaFileResponse, 'url' | 'is_image' | 'width'>): string {
+export function mediaBlock(file: Pick<MediaFileResponse, 'key' | 'is_image' | 'width'>): string {
   // Narrower than the column, an image would be stretched.
   const width = file.width && file.width < 550 ? ` width="${file.width}px"` : '';
   const content = file.is_image
-    ? `<mj-image src="${file.url}" alt="Description de l'image"${width} />`
-    : `<mj-button href="${file.url}">Télécharger le PDF</mj-button>`;
+    ? `<mj-image src="${mediaReference(file)}" alt="Description de l'image"${width} />`
+    : `<mj-button href="${mediaReference(file)}">Télécharger le PDF</mj-button>`;
   return `<mj-section>
   <mj-column>
     ${content}

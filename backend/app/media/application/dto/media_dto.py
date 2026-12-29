@@ -9,6 +9,7 @@ from app.media.domain.services.media_links import MediaLinks
 class MediaFileResponse(BaseModel):
     id: int
     occurrence_id: int
+    key: str
     filename: str
     url: str
     media_type: str
@@ -24,6 +25,7 @@ def to_media_response(file: MediaFile, links: MediaLinks) -> MediaFileResponse:
     return MediaFileResponse(
         id=file.id,
         occurrence_id=file.occurrence_id,
+        key=file.key,
         filename=file.filename,
         url=links.url(file),
         media_type=file.media_type,

@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from app.media.domain.models.media_file import MediaFile
+
 
 @dataclass(frozen=True)
 class PreparedMedia:
@@ -43,5 +45,5 @@ class MediaUsage(ABC):
         """False when it was deleted too."""
 
     @abstractmethod
-    async def users_of(self, token: str) -> list[str]:
+    async def users_of(self, file: MediaFile) -> list[str]:
         """What shows the file, to tell the user: `l'équipe Rouge`, `le modèle Annonce`."""

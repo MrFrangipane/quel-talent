@@ -14494,6 +14494,7 @@ export interface IMailVariableResponse {
 export class MediaFileResponse implements IMediaFileResponse {
     id!: number;
     occurrence_id!: number;
+    key!: string;
     filename!: string;
     url!: string;
     media_type!: string;
@@ -14523,6 +14524,7 @@ export class MediaFileResponse implements IMediaFileResponse {
             }
             this.id = _data["id"];
             this.occurrence_id = _data["occurrence_id"];
+            this.key = _data["key"];
             this.filename = _data["filename"];
             this.url = _data["url"];
             this.media_type = _data["media_type"];
@@ -14550,6 +14552,7 @@ export class MediaFileResponse implements IMediaFileResponse {
         }
         data["id"] = this.id;
         data["occurrence_id"] = this.occurrence_id;
+        data["key"] = this.key;
         data["filename"] = this.filename;
         data["url"] = this.url;
         data["media_type"] = this.media_type;
@@ -14566,6 +14569,7 @@ export class MediaFileResponse implements IMediaFileResponse {
 export interface IMediaFileResponse {
     id: number;
     occurrence_id: number;
+    key: string;
     filename: string;
     url: string;
     media_type: string;

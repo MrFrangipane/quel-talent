@@ -1,5 +1,10 @@
 from app.media.application.dto.media_dto import MediaFileResponse, to_media_response
-from app.media.domain.models.media_file import MediaFile, address_filename, new_media_token
+from app.media.domain.models.media_file import (
+    MediaFile,
+    address_filename,
+    new_media_key,
+    new_media_token,
+)
 from app.media.domain.repositories.media_repository import MediaRepository
 from app.media.domain.services.media_links import MediaLinks
 from app.media.domain.services.ports import MediaPreparer, MediaStorage, MediaUsage
@@ -37,10 +42,13 @@ class UploadMediaCommand:
                 f"Fichier trop volumineux (maximum {self._max_size // (1024 * 1024)} Mo)"
             )
         prepared = await self._preparer.prepare(content)
+        address_name = address_filename(filename, prepared.extension)
+        taken = {f.key for f in await self._repo.get_all_files()}
         file = MediaFile(
             occurrence_id=occurrence_id,
+            key=new_media_key(address_name, taken),
             token=new_media_token(),
-            filename=address_filename(filename, prepared.extension),
+            filename=address_name,
             media_type=prepared.media_type,
             size_bytes=len(prepared.content),
             uploaded_by_email=author_email,
@@ -66,7 +74,7 @@ class DeleteMediaCommand:
         file = await self._repo.find_file_by_id(file_id)
         if file is None:
             return False
-        users = await self._usage.users_of(file.token)
+        users = await self._usage.users_of(file)
         if users:
             raise StateConflict(f"Ce fichier est utilisé par {', '.join(users)}")
         await self._repo.delete_file(file_id)

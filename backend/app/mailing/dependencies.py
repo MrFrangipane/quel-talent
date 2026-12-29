@@ -15,11 +15,13 @@ from app.mailing.domain.repositories.campaign_repository import MailCampaignRepo
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
+from app.mailing.domain.services.mail_media import MailMedia
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailIdentity, MailSender
 from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
+from app.mailing.infrastructure.gateways.library_mail_media import LibraryMailMedia
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
 from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository import (
     SqlAlchemyMailCampaignRepository,
@@ -33,6 +35,8 @@ from app.mailing.infrastructure.persistence.sqlalchemy_template_repository impor
 )
 from app.mailing.infrastructure.rendering.mjml_mail_renderer import MjmlMailRenderer
 from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
+from app.media.domain.services.media_links import MediaLinks
+from app.media.infrastructure.persistence.sqlalchemy_media_repository import SqlAlchemyMediaRepository
 from app.shared.dependencies import get_db_session, get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.shared.persistence.sqlalchemy_database import async_session_factory
@@ -59,6 +63,11 @@ async def get_mail_suppression_repo(
     return SqlAlchemyMailSuppressionRepository(session)
 
 
+async def get_mail_media(session: Annotated[AsyncSession, Depends(get_db_session)]) -> MailMedia:
+    # Built here: `app.media.dependencies` already imports this module.
+    return LibraryMailMedia(SqlAlchemyMediaRepository(session), MediaLinks(settings.home_url))
+
+
 async def get_mail_audience(
     event_repo: Annotated[EventRepository, Depends(get_event_repo)],
     occurrence_repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
@@ -67,9 +76,10 @@ async def get_mail_audience(
     team_repo: Annotated[TeamRepository, Depends(get_team_repo)],
     invitee_repo: Annotated[InviteeRepository, Depends(get_invitee_repo)],
     content_repo: Annotated[ContentRepository, Depends(get_content_repo)],
+    media: Annotated[MailMedia, Depends(get_mail_media)],
 ) -> MailAudience:
     return TicketingMailAudience(
-        event_repo, occurrence_repo, catalog, assignment_repo, team_repo, invitee_repo, content_repo
+        event_repo, occurrence_repo, catalog, assignment_repo, team_repo, invitee_repo, content_repo, media
     )
 
 

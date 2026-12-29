@@ -1,11 +1,15 @@
 import re
 import secrets
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import PurePath
 
 MAX_NAME_LENGTH = 80
+
+# In a template, `media.items` would be the method, not the file.
+_RESERVED_KEYS = {name for name in dir(dict) if not name.startswith("_")}
 
 
 @dataclass
@@ -15,6 +19,7 @@ class MediaFile:
     so the emails already sent keep showing the old one."""
 
     occurrence_id: int
+    key: str  # what templates call it, whatever the edition: `{{ media.equipe_rouge }}`. Never changes.
     token: str
     filename: str  # part of the address: ASCII letters, digits, `-`, `_` and the extension
     media_type: str
@@ -32,6 +37,17 @@ class MediaFile:
 
 def new_media_token() -> str:
     return secrets.token_urlsafe(16)
+
+
+def new_media_key(filename: str, taken: Collection[str]) -> str:
+    """`Equipe-rouge.jpg` gives `equipe_rouge`; a number is added when it is already used."""
+    base = re.sub(r"[^a-z0-9]+", "_", PurePath(filename).stem.lower()).strip("_") or "fichier"
+    if base[0].isdigit():
+        base = f"fichier_{base}"
+    key, number = base, 2
+    while key in taken or key in _RESERVED_KEYS:
+        key, number = f"{base}_{number}", number + 1
+    return key
 
 
 def address_filename(original: str, extension: str) -> str:

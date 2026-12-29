@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from enum import StrEnum
@@ -110,8 +110,11 @@ def field_variables(fields: Iterable[ContentField]) -> list[MailVariable]:
     return list(by_name.values())
 
 
-def allowed_variable_names(fields: Iterable[ContentField] = ()) -> frozenset[str]:
-    """Every name the renderer accepts, with these fields. Dotted; the fields of a list are its items'."""
+def allowed_variable_names(
+    fields: Iterable[ContentField] = (), media_keys: Iterable[str] = ()
+) -> frozenset[str]:
+    """Every name the renderer accepts, with these fields and these files of the media library. Dotted; the
+    fields of a list are its items'."""
     fields = list(fields)
     names = {v.name for v in (*MAIL_VARIABLES, *field_variables(fields))} | {"edition.details"}
     team = {name.removeprefix("team.") for name in names if name.startswith("team.")}
@@ -119,6 +122,7 @@ def allowed_variable_names(fields: Iterable[ContentField] = ()) -> frozenset[str
     names |= {
         f"{sheet}.details.{name}" for sheet in ("team", "teams", "edition") for name in ("label", "value")
     }
+    names |= {f"media.{key}" for key in media_keys}
     # Written by older templates; `edition.…` says the same.
     names |= {"occurrence.name", "occurrence.date", "event.name"}
     return frozenset(names | {name.split(".")[0] for name in names})
@@ -139,6 +143,7 @@ class AudienceOccurrence:
     teams: tuple[RecipientTeam, ...] = ()
     edition: ContentSheet | None = None  # None: nothing was filled in
     fields: tuple[ContentField, ...] = ()
+    media: Mapping[str, str] = field(default_factory=dict)  # addresses of the library's files, by key
 
     @property
     def team_fields(self) -> tuple[ContentField, ...]:
@@ -234,6 +239,7 @@ class RecipientContext:
             "team": self.team.variables() if self.team else no_team_variables(self.occurrence.team_fields),
             "edition": self.occurrence.edition_sheet.variables() | {"date": held_on},
             "teams": [team.variables() for team in self.occurrence.teams],
+            "media": dict(self.occurrence.media),
             "options": list(self.options),
             "order_id": str(self.order_id) if self.order_id is not None else "",
             "waitlist_position": self.waitlist_position if self.waitlist_position is not None else "",

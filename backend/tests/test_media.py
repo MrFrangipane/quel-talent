@@ -9,7 +9,7 @@ from app.legacy_import.infrastructure.persistence.sqlalchemy_legacy_data_store i
     CLEARED_TABLES,
     REPLACED_TABLES,
 )
-from app.media.domain.models.media_file import address_filename
+from app.media.domain.models.media_file import address_filename, new_media_key
 from app.media.infrastructure.files.pillow_media_preparer import MAX_GIF_BYTES, PillowMediaPreparer
 from app.shared.domain.errors import BusinessRuleViolation
 from app.shared.persistence.sqlalchemy_database import Base
@@ -61,6 +61,21 @@ def _path(url: str) -> str:
 )
 def test_the_name_in_the_address_is_safe(original, extension, expected):
     assert address_filename(original, extension) == expected
+
+
+@pytest.mark.parametrize(
+    ("filename", "key"),
+    [
+        ("Equipe-rouge.jpg", "equipe_rouge"),
+        ("plan.png", "plan_3"),
+        ("2026.png", "fichier_2026"),
+        ("__a__.png", "a"),
+        ("items.png", "items_2"),  # `media.items` is a method
+        ("_.png", "fichier"),
+    ],
+)
+def test_the_key_can_be_written_in_a_template(filename, key):
+    assert new_media_key(filename, {"plan", "plan_2"}) == key
 
 
 async def test_photos_are_resized_turned_and_lose_their_metadata():
@@ -147,6 +162,29 @@ async def test_an_uploaded_file_is_listed_and_public(client, organizer, setup_da
 async def test_the_same_file_twice_gets_two_addresses(client, organizer, setup_data):
     first, second = [(await _upload(client, organizer, setup_data["occurrence_id"])).json() for _ in range(2)]
     assert first["url"] != second["url"]
+    assert (first["key"], second["key"]) == ("equipe_rouge", "equipe_rouge_2")
+
+
+async def test_a_template_shows_a_file_by_its_key(client, admin, setup_data):
+    occurrence_id = setup_data["occurrence_id"]
+    template = {"name": "Annonce", "subject": "x", "body_mjml": mjml('<img src="{{ media.equipe_rouge }}">')}
+    refused = await client.post("/api/v1/mail-templates", headers=admin, json=template)
+    assert refused.status_code == 400 and "media" in refused.json()["detail"]  # the library is empty
+
+    first, second = [(await _upload(client, admin, occurrence_id)).json() for _ in range(2)]
+    misspelled = template | {"body_mjml": mjml("{{ media.equipe_roug }}")}
+    refused = await client.post("/api/v1/mail-templates", headers=admin, json=misspelled)
+    assert "equipe_rouge" in refused.json()["detail"]
+    assert (await client.post("/api/v1/mail-templates", headers=admin, json=template)).status_code == 201
+
+    preview = {"subject": "x", "body_mjml": template["body_mjml"], "occurrence_id": occurrence_id}
+    shown = (await client.post("/api/v1/mail-templates/preview", headers=admin, json=preview)).json()
+    assert shown["errors"] == [] and f'src="{first["url"]}"' in shown["html"]
+
+    # Only the file it names is kept.
+    refused = await client.delete(f"/api/v1/media/{first['id']}", headers=admin)
+    assert refused.json()["detail"] == "Ce fichier est utilisé par le modèle Annonce"
+    assert (await client.delete(f"/api/v1/media/{second['id']}", headers=admin)).status_code == 204
 
 
 async def test_upload_refusals(client, organizer, setup_data, monkeypatch):

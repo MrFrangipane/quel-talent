@@ -9424,6 +9424,10 @@
             "type": "integer",
             "title": "Occurrence Id"
           },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
           "filename": {
             "type": "string",
             "title": "Filename"
@@ -9468,6 +9472,7 @@
         "required": [
           "id",
           "occurrence_id",
+          "key",
           "filename",
           "url",
           "media_type",

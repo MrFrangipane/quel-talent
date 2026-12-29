@@ -8,10 +8,14 @@ from app.shared.persistence.sqlalchemy_database import Base
 
 class MediaFileORM(Base):
     __tablename__ = "media_files"
-    __table_args__ = (UniqueConstraint("token", name="uq_media_files_token"),)
+    __table_args__ = (
+        UniqueConstraint("token", name="uq_media_files_token"),
+        UniqueConstraint("key", name="uq_media_files_key"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
+    key: Mapped[str] = mapped_column(String(100), nullable=False)
     token: Mapped[str] = mapped_column(String(64), nullable=False)
     filename: Mapped[str] = mapped_column(String(100), nullable=False)
     media_type: Mapped[str] = mapped_column(String(64), nullable=False)
