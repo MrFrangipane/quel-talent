@@ -32,6 +32,7 @@ import {
   planningConflicts,
   planningDays,
 } from './planning-model';
+import { AddMissionTemplateDialogComponent } from './templates/add-mission-template-dialog.component';
 import { VolunteersDialogComponent } from './volunteers-dialog.component';
 
 /** Who does what, when and where in an edition. Every member reads it; organizers and chiefs edit it. */
@@ -44,6 +45,7 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
     MenuModule,
     ProgressSpinnerModule,
     IconSelectComponent,
+    AddMissionTemplateDialogComponent,
     AssignmentNoteDialogComponent,
     MissionDialogComponent,
     MissionRowComponent,
@@ -76,6 +78,7 @@ export class PlanningWidgetComponent {
   readonly dialogVisible = signal(false);
   readonly editedMission = signal<MissionResponse | null>(null);
   readonly volunteersVisible = signal(false);
+  readonly addingTemplate = signal(false);
 
   readonly missions = computed(() => this.planning()?.missions ?? []);
   /** Only the departments that have missions are worth filtering by. */
@@ -162,6 +165,15 @@ export class PlanningWidgetComponent {
   missionSaved(): void {
     // A new mission that the filter hides would seem lost.
     if (!this.editedMission()) this.onlyGaps.set(false);
+    this.load();
+  }
+
+  /** From a prepared list: all are shown, whatever was filtered. */
+  onTemplateAdded(added: MissionResponse[]): void {
+    const summary = added.length > 1 ? `${added.length} missions ajoutées` : '1 mission ajoutée';
+    this.messageService.add({ severity: 'success', summary, life: 3000 });
+    this.departmentFilter.set(null);
+    this.onlyGaps.set(false);
     this.load();
   }
 

@@ -50,6 +50,14 @@
       }
       @if (canCreate()) {
         <p-button
+          [label]="layout.isMobile() ? 'Liste' : 'Ajouter une liste'"
+          icon="pi pi-list-check"
+          size="small"
+          severity="secondary"
+          ariaLabel="Ajouter une liste de missions"
+          (onClick)="addingTemplate.set(true)"
+        />
+        <p-button
           label="Mission"
           icon="pi pi-plus"
           size="small"
@@ -115,6 +123,15 @@
   [departmentRequired]="!planning()?.can_edit_all"
   (saved)="missionSaved()"
 />
+
+@if (planning(); as planning) {
+  <app-add-mission-template-dialog
+    [(visible)]="addingTemplate"
+    [occurrence]="occurrence()"
+    [planning]="planning"
+    (added)="onTemplateAdded($event)"
+  />
+}
 
 <app-assignment-note-dialog
   [assignment]="noted()?.assignment ?? null"

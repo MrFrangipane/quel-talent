@@ -72,12 +72,12 @@ class Mission:
 
     @property
     def order(self) -> tuple:
-        """Without a day first, then by day; in a day, without a time first, then by time."""
+        """Without a day first, then by day; in a day, without a time first, then by time. Otherwise as they
+        were entered: « Montage » comes before « Démontage »."""
         return (
             self.day or datetime.date.min,
             self.starts_at or datetime.datetime.min,
             self.ends_at or datetime.datetime.max,
-            self.title.casefold(),
             self.id or 0,
         )
 

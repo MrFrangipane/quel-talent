@@ -1,0 +1,225 @@
+<div
+  class="flex flex-column gap-2"
+  cdkDropList
+  cdkDropListLockAxis="y"
+  (cdkDropListDropped)="drop($event)"
+>
+  @for (line of lines(); track line.key) {
+    @if (openKey() === line.key) {
+      <div
+        class="line"
+        cdkDrag
+        [cdkDragDisabled]="true"
+        role="group"
+        [attr.aria-label]="'Mission ' + ($index + 1)"
+        [attr.data-key]="line.key"
+      >
+        <input
+          pInputText
+          class="line__title"
+          maxlength="255"
+          autocomplete="off"
+          enterkeyhint="next"
+          placeholder="Mission"
+          aria-label="Titre"
+          [ngModel]="line.title"
+          (ngModelChange)="update(line, { title: $event })"
+          (keydown.enter)="addAfter($index); $event.preventDefault()"
+          (paste)="paste($index, $event)"
+        />
+        <app-icon-select
+          class="line__department"
+          [options]="store.departments()"
+          [value]="line.departmentId"
+          (valueChange)="update(line, { departmentId: $event })"
+          [showClear]="true"
+          [filter]="store.departments().length > 8"
+          placeholder="Pôle"
+          ariaLabel="Pôle"
+        />
+        <p-select
+          class="line__day"
+          [options]="dayOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="line.daysBefore"
+          (ngModelChange)="update(line, { daysBefore: $event })"
+          placeholder="Sans jour"
+          ariaLabel="Jour"
+          appendTo="body"
+          [fluid]="true"
+        />
+        <input
+          pInputText
+          class="line__start"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          placeholder="Début"
+          aria-label="Début"
+          [ngModel]="line.start"
+          (ngModelChange)="setStart(line, $event)"
+          (focus)="typing.set({ key: line.key, field: 'start' })"
+          (blur)="leaveTime(line, 'start')"
+        />
+        <input
+          pInputText
+          class="line__end"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          placeholder="Fin"
+          aria-label="Fin"
+          [disabled]="!line.start.trim()"
+          [ngModel]="line.end"
+          (ngModelChange)="update(line, { end: $event })"
+          (focus)="typing.set({ key: line.key, field: 'end' })"
+          (blur)="leaveTime(line, 'end')"
+        />
+        <p-select
+          class="line__shifts"
+          [options]="shiftOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="line.everyMinutes"
+          (ngModelChange)="update(line, { everyMinutes: $event })"
+          [disabled]="!hasPeriod(line)"
+          placeholder="Sans créneaux"
+          ariaLabel="Couper en créneaux"
+          appendTo="body"
+          [fluid]="true"
+        />
+        <p-input-number
+          class="line__people"
+          [ngModel]="line.peopleNeeded"
+          (ngModelChange)="update(line, { peopleNeeded: $event })"
+          [min]="1"
+          [max]="999"
+          placeholder="Personnes"
+          ariaLabel="Personnes nécessaires"
+          [fluid]="true"
+        />
+        <input
+          pInputText
+          class="line__place"
+          maxlength="255"
+          autocomplete="off"
+          placeholder="Lieu"
+          aria-label="Lieu"
+          [ngModel]="line.place"
+          (ngModelChange)="update(line, { place: $event })"
+        />
+        @if (hasNote(line)) {
+          <input
+            pInputText
+            class="line__note"
+            maxlength="2000"
+            autocomplete="off"
+            placeholder="Note"
+            aria-label="Note"
+            [ngModel]="line.note"
+            (ngModelChange)="update(line, { note: $event })"
+          />
+        }
+        @if (error(line)) {
+          <small class="line__hint text-red-600" role="alert">{{ error(line) }}</small>
+        } @else if (shifts(line)) {
+          <small class="line__hint text-color-secondary">{{ shifts(line) }}</small>
+        }
+        <div class="line__actions">
+          @if (!hasNote(line)) {
+            <p-button
+              label="Note"
+              icon="pi pi-comment"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              ariaLabel="Ajouter une note"
+              (onClick)="withNote.set(line.key)"
+            />
+          }
+          <p-button
+            label="Retirer"
+            icon="pi pi-trash"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            ariaLabel="Retirer la mission"
+            (onClick)="remove(line)"
+          />
+          <p-button
+            class="ml-auto"
+            label="Fermer"
+            icon="pi pi-chevron-up"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            ariaLabel="Fermer la mission"
+            (onClick)="close(line)"
+          />
+        </div>
+      </div>
+    } @else {
+      <div class="summary" cdkDrag [attr.data-key]="line.key">
+        @if (lines().length > 1) {
+          <button
+            type="button"
+            class="summary__handle"
+            cdkDragHandle
+            title="Glisser pour déplacer"
+            [attr.aria-label]="
+              'Déplacer ' +
+              (line.title.trim() || 'la mission') +
+              ', position ' +
+              ($index + 1) +
+              ' sur ' +
+              lines().length +
+              '. Flèches haut et bas.'
+            "
+            (keydown.arrowup)="moveByKey($event, line, $index, -1)"
+            (keydown.arrowdown)="moveByKey($event, line, $index, 1)"
+          >
+            <i class="pi pi-bars"></i>
+          </button>
+        }
+        <button type="button" class="summary__open" (click)="open(line)">
+          <span class="flex flex-wrap column-gap-3">
+            <span class="font-semibold">{{ line.title.trim() || 'Sans titre' }}</span>
+            @if (store.departmentsById().get(line.departmentId ?? 0); as department) {
+              <span class="text-color-secondary">
+                <i class="pi {{ department.icon }} text-xs mr-1"></i>{{ department.name }}
+              </span>
+            }
+          </span>
+          <span class="flex flex-wrap column-gap-3 text-sm text-color-secondary">
+            @for (part of summary(line); track $index) {
+              <span>{{ part }}</span>
+            }
+          </span>
+          @if (line.note) {
+            <span class="block text-sm">{{ line.note }}</span>
+          }
+          @if (error(line)) {
+            <span class="block text-sm text-red-600">{{ error(line) }}</span>
+          }
+        </button>
+        <p-button
+          icon="pi pi-times"
+          severity="secondary"
+          [text]="true"
+          [rounded]="true"
+          [ariaLabel]="'Retirer la mission ' + line.title"
+          (onClick)="remove(line)"
+        />
+      </div>
+    }
+  }
+</div>
+<p-button
+  label="Ajouter une mission"
+  icon="pi pi-plus"
+  size="small"
+  severity="secondary"
+  [outlined]="true"
+  (onClick)="addAfter(lines().length - 1)"
+/>

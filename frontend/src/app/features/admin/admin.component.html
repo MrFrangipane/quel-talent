@@ -40,6 +40,17 @@
           }
         </p-tabpanel>
       }
+      <!-- ── LISTS TO ADD TO AN EVENT ───── -->
+      @if (shows('templates')) {
+        <p-tabpanel value="templates">
+          @for (version of [dataVersion()]; track version) {
+            <div class="flex flex-column gap-3 md:gap-4">
+              <app-task-templates-card />
+              <app-mission-templates-card />
+            </div>
+          }
+        </p-tabpanel>
+      }
       <!-- ── FINANCE REFERENCE DATA ───── -->
       @if (shows('finance')) {
         <p-tabpanel value="finance">

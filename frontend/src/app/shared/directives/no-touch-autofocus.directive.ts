@@ -3,7 +3,7 @@ import { Dialog } from 'primeng/dialog';
 import { Select } from 'primeng/select';
 
 /** True on touch-first devices, where focusing a field pops the on-screen keyboard. */
-const IS_TOUCH_DEVICE =
+export const IS_TOUCH_DEVICE =
   typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 /**

@@ -231,6 +231,7 @@ def test_the_legacy_import_empties_every_table_pointing_to_what_it_replaces():
         for table in Base.metadata.tables.values()
         for key in table.foreign_keys
         if key.column.table.name in REPLACED_TABLES
+        and key.ondelete != "SET NULL"  # those stay, and forget what they pointed to
     }
     assert pointing <= handled
 

@@ -5,9 +5,9 @@ from app.planning.application.assignees import find_assignee
 from app.planning.application.dto.planning_dto import (
     AssignmentNoteRequest,
     AssignRequest,
+    MissionBatchRequest,
     MissionRequest,
     MissionResponse,
-    MissionSeriesRequest,
     parse_time,
     to_mission_response,
 )
@@ -59,25 +59,26 @@ class _MissionCommand:
         return to_mission_response(await self._missions.find_mission_by_id(mission_id))
 
 
-class CreateMissionCommand(_MissionCommand):
-    async def execute(self, occurrence_id: int, body: MissionRequest) -> MissionResponse | None:
+class CreateMissionsCommand(_MissionCommand):
+    """The missions that are asked for; those with `every_minutes` are cut into shifts."""
+
+    async def execute(self, occurrence_id: int, body: MissionBatchRequest) -> list[MissionResponse] | None:
         if not await self._directory.occurrence_exists(occurrence_id):
             return None
-        (await self._editor(occurrence_id)).check_can_edit(body.department_id)
-        mission = Mission(occurrence_id=occurrence_id, title=body.title)
-        await self._fill(mission, body)
-        return to_mission_response(await self._missions.save_mission(mission))
-
-
-class CreateMissionSeriesCommand(_MissionCommand):
-    async def execute(self, occurrence_id: int, body: MissionSeriesRequest) -> list[MissionResponse] | None:
-        if not await self._directory.occurrence_exists(occurrence_id):
-            return None
-        (await self._editor(occurrence_id)).check_can_edit(body.department_id)
-        period = Mission(occurrence_id=occurrence_id, title=body.title)
-        await self._fill(period, body)
-        shifts = period.split(datetime.timedelta(minutes=body.every_minutes))
-        return [to_mission_response(await self._missions.save_mission(shift)) for shift in shifts]
+        editor = await self._editor(occurrence_id)
+        for item in body.missions:
+            editor.check_can_edit(item.department_id)
+        created = []
+        for item in body.missions:
+            mission = Mission(occurrence_id=occurrence_id, title=item.title)
+            await self._fill(mission, item)
+            if item.every_minutes is None:
+                shifts = [mission]
+            else:
+                shifts = mission.split(datetime.timedelta(minutes=item.every_minutes))
+            for shift in shifts:
+                created.append(to_mission_response(await self._missions.save_mission(shift)))
+        return created
 
 
 class UpdateMissionCommand(_MissionCommand):

@@ -69,3 +69,52 @@ class TaskORM(Base):
     note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     done_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
     done_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"), nullable=True)
+
+
+class TaskTemplateORM(Base):
+    __tablename__ = "task_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class TaskTemplateLineORM(Base):
+    __tablename__ = "task_template_lines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    template_id: Mapped[int] = mapped_column(ForeignKey("task_templates.id"), nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    # The legacy import replaces the departments: the templates must outlive them.
+    department_id: Mapped[int | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL"), nullable=True
+    )
+    days_before: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+
+
+class MissionTemplateORM(Base):
+    __tablename__ = "mission_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class MissionTemplateLineORM(Base):
+    __tablename__ = "mission_template_lines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    template_id: Mapped[int] = mapped_column(ForeignKey("mission_templates.id"), nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    # As for the task templates.
+    department_id: Mapped[int | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL"), nullable=True
+    )
+    days_before: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    start_time: Mapped[datetime.time | None] = mapped_column(Time, nullable=True)
+    end_time: Mapped[datetime.time | None] = mapped_column(Time, nullable=True)
+    every_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    place: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
+    people_needed: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")

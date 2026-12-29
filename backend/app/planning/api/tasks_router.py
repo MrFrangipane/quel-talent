@@ -6,7 +6,7 @@ from app.identity.dependencies import require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.planning.application.commands.edit_tasks import (
-    CreateTaskCommand,
+    CreateTasksCommand,
     DeleteTaskCommand,
     SetTaskAssigneeCommand,
     SetTaskDoneCommand,
@@ -15,6 +15,7 @@ from app.planning.application.commands.edit_tasks import (
 from app.planning.application.dto.task_dto import (
     MyTasksResponse,
     TaskAssigneeRequest,
+    TaskBatchRequest,
     TaskDoneRequest,
     TaskListResponse,
     TaskRequest,
@@ -67,7 +68,23 @@ async def get_tasks(occurrence_id: int, user: Reader, tasks: Tasks, directory: D
 async def create_task(
     occurrence_id: int, body: TaskRequest, user: Reader, tasks: Tasks, directory: Directory
 ):
-    command = CreateTaskCommand(tasks, directory, user.id, _manages(user))
+    command = CreateTasksCommand(tasks, directory, user.id, _manages(user))
+    result = await command.execute(occurrence_id, TaskBatchRequest(tasks=[body]))
+    if result is None:
+        raise _OCCURRENCE_NOT_FOUND
+    return result[0]
+
+
+@tasks_router.post(
+    "/occurrences/{occurrence_id}/tasks/batch",
+    response_model=list[TaskResponse],
+    status_code=status.HTTP_201_CREATED,
+    operation_id="create_tasks",
+)
+async def create_tasks(
+    occurrence_id: int, body: TaskBatchRequest, user: Reader, tasks: Tasks, directory: Directory
+):
+    command = CreateTasksCommand(tasks, directory, user.id, _manages(user))
     result = await command.execute(occurrence_id, body)
     if result is None:
         raise _OCCURRENCE_NOT_FOUND

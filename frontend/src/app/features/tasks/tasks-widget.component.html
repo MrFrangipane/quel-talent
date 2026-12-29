@@ -24,6 +24,17 @@
         (click)="onlyUnassigned.set(!onlyUnassigned())"
       ></button>
     }
+    @if (canCreate()) {
+      <p-button
+        class="md:ml-auto"
+        label="Ajouter une liste"
+        icon="pi pi-list-check"
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="addingTemplate.set(true)"
+      />
+    }
   </div>
 
   @if (canCreate()) {
@@ -163,6 +174,15 @@
 </section>
 
 <app-undo-tick [(task)]="justDone" (undo)="tick($event, false)" />
+
+@if (list(); as list) {
+  <app-add-task-template-dialog
+    [(visible)]="addingTemplate"
+    [occurrence]="occurrence()"
+    [list]="list"
+    (added)="onTemplateAdded($event)"
+  />
+}
 
 <app-task-dialog
   [(task)]="edited"

@@ -28,6 +28,7 @@ import { canEdit, PersonOption } from '../planning/planning-model';
 import { TaskDialogComponent } from './task-dialog.component';
 import { doneTasks, dueShortcuts, groupName, taskGroups } from './task-model';
 import { TaskRowComponent } from './task-row.component';
+import { AddTaskTemplateDialogComponent } from './templates/add-task-template-dialog.component';
 import { UndoTickComponent } from './undo-tick.component';
 
 /** What is to be done for an edition, and before when. Every member reads it; organizers and chiefs edit it. */
@@ -41,6 +42,7 @@ import { UndoTickComponent } from './undo-tick.component';
     MenuModule,
     ProgressSpinnerModule,
     IconSelectComponent,
+    AddTaskTemplateDialogComponent,
     TaskDialogComponent,
     TaskRowComponent,
     UndoTickComponent,
@@ -67,6 +69,7 @@ export class TasksWidgetComponent {
   /** The task whose search field is open. */
   readonly assigningId = signal<number | null>(null);
   readonly personMenu = signal<MenuItem[]>([]);
+  readonly addingTemplate = signal(false);
   readonly edited = signal<TaskResponse | null>(null);
   readonly justDone = signal<TaskResponse | null>(null);
 
@@ -193,6 +196,13 @@ export class TasksWidgetComponent {
         this.error(error);
       },
     });
+  }
+
+  /** From a prepared list: all are shown, whatever was filtered. */
+  onTemplateAdded(added: TaskResponse[]): void {
+    this.changeTasks((tasks) => [...tasks, ...added]);
+    this.departmentFilter.set(null);
+    this.added.set(added.length > 1 ? `${added.length} tâches ajoutées.` : '1 tâche ajoutée.');
   }
 
   tick(task: TaskResponse, isDone: boolean): void {

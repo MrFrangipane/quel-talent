@@ -28,6 +28,12 @@ export const ADMIN_TABS: AdminTab[] = [
     permission: Permission.Manage_configuration,
   },
   {
+    value: 'templates',
+    label: 'Listes',
+    icon: 'pi pi-list-check',
+    permission: Permission.Manage_planning,
+  },
+  {
     value: 'finance',
     label: 'Données comptables',
     icon: 'pi pi-database',

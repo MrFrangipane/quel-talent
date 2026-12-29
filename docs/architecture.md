@@ -121,6 +121,10 @@ have no account. A volunteer belongs to the association, and may be linked to on
 - **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
 - **Tasks.** What is due before a date, when a mission happens at a time. One person is in charge, a volunteer too. Rights
   are those of the missions, and whoever is in charge may also tick their task (`TaskAccess`).
+- **Premade lists.** A `TaskTemplate` or a `MissionTemplate` holds tasks or missions dated from the day of the event
+  (`days_before`), kept in *Configuration › Listes*. The frontend gives its lines their dates, shows them, and creates those
+  that were kept (`create_tasks`, `create_missions`: all or none). A mission line with `every_minutes` is cut into
+  shifts then. Nothing links them afterwards. The screens share `features/templates/`.
 - **On paper.** `planning/:occurrenceId/print` is the planning by moment or by person (with their open tasks), in A4. The
   print rules that hide the app around a page are in `styles.scss`.
 - **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only

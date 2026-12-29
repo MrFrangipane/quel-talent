@@ -96,7 +96,7 @@ export function planningDays<T extends MissionResponse>(
 }
 
 /** « 14:00 – 18:00 », « À partir de 16:30 », or empty. */
-export function missionTime(mission: MissionResponse): string {
+export function missionTime(mission: { start?: string; end?: string }): string {
   if (!mission.start) return '';
   return mission.end ? `${mission.start} – ${mission.end}` : `À partir de ${mission.start}`;
 }

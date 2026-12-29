@@ -34,6 +34,7 @@ import {
   InviteesClient,
   MailCampaignsClient,
   MailTemplatesClient,
+  MissionTemplatesClient,
   MediaClient,
   MaintenanceClient,
   OccurrencesClient,
@@ -46,6 +47,7 @@ import {
   TeamsClient,
   UsersClient,
   TasksClient,
+  TaskTemplatesClient,
   VolunteersClient,
 } from './core/api/api-client';
 import { AuthService } from './core/auth/auth.service';
@@ -88,6 +90,7 @@ export const appConfig: ApplicationConfig = {
     InviteesClient,
     MailCampaignsClient,
     MailTemplatesClient,
+    MissionTemplatesClient,
     MediaClient,
     MaintenanceClient,
     OccurrencesClient,
@@ -98,6 +101,7 @@ export const appConfig: ApplicationConfig = {
     ReportingClient,
     SurveysClient,
     TasksClient,
+    TaskTemplatesClient,
     TeamsClient,
     UsersClient,
     VolunteersClient,

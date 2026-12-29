@@ -3,6 +3,7 @@ import uuid
 from app.planning.application.assignees import find_assignee
 from app.planning.application.dto.task_dto import (
     TaskAssigneeRequest,
+    TaskBatchRequest,
     TaskDoneRequest,
     TaskRequest,
     TaskResponse,
@@ -42,15 +43,19 @@ class _TaskCommand:
         task.note = body.note
 
 
-class CreateTaskCommand(_TaskCommand):
-    async def execute(self, occurrence_id: int, body: TaskRequest) -> TaskResponse | None:
+class CreateTasksCommand(_TaskCommand):
+    async def execute(self, occurrence_id: int, body: TaskBatchRequest) -> list[TaskResponse] | None:
         if not await self._directory.occurrence_exists(occurrence_id):
             return None
         access = await self._access(occurrence_id)
-        access.editor.check_can_edit(body.department_id)
-        task = Task(occurrence_id=occurrence_id, title=body.title)
-        await self._fill(task, body)
-        return access.to_response(await self._tasks.save_task(task))
+        for item in body.tasks:
+            access.editor.check_can_edit(item.department_id)
+        created = []
+        for item in body.tasks:
+            task = Task(occurrence_id=occurrence_id, title=item.title)
+            await self._fill(task, item)
+            created.append(access.to_response(await self._tasks.save_task(task)))
+        return created
 
 
 class UpdateTaskCommand(_TaskCommand):

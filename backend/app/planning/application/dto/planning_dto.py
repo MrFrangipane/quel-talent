@@ -11,6 +11,8 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Line = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
 Emoji = Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)]
+PeopleNeeded = Annotated[int, Field(ge=1, le=999)]
+ShiftMinutes = Annotated[int, Field(ge=5, le=1440)]
 # Clock time without a date nor a time zone.
 ClockTime = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 
@@ -30,14 +32,26 @@ class MissionRequest(BaseModel):
     start: ClockTime | None = None
     end: ClockTime | None = None
     place: Line = ""
-    people_needed: int | None = Field(default=None, ge=1, le=999)
+    people_needed: PeopleNeeded | None = None
     note: Note = ""
 
 
 class MissionSeriesRequest(MissionRequest):
     """The period from `start` to `end`, cut into missions of `every_minutes`."""
 
-    every_minutes: int = Field(ge=5, le=1440)
+    every_minutes: ShiftMinutes
+
+
+class MissionBatchItem(MissionRequest):
+    """A mission, or a period to cut like a series."""
+
+    every_minutes: ShiftMinutes | None = None
+
+
+class MissionBatchRequest(BaseModel):
+    """Several at once, from a template: all are created, or none."""
+
+    missions: list[MissionBatchItem] = Field(min_length=1, max_length=100)
 
 
 class AssignRequest(BaseModel):
@@ -125,7 +139,7 @@ def parse_time(value: str | None) -> datetime.time | None:
     return datetime.time.fromisoformat(value) if value else None
 
 
-def _format_time(value: datetime.time | None) -> str | None:
+def format_time(value: datetime.time | None) -> str | None:
     return value.strftime("%H:%M") if value else None
 
 
@@ -150,8 +164,8 @@ def to_mission_response(mission: Mission) -> MissionResponse:
         title=mission.title,
         department_id=mission.department_id,
         day=mission.day,
-        start=_format_time(mission.start),
-        end=_format_time(mission.end),
+        start=format_time(mission.start),
+        end=format_time(mission.end),
         place=mission.place,
         people_needed=mission.people_needed,
         note=mission.note,

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -7,8 +8,7 @@ from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.planning.application.commands.edit_missions import (
     AssignCommand,
-    CreateMissionCommand,
-    CreateMissionSeriesCommand,
+    CreateMissionsCommand,
     DeleteMissionCommand,
     SetAssignmentNoteCommand,
     UnassignCommand,
@@ -18,6 +18,8 @@ from app.planning.application.commands.save_volunteer import SaveVolunteerComman
 from app.planning.application.dto.planning_dto import (
     AssignmentNoteRequest,
     AssignRequest,
+    MissionBatchItem,
+    MissionBatchRequest,
     MissionRequest,
     MissionResponse,
     MissionSeriesRequest,
@@ -82,11 +84,7 @@ async def get_planning(occurrence_id: int, user: Reader, missions: Missions, dir
 async def create_mission(
     occurrence_id: int, body: MissionRequest, user: Reader, missions: Missions, directory: Directory
 ):
-    command = CreateMissionCommand(missions, directory, user.id, _manages(user))
-    result = await command.execute(occurrence_id, body)
-    if result is None:
-        raise _OCCURRENCE_NOT_FOUND
-    return result
+    return (await _create(occurrence_id, [body], user, missions, directory))[0]
 
 
 @planning_router.post(
@@ -98,7 +96,30 @@ async def create_mission(
 async def create_mission_series(
     occurrence_id: int, body: MissionSeriesRequest, user: Reader, missions: Missions, directory: Directory
 ):
-    command = CreateMissionSeriesCommand(missions, directory, user.id, _manages(user))
+    return await _create(occurrence_id, [body], user, missions, directory)
+
+
+@planning_router.post(
+    "/occurrences/{occurrence_id}/missions/batch",
+    response_model=list[MissionResponse],
+    status_code=status.HTTP_201_CREATED,
+    operation_id="create_missions",
+)
+async def create_missions(
+    occurrence_id: int, body: MissionBatchRequest, user: Reader, missions: Missions, directory: Directory
+):
+    return await _create(occurrence_id, body.missions, user, missions, directory)
+
+
+async def _create(
+    occurrence_id: int,
+    items: Sequence[MissionRequest],
+    user: User,
+    missions: MissionRepository,
+    directory: PlanningDirectory,
+) -> list[MissionResponse]:
+    body = MissionBatchRequest(missions=[MissionBatchItem(**item.model_dump()) for item in items])
+    command = CreateMissionsCommand(missions, directory, user.id, _manages(user))
     result = await command.execute(occurrence_id, body)
     if result is None:
         raise _OCCURRENCE_NOT_FOUND

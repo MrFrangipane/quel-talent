@@ -1,0 +1,109 @@
+<p-dialog
+  header="Ajouter une liste"
+  [modal]="true"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  appBackCloses
+  styleClass="phone-fullscreen"
+>
+  @if (templates(); as templates) {
+    @if (templates.length) {
+      <div class="flex flex-column gap-3">
+        <p-select
+          [options]="templates"
+          optionLabel="name"
+          [ngModel]="template()"
+          (ngModelChange)="template.set($event)"
+          placeholder="Choisir une liste"
+          ariaLabel="Liste à ajouter"
+          appendTo="body"
+          [fluid]="true"
+        />
+        @if (template()) {
+          @if (rows().length > 1) {
+            <div>
+              <p-button
+                [label]="checked().size < rows().length ? 'Tout cocher' : 'Tout décocher'"
+                size="small"
+                severity="secondary"
+                [text]="true"
+                (onClick)="toggleAll()"
+              />
+            </div>
+          }
+          @for (row of rows(); track $index) {
+            <div class="flex align-items-start gap-3">
+              <p-checkbox
+                [inputId]="'template-line-' + $index"
+                [binary]="true"
+                [ngModel]="checked().has($index)"
+                (ngModelChange)="toggle($index, $event)"
+              />
+              <label
+                [for]="'template-line-' + $index"
+                class="flex-1 cursor-pointer"
+                style="min-width: 0; overflow-wrap: anywhere"
+              >
+                <span class="font-semibold">{{ row.title }}</span>
+                <span class="flex flex-wrap column-gap-3 text-sm text-color-secondary">
+                  @if (row.when) {
+                    <span [class.text-red-600]="row.isPast">
+                      <i class="pi pi-calendar text-xs mr-1"></i>{{ row.when
+                      }}{{ row.isPast ? ', déjà passé' : '' }}
+                    </span>
+                  }
+                  @if (row.department; as department) {
+                    <span
+                      ><i class="pi {{ department.icon }} text-xs mr-1"></i
+                      >{{ department.name }}</span
+                    >
+                  }
+                  @for (detail of row.details; track detail) {
+                    <span>{{ detail }}</span>
+                  }
+                  @if (row.exists) {
+                    <span class="font-semibold">Déjà dans l'évènement</span>
+                  }
+                </span>
+                @if (row.note) {
+                  <span class="block text-sm">{{ row.note }}</span>
+                }
+              </label>
+            </div>
+          } @empty {
+            <p class="m-0">Cette liste n'a rien pour vos pôles.</p>
+          }
+          @if (rows().length && hiddenCount()) {
+            <p class="m-0 text-sm text-color-secondary">
+              Seules les {{ noun() }}s de vos pôles sont proposées.
+            </p>
+          }
+        }
+      </div>
+    } @else {
+      <p class="m-0">
+        Aucune liste n'est prête.
+        @if (editsAll()) {
+          <a routerLink="/admin" [queryParams]="{ tab: 'templates' }"
+            >En préparer une dans la Configuration</a
+          >
+        } @else {
+          Un organisateur peut en préparer dans la Configuration.
+        }
+      </p>
+    }
+  } @else {
+    <p-progress-spinner />
+  }
+  <ng-template #footer>
+    @if (template()) {
+      <p-button
+        [label]="addLabel()"
+        icon="pi pi-plus"
+        [loading]="saving()"
+        [disabled]="!checked().size"
+        (onClick)="add.emit(checked())"
+      />
+    }
+  </ng-template>
+</p-dialog>

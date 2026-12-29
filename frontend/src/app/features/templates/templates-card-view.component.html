@@ -1,0 +1,84 @@
+<p-card [header]="title()">
+  <div class="flex align-items-start justify-content-between gap-3 mb-3">
+    <p class="m-0 text-sm text-color-secondary">
+      {{ intro() }} Modifier une liste ne change pas les évènements qui l'ont déjà reçue.
+    </p>
+    <p-button
+      class="flex-shrink-0"
+      label="Nouvelle liste"
+      icon="pi pi-plus"
+      size="small"
+      (onClick)="card().openNew()"
+    />
+  </div>
+  <p-table [value]="card().items()" [loading]="card().loading()" [stripedRows]="true">
+    <ng-template #header>
+      <tr>
+        <th>Nom</th>
+        <th>{{ linesLabel() }}</th>
+        <th style="width: 7rem"></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.lines.length }}</td>
+        <td class="white-space-nowrap">
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [ariaLabel]="'Modifier la liste ' + item.name"
+            (onClick)="card().openEdit(item)"
+          />
+          <p-button
+            icon="pi pi-trash"
+            [text]="true"
+            severity="danger"
+            [ariaLabel]="'Supprimer la liste ' + item.name"
+            (onClick)="card().confirmDelete(item)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="3">Aucune liste</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-card>
+
+<p-dialog
+  [header]="card().editing() ? 'Modifier la liste' : 'Nouvelle liste'"
+  [modal]="true"
+  [visible]="card().dialogVisible()"
+  (visibleChange)="card().dialogVisible.set($event)"
+  appBackCloses
+  [unsavedChanges]="card().changed()"
+  styleClass="phone-fullscreen phone-fullscreen--xl"
+>
+  <div class="flex flex-column gap-3">
+    <label class="flex flex-column gap-1">
+      <span>Nom</span>
+      <input
+        pInputText
+        maxlength="255"
+        autocomplete="off"
+        [placeholder]="namePlaceholder()"
+        [ngModel]="card().form().name"
+        (ngModelChange)="card().updateForm('name', $event)"
+      />
+    </label>
+    @for (opening of [card().opening()]; track opening) {
+      <ng-container [ngTemplateOutlet]="editor()" />
+    }
+  </div>
+  <ng-template #footer>
+    <p-button
+      label="Enregistrer"
+      [loading]="card().saving()"
+      [disabled]="!card().valid()"
+      (onClick)="card().save()"
+    />
+  </ng-template>
+</p-dialog>
