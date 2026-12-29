@@ -38,68 +38,7 @@ export type GroupRequest =
     CheckboxModule,
     DialogModule,
   ],
-  template: `
-    <p-dialog
-      [header]="title()"
-      [modal]="true"
-      [visible]="!!request()"
-      (visibleChange)="!$event && request.set(null)"
-      appBackCloses
-      styleClass="phone-fullscreen phone-fullscreen--md"
-      [focusOnShow]="false"
-    >
-      <form class="flex flex-column gap-3" (ngSubmit)="submit()">
-        <div class="flex flex-column gap-1">
-          <label for="group-name" class="text-sm font-semibold">
-            {{ adding() ? 'Groupe (facultatif)' : 'Groupe' }}
-          </label>
-          <p-autocomplete
-            inputId="group-name"
-            name="group"
-            [ngModel]="text()"
-            (ngModelChange)="text.set($event ?? '')"
-            [suggestions]="suggestions()"
-            (completeMethod)="suggest($event.query)"
-            [dropdown]="groups().length > 0"
-            dropdownAriaLabel="Voir tous les groupes"
-            [showEmptyMessage]="false"
-            [placeholder]="placeholder()"
-            [maxlength]="maxLength"
-            [disabled]="none()"
-            [fluid]="true"
-            appendTo="body"
-          />
-        </div>
-        @if (canClear()) {
-          <div class="flex align-items-center gap-2">
-            <p-checkbox
-              inputId="group-none"
-              name="none"
-              [binary]="true"
-              [ngModel]="none()"
-              (ngModelChange)="none.set($event)"
-            />
-            <label for="group-none" class="text-sm">Sans groupe</label>
-          </div>
-        }
-        <div class="flex justify-content-end gap-2">
-          <p-button
-            type="button"
-            label="Annuler"
-            severity="secondary"
-            [text]="true"
-            (onClick)="request.set(null)"
-          />
-          <p-button
-            type="submit"
-            [label]="adding() ? 'Ajouter' : 'Appliquer'"
-            [disabled]="!valid()"
-            [loading]="saving()"
-          />
-        </div>
-      </form>
-    </p-dialog>
-  `,
+  templateUrl: './invitee-group-dialog.component.html',
 })
 export class InviteeGroupDialogComponent {
   /** Who the group is for; null closes the dialog. */

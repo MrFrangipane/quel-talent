@@ -1,0 +1,62 @@
+<app-proof-editor-frame [proofId]="proof().id" [pageCount]="proof().page_count" kind="income">
+  <div class="flex flex-column gap-2 w-full">
+    <app-proof-occurrence-fields
+      idPrefix="income-editor"
+      [(eventId)]="eventId"
+      [(occurrenceId)]="occurrenceId"
+    />
+    <p-iftalabel>
+      <p-input-number
+        inputId="income-editor-amount"
+        [(ngModel)]="amount"
+        mode="currency"
+        currency="EUR"
+        locale="fr-FR"
+        [fluid]="true"
+      />
+      <label for="income-editor-amount">Montant</label>
+    </p-iftalabel>
+    <p-iftalabel>
+      <input pInputText id="income-editor-description" [(ngModel)]="description" class="w-full" />
+      <label for="income-editor-description">Description</label>
+    </p-iftalabel>
+    <p-iftalabel>
+      <p-date-picker
+        inputId="income-editor-date"
+        [(ngModel)]="date"
+        [readonlyInput]="true"
+        [showButtonBar]="true"
+        dateFormat="dd/mm/yy"
+        appendTo="body"
+        [fluid]="true"
+      />
+      <label for="income-editor-date">Date</label>
+    </p-iftalabel>
+    <p-iftalabel>
+      <app-icon-select
+        inputId="income-editor-department"
+        [options]="store.departments()"
+        [(value)]="departmentId"
+        [showClear]="true"
+        placeholder="Recette générale"
+      />
+      <label for="income-editor-department">Pôle</label>
+    </p-iftalabel>
+    <p-iftalabel>
+      <app-icon-select
+        inputId="income-editor-type"
+        [options]="store.incomeTypes()"
+        [(value)]="incomeTypeId"
+      />
+      <label for="income-editor-type">Type de recette</label>
+    </p-iftalabel>
+
+    <app-proof-editor-actions
+      [deleted]="proof().is_deleted"
+      [valid]="!!occurrenceId && !!incomeTypeId && !!description.trim() && !!date"
+      [saving]="saving()"
+      (save)="save()"
+      (toggleDeleted)="toggleDeleted()"
+    />
+  </div>
+</app-proof-editor-frame>

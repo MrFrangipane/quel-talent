@@ -23,74 +23,7 @@ import { ProofDraft } from './proof-draft';
     IconSelectComponent,
   ],
   host: { class: 'flex flex-column gap-4' },
-  template: `
-    <p-floatlabel>
-      <input pInputText id="submit-description" class="w-full" [(ngModel)]="draft().description" />
-      <label for="submit-description">Description</label>
-    </p-floatlabel>
-    <div class="grid">
-      <div class="col-12 md:col-6 pt-4">
-        <p-floatlabel>
-          <app-icon-select
-            inputId="submit-department"
-            [options]="store.departments()"
-            [(value)]="draft().departmentId"
-            [showClear]="kind() === 'income'"
-          />
-          <label for="submit-department">
-            {{ kind() === 'income' ? 'Pôle (optionnel)' : 'Pôle' }}
-          </label>
-        </p-floatlabel>
-        @if (kind() === 'income') {
-          <small class="block mt-1 text-color-secondary">
-            Vide : recette générale (billetterie, subvention…). Un pôle seulement s'il peut
-            réutiliser cet argent (merch, bar…).
-          </small>
-        }
-      </div>
-      <div class="col-12 md:col-6 pt-4">
-        <p-floatlabel>
-          <app-icon-select inputId="submit-type" [options]="types()" [(value)]="draft().typeId" />
-          <label for="submit-type">Type</label>
-        </p-floatlabel>
-      </div>
-      <div class="col-12 md:col-6 pt-4">
-        <p-floatlabel>
-          <p-input-number
-            inputId="submit-amount"
-            [(ngModel)]="draft().amount"
-            mode="currency"
-            currency="EUR"
-            locale="fr-FR"
-            [fluid]="true"
-          />
-          <label for="submit-amount">Montant</label>
-        </p-floatlabel>
-      </div>
-      <div class="col-12 md:col-6 pt-4">
-        <p-floatlabel>
-          <p-date-picker
-            inputId="submit-date"
-            [(ngModel)]="draft().date"
-            [readonlyInput]="true"
-            [showButtonBar]="true"
-            dateFormat="dd/mm/yy"
-            appendTo="body"
-            [fluid]="true"
-          />
-          <label for="submit-date">Date</label>
-        </p-floatlabel>
-      </div>
-    </div>
-    @if (kind() === 'expense') {
-      <div class="flex align-items-center">
-        <p-checkbox inputId="submit-internal" [binary]="true" [(ngModel)]="draft().isInternal" />
-        <label for="submit-internal" class="ml-2">
-          Dépense interne (faite avec le compte de l'asso)
-        </label>
-      </div>
-    }
-  `,
+  templateUrl: './proof-draft-fields.component.html',
 })
 export class ProofDraftFieldsComponent {
   readonly store = inject(ReferenceDataStore);

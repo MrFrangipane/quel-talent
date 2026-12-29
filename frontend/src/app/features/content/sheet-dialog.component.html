@@ -1,0 +1,167 @@
+<p-dialog
+  [header]="isTeam() ? 'Équipe' : 'Édition'"
+  [modal]="true"
+  [draggable]="false"
+  [visible]="!!sheet()"
+  (visibleChange)="!$event && sheet.set(null)"
+  appBackCloses
+  [unsavedChanges]="dirty()"
+  styleClass="phone-fullscreen"
+  [style]="{ width: '72rem', maxWidth: '96vw' }"
+  [focusOnShow]="false"
+>
+  @if (sheet(); as opened) {
+    <!-- A file dropped beside an image must not replace the page. -->
+    <form
+      class="grid"
+      (ngSubmit)="save()"
+      (dragover)="$event.preventDefault()"
+      (drop)="$event.preventDefault()"
+    >
+      <div class="col-12 lg:col-7 flex flex-column gap-3">
+        <div class="flex flex-column gap-1">
+          <label for="sheet-name" class="text-sm font-semibold">Nom</label>
+          <input
+            pInputText
+            id="sheet-name"
+            name="name"
+            maxlength="255"
+            [ngModel]="core().name"
+            (ngModelChange)="set('name', $event)"
+          />
+        </div>
+
+        <div class="colors">
+          @for (color of colors; track color.key) {
+            <div class="flex flex-column gap-1">
+              <span class="text-sm font-semibold">{{ color.label }}</span>
+              <app-color-field
+                [label]="color.label"
+                [required]="isTeam() && color.key === 'color'"
+                [placeholder]="!isTeam() && color.key !== 'secondary_color' ? 'Défaut' : 'Aucune'"
+                [value]="core()[color.key]"
+                (valueChange)="set(color.key, $event)"
+              />
+            </div>
+          }
+        </div>
+        @if (hardToRead()) {
+          <small class="text-orange-600">
+            Ce texte sera difficile à lire sur ce fond : choisissez des couleurs plus contrastées.
+          </small>
+        }
+
+        <div class="images">
+          @for (image of images; track image.key) {
+            <div class="flex flex-column gap-1">
+              <span class="text-sm font-semibold">{{ image.label }}</span>
+              <app-image-field
+                [label]="image.label"
+                [occurrenceId]="opened.content.occurrence_id"
+                [value]="core()[image.key]"
+                (valueChange)="set(image.key, $event)"
+                (uploadingChange)="uploads.set(uploads() + ($event ? 1 : -1))"
+              />
+            </div>
+          }
+        </div>
+
+        <div class="flex flex-column gap-1">
+          <span class="text-sm font-semibold">Description</span>
+          <app-rich-text-field
+            label="Description"
+            [value]="core().description"
+            (valueChange)="set('description', $event)"
+          />
+        </div>
+
+        @for (field of fields(); track field.key) {
+          <div class="flex flex-column gap-1">
+            <span class="text-sm font-semibold">{{ field.label }}</span>
+            @switch (field.type) {
+              @case (types.Long_text) {
+                <app-rich-text-field
+                  [label]="field.label"
+                  [value]="values()[field.key] ?? ''"
+                  (valueChange)="setValue(field.key, $event)"
+                />
+              }
+              @case (types.Image) {
+                <app-image-field
+                  [label]="field.label"
+                  [occurrenceId]="opened.content.occurrence_id"
+                  [value]="values()[field.key] ?? ''"
+                  (valueChange)="setValue(field.key, $event)"
+                  (uploadingChange)="uploads.set(uploads() + ($event ? 1 : -1))"
+                />
+              }
+              @default {
+                <input
+                  pInputText
+                  [name]="'field-' + field.key"
+                  [type]="field.type === types.Link ? 'url' : 'text'"
+                  [placeholder]="field.type === types.Link ? 'https://…' : ''"
+                  [maxlength]="field.type === types.Link ? 2000 : 500"
+                  [attr.aria-label]="field.label"
+                  [ngModel]="values()[field.key] ?? ''"
+                  (ngModelChange)="setValue(field.key, $event)"
+                />
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <div class="col-12 lg:col-5 flex flex-column gap-2 preview">
+        <span class="text-sm font-semibold">Aperçu dans un email</span>
+        @if (preview(); as mail) {
+          @if (mail.errors.length) {
+            <p-message severity="warn" styleClass="w-full">
+              Le modèle qui sert d'aperçu ne peut pas être affiché. Votre fiche n'est pas en cause :
+              prévenez la personne qui gère les modèles.
+            </p-message>
+          } @else {
+            <app-mail-frame [html]="mail.html" height="32rem" />
+          }
+        } @else {
+          <span class="text-sm font-italic text-color-secondary">Chargement…</span>
+        }
+      </div>
+
+      <div class="col-12 flex flex-column gap-2">
+        @if (problem(); as problem) {
+          <small class="text-red-500">{{ problem }}</small>
+        } @else if (missing().length) {
+          <small class="text-color-secondary">À compléter : {{ missing().join(', ') }}</small>
+        }
+        <div class="flex flex-wrap justify-content-between gap-2">
+          @if (isTeam()) {
+            <p-button
+              label="Supprimer l'équipe"
+              icon="pi pi-trash"
+              severity="danger"
+              [text]="true"
+              (onClick)="remove()"
+            />
+          } @else {
+            <span></span>
+          }
+          <div class="flex gap-2">
+            <p-button
+              label="Annuler"
+              severity="secondary"
+              [text]="true"
+              (onClick)="sheet.set(null)"
+            />
+            <p-button
+              type="submit"
+              label="Enregistrer"
+              [disabled]="!!problem() || uploads() > 0"
+              [loading]="saving()"
+            />
+          </div>
+        </div>
+      </div>
+    </form>
+  }
+</p-dialog>

@@ -1,0 +1,161 @@
+<app-page-frame title="Nouvel envoi" [wide]="true">
+  <div class="flex flex-column gap-3">
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+      <p-button
+        label="Personnes"
+        icon="pi pi-arrow-left"
+        severity="secondary"
+        [text]="true"
+        routerLink="/event-dashboard"
+        [queryParams]="inviteesParams()"
+      />
+      @if (occurrence(); as occurrence) {
+        <span class="font-semibold">{{ references.occurrenceLabel(occurrence.id) }}</span>
+      }
+    </div>
+
+    @if (!occurrence()) {
+      <div class="flex flex-column align-items-start gap-2">
+        <p class="font-italic m-0">
+          Choisissez l'édition dont les invités ou les participants recevront l'email.
+        </p>
+        <p-button
+          label="Choisir un évènement"
+          icon="pi pi-calendar"
+          (onClick)="current.openPicker()"
+        />
+      </div>
+    } @else if (!selection()) {
+      <div class="flex flex-column align-items-start gap-2">
+        <p class="m-0">
+          Les destinataires se choisissent dans Personnes : filtrez la liste ou cochez des
+          personnes, puis « Écrire ».
+        </p>
+        <p-button
+          label="Choisir dans Personnes"
+          icon="pi pi-users"
+          routerLink="/event-dashboard"
+          [queryParams]="inviteesParams()"
+        />
+      </div>
+    } @else if (selection(); as selection) {
+      <div class="flex flex-wrap align-items-center gap-2 text-sm">
+        <span class="text-color-secondary">Destinataires :</span>
+        <span class="font-semibold">{{ selection.description }}</span>
+        <a routerLink="/event-dashboard" [queryParams]="inviteesParams()">Changer</a>
+      </div>
+      <p-stepper [(value)]="step" [linear]="true">
+        <p-step-list>
+          <p-step [value]="1">Modèle et destinataires</p-step>
+          <p-step [value]="2" [disabled]="!canSend()">Envoi</p-step>
+        </p-step-list>
+        <p-step-panels>
+          <p-step-panel [value]="1">
+            <ng-template #content>
+              <div class="flex flex-column gap-3">
+                @if (!templates().length && !templatesLoading()) {
+                  <p class="m-0">
+                    Aucun modèle.
+                    <a routerLink="/mailing/templates/new" [queryParams]="fromSend"
+                      >Créer un modèle</a
+                    >
+                  </p>
+                }
+                <p-select
+                  [options]="templates()"
+                  [ngModel]="templateId()"
+                  (ngModelChange)="chooseTemplate($event)"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="templates().length > 8"
+                  filterBy="name"
+                  placeholder="Choisir un modèle"
+                  [loading]="templatesLoading()"
+                  appendTo="body"
+                  styleClass="w-full md:w-30rem"
+                />
+                @if (template(); as template) {
+                  <div class="text-sm">
+                    <span class="text-color-secondary">Objet :</span> {{ template.subject }}
+                    ·
+                    <a [routerLink]="['/mailing/templates', template.id]" [queryParams]="fromSend"
+                      >Modifier le modèle</a
+                    >
+                  </div>
+                }
+                @if (selection.offerableInviteeIds.length) {
+                  <div class="flex align-items-center gap-2">
+                    <p-checkbox
+                      inputId="mark-offered"
+                      [binary]="true"
+                      [ngModel]="markOffered()"
+                      (ngModelChange)="markOffered.set($event)"
+                    />
+                    <label for="mark-offered">{{ markOfferedLabel() }}</label>
+                  </div>
+                }
+                <div class="flex flex-column gap-2" [class.opacity-60]="summaryLoading()">
+                  @if (summaryError()) {
+                    <p-message severity="error" [text]="summaryError()!" />
+                  } @else if (summary(); as summary) {
+                    <app-recipients-summary [summary]="summary" />
+                  } @else if (summaryLoading()) {
+                    <p-progress-spinner styleClass="w-2rem h-2rem" />
+                  }
+                </div>
+                <div class="flex justify-content-end">
+                  <p-button
+                    label="Suivant"
+                    icon="pi pi-arrow-right"
+                    iconPos="right"
+                    [disabled]="!canSend()"
+                    (onClick)="step.set(2)"
+                  />
+                </div>
+              </div>
+            </ng-template>
+          </p-step-panel>
+
+          <p-step-panel [value]="2">
+            <ng-template #content>
+              <div class="flex flex-column gap-3">
+                <div class="font-semibold">{{ sendHeading() }}</div>
+                <app-template-preview
+                  [preview]="preview()"
+                  [occurrencePicker]="false"
+                  [(contactKey)]="previewContactKey"
+                />
+                <div class="flex flex-wrap justify-content-between gap-2">
+                  <p-button
+                    label="Retour"
+                    icon="pi pi-arrow-left"
+                    severity="secondary"
+                    (onClick)="step.set(1)"
+                  />
+                  <div class="flex flex-wrap align-items-center gap-2">
+                    <app-mail-sender-badge class="mr-2" />
+                    <p-button
+                      label="M'envoyer un test"
+                      icon="pi pi-envelope"
+                      severity="secondary"
+                      [outlined]="true"
+                      [loading]="testing()"
+                      (onClick)="sendTest()"
+                    />
+                    <p-button
+                      [label]="'Envoyer à ' + recipientsLabel()"
+                      icon="pi pi-send"
+                      [loading]="creating()"
+                      [disabled]="!canSend() || creating()"
+                      (onClick)="confirmSend()"
+                    />
+                  </div>
+                </div>
+              </div>
+            </ng-template>
+          </p-step-panel>
+        </p-step-panels>
+      </p-stepper>
+    }
+  </div>
+</app-page-frame>

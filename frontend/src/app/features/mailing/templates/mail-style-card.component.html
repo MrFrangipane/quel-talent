@@ -1,0 +1,95 @@
+<p-card header="Apparence des emails">
+  <p class="mt-0 mb-3 text-sm text-color-secondary">
+    Pour tous les emails à venir. Les couleurs d'une édition (Contenu) et les styles écrits dans un
+    modèle passent avant.
+  </p>
+  @if (style(); as style) {
+    <form class="grid" (ngSubmit)="save()">
+      <div class="col-12 lg:col-7 flex flex-column gap-3">
+        <div class="flex flex-wrap gap-3">
+          <div class="flex flex-column gap-1">
+            <label for="mail-font" class="text-sm font-semibold">Police</label>
+            <p-select
+              inputId="mail-font"
+              name="font"
+              [options]="fonts"
+              [ngModel]="style.font"
+              (ngModelChange)="set({ font: $event })"
+              appendTo="body"
+              [style]="{ width: '14rem' }"
+            >
+              <ng-template #item let-font>
+                <span [style.font-family]="font">{{ font }}</span>
+              </ng-template>
+            </p-select>
+          </div>
+          <div class="flex flex-column gap-1">
+            <label for="mail-text-size" class="text-sm font-semibold">Taille du texte</label>
+            <p-select
+              inputId="mail-text-size"
+              name="text_size"
+              [options]="sizes"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="style.text_size"
+              (ngModelChange)="set({ text_size: $event })"
+              appendTo="body"
+            />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          @for (color of colors; track color.key) {
+            <div class="flex flex-column gap-1">
+              <span class="text-sm font-semibold">{{ color.label }}</span>
+              <app-color-field
+                [label]="color.label"
+                [required]="true"
+                placeholder="#rrggbb"
+                [value]="style[color.key]"
+                (valueChange)="setColor(color.key, $event)"
+              />
+            </div>
+          }
+        </div>
+        @if (!valid()) {
+          <small class="text-red-500"> Une couleur s'écrit #rrggbb, par exemple #fcda25. </small>
+        } @else if (hardToRead()) {
+          <small class="text-orange-600">
+            Ce texte sera difficile à lire sur ce fond : choisissez des couleurs plus contrastées.
+          </small>
+        }
+        <div>
+          <p-button
+            type="submit"
+            label="Enregistrer"
+            icon="pi pi-save"
+            size="small"
+            [disabled]="!valid() || !dirty()"
+            [loading]="saving()"
+          />
+        </div>
+      </div>
+      <div class="col-12 lg:col-5">
+        <div
+          class="border-1 surface-border border-round p-4"
+          aria-label="Exemple"
+          [style.font-family]="style.font"
+          [style.font-size.px]="style.text_size"
+          [style.line-height]="1.5"
+          [style.color]="shown().text_color"
+          [style.background-color]="shown().background_color"
+        >
+          Bonjour Alice,<br />La billetterie est ouverte.
+          <div class="text-center mt-3">
+            <span
+              class="inline-block font-bold sample-button"
+              [style.background-color]="shown().color"
+              [style.color]="buttonText()"
+              >Prendre mon billet</span
+            >
+          </div>
+        </div>
+      </div>
+    </form>
+  }
+</p-card>

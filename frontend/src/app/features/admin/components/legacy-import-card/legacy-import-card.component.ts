@@ -31,72 +31,7 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
     ProgressBarModule,
     LegacyImportReportComponent,
   ],
-  template: `
-    <p-card header="Importer une sauvegarde de l'ancienne application">
-      <div class="flex flex-column gap-3">
-        <p class="m-0 line-height-3">
-          Choisissez le fichier <code>backup-JJ-MM-AAAA.zip</code> produit par l'ancienne
-          application (il contient <code>database.sql</code> et <code>uploads.zip</code>).
-        </p>
-        <p-message severity="warn" icon="pi pi-exclamation-triangle">
-          <div class="line-height-3">
-            Les évènements, occurrences, pôles, budgets, types de dépense et de recette,
-            justificatifs, notes de frais, équipes, participants et questionnaires actuels seront
-            <strong>remplacés</strong> par ceux de la sauvegarde, et l'historique des envois
-            d'emails et les listes d'invités sont <strong>supprimés</strong>.<br />
-            Les utilisateurs, les états de justificatif et les modèles d'email sont conservés&nbsp;;
-            les membres de l'ancienne application qui ne se sont pas encore connectés sont créés
-            avec leurs rôles.
-          </div>
-        </p-message>
-
-        <div class="flex flex-wrap align-items-center gap-3">
-          <p-fileupload
-            #fileUpload
-            mode="basic"
-            [auto]="false"
-            chooseLabel="Choisir une sauvegarde..."
-            chooseIcon="pi pi-folder-open"
-            accept=".zip,application/zip,application/x-zip-compressed"
-            [maxFileSize]="maxFileSize"
-            [disabled]="busy()"
-            (onSelect)="onSelect($event)"
-            (onClear)="file.set(null)"
-          />
-          <p-button
-            label="Importer"
-            icon="pi pi-upload"
-            severity="danger"
-            [disabled]="!file() || busy()"
-            [loading]="busy()"
-            (onClick)="confirmImport()"
-          />
-        </div>
-
-        @if (step() === 'uploading') {
-          <div class="flex flex-column gap-1">
-            <small
-              >Envoi du fichier… {{ uploadedMb() | number: '1.0-0' }} /
-              {{ totalMb() | number: '1.0-0' }} Mo</small
-            >
-            <p-progressbar [value]="progress()" styleClass="upload-progress" />
-          </div>
-        }
-        @if (step() === 'processing') {
-          <div class="flex flex-column gap-1">
-            <small
-              >Import en cours (base de données et justificatifs), ne fermez pas la page…</small
-            >
-            <p-progressbar mode="indeterminate" [style]="{ height: '6px' }" />
-          </div>
-        }
-
-        @if (result(); as report) {
-          <app-legacy-import-report [report]="report" />
-        }
-      </div>
-    </p-card>
-  `,
+  templateUrl: './legacy-import-card.component.html',
   // PrimeNG animates the bar's width over 1s: progress events come faster than that, each one
   // restarting the animation, so the bar lagged far behind its label. It follows them as they come.
   styles: `

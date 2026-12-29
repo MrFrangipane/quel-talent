@@ -1,0 +1,82 @@
+<div class="flex flex-column gap-3">
+  <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="flex flex-column gap-1">
+      <span class="text-color-secondary text-sm"
+        >Emails envoyés aux invités et aux participants de l'édition.</span
+      >
+      <app-mail-sender-badge />
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <p-button
+        label="Modèles"
+        icon="pi pi-file-edit"
+        severity="secondary"
+        [outlined]="true"
+        routerLink="/admin"
+        [queryParams]="{ tab: 'emails' }"
+      />
+      <!-- Recipients are chosen in one place, the invite list, which then opens the new campaign. -->
+      <p-button
+        label="Nouvel envoi"
+        icon="pi pi-send"
+        pTooltip="Choisissez les destinataires dans Personnes, puis « Écrire »"
+        tooltipPosition="bottom"
+        routerLink="/event-dashboard"
+        [queryParams]="inviteesParams()"
+      />
+    </div>
+  </div>
+
+  <p-table
+    [value]="campaigns()"
+    [loading]="loading() && !campaigns().length"
+    [rowHover]="true"
+    [scrollable]="true"
+    styleClass="text-sm"
+  >
+    <ng-template #header>
+      <tr>
+        <th class="hidden md:table-cell">Date</th>
+        <th>Modèle</th>
+        <th class="hidden md:table-cell">Destinataires</th>
+        <th>Envois</th>
+        <th>Statut</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-campaign>
+      @let status = statusOf(campaign);
+      <tr class="cursor-pointer" (click)="open(campaign)">
+        <td class="hidden md:table-cell white-space-nowrap">
+          {{ createdAt(campaign) | date: 'dd/MM/yyyy HH:mm' }}
+        </td>
+        <td>
+          {{ campaign.template_name }}
+          @if (campaign.pass_number > 1) {
+            <p-tag
+              [value]="'Passage ' + campaign.pass_number"
+              severity="secondary"
+              styleClass="ml-1"
+            />
+          }
+          <!-- On phones the date and audience columns fold in under the template. -->
+          <div class="md:hidden text-xs text-color-secondary mt-1">
+            {{ createdAt(campaign) | date: 'dd/MM HH:mm' }} · {{ audienceOf(campaign) }}
+          </div>
+        </td>
+        <td class="hidden md:table-cell text-color-secondary">{{ audienceOf(campaign) }}</td>
+        <td class="white-space-nowrap">
+          {{ campaign.counts.sent }} / {{ campaign.counts.total }}
+          @if (campaign.counts.failed) {
+            <span class="text-red-500 ml-1">· {{ campaign.counts.failed }} échec(s)</span>
+          }
+        </td>
+        <td><p-tag [value]="status.label" [severity]="status.severity" /></td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5" class="font-italic text-color-secondary">Aucun envoi pour l'instant.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

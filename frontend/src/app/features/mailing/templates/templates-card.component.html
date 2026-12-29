@@ -1,0 +1,80 @@
+<p-card header="Modèles d'email">
+  <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <span class="text-sm text-color-secondary">
+      Communs à toutes les éditions : une modification vaut pour les prochains envois de chacune.
+    </span>
+    <p-button
+      label="Nouveau modèle"
+      icon="pi pi-plus"
+      size="small"
+      routerLink="/mailing/templates/new"
+    />
+  </div>
+
+  <p-table
+    [value]="templates()"
+    [loading]="loading() && !templates().length"
+    [rowHover]="true"
+    [scrollable]="true"
+    styleClass="text-sm"
+  >
+    <ng-template #header>
+      <tr>
+        <th>Nom</th>
+        <th class="hidden md:table-cell">Objet</th>
+        <th>Modifié</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-template>
+      <tr class="cursor-pointer" (click)="open(template)">
+        <td>
+          <div class="font-semibold">
+            {{ template.name }}
+            @if (template.preview_scope) {
+              <p-tag
+                [value]="template.preview_scope === 'team' ? scopeTags.team : scopeTags.edition"
+                severity="secondary"
+                styleClass="ml-1"
+              />
+            }
+          </div>
+          <div class="md:hidden text-xs text-color-secondary">{{ template.subject }}</div>
+        </td>
+        <td class="hidden md:table-cell">{{ template.subject }}</td>
+        <td class="white-space-nowrap text-color-secondary">
+          {{ updatedAt(template) | date: 'dd/MM/yyyy HH:mm' }}
+          @if (template.updated_by_email) {
+            <div class="text-xs">{{ template.updated_by_email }}</div>
+          }
+        </td>
+        <td class="text-right white-space-nowrap">
+          <p-button
+            icon="pi pi-clone"
+            severity="secondary"
+            [text]="true"
+            [rounded]="true"
+            [ariaLabel]="'Dupliquer ' + template.name"
+            (onClick)="duplicate(template, $event)"
+          />
+          <p-button
+            icon="pi pi-trash"
+            severity="danger"
+            [text]="true"
+            [rounded]="true"
+            [ariaLabel]="'Supprimer ' + template.name"
+            [loading]="deletingId() === template.id"
+            (onClick)="remove(template, $event)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4" class="font-italic text-color-secondary">
+          Aucun modèle. Créez-en un pour envoyer un email.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-card>

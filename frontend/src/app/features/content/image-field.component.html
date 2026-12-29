@@ -1,0 +1,59 @@
+<div
+  class="zone"
+  [class.over]="over()"
+  (dragover)="$event.preventDefault(); over.set(true)"
+  (dragleave)="over.set(false)"
+  (drop)="drop($event)"
+>
+  @if (value()) {
+    <img [src]="value()" [alt]="label()" />
+  } @else {
+    <span class="text-sm text-color-secondary">Déposez une image ici</span>
+  }
+  <div class="flex flex-wrap justify-content-center gap-1">
+    <p-button
+      [label]="value() ? 'Remplacer' : 'Choisir un fichier'"
+      [ariaLabel]="(value() ? 'Remplacer : ' : 'Choisir un fichier : ') + label()"
+      icon="pi pi-upload"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      [loading]="uploading()"
+      (onClick)="fileInput.click()"
+    />
+    <p-button
+      label="Médiathèque"
+      [ariaLabel]="'Choisir dans la médiathèque : ' + label()"
+      icon="pi pi-images"
+      size="small"
+      severity="secondary"
+      [text]="true"
+      (onClick)="libraryVisible.set(true)"
+    />
+    @if (value()) {
+      <p-button
+        label="Retirer"
+        [ariaLabel]="'Retirer : ' + label()"
+        icon="pi pi-times"
+        size="small"
+        severity="secondary"
+        [text]="true"
+        (onClick)="value.set('')"
+      />
+    }
+  </div>
+  <input
+    #fileInput
+    type="file"
+    hidden
+    accept=".png,.jpg,.jpeg,.webp,.gif"
+    [attr.aria-label]="'Fichier : ' + label()"
+    (change)="upload(fileInput.files?.[0]); fileInput.value = ''"
+  />
+</div>
+<app-media-library-dialog
+  mode="image"
+  [occurrenceId]="occurrenceId()"
+  [(visible)]="libraryVisible"
+  (picked)="value.set($event.url)"
+/>

@@ -1,0 +1,126 @@
+<div class="flex flex-column gap-3">
+  <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+    <span class="text-color-secondary text-sm">
+      Une fiche pour l'édition et une par équipe : leurs textes, couleurs et images se retrouvent
+      dans les emails.
+    </span>
+    <div class="flex flex-wrap gap-2">
+      <p-button
+        label="Médiathèque"
+        icon="pi pi-images"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="libraryVisible.set(true)"
+      />
+      @if (authService.can(Permission.Manage_configuration)) {
+        <p-button
+          label="Champs"
+          icon="pi pi-list"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!edition()"
+          (onClick)="fieldsVisible.set(true)"
+        />
+      }
+      <p-button
+        label="Nouvelle équipe"
+        icon="pi pi-plus"
+        [disabled]="!edition()"
+        (onClick)="openNewTeam()"
+      />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p-skeleton height="8rem" />
+  }
+  @for (group of groups(); track group.title) {
+    <section class="flex flex-column gap-2">
+      <h3 class="m-0 text-base">{{ group.title }}</h3>
+      <div class="sheets">
+        @for (item of group.items; track item.id) {
+          <button type="button" class="sheet" (click)="opened.set(item.sheet)">
+            <span class="cover" [style.background-color]="item.sheet.content.color || null">
+              @if (item.sheet.content.banner_url || item.sheet.content.logo_url; as image) {
+                <img
+                  [src]="image"
+                  alt=""
+                  loading="lazy"
+                  [class.logo]="!item.sheet.content.banner_url"
+                />
+              }
+            </span>
+            <span class="flex align-items-center justify-content-between gap-2 p-2">
+              <span class="font-semibold name">{{ item.sheet.content.name }}</span>
+              @if (item.empty.length) {
+                <span
+                  class="text-sm text-color-secondary white-space-nowrap"
+                  [title]="'À compléter : ' + item.empty.join(', ')"
+                  >{{ item.empty.length }} vide{{ item.empty.length > 1 ? 's' : '' }}</span
+                >
+              } @else {
+                <i class="pi pi-check text-green-600" aria-label="Complète"></i>
+              }
+            </span>
+          </button>
+        } @empty {
+          <span class="font-italic text-color-secondary">
+            Aucune équipe pour l'instant : créez-les ici, puis répartissez les participants dans
+            l'onglet Personnes.
+          </span>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+<app-sheet-dialog
+  [(sheet)]="opened"
+  [fields]="openedFields()"
+  (saved)="replace($event)"
+  (deleted)="removeTeam($event)"
+/>
+<app-media-library-dialog [occurrenceId]="occurrence().id" [(visible)]="libraryVisible" />
+<app-content-fields-dialog
+  [occurrenceId]="occurrence().id"
+  [fields]="fields()"
+  [(visible)]="fieldsVisible"
+  (saved)="fields.set($event)"
+/>
+<p-dialog
+  header="Nouvelle équipe"
+  [modal]="true"
+  [draggable]="false"
+  [visible]="newTeamVisible()"
+  (visibleChange)="newTeamVisible.set($event)"
+  appBackCloses
+  [style]="{ width: '24rem' }"
+>
+  <form class="flex flex-column gap-3" (ngSubmit)="createTeam()">
+    <div class="flex flex-column gap-1">
+      <label for="new-team-name" class="text-sm font-semibold">Nom</label>
+      <input
+        pInputText
+        id="new-team-name"
+        name="name"
+        maxlength="255"
+        autocomplete="off"
+        [ngModel]="newName()"
+        (ngModelChange)="newName.set($event)"
+      />
+    </div>
+    <div class="flex flex-column gap-1">
+      <span class="text-sm font-semibold">Couleur</span>
+      <app-color-field label="Couleur" [required]="true" [(value)]="newColor" />
+    </div>
+    <div class="flex justify-content-end gap-2">
+      <p-button
+        label="Annuler"
+        severity="secondary"
+        [text]="true"
+        (onClick)="newTeamVisible.set(false)"
+      />
+      <p-button type="submit" label="Créer" [disabled]="!canCreate()" [loading]="creating()" />
+    </div>
+  </form>
+</p-dialog>

@@ -34,71 +34,7 @@ import { BackClosesDialogDirective } from '../../../shared/directives/back-close
     ProgressSpinnerModule,
     TableModule,
   ],
-  template: `
-    <p-fieldset
-      [legend]="
-        'Places vendues ' + (sales()?.tickets_sold ?? 0) + ' / ' + occurrence().attendance_limit
-      "
-    >
-      @if (loading()) {
-        <div class="flex justify-content-center"><p-progress-spinner /></div>
-      } @else if (sales(); as sales) {
-        @if (!occurrence().helloasso_slugs.length) {
-          <p class="font-italic">Aucun évènement HelloAsso associé (onglet HelloAsso).</p>
-        }
-        <p class="my-1">Total {{ sales.total_amount | currency: 'EUR' }}</p>
-        <p class="my-1">dont {{ sales.total_patron | currency: 'EUR' }} de mécénat</p>
-        <div class="flex gap-2 align-items-center">
-          <p class="my-1">
-            dont {{ sales.total_options | currency: 'EUR' }} d'options supplémentaires
-          </p>
-          <p-button
-            icon="pi pi-search"
-            size="small"
-            severity="secondary"
-            (onClick)="optionsVisible.set(true)"
-          />
-        </div>
-        <p-chart
-          type="line"
-          [data]="chartData()"
-          [height]="layout.isMobile() ? '15rem' : '30rem'"
-        />
-      }
-    </p-fieldset>
-
-    <p-dialog
-      header="Options supplémentaires"
-      [modal]="true"
-      [draggable]="false"
-      [visible]="optionsVisible()"
-      (visibleChange)="optionsVisible.set($event)"
-      appBackCloses
-      styleClass="phone-fullscreen"
-    >
-      <p-table [value]="options()">
-        <ng-template #header>
-          <tr>
-            <th>Option</th>
-            <th>Vendu</th>
-            <th>Prix unitaire</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-option>
-          <tr>
-            <td>{{ option.title }}</td>
-            <td>{{ option.count }}</td>
-            <td>{{ option.price | currency: 'EUR' }}</td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="3" class="font-italic">Aucune option</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </p-dialog>
-  `,
+  templateUrl: './sales-widget.component.html',
 })
 export class SalesWidgetComponent {
   readonly layout = inject(LayoutService);
