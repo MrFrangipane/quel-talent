@@ -1,6 +1,6 @@
 import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.planning.application.dto.planning_dto import AssignRequest, Name, Note
 
@@ -11,12 +11,6 @@ class TaskRequest(BaseModel):
     department_id: int | None = None
     due: datetime.date | None = None
     note: Note = ""
-
-
-class TaskBatchRequest(BaseModel):
-    """Several at once, from a template: all are created, or none."""
-
-    tasks: list[TaskRequest] = Field(min_length=1, max_length=200)
 
 
 class TaskAssigneeRequest(BaseModel):

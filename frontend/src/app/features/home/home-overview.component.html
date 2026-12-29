@@ -4,49 +4,33 @@
   <div class="flex flex-column gap-4">
     @for (section of sections(); track section) {
       @switch (section) {
-        @case ('tasks') {
-          @if (tasks(); as mine) {
+        @case ('todo') {
+          @if (tasks() || missions()) {
             <section class="flex flex-column gap-2">
-              <h2 class="m-0 text-lg">Mes tâches</h2>
-              @for (task of urgentTasks(); track task) {
-                <app-task-row
-                  [task]="task"
-                  [today]="today"
-                  [editionId]="task.occurrence_id"
-                  (tick)="tick.emit({ task, isDone: $event })"
-                />
+              <h2 class="m-0 text-lg">À faire</h2>
+              @for (item of nextItems(); track item.task ?? item.key) {
+                @if (item.task; as task) {
+                  <app-task-row
+                    [task]="task"
+                    [today]="now"
+                    [editionId]="task.occurrence_id"
+                    (tick)="tick.emit({ task, isDone: $event })"
+                  />
+                } @else if (item.mission; as mission) {
+                  <app-my-mission-card
+                    [mission]="mission"
+                    [volunteerId]="missions()?.volunteer_id ?? null"
+                  />
+                }
               } @empty {
-                <p class="m-0 text-sm text-color-secondary">Aucune tâche à faire.</p>
+                <p class="m-0 text-sm text-color-secondary">{{ nothing }}</p>
               }
-              @if (mine.tasks.length) {
-                <a [routerLink]="[]" [queryParams]="{ tab: 'tasks' }" class="text-sm">
-                  Toutes mes tâches{{
-                    openTaskCount() > urgentTasks().length
-                      ? ' (' + openTaskCount() + ' à faire)'
-                      : ''
+              @if (tasks()?.tasks?.length || missions()?.missions?.length) {
+                <a [routerLink]="[]" [queryParams]="{ tab: 'todo' }" class="text-sm">
+                  Tout voir{{
+                    items().length > nextItems().length ? ' (' + items().length + ' à faire)' : ''
                   }}
                 </a>
-              }
-            </section>
-          }
-        }
-        @case ('missions') {
-          @if (mine(); as mine) {
-            <section class="flex flex-column gap-2">
-              <h2 class="m-0 text-lg">Mes prochaines missions</h2>
-              @for (mission of nextMissions(); track mission.id) {
-                <app-my-mission-card
-                  [mission]="mission"
-                  [volunteerId]="mine.volunteer_id ?? null"
-                  [showEdition]="true"
-                />
-              } @empty {
-                <p class="m-0 text-sm text-color-secondary">Aucune mission à venir.</p>
-              }
-              @if (mine.missions.length) {
-                <a [routerLink]="[]" [queryParams]="{ tab: 'missions' }" class="text-sm"
-                  >Toutes mes missions</a
-                >
               }
             </section>
           }

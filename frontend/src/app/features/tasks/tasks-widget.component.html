@@ -176,10 +176,9 @@
 <app-undo-tick [(task)]="justDone" (undo)="tick($event, false)" />
 
 @if (list(); as list) {
-  <app-add-task-template-dialog
+  <app-add-template-dialog
     [(visible)]="addingTemplate"
     [occurrence]="occurrence()"
-    [list]="list"
     (added)="onTemplateAdded($event)"
   />
 }

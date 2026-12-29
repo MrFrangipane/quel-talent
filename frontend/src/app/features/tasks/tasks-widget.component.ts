@@ -17,6 +17,7 @@ import {
   TaskRequest,
   TaskResponse,
   TasksClient,
+  TemplateItemsResponse,
   VolunteerPoolResponse,
   VolunteersClient,
 } from '../../core/api/api-client';
@@ -28,7 +29,7 @@ import { canEdit, PersonOption } from '../planning/planning-model';
 import { TaskDialogComponent } from './task-dialog.component';
 import { doneTasks, dueShortcuts, groupName, taskGroups } from './task-model';
 import { TaskRowComponent } from './task-row.component';
-import { AddTaskTemplateDialogComponent } from './templates/add-task-template-dialog.component';
+import { AddTemplateDialogComponent } from '../templates/add-template-dialog.component';
 import { UndoTickComponent } from './undo-tick.component';
 
 /** What is to be done for an edition, and before when. Every member reads it; organizers and chiefs edit it. */
@@ -42,7 +43,7 @@ import { UndoTickComponent } from './undo-tick.component';
     MenuModule,
     ProgressSpinnerModule,
     IconSelectComponent,
-    AddTaskTemplateDialogComponent,
+    AddTemplateDialogComponent,
     TaskDialogComponent,
     TaskRowComponent,
     UndoTickComponent,
@@ -199,10 +200,10 @@ export class TasksWidgetComponent {
   }
 
   /** From a prepared list: all are shown, whatever was filtered. */
-  onTemplateAdded(added: TaskResponse[]): void {
+  onTemplateAdded({ tasks: added }: TemplateItemsResponse): void {
     this.changeTasks((tasks) => [...tasks, ...added]);
     this.departmentFilter.set(null);
-    this.added.set(added.length > 1 ? `${added.length} tâches ajoutées.` : '1 tâche ajoutée.');
+    this.onlyUnassigned.set(false);
   }
 
   tick(task: TaskResponse, isDone: boolean): void {

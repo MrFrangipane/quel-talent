@@ -7072,79 +7072,6 @@ export class PlanningClient {
     }
 
     /**
-     * Create Missions
-     * @return Successful Response
-     */
-    create_missions(occurrence_id: number, body: MissionBatchRequest): Observable<MissionResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/missions/batch";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processCreate_missions(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processCreate_missions(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<MissionResponse[]>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<MissionResponse[]>;
-        }));
-    }
-
-    protected processCreate_missions(response: HttpResponseBase): Observable<MissionResponse[]> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 201) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result201: any = null;
-            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            if (Array.isArray(resultData201)) {
-                result201 = [] as any;
-                for (let item of resultData201)
-                    result201!.push(MissionResponse.fromJS(item));
-            }
-            else {
-                result201 = null as any;
-            }
-            return _observableOf(result201);
-            }));
-        } else if (status === 422) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result422: any = null;
-            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result422 = HTTPValidationError.fromJS(resultData422);
-            return throwException("Validation Error", status, _responseText, _headers, result422);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
      * Update Mission
      * @return Successful Response
      */
@@ -7252,6 +7179,72 @@ export class PlanningClient {
         if (status === 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Add Template Items
+     * @return Successful Response
+     */
+    add_template_items(occurrence_id: number, body: TemplateItemsRequest): Observable<TemplateItemsResponse> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/template-items";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAdd_template_items(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAdd_template_items(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TemplateItemsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TemplateItemsResponse>;
+        }));
+    }
+
+    protected processAdd_template_items(response: HttpResponseBase): Observable<TemplateItemsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = TemplateItemsResponse.fromJS(resultData201);
+            return _observableOf(result201);
             }));
         } else if (status === 422) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -7661,79 +7654,6 @@ export class TasksClient {
     }
 
     /**
-     * Create Tasks
-     * @return Successful Response
-     */
-    create_tasks(occurrence_id: number, body: TaskBatchRequest): Observable<TaskResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/tasks/batch";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processCreate_tasks(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processCreate_tasks(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<TaskResponse[]>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<TaskResponse[]>;
-        }));
-    }
-
-    protected processCreate_tasks(response: HttpResponseBase): Observable<TaskResponse[]> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 201) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result201: any = null;
-            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            if (Array.isArray(resultData201)) {
-                result201 = [] as any;
-                for (let item of resultData201)
-                    result201!.push(TaskResponse.fromJS(item));
-            }
-            else {
-                result201 = null as any;
-            }
-            return _observableOf(result201);
-            }));
-        } else if (status === 422) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result422: any = null;
-            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result422 = HTTPValidationError.fromJS(resultData422);
-            return throwException("Validation Error", status, _responseText, _headers, result422);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
      * Update Task
      * @return Successful Response
      */
@@ -7991,7 +7911,7 @@ export class TasksClient {
 }
 
 @Injectable()
-export class MissionTemplatesClient {
+export class EventTemplatesClient {
     private http: HttpClient;
     private baseUrl: string;
     protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
@@ -8002,11 +7922,11 @@ export class MissionTemplatesClient {
     }
 
     /**
-     * Get Mission Templates
+     * Get Event Templates
      * @return Successful Response
      */
-    get_mission_templates(): Observable<MissionTemplateResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/mission-templates";
+    get_event_templates(): Observable<EventTemplateResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/event-templates";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -8018,20 +7938,20 @@ export class MissionTemplatesClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_mission_templates(response_);
+            return this.processGet_event_templates(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGet_mission_templates(response_ as any);
+                    return this.processGet_event_templates(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<MissionTemplateResponse[]>;
+                    return _observableThrow(e) as any as Observable<EventTemplateResponse[]>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<MissionTemplateResponse[]>;
+                return _observableThrow(response_) as any as Observable<EventTemplateResponse[]>;
         }));
     }
 
-    protected processGet_mission_templates(response: HttpResponseBase): Observable<MissionTemplateResponse[]> {
+    protected processGet_event_templates(response: HttpResponseBase): Observable<EventTemplateResponse[]> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -8045,7 +7965,7 @@ export class MissionTemplatesClient {
             if (Array.isArray(resultData200)) {
                 result200 = [] as any;
                 for (let item of resultData200)
-                    result200!.push(MissionTemplateResponse.fromJS(item));
+                    result200!.push(EventTemplateResponse.fromJS(item));
             }
             else {
                 result200 = null as any;
@@ -8061,11 +7981,11 @@ export class MissionTemplatesClient {
     }
 
     /**
-     * Create Mission Template
+     * Create Event Template
      * @return Successful Response
      */
-    create_mission_template(body: MissionTemplateRequest): Observable<MissionTemplateResponse> {
-        let url_ = this.baseUrl + "/api/v1/mission-templates";
+    create_event_template(body: EventTemplateRequest): Observable<EventTemplateResponse> {
+        let url_ = this.baseUrl + "/api/v1/event-templates";
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -8081,20 +8001,20 @@ export class MissionTemplatesClient {
         };
 
         return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processCreate_mission_template(response_);
+            return this.processCreate_event_template(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processCreate_mission_template(response_ as any);
+                    return this.processCreate_event_template(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<MissionTemplateResponse>;
+                    return _observableThrow(e) as any as Observable<EventTemplateResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<MissionTemplateResponse>;
+                return _observableThrow(response_) as any as Observable<EventTemplateResponse>;
         }));
     }
 
-    protected processCreate_mission_template(response: HttpResponseBase): Observable<MissionTemplateResponse> {
+    protected processCreate_event_template(response: HttpResponseBase): Observable<EventTemplateResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -8105,7 +8025,7 @@ export class MissionTemplatesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result201: any = null;
             let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result201 = MissionTemplateResponse.fromJS(resultData201);
+            result201 = EventTemplateResponse.fromJS(resultData201);
             return _observableOf(result201);
             }));
         } else if (status === 422) {
@@ -8124,11 +8044,11 @@ export class MissionTemplatesClient {
     }
 
     /**
-     * Update Mission Template
+     * Update Event Template
      * @return Successful Response
      */
-    update_mission_template(template_id: number, body: MissionTemplateRequest): Observable<MissionTemplateResponse> {
-        let url_ = this.baseUrl + "/api/v1/mission-templates/{template_id}";
+    update_event_template(template_id: number, body: EventTemplateRequest): Observable<EventTemplateResponse> {
+        let url_ = this.baseUrl + "/api/v1/event-templates/{template_id}";
         if (template_id === undefined || template_id === null)
             throw new globalThis.Error("The parameter 'template_id' must be defined.");
         url_ = url_.replace("{template_id}", encodeURIComponent("" + template_id));
@@ -8147,20 +8067,20 @@ export class MissionTemplatesClient {
         };
 
         return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdate_mission_template(response_);
+            return this.processUpdate_event_template(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processUpdate_mission_template(response_ as any);
+                    return this.processUpdate_event_template(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<MissionTemplateResponse>;
+                    return _observableThrow(e) as any as Observable<EventTemplateResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<MissionTemplateResponse>;
+                return _observableThrow(response_) as any as Observable<EventTemplateResponse>;
         }));
     }
 
-    protected processUpdate_mission_template(response: HttpResponseBase): Observable<MissionTemplateResponse> {
+    protected processUpdate_event_template(response: HttpResponseBase): Observable<EventTemplateResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -8171,7 +8091,7 @@ export class MissionTemplatesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = MissionTemplateResponse.fromJS(resultData200);
+            result200 = EventTemplateResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -8190,11 +8110,11 @@ export class MissionTemplatesClient {
     }
 
     /**
-     * Delete Mission Template
+     * Delete Event Template
      * @return Successful Response
      */
-    delete_mission_template(template_id: number): Observable<void> {
-        let url_ = this.baseUrl + "/api/v1/mission-templates/{template_id}";
+    delete_event_template(template_id: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/event-templates/{template_id}";
         if (template_id === undefined || template_id === null)
             throw new globalThis.Error("The parameter 'template_id' must be defined.");
         url_ = url_.replace("{template_id}", encodeURIComponent("" + template_id));
@@ -8208,11 +8128,11 @@ export class MissionTemplatesClient {
         };
 
         return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processDelete_mission_template(response_);
+            return this.processDelete_event_template(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processDelete_mission_template(response_ as any);
+                    return this.processDelete_event_template(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<void>;
                 }
@@ -8221,265 +8141,7 @@ export class MissionTemplatesClient {
         }));
     }
 
-    protected processDelete_mission_template(response: HttpResponseBase): Observable<void> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return _observableOf(null as any);
-            }));
-        } else if (status === 422) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result422: any = null;
-            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result422 = HTTPValidationError.fromJS(resultData422);
-            return throwException("Validation Error", status, _responseText, _headers, result422);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-}
-
-@Injectable()
-export class TaskTemplatesClient {
-    private http: HttpClient;
-    private baseUrl: string;
-    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
-
-    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
-        this.http = http;
-        this.baseUrl = baseUrl ?? "";
-    }
-
-    /**
-     * Get Task Templates
-     * @return Successful Response
-     */
-    get_task_templates(): Observable<TaskTemplateResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/task-templates";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_task_templates(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGet_task_templates(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<TaskTemplateResponse[]>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<TaskTemplateResponse[]>;
-        }));
-    }
-
-    protected processGet_task_templates(response: HttpResponseBase): Observable<TaskTemplateResponse[]> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            if (Array.isArray(resultData200)) {
-                result200 = [] as any;
-                for (let item of resultData200)
-                    result200!.push(TaskTemplateResponse.fromJS(item));
-            }
-            else {
-                result200 = null as any;
-            }
-            return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * Create Task Template
-     * @return Successful Response
-     */
-    create_task_template(body: TaskTemplateRequest): Observable<TaskTemplateResponse> {
-        let url_ = this.baseUrl + "/api/v1/task-templates";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processCreate_task_template(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processCreate_task_template(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<TaskTemplateResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<TaskTemplateResponse>;
-        }));
-    }
-
-    protected processCreate_task_template(response: HttpResponseBase): Observable<TaskTemplateResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 201) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result201: any = null;
-            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result201 = TaskTemplateResponse.fromJS(resultData201);
-            return _observableOf(result201);
-            }));
-        } else if (status === 422) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result422: any = null;
-            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result422 = HTTPValidationError.fromJS(resultData422);
-            return throwException("Validation Error", status, _responseText, _headers, result422);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * Update Task Template
-     * @return Successful Response
-     */
-    update_task_template(template_id: number, body: TaskTemplateRequest): Observable<TaskTemplateResponse> {
-        let url_ = this.baseUrl + "/api/v1/task-templates/{template_id}";
-        if (template_id === undefined || template_id === null)
-            throw new globalThis.Error("The parameter 'template_id' must be defined.");
-        url_ = url_.replace("{template_id}", encodeURIComponent("" + template_id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdate_task_template(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdate_task_template(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<TaskTemplateResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<TaskTemplateResponse>;
-        }));
-    }
-
-    protected processUpdate_task_template(response: HttpResponseBase): Observable<TaskTemplateResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = TaskTemplateResponse.fromJS(resultData200);
-            return _observableOf(result200);
-            }));
-        } else if (status === 422) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result422: any = null;
-            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result422 = HTTPValidationError.fromJS(resultData422);
-            return throwException("Validation Error", status, _responseText, _headers, result422);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * Delete Task Template
-     * @return Successful Response
-     */
-    delete_task_template(template_id: number): Observable<void> {
-        let url_ = this.baseUrl + "/api/v1/task-templates/{template_id}";
-        if (template_id === undefined || template_id === null)
-            throw new globalThis.Error("The parameter 'template_id' must be defined.");
-        url_ = url_.replace("{template_id}", encodeURIComponent("" + template_id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-            })
-        };
-
-        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processDelete_task_template(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processDelete_task_template(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<void>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<void>;
-        }));
-    }
-
-    protected processDelete_task_template(response: HttpResponseBase): Observable<void> {
+    protected processDelete_event_template(response: HttpResponseBase): Observable<void> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -13101,6 +12763,162 @@ export interface IEventResponse {
     [key: string]: any;
 }
 
+/** The lines replace those the template had. The missions stay in this order. */
+export class EventTemplateRequest implements IEventTemplateRequest {
+    name!: string;
+    tasks?: TaskTemplateLineDto[];
+    missions?: MissionTemplateLineDto[];
+
+    [key: string]: any;
+
+    constructor(data?: IEventTemplateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            if (Array.isArray(_data["tasks"])) {
+                this.tasks = [] as any;
+                for (let item of _data["tasks"])
+                    this.tasks!.push(TaskTemplateLineDto.fromJS(item));
+            }
+            if (Array.isArray(_data["missions"])) {
+                this.missions = [] as any;
+                for (let item of _data["missions"])
+                    this.missions!.push(MissionTemplateLineDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): EventTemplateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new EventTemplateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        if (Array.isArray(this.tasks)) {
+            data["tasks"] = [];
+            for (let item of this.tasks)
+                data["tasks"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.missions)) {
+            data["missions"] = [];
+            for (let item of this.missions)
+                data["missions"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** The lines replace those the template had. The missions stay in this order. */
+export interface IEventTemplateRequest {
+    name: string;
+    tasks?: TaskTemplateLineDto[];
+    missions?: MissionTemplateLineDto[];
+
+    [key: string]: any;
+}
+
+/** The tasks are in the order they are due. */
+export class EventTemplateResponse implements IEventTemplateResponse {
+    id!: number;
+    name!: string;
+    tasks!: TaskTemplateLineDto[];
+    missions!: MissionTemplateLineDto[];
+
+    [key: string]: any;
+
+    constructor(data?: IEventTemplateResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.tasks = [];
+            this.missions = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            if (Array.isArray(_data["tasks"])) {
+                this.tasks = [] as any;
+                for (let item of _data["tasks"])
+                    this.tasks!.push(TaskTemplateLineDto.fromJS(item));
+            }
+            if (Array.isArray(_data["missions"])) {
+                this.missions = [] as any;
+                for (let item of _data["missions"])
+                    this.missions!.push(MissionTemplateLineDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): EventTemplateResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new EventTemplateResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        if (Array.isArray(this.tasks)) {
+            data["tasks"] = [];
+            for (let item of this.tasks)
+                data["tasks"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.missions)) {
+            data["missions"] = [];
+            for (let item of this.missions)
+                data["missions"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** The tasks are in the order they are due. */
+export interface IEventTemplateResponse {
+    id: number;
+    name: string;
+    tasks: TaskTemplateLineDto[];
+    missions: MissionTemplateLineDto[];
+
+    [key: string]: any;
+}
+
 export class ExpenseProofResponse implements IExpenseProofResponse {
     id!: number;
     user_id!: string;
@@ -16902,7 +16720,7 @@ export interface IMediaFileResponse {
 }
 
 /** A mission, or a period to cut like a series. */
-export class MissionBatchItem implements IMissionBatchItem {
+export class MissionPlanRequest implements IMissionPlanRequest {
     title!: string;
     department_id?: number | undefined;
     day?: string | undefined;
@@ -16915,7 +16733,7 @@ export class MissionBatchItem implements IMissionBatchItem {
 
     [key: string]: any;
 
-    constructor(data?: IMissionBatchItem) {
+    constructor(data?: IMissionPlanRequest) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -16946,9 +16764,9 @@ export class MissionBatchItem implements IMissionBatchItem {
         }
     }
 
-    static fromJS(data: any): MissionBatchItem {
+    static fromJS(data: any): MissionPlanRequest {
         data = typeof data === 'object' ? data : {};
-        let result = new MissionBatchItem();
+        let result = new MissionPlanRequest();
         result.init(data);
         return result;
     }
@@ -16973,7 +16791,7 @@ export class MissionBatchItem implements IMissionBatchItem {
 }
 
 /** A mission, or a period to cut like a series. */
-export interface IMissionBatchItem {
+export interface IMissionPlanRequest {
     title: string;
     department_id?: number | undefined;
     day?: string | undefined;
@@ -16983,67 +16801,6 @@ export interface IMissionBatchItem {
     people_needed?: number | undefined;
     note?: string;
     every_minutes?: number | undefined;
-
-    [key: string]: any;
-}
-
-/** Several at once, from a template: all are created, or none. */
-export class MissionBatchRequest implements IMissionBatchRequest {
-    missions!: MissionBatchItem[];
-
-    [key: string]: any;
-
-    constructor(data?: IMissionBatchRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.missions = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            if (Array.isArray(_data["missions"])) {
-                this.missions = [] as any;
-                for (let item of _data["missions"])
-                    this.missions!.push(MissionBatchItem.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): MissionBatchRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new MissionBatchRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        if (Array.isArray(this.missions)) {
-            data["missions"] = [];
-            for (let item of this.missions)
-                data["missions"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-/** Several at once, from a template: all are created, or none. */
-export interface IMissionBatchRequest {
-    missions: MissionBatchItem[];
 
     [key: string]: any;
 }
@@ -17389,138 +17146,6 @@ export interface IMissionTemplateLineDto {
     place?: string;
     people_needed?: number | undefined;
     note?: string;
-
-    [key: string]: any;
-}
-
-/** The lines replace those the template had, and stay in this order. */
-export class MissionTemplateRequest implements IMissionTemplateRequest {
-    name!: string;
-    lines!: MissionTemplateLineDto[];
-
-    [key: string]: any;
-
-    constructor(data?: IMissionTemplateRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.lines = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.name = _data["name"];
-            if (Array.isArray(_data["lines"])) {
-                this.lines = [] as any;
-                for (let item of _data["lines"])
-                    this.lines!.push(MissionTemplateLineDto.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): MissionTemplateRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new MissionTemplateRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["name"] = this.name;
-        if (Array.isArray(this.lines)) {
-            data["lines"] = [];
-            for (let item of this.lines)
-                data["lines"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-/** The lines replace those the template had, and stay in this order. */
-export interface IMissionTemplateRequest {
-    name: string;
-    lines: MissionTemplateLineDto[];
-
-    [key: string]: any;
-}
-
-export class MissionTemplateResponse implements IMissionTemplateResponse {
-    id!: number;
-    name!: string;
-    lines!: MissionTemplateLineDto[];
-
-    [key: string]: any;
-
-    constructor(data?: IMissionTemplateResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.lines = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.id = _data["id"];
-            this.name = _data["name"];
-            if (Array.isArray(_data["lines"])) {
-                this.lines = [] as any;
-                for (let item of _data["lines"])
-                    this.lines!.push(MissionTemplateLineDto.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): MissionTemplateResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new MissionTemplateResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["id"] = this.id;
-        data["name"] = this.name;
-        if (Array.isArray(this.lines)) {
-            data["lines"] = [];
-            for (let item of this.lines)
-                data["lines"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-export interface IMissionTemplateResponse {
-    id: number;
-    name: string;
-    lines: MissionTemplateLineDto[];
 
     [key: string]: any;
 }
@@ -19898,67 +19523,6 @@ export interface ITaskAssigneeResponse {
     [key: string]: any;
 }
 
-/** Several at once, from a template: all are created, or none. */
-export class TaskBatchRequest implements ITaskBatchRequest {
-    tasks!: TaskRequest[];
-
-    [key: string]: any;
-
-    constructor(data?: ITaskBatchRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.tasks = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            if (Array.isArray(_data["tasks"])) {
-                this.tasks = [] as any;
-                for (let item of _data["tasks"])
-                    this.tasks!.push(TaskRequest.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): TaskBatchRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new TaskBatchRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        if (Array.isArray(this.tasks)) {
-            data["tasks"] = [];
-            for (let item of this.tasks)
-                data["tasks"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-/** Several at once, from a template: all are created, or none. */
-export interface ITaskBatchRequest {
-    tasks: TaskRequest[];
-
-    [key: string]: any;
-}
-
 export class TaskDoneRequest implements ITaskDoneRequest {
     is_done!: boolean;
 
@@ -20295,140 +19859,6 @@ export interface ITaskTemplateLineDto {
     [key: string]: any;
 }
 
-/** The lines replace those the template had. */
-export class TaskTemplateRequest implements ITaskTemplateRequest {
-    name!: string;
-    lines!: TaskTemplateLineDto[];
-
-    [key: string]: any;
-
-    constructor(data?: ITaskTemplateRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.lines = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.name = _data["name"];
-            if (Array.isArray(_data["lines"])) {
-                this.lines = [] as any;
-                for (let item of _data["lines"])
-                    this.lines!.push(TaskTemplateLineDto.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): TaskTemplateRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new TaskTemplateRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["name"] = this.name;
-        if (Array.isArray(this.lines)) {
-            data["lines"] = [];
-            for (let item of this.lines)
-                data["lines"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-/** The lines replace those the template had. */
-export interface ITaskTemplateRequest {
-    name: string;
-    lines: TaskTemplateLineDto[];
-
-    [key: string]: any;
-}
-
-/** The lines are in the order they are due. */
-export class TaskTemplateResponse implements ITaskTemplateResponse {
-    id!: number;
-    name!: string;
-    lines!: TaskTemplateLineDto[];
-
-    [key: string]: any;
-
-    constructor(data?: ITaskTemplateResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.lines = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.id = _data["id"];
-            this.name = _data["name"];
-            if (Array.isArray(_data["lines"])) {
-                this.lines = [] as any;
-                for (let item of _data["lines"])
-                    this.lines!.push(TaskTemplateLineDto.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): TaskTemplateResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new TaskTemplateResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["id"] = this.id;
-        data["name"] = this.name;
-        if (Array.isArray(this.lines)) {
-            data["lines"] = [];
-            for (let item of this.lines)
-                data["lines"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-/** The lines are in the order they are due. */
-export interface ITaskTemplateResponse {
-    id: number;
-    name: string;
-    lines: TaskTemplateLineDto[];
-
-    [key: string]: any;
-}
-
 export class TeamRequest implements ITeamRequest {
     name!: string;
     secondary_color?: string;
@@ -20632,6 +20062,148 @@ export interface ITeamResponse {
     field_values: { [key: string]: string; };
     id: number;
     headcount: number;
+
+    [key: string]: any;
+}
+
+/** What is added to an edition from a template: all of it, or nothing. */
+export class TemplateItemsRequest implements ITemplateItemsRequest {
+    tasks?: TaskRequest[];
+    missions?: MissionPlanRequest[];
+
+    [key: string]: any;
+
+    constructor(data?: ITemplateItemsRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["tasks"])) {
+                this.tasks = [] as any;
+                for (let item of _data["tasks"])
+                    this.tasks!.push(TaskRequest.fromJS(item));
+            }
+            if (Array.isArray(_data["missions"])) {
+                this.missions = [] as any;
+                for (let item of _data["missions"])
+                    this.missions!.push(MissionPlanRequest.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): TemplateItemsRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new TemplateItemsRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.tasks)) {
+            data["tasks"] = [];
+            for (let item of this.tasks)
+                data["tasks"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.missions)) {
+            data["missions"] = [];
+            for (let item of this.missions)
+                data["missions"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** What is added to an edition from a template: all of it, or nothing. */
+export interface ITemplateItemsRequest {
+    tasks?: TaskRequest[];
+    missions?: MissionPlanRequest[];
+
+    [key: string]: any;
+}
+
+export class TemplateItemsResponse implements ITemplateItemsResponse {
+    tasks!: TaskResponse[];
+    missions!: MissionResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: ITemplateItemsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.tasks = [];
+            this.missions = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["tasks"])) {
+                this.tasks = [] as any;
+                for (let item of _data["tasks"])
+                    this.tasks!.push(TaskResponse.fromJS(item));
+            }
+            if (Array.isArray(_data["missions"])) {
+                this.missions = [] as any;
+                for (let item of _data["missions"])
+                    this.missions!.push(MissionResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): TemplateItemsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TemplateItemsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.tasks)) {
+            data["tasks"] = [];
+            for (let item of this.tasks)
+                data["tasks"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.missions)) {
+            data["missions"] = [];
+            for (let item of this.missions)
+                data["missions"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+export interface ITemplateItemsResponse {
+    tasks: TaskResponse[];
+    missions: MissionResponse[];
 
     [key: string]: any;
 }

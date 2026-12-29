@@ -5,7 +5,7 @@ from app.planning.application.assignees import find_assignee
 from app.planning.application.dto.planning_dto import (
     AssignmentNoteRequest,
     AssignRequest,
-    MissionBatchRequest,
+    MissionPlanRequest,
     MissionRequest,
     MissionResponse,
     parse_time,
@@ -62,14 +62,16 @@ class _MissionCommand:
 class CreateMissionsCommand(_MissionCommand):
     """The missions that are asked for; those with `every_minutes` are cut into shifts."""
 
-    async def execute(self, occurrence_id: int, body: MissionBatchRequest) -> list[MissionResponse] | None:
+    async def execute(
+        self, occurrence_id: int, items: list[MissionPlanRequest]
+    ) -> list[MissionResponse] | None:
         if not await self._directory.occurrence_exists(occurrence_id):
             return None
         editor = await self._editor(occurrence_id)
-        for item in body.missions:
+        for item in items:
             editor.check_can_edit(item.department_id)
         created = []
-        for item in body.missions:
+        for item in items:
             mission = Mission(occurrence_id=occurrence_id, title=item.title)
             await self._fill(mission, item)
             if item.every_minutes is None:

@@ -1,19 +1,19 @@
 from abc import ABC, abstractmethod
 
-from app.planning.domain.models.mission_template import MissionTemplate
+from app.planning.domain.models.event_template import EventTemplate
 
 
-class MissionTemplateRepository(ABC):
+class EventTemplateRepository(ABC):
     @abstractmethod
-    async def get_all_templates(self) -> list[MissionTemplate]:
+    async def get_all_templates(self) -> list[EventTemplate]:
         """Every template with its lines, by name."""
 
     @abstractmethod
-    async def find_template_by_id(self, template_id: int) -> MissionTemplate | None:
+    async def find_template_by_id(self, template_id: int) -> EventTemplate | None:
         """Return a template by id."""
 
     @abstractmethod
-    async def save_template(self, template: MissionTemplate) -> MissionTemplate:
+    async def save_template(self, template: EventTemplate) -> EventTemplate:
         """Insert or update a template. Its lines replace those it had."""
 
     @abstractmethod

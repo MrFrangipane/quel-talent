@@ -22,24 +22,17 @@
       @switch (tabId()) {
         @case ('overview') {
           <app-home-overview
-            [mine]="missions()"
+            [missions]="missions()"
             [tasks]="tasks()"
-            [planningLoading]="missionsLoading() || (tasksLoading() && !tasks())"
+            [todoLoading]="todoLoading()"
             (tick)="tick($event)"
           />
         }
-        @case ('missions') {
-          @if (missionsLoading() || !store.loaded()) {
+        @case ('todo') {
+          @if (todoLoading()) {
             <p-progress-spinner />
-          } @else if (missions(); as mine) {
-            <app-my-missions [mine]="mine" />
-          }
-        }
-        @case ('tasks') {
-          @if ((tasksLoading() && !tasks()) || !store.loaded()) {
-            <p-progress-spinner />
-          } @else if (tasks(); as mine) {
-            <app-my-tasks [mine]="mine" (tick)="tick($event)" />
+          } @else if (tasks() || missions()) {
+            <app-my-todo [tasks]="tasks()" [missions]="missions()" (tick)="tick($event)" />
           }
         }
         @case ('expenses') {

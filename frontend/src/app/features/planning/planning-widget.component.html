@@ -54,7 +54,7 @@
           icon="pi pi-list-check"
           size="small"
           severity="secondary"
-          ariaLabel="Ajouter une liste de missions"
+          ariaLabel="Ajouter une liste"
           (onClick)="addingTemplate.set(true)"
         />
         <p-button
@@ -125,11 +125,10 @@
 />
 
 @if (planning(); as planning) {
-  <app-add-mission-template-dialog
+  <app-add-template-dialog
     [(visible)]="addingTemplate"
     [occurrence]="occurrence()"
-    [planning]="planning"
-    (added)="onTemplateAdded($event)"
+    (added)="onTemplateAdded()"
   />
 }
 

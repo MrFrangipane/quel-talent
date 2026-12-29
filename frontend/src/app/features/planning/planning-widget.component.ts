@@ -32,7 +32,7 @@ import {
   planningConflicts,
   planningDays,
 } from './planning-model';
-import { AddMissionTemplateDialogComponent } from './templates/add-mission-template-dialog.component';
+import { AddTemplateDialogComponent } from '../templates/add-template-dialog.component';
 import { VolunteersDialogComponent } from './volunteers-dialog.component';
 
 /** Who does what, when and where in an edition. Every member reads it; organizers and chiefs edit it. */
@@ -45,7 +45,7 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
     MenuModule,
     ProgressSpinnerModule,
     IconSelectComponent,
-    AddMissionTemplateDialogComponent,
+    AddTemplateDialogComponent,
     AssignmentNoteDialogComponent,
     MissionDialogComponent,
     MissionRowComponent,
@@ -169,9 +169,7 @@ export class PlanningWidgetComponent {
   }
 
   /** From a prepared list: all are shown, whatever was filtered. */
-  onTemplateAdded(added: MissionResponse[]): void {
-    const summary = added.length > 1 ? `${added.length} missions ajoutées` : '1 mission ajoutée';
-    this.messageService.add({ severity: 'success', summary, life: 3000 });
+  onTemplateAdded(): void {
     this.departmentFilter.set(null);
     this.onlyGaps.set(false);
     this.load();

@@ -16,14 +16,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { StateBadgeComponent } from '../../shared/components/state-badge.component';
-import { openTasks } from '../tasks/task-model';
 import { TaskRowComponent } from '../tasks/task-row.component';
 import { MyMissionCardComponent } from './my-mission-card.component';
-import { upcomingMissions } from './my-missions';
-import { TaskTick } from './my-tasks.component';
+import { TaskTick } from './my-todo.component';
+import { NOTHING, todoItems } from './todo';
 
-/** How many of each are shown: the tabs have the rest. */
-const SHOWN = 3;
+/** How many are shown: the tabs have the rest. */
+const SHOWN_ITEMS = 5;
+const SHOWN_PROOFS = 3;
 
 /** « Anything for me? »: a short summary of the other tabs, only about the user. */
 @Component({
@@ -62,43 +62,35 @@ export class HomeOverviewComponent implements OnInit {
   private readonly proofsClient = inject(ExpenseProofsClient);
   private readonly messageService = inject(MessageService);
 
-  readonly mine = input.required<MyMissionsResponse | null>();
+  readonly missions = input.required<MyMissionsResponse | null>();
   readonly tasks = input.required<MyTasksResponse | null>();
   /** One of these is still on its way. */
-  readonly planningLoading = input(false);
+  readonly todoLoading = input(false);
   readonly tick = output<TaskTick>();
-  readonly today = new Date();
+  readonly now = new Date();
+  readonly nothing = NOTHING;
 
   readonly canSubmit = computed(() => this.authService.can(Permission.Submit_expenses));
   private readonly proofs = signal<ExpenseProofResponse[]>([]);
   private readonly proofsLoading = signal(false);
 
   readonly loading = computed(
-    () => this.planningLoading() || this.proofsLoading() || !this.store.loaded(),
+    () => this.todoLoading() || this.proofsLoading() || !this.store.loaded(),
   );
   readonly latestProofs = computed(() =>
     this.proofs()
       .filter((proof) => !proof.is_deleted)
       .sort((a, b) => b.id - a.id)
-      .slice(0, SHOWN),
+      .slice(0, SHOWN_PROOFS),
   );
-  readonly nextMissions = computed(() =>
-    upcomingMissions(this.mine()?.missions ?? [], this.store.occurrencesById(), new Date()).slice(
-      0,
-      SHOWN,
-    ),
+  readonly items = computed(() =>
+    todoItems(this.tasks(), this.missions(), this.store.occurrencesById(), this.now),
   );
-  private readonly allOpenTasks = computed(() => openTasks(this.tasks()?.tasks ?? []));
-  readonly urgentTasks = computed(() => this.allOpenTasks().slice(0, SHOWN));
-  readonly openTaskCount = computed(() => this.allOpenTasks().length);
-  /** What is to be done, then the expenses. A section with nothing to do comes after them. */
-  readonly sections = computed(() => [
-    ...(this.urgentTasks().length ? ['tasks'] : []),
-    ...(this.nextMissions().length ? ['missions'] : []),
-    'expenses',
-    ...(this.urgentTasks().length ? [] : ['tasks']),
-    ...(this.nextMissions().length ? [] : ['missions']),
-  ]);
+  readonly nextItems = computed(() => this.items().slice(0, SHOWN_ITEMS));
+  /** What is to be done, then the expenses. The other way round when there is nothing to do. */
+  readonly sections = computed(() =>
+    this.items().length ? ['todo', 'expenses'] : ['expenses', 'todo'],
+  );
 
   ngOnInit(): void {
     if (!this.canSubmit()) return;

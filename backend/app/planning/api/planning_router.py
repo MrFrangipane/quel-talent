@@ -14,12 +14,13 @@ from app.planning.application.commands.edit_missions import (
     UnassignCommand,
     UpdateMissionCommand,
 )
+from app.planning.application.commands.edit_tasks import CreateTasksCommand
 from app.planning.application.commands.save_volunteer import SaveVolunteerCommand
+from app.planning.application.dto.event_template_dto import TemplateItemsRequest, TemplateItemsResponse
 from app.planning.application.dto.planning_dto import (
     AssignmentNoteRequest,
     AssignRequest,
-    MissionBatchItem,
-    MissionBatchRequest,
+    MissionPlanRequest,
     MissionRequest,
     MissionResponse,
     MissionSeriesRequest,
@@ -34,8 +35,14 @@ from app.planning.application.queries.get_planning import (
     GetPlanningQuery,
     GetVolunteersQuery,
 )
-from app.planning.dependencies import get_mission_repo, get_planning_directory, get_volunteer_repo
+from app.planning.dependencies import (
+    get_mission_repo,
+    get_planning_directory,
+    get_task_repo,
+    get_volunteer_repo,
+)
 from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
+from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 
 planning_router = APIRouter()
@@ -51,6 +58,7 @@ _VOLUNTEER_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, deta
 Reader = Annotated[User, Depends(require_permission(Permission.READ_EVENTS))]
 Manager = Annotated[User, Depends(require_permission(Permission.MANAGE_PLANNING))]
 Missions = Annotated[MissionRepository, Depends(get_mission_repo)]
+Tasks = Annotated[TaskRepository, Depends(get_task_repo)]
 Volunteers = Annotated[VolunteerRepository, Depends(get_volunteer_repo)]
 Directory = Annotated[PlanningDirectory, Depends(get_planning_directory)]
 
@@ -99,18 +107,6 @@ async def create_mission_series(
     return await _create(occurrence_id, [body], user, missions, directory)
 
 
-@planning_router.post(
-    "/occurrences/{occurrence_id}/missions/batch",
-    response_model=list[MissionResponse],
-    status_code=status.HTTP_201_CREATED,
-    operation_id="create_missions",
-)
-async def create_missions(
-    occurrence_id: int, body: MissionBatchRequest, user: Reader, missions: Missions, directory: Directory
-):
-    return await _create(occurrence_id, body.missions, user, missions, directory)
-
-
 async def _create(
     occurrence_id: int,
     items: Sequence[MissionRequest],
@@ -118,9 +114,9 @@ async def _create(
     missions: MissionRepository,
     directory: PlanningDirectory,
 ) -> list[MissionResponse]:
-    body = MissionBatchRequest(missions=[MissionBatchItem(**item.model_dump()) for item in items])
     command = CreateMissionsCommand(missions, directory, user.id, _manages(user))
-    result = await command.execute(occurrence_id, body)
+    plans = [MissionPlanRequest(**item.model_dump()) for item in items]
+    result = await command.execute(occurrence_id, plans)
     if result is None:
         raise _OCCURRENCE_NOT_FOUND
     return result
@@ -143,6 +139,30 @@ async def update_mission(
 async def delete_mission(mission_id: int, user: Reader, missions: Missions, directory: Directory) -> None:
     if not await DeleteMissionCommand(missions, directory, user.id, _manages(user)).execute(mission_id):
         raise _MISSION_NOT_FOUND
+
+
+# ── From a template ───────────────────────────────────────
+@planning_router.post(
+    "/occurrences/{occurrence_id}/template-items",
+    response_model=TemplateItemsResponse,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="add_template_items",
+)
+async def add_template_items(
+    occurrence_id: int,
+    body: TemplateItemsRequest,
+    user: Reader,
+    tasks: Tasks,
+    missions: Missions,
+    directory: Directory,
+):
+    create_tasks = CreateTasksCommand(tasks, directory, user.id, _manages(user))
+    created_tasks = await create_tasks.execute(occurrence_id, body.tasks)
+    if created_tasks is None:
+        raise _OCCURRENCE_NOT_FOUND
+    # Same transaction: a mission that is refused takes the tasks back too.
+    created_missions = await _create(occurrence_id, body.missions, user, missions, directory)
+    return TemplateItemsResponse(tasks=created_tasks, missions=created_missions)
 
 
 # ── Who is on a mission ───────────────────────────────────

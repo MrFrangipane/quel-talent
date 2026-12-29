@@ -121,10 +121,10 @@ have no account. A volunteer belongs to the association, and may be linked to on
 - **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
 - **Tasks.** What is due before a date, when a mission happens at a time. One person is in charge, a volunteer too. Rights
   are those of the missions, and whoever is in charge may also tick their task (`TaskAccess`).
-- **Premade lists.** A `TaskTemplate` or a `MissionTemplate` holds tasks or missions dated from the day of the event
-  (`days_before`), kept in *Configuration › Listes*. The frontend gives its lines their dates, shows them, and creates those
-  that were kept (`create_tasks`, `create_missions`: all or none). A mission line with `every_minutes` is cut into
-  shifts then. Nothing links them afterwards. The screens share `features/templates/`.
+- **Premade lists.** An `EventTemplate` holds tasks and missions dated from the day of the event (`days_before`), kept in
+  *Configuration › Listes*. The frontend gives its lines their dates, shows them, and creates those that were kept
+  (`add_template_items`: all or none). A mission line with `every_minutes` is cut into shifts then. Nothing links
+  them afterwards. The screens are in `features/templates/`.
 - **On paper.** `planning/:occurrenceId/print` is the planning by moment or by person (with their open tasks), in A4. The
   print rules that hide the app around a page are in `styles.scss`.
 - **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only
@@ -132,8 +132,8 @@ have no account. A volunteer belongs to the association, and may be linked to on
 
 ## Home page
 
-*Accueil* (`/home`) is what concerns the user, in every edition: *Aperçu*, *Missions* (`GET /my-missions`, through the
-volunteer linked to the account), *Tâches* (`GET /my-tasks`, same link) and *Dépenses*. Two rules:
+*Accueil* (`/home`) is what concerns the user, in every edition: *Aperçu*, *À faire* (`GET /my-missions` and
+`GET /my-tasks`, through the volunteer linked to the account, in one list by date) and *Dépenses*. Two rules:
 
 - All its tabs fit on a phone without scrolling: four at most, with short names.
 - *Aperçu* only summarises the other tabs. Figures about an edition belong in *Gérer un évènement*.

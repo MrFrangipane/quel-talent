@@ -18,8 +18,7 @@ import { UsersCardComponent } from './components/users-card/users-card.component
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { SuppressionsCardComponent } from '../mailing/contacts/suppressions-card.component';
 import { MailStyleCardComponent } from '../mailing/templates/mail-style-card.component';
-import { MissionTemplatesCardComponent } from '../planning/templates/mission-templates-card.component';
-import { TaskTemplatesCardComponent } from '../tasks/templates/task-templates-card.component';
+import { EventTemplatesCardComponent } from '../templates/event-templates-card.component';
 import { TemplatesCardComponent } from '../mailing/templates/templates-card.component';
 
 @Component({
@@ -38,8 +37,7 @@ import { TemplatesCardComponent } from '../mailing/templates/templates-card.comp
     UsersCardComponent,
     PageFrameComponent,
     SuppressionsCardComponent,
-    MissionTemplatesCardComponent,
-    TaskTemplatesCardComponent,
+    EventTemplatesCardComponent,
     TemplatesCardComponent,
   ],
   providers: [ConfirmationService, MessageService],

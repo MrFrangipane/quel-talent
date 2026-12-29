@@ -42,16 +42,10 @@ class MissionSeriesRequest(MissionRequest):
     every_minutes: ShiftMinutes
 
 
-class MissionBatchItem(MissionRequest):
+class MissionPlanRequest(MissionRequest):
     """A mission, or a period to cut like a series."""
 
     every_minutes: ShiftMinutes | None = None
-
-
-class MissionBatchRequest(BaseModel):
-    """Several at once, from a template: all are created, or none."""
-
-    missions: list[MissionBatchItem] = Field(min_length=1, max_length=100)
 
 
 class AssignRequest(BaseModel):

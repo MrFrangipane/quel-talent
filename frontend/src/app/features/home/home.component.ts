@@ -20,11 +20,10 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
 import { MyExpensesComponent } from '../my-expenses/my-expenses.component';
 import { UndoTickComponent } from '../tasks/undo-tick.component';
 import { HomeOverviewComponent } from './home-overview.component';
-import { MyMissionsComponent } from './my-missions.component';
-import { MyTasksComponent, TaskTick } from './my-tasks.component';
+import { MyTodoComponent, TaskTick } from './my-todo.component';
 
 interface HomeTab {
-  id: 'overview' | 'missions' | 'tasks' | 'expenses';
+  id: 'overview' | 'todo' | 'expenses';
   name: string;
   icon: string;
 }
@@ -42,8 +41,7 @@ interface HomeTab {
     PageFrameComponent,
     HomeOverviewComponent,
     MyExpensesComponent,
-    MyMissionsComponent,
-    MyTasksComponent,
+    MyTodoComponent,
     UndoTickComponent,
   ],
   templateUrl: './home.component.html',
@@ -64,13 +62,19 @@ export class HomeComponent implements OnInit {
   /** Shared by the overview and the tab: both can tick. */
   readonly tasks = signal<MyTasksResponse | null>(null);
   readonly tasksLoading = signal(false);
+  /** Only the first time: a list that is loaded again stays on screen. */
+  readonly todoLoading = computed(
+    () =>
+      (this.missionsLoading() && !this.missions()) ||
+      (this.tasksLoading() && !this.tasks()) ||
+      !this.store.loaded(),
+  );
   readonly justDone = signal<MyTaskResponse | null>(null);
 
   readonly tabs = computed<HomeTab[]>(() => {
     const sections: HomeTab[] = [];
     if (this.authService.can(Permission.Read_events)) {
-      sections.push({ id: 'missions', name: 'Missions', icon: 'pi pi-calendar-clock' });
-      sections.push({ id: 'tasks', name: 'Tâches', icon: 'pi pi-check-square' });
+      sections.push({ id: 'todo', name: 'À faire', icon: 'pi pi-check-square' });
     }
     if (this.authService.can(Permission.Submit_expenses)) {
       sections.push({ id: 'expenses', name: 'Dépenses', icon: 'pi pi-euro' });

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { MyMissionResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
@@ -9,20 +10,21 @@ import { longDate, missionTime, startsAtNight, nightHint } from '../planning/pla
 /** One mission as the person who is on it needs it: when, where, what to know and who with. */
 @Component({
   selector: 'app-my-mission-card',
-  imports: [PersonBadgeComponent],
+  imports: [RouterLink, PersonBadgeComponent],
   template: `
     <article class="card">
-      @if (when()) {
-        <div class="card__when">{{ when() }}</div>
-      }
+      <div class="card__when">{{ when() }}</div>
       <div class="font-semibold">{{ mission().title }}</div>
       @if (night()) {
         <div class="text-sm">{{ night() }}</div>
       }
       <div class="flex flex-wrap column-gap-3 text-sm text-color-secondary">
-        @if (showEdition()) {
-          <span>{{ store.occurrenceLabel(mission().occurrence_id) }}</span>
-        }
+        <a
+          class="text-color-secondary"
+          routerLink="/event-dashboard"
+          [queryParams]="{ occurrence_id: mission().occurrence_id, dashboard_widget: 'planning' }"
+          >{{ store.occurrenceLabel(mission().occurrence_id) }}</a
+        >
         @if (mission().place) {
           <span><i class="pi pi-map-marker text-xs mr-1"></i>{{ mission().place }}</span>
         }
@@ -72,16 +74,13 @@ export class MyMissionCardComponent {
 
   readonly mission = input.required<MyMissionResponse>();
   readonly volunteerId = input.required<number | null>();
-  /** Outside a list that already says which edition and which day. */
-  readonly showEdition = input(false);
 
   readonly department = computed(() =>
     this.store.departmentsById().get(this.mission().department_id ?? 0),
   );
   readonly when = computed(() => {
     const mission = this.mission();
-    // The list of an edition already has the day as a heading.
-    const day = this.showEdition() ? (mission.day ? longDate(mission.day) : 'Sans horaire') : '';
+    const day = mission.day ? longDate(mission.day) : 'Sans horaire';
     return [day, missionTime(mission)].filter(Boolean).join(' · ');
   });
   /** « 00:30 » under the 30th is easily taken for the night before. */

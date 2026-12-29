@@ -5220,67 +5220,6 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/missions/batch": {
-      "post": {
-        "tags": [
-          "Planning"
-        ],
-        "summary": "Create Missions",
-        "operationId": "create_missions",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "occurrence_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Occurrence Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MissionBatchRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MissionResponse"
-                  },
-                  "title": "Response Create Missions"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/missions/{mission_id}": {
       "put": {
         "tags": [
@@ -5362,6 +5301,63 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/occurrences/{occurrence_id}/template-items": {
+      "post": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Add Template Items",
+        "operationId": "add_template_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "occurrence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Occurrence Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateItemsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateItemsResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -5681,67 +5677,6 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/tasks/batch": {
-      "post": {
-        "tags": [
-          "Tasks"
-        ],
-        "summary": "Create Tasks",
-        "operationId": "create_tasks",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "occurrence_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Occurrence Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskBatchRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TaskResponse"
-                  },
-                  "title": "Response Create Tasks"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/tasks/{task_id}": {
       "put": {
         "tags": [
@@ -5951,13 +5886,13 @@
         }
       }
     },
-    "/api/v1/mission-templates": {
+    "/api/v1/event-templates": {
       "get": {
         "tags": [
-          "MissionTemplates"
+          "EventTemplates"
         ],
-        "summary": "Get Mission Templates",
-        "operationId": "get_mission_templates",
+        "summary": "Get Event Templates",
+        "operationId": "get_event_templates",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5965,10 +5900,10 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/MissionTemplateResponse"
+                    "$ref": "#/components/schemas/EventTemplateResponse"
                   },
                   "type": "array",
-                  "title": "Response Get Mission Templates"
+                  "title": "Response Get Event Templates"
                 }
               }
             }
@@ -5982,15 +5917,15 @@
       },
       "post": {
         "tags": [
-          "MissionTemplates"
+          "EventTemplates"
         ],
-        "summary": "Create Mission Template",
-        "operationId": "create_mission_template",
+        "summary": "Create Event Template",
+        "operationId": "create_event_template",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MissionTemplateRequest"
+                "$ref": "#/components/schemas/EventTemplateRequest"
               }
             }
           },
@@ -6002,7 +5937,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MissionTemplateResponse"
+                  "$ref": "#/components/schemas/EventTemplateResponse"
                 }
               }
             }
@@ -6025,13 +5960,13 @@
         ]
       }
     },
-    "/api/v1/mission-templates/{template_id}": {
+    "/api/v1/event-templates/{template_id}": {
       "put": {
         "tags": [
-          "MissionTemplates"
+          "EventTemplates"
         ],
-        "summary": "Update Mission Template",
-        "operationId": "update_mission_template",
+        "summary": "Update Event Template",
+        "operationId": "update_event_template",
         "security": [
           {
             "HTTPBearer": []
@@ -6053,7 +5988,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MissionTemplateRequest"
+                "$ref": "#/components/schemas/EventTemplateRequest"
               }
             }
           }
@@ -6064,7 +5999,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MissionTemplateResponse"
+                  "$ref": "#/components/schemas/EventTemplateResponse"
                 }
               }
             }
@@ -6083,179 +6018,10 @@
       },
       "delete": {
         "tags": [
-          "MissionTemplates"
+          "EventTemplates"
         ],
-        "summary": "Delete Mission Template",
-        "operationId": "delete_mission_template",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Template Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/task-templates": {
-      "get": {
-        "tags": [
-          "TaskTemplates"
-        ],
-        "summary": "Get Task Templates",
-        "operationId": "get_task_templates",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TaskTemplateResponse"
-                  },
-                  "type": "array",
-                  "title": "Response Get Task Templates"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "TaskTemplates"
-        ],
-        "summary": "Create Task Template",
-        "operationId": "create_task_template",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskTemplateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskTemplateResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/task-templates/{template_id}": {
-      "put": {
-        "tags": [
-          "TaskTemplates"
-        ],
-        "summary": "Update Task Template",
-        "operationId": "update_task_template",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Template Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskTemplateRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskTemplateResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "TaskTemplates"
-        ],
-        "summary": "Delete Task Template",
-        "operationId": "delete_task_template",
+        "summary": "Delete Event Template",
+        "operationId": "delete_event_template",
         "security": [
           {
             "HTTPBearer": []
@@ -9079,6 +8845,75 @@
         ],
         "title": "EventResponse"
       },
+      "EventTemplateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskTemplateLineDto"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Tasks",
+            "default": []
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/MissionTemplateLineDto"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Missions",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "EventTemplateRequest",
+        "description": "The lines replace those the template had. The missions stay in this order."
+      },
+      "EventTemplateResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskTemplateLineDto"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/MissionTemplateLineDto"
+            },
+            "type": "array",
+            "title": "Missions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tasks",
+          "missions"
+        ],
+        "title": "EventTemplateResponse",
+        "description": "The tasks are in the order they are due."
+      },
       "ExpenseProofResponse": {
         "properties": {
           "id": {
@@ -11095,7 +10930,7 @@
         ],
         "title": "MediaFileResponse"
       },
-      "MissionBatchItem": {
+      "MissionPlanRequest": {
         "properties": {
           "title": {
             "type": "string",
@@ -11157,27 +10992,8 @@
         "required": [
           "title"
         ],
-        "title": "MissionBatchItem",
+        "title": "MissionPlanRequest",
         "description": "A mission, or a period to cut like a series."
-      },
-      "MissionBatchRequest": {
-        "properties": {
-          "missions": {
-            "items": {
-              "$ref": "#/components/schemas/MissionBatchItem"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Missions"
-          }
-        },
-        "type": "object",
-        "required": [
-          "missions"
-        ],
-        "title": "MissionBatchRequest",
-        "description": "Several at once, from a template: all are created, or none."
       },
       "MissionRequest": {
         "properties": {
@@ -11432,57 +11248,6 @@
           "title"
         ],
         "title": "MissionTemplateLineDto"
-      },
-      "MissionTemplateRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/MissionTemplateLineDto"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "title": "Lines"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "lines"
-        ],
-        "title": "MissionTemplateRequest",
-        "description": "The lines replace those the template had, and stay in this order."
-      },
-      "MissionTemplateResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/MissionTemplateLineDto"
-            },
-            "type": "array",
-            "title": "Lines"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "lines"
-        ],
-        "title": "MissionTemplateResponse"
       },
       "MyMissionResponse": {
         "properties": {
@@ -12683,25 +12448,6 @@
         ],
         "title": "TaskAssigneeResponse"
       },
-      "TaskBatchRequest": {
-        "properties": {
-          "tasks": {
-            "items": {
-              "$ref": "#/components/schemas/TaskRequest"
-            },
-            "type": "array",
-            "maxItems": 200,
-            "minItems": 1,
-            "title": "Tasks"
-          }
-        },
-        "type": "object",
-        "required": [
-          "tasks"
-        ],
-        "title": "TaskBatchRequest",
-        "description": "Several at once, from a template: all are created, or none."
-      },
       "TaskDoneRequest": {
         "properties": {
           "is_done": {
@@ -12873,58 +12619,6 @@
         ],
         "title": "TaskTemplateLineDto"
       },
-      "TaskTemplateRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/TaskTemplateLineDto"
-            },
-            "type": "array",
-            "maxItems": 200,
-            "title": "Lines"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "lines"
-        ],
-        "title": "TaskTemplateRequest",
-        "description": "The lines replace those the template had."
-      },
-      "TaskTemplateResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/TaskTemplateLineDto"
-            },
-            "type": "array",
-            "title": "Lines"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "lines"
-        ],
-        "title": "TaskTemplateResponse",
-        "description": "The lines are in the order they are due."
-      },
       "TeamRequest": {
         "properties": {
           "name": {
@@ -13063,6 +12757,55 @@
           "headcount"
         ],
         "title": "TeamResponse"
+      },
+      "TemplateItemsRequest": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskRequest"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Tasks",
+            "default": []
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/MissionPlanRequest"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Missions",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "TemplateItemsRequest",
+        "description": "What is added to an edition from a template: all of it, or nothing."
+      },
+      "TemplateItemsResponse": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskResponse"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/MissionResponse"
+            },
+            "type": "array",
+            "title": "Missions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tasks",
+          "missions"
+        ],
+        "title": "TemplateItemsResponse"
       },
       "TestEmailResponse": {
         "properties": {

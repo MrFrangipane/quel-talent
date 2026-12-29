@@ -2,13 +2,15 @@ import { TaskResponse } from '../../core/api/api-client';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { DayShortcut, longDate } from '../planning/planning-model';
 
+export type DayGroup = 'late' | 'soon' | 'later' | 'undated';
+
 export interface TaskGroup<T extends TaskResponse = TaskResponse> {
-  id: 'late' | 'soon' | 'later' | 'undated';
+  id: DayGroup;
   name: string;
   tasks: T[];
 }
 
-const GROUP_NAMES: Record<TaskGroup['id'], string> = {
+export const GROUP_NAMES: Record<DayGroup, string> = {
   late: 'En retard',
   soon: 'Dans les 7 jours',
   later: 'Plus tard',
@@ -20,10 +22,14 @@ function plusDays(date: Date, days: number): Date {
 }
 
 /** The API dates (`YYYY-MM-DD`) sort like the days they name. */
-export function groupOf(task: TaskResponse, today: Date): TaskGroup['id'] {
-  if (!task.due) return 'undated';
-  if (task.due < toApiDate(today)) return 'late';
-  return task.due <= toApiDate(plusDays(today, 7)) ? 'soon' : 'later';
+export function groupOfDay(day: string | undefined, today: Date): DayGroup {
+  if (!day) return 'undated';
+  if (day < toApiDate(today)) return 'late';
+  return day <= toApiDate(plusDays(today, 7)) ? 'soon' : 'later';
+}
+
+export function groupOf(task: TaskResponse, today: Date): DayGroup {
+  return groupOfDay(task.due, today);
 }
 
 export function groupName(task: TaskResponse, today: Date): string {
@@ -40,7 +46,7 @@ export function openTasks<T extends TaskResponse>(tasks: T[]): T[] {
 /** What is left to do, by urgency. Empty groups are left out. */
 export function taskGroups<T extends TaskResponse>(tasks: T[], today: Date): TaskGroup<T>[] {
   const open = openTasks(tasks);
-  return (Object.keys(GROUP_NAMES) as TaskGroup['id'][])
+  return (Object.keys(GROUP_NAMES) as DayGroup[])
     .map((id) => ({
       id,
       name: GROUP_NAMES[id],
