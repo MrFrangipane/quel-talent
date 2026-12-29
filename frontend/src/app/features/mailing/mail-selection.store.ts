@@ -22,6 +22,7 @@ export interface InviteListState {
 /**
  * Carries a selection from the invite list to the new-campaign page, and the list's state back.
  * Kept until the email is sent, so that a detour (the template, the list) loses nothing.
+ * The template is not here: it is in the address of the pages (`template`).
  */
 @Injectable({ providedIn: 'root' })
 export class MailSelectionStore {
@@ -29,25 +30,18 @@ export class MailSelectionStore {
   private listState: InviteListState | null = null;
   /** The new-campaign page was opened since the list was last shown: going back restores it. */
   private returning = false;
-  /** The template chosen on the new-campaign page. */
-  private templateId: number | null = null;
 
   set(selection: MailSelection, listState: InviteListState): void {
     this.selection = selection;
     this.listState = listState;
     this.returning = false;
-    this.templateId = null;
   }
 
   /** For the new-campaign page: the selection for this edition, if any. */
-  open(occurrenceId: number): { selection: MailSelection; templateId: number | null } | null {
+  open(occurrenceId: number): MailSelection | null {
     if (this.selection?.occurrenceId !== occurrenceId) return null;
     this.returning = true;
-    return { selection: this.selection, templateId: this.templateId };
-  }
-
-  keepTemplate(templateId: number | null): void {
-    this.templateId = templateId;
+    return this.selection;
   }
 
   /** For the invite list: how it was left. Once per visit to the new-campaign page. */
@@ -62,6 +56,5 @@ export class MailSelectionStore {
     this.selection = null;
     this.listState = null;
     this.returning = false;
-    this.templateId = null;
   }
 }

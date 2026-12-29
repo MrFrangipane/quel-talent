@@ -31,13 +31,14 @@ import {
   MailTemplateResponse,
   MailTemplatesClient,
   MediaFileResponse,
+  Permission,
 } from '../../../core/api/api-client';
+import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { MediaLibraryDialogComponent } from '../../media/media-library-dialog.component';
-import { MailSelectionStore } from '../mail-selection.store';
 import {
   appendSection,
   mediaBlock,
@@ -99,7 +100,7 @@ interface Draft {
             [routerLink]="back().link"
             [queryParams]="back().queryParams"
           />
-          <div class="flex align-items-center gap-2">
+          <div class="flex flex-wrap align-items-center gap-2">
             @if (dirty()) {
               <span class="text-sm text-color-secondary">Modifications non enregistrées</span>
             }
@@ -111,6 +112,17 @@ interface Draft {
                 [outlined]="true"
                 routerLink="/mailing/templates/new"
                 [queryParams]="{ copy: id() }"
+              />
+            }
+            @if (canStartSend()) {
+              <p-button
+                label="Créer un envoi"
+                styleClass="white-space-nowrap"
+                icon="pi pi-send"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="dirty() || saving()"
+                (onClick)="startSend()"
               />
             }
             <p-button
@@ -285,11 +297,11 @@ interface Draft {
 })
 export class TemplateEditorComponent implements HasUnsavedChanges {
   private readonly client = inject(MailTemplatesClient);
+  private readonly authService = inject(AuthService);
   private readonly current = inject(CurrentOccurrenceStore);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
-  private readonly selectionStore = inject(MailSelectionStore);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Route parameter: `new` or a template id. */
@@ -300,10 +312,21 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
   readonly copy = input<string>();
   readonly back = computed(() =>
     this.from() === 'send'
-      ? { label: 'Nouvel envoi', link: '/mailing/new', queryParams: {} }
+      ? { label: 'Nouvel envoi', link: '/mailing/new', queryParams: { template: this.savedId() } }
       : { label: 'Modèles', link: '/admin', queryParams: { tab: 'emails' } },
   );
   readonly isNew = computed(() => this.id() === 'new');
+  /** Undefined until a new template is saved. */
+  private readonly savedId = computed(() => (this.isNew() ? undefined : this.id()));
+
+  /** Recipients are chosen in the invite list. An email already being written has its way back. */
+  readonly canStartSend = computed(
+    () =>
+      !this.isNew() &&
+      this.from() !== 'send' &&
+      this.authService.can(Permission.Manage_invitees) &&
+      this.saved().name !== '',
+  );
 
   /** Its files are offered; the template itself belongs to no edition. */
   readonly occurrence = this.current.occurrence;
@@ -475,6 +498,17 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
     });
   }
 
+  /** Opens the invite list to choose who gets this template, as it is saved. */
+  startSend(): void {
+    this.router.navigate(['/event-dashboard'], {
+      queryParams: {
+        occurrence_id: this.occurrence()?.id,
+        dashboard_widget: 'people',
+        template: this.id(),
+      },
+    });
+  }
+
   save(): void {
     if (!this.canSave()) return;
     const request = new MailTemplateRequest({
@@ -495,8 +529,6 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
         this.messageService.add({ severity: 'success', summary: 'Modèle enregistré' });
         if (this.isNew()) {
           this.shown = `edit:${template.id}`;
-          // Created while writing an email: it is the template of that email.
-          if (this.from() === 'send') this.selectionStore.keepTemplate(template.id);
           this.router.navigate(['/mailing/templates', template.id], {
             replaceUrl: true,
             queryParams: { from: this.from() },

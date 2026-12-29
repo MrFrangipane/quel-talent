@@ -1,4 +1,13 @@
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -125,7 +134,7 @@ const enum Step {
                     <p-select
                       [options]="templates()"
                       [ngModel]="templateId()"
-                      (ngModelChange)="templateId.set($event)"
+                      (ngModelChange)="chooseTemplate($event)"
                       optionLabel="name"
                       optionValue="id"
                       [filter]="templates().length > 8"
@@ -244,7 +253,14 @@ export class MailSendComponent {
 
   readonly templates = signal<MailTemplateSummaryResponse[]>([]);
   readonly templatesLoading = signal(false);
-  readonly templateId = signal<number | null>(null);
+  /** Query parameter: the id of the chosen template. */
+  readonly templateParam = input<string>(undefined, { alias: 'template' });
+  /** An unknown one (deleted since) is as none; the only one there is needs no choosing. */
+  readonly templateId = computed(() => {
+    const templates = this.templates();
+    const chosen = templates.find(({ id }) => id === Number(this.templateParam()));
+    return (chosen ?? (templates.length === 1 ? templates[0] : null))?.id ?? null;
+  });
   readonly template = signal<MailTemplateResponse | null>(null);
 
   /** Who to email, chosen in the invite list (none: the page sends there first). */
@@ -255,6 +271,7 @@ export class MailSendComponent {
   readonly inviteesParams = computed(() => ({
     occurrence_id: this.occurrence()?.id,
     dashboard_widget: 'people',
+    template: this.templateId() ?? this.templateParam(),
   }));
   readonly markOfferedLabel = computed(() => {
     const count = this.selection()?.offerableInviteeIds.length ?? 0;
@@ -295,10 +312,7 @@ export class MailSendComponent {
     this.loadTemplates();
     const startOccurrence = this.occurrence();
     const opened = startOccurrence && this.selectionStore.open(startOccurrence.id);
-    if (opened) {
-      this.selection.set(opened.selection);
-      this.templateId.set(opened.templateId);
-    }
+    if (opened) this.selection.set(opened);
 
     // Another occurrence: what was chosen for the previous one no longer applies.
     effect(() => {
@@ -312,7 +326,6 @@ export class MailSendComponent {
 
     effect(() => {
       const templateId = this.templateId();
-      this.selectionStore.keepTemplate(templateId);
       untracked(() => this.template.set(null));
       if (templateId === null) return;
       this.templatesClient.get_mail_template(templateId).subscribe({
@@ -343,6 +356,15 @@ export class MailSendComponent {
     });
 
     this.watchPreview();
+  }
+
+  /** Kept in the address: a reload or a detour finds it again. */
+  chooseTemplate(template: number): void {
+    this.router.navigate([], {
+      queryParams: { template },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   sendTest(): void {
@@ -449,7 +471,6 @@ export class MailSendComponent {
       next: (templates) => {
         this.templates.set(templates);
         this.templatesLoading.set(false);
-        if (templates.length === 1) this.templateId.set(templates[0].id);
       },
       error: (error) => {
         this.templatesLoading.set(false);

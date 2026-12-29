@@ -6,8 +6,10 @@ import {
   effect,
   ElementRef,
   inject,
+  input,
   OnInit,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -105,7 +107,11 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
                 />
               }
               @case ('people') {
-                <app-people-widget [occurrence]="occurrence()!" />
+                <app-people-widget
+                  [occurrence]="occurrence()!"
+                  [templateId]="templateId()"
+                  (templateIdChange)="chooseTemplate($event)"
+                />
               }
               @case ('mailing') {
                 <app-mailing-widget [occurrence]="occurrence()!" />
@@ -145,6 +151,10 @@ export class EventDashboardComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly widgetNav = viewChild<ElementRef<HTMLElement>>('widgetNav');
 
+  /** Query parameter: the template of the email being prepared in Personnes. */
+  readonly template = input<string>();
+  readonly templateId = computed(() => Number(this.template()) || null);
+
   readonly occurrence = this.current.occurrence;
   readonly sidebarOpen = signal(true);
   readonly widgets = computed(() =>
@@ -159,7 +169,11 @@ export class EventDashboardComponent implements OnInit {
       const occurrenceId = this.current.occurrenceId();
       const widget = this.widgetId();
       this.router.navigate([], {
-        queryParams: { occurrence_id: occurrenceId, dashboard_widget: widget },
+        queryParams: {
+          occurrence_id: occurrenceId,
+          dashboard_widget: widget,
+          template: widget === 'people' ? untracked(this.templateId) : null,
+        },
         replaceUrl: true,
       });
     });
@@ -193,6 +207,14 @@ export class EventDashboardComponent implements OnInit {
     if (!widget || !this.widgets().some((item) => item.id === widget)) return false;
     this.widgetId.set(widget);
     return true;
+  }
+
+  chooseTemplate(template: number | null): void {
+    this.router.navigate([], {
+      queryParams: { template },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   selectWidget(id: string): void {

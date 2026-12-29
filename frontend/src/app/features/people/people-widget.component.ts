@@ -1,5 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
@@ -35,6 +44,8 @@ import {
   MailCampaignsClient,
   MailContactResponse,
   MailContactsResponse,
+  MailTemplatesClient,
+  MailTemplateSummaryResponse,
   OccurrenceResponse,
   StaffFilter,
   TeamResponse,
@@ -333,15 +344,18 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
             }
           }
           @if (managesInvitees()) {
-            <p-button
-              [label]="writeLabel()"
-              icon="pi pi-envelope"
-              size="small"
-              [disabled]="!writable().length"
-              [pTooltip]="writeTooltip()"
-              tooltipPosition="bottom"
-              (onClick)="emailShown()"
-            />
+            <div class="flex flex-wrap align-items-center gap-2 w-full md:w-auto md:ml-auto">
+              <ng-container [ngTemplateOutlet]="templatePicker" />
+              <p-button
+                [label]="writeLabel()"
+                icon="pi pi-envelope"
+                size="small"
+                [disabled]="!writable().length"
+                [pTooltip]="writeTooltip()"
+                tooltipPosition="bottom"
+                (onClick)="emailShown()"
+              />
+            </div>
           }
         </div>
       }
@@ -614,6 +628,29 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
         }
       </ng-template>
 
+      <!-- Beside each « Écrire », which uses it. -->
+      <ng-template #templatePicker>
+        @if (templates()?.length) {
+          <p-select
+            [options]="templates()!"
+            optionLabel="name"
+            optionValue="id"
+            [ngModel]="chosenTemplate()?.id ?? null"
+            (ngModelChange)="templateIdChange.emit($event)"
+            [showClear]="true"
+            [filter]="templates()!.length > 8"
+            filterBy="name"
+            placeholder="Modèle : à choisir ensuite"
+            ariaLabel="Modèle de l'email"
+            size="small"
+            appendTo="body"
+            [style]="{ width: '16rem' }"
+          >
+            <ng-template #selectedItem let-template>Modèle : {{ template.name }}</ng-template>
+          </p-select>
+        }
+      </ng-template>
+
       @if (selectedCount()) {
         <div
           class="selection-bar flex flex-column gap-2 p-2 border-round surface-100"
@@ -637,6 +674,7 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
           </div>
           <div class="flex flex-wrap align-items-center gap-2">
             @if (managesInvitees()) {
+              <ng-container [ngTemplateOutlet]="templatePicker" />
               <p-button
                 [label]="'Écrire (' + selectedCount() + ')'"
                 icon="pi pi-envelope"
@@ -832,6 +870,7 @@ export class PeopleWidgetComponent {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly selectionStore = inject(MailSelectionStore);
+  private readonly templatesClient = inject(MailTemplatesClient);
 
   readonly plural = plural;
   readonly pageSize = PAGE_SIZE;
@@ -845,6 +884,15 @@ export class PeopleWidgetComponent {
   readonly phone = this.layout.isMobile;
   readonly occurrence = input.required<OccurrenceResponse>();
   private readonly occurrenceId = computed(() => this.occurrence().id);
+  /** The template emails are written with, kept in the page's address; none: chosen afterwards. */
+  readonly templateId = input<number | null>(null);
+  readonly templateIdChange = output<number | null>();
+  /** Null until loaded. */
+  readonly templates = signal<MailTemplateSummaryResponse[] | null>(null);
+  /** None for an unknown id, of a template deleted since. */
+  readonly chosenTemplate = computed(() =>
+    this.templates()?.find(({ id }) => id === this.templateId()),
+  );
 
   readonly data = signal<MailContactsResponse | null>(null);
   readonly invitees = signal<InviteesResponse | null>(null);
@@ -1115,6 +1163,12 @@ export class PeopleWidgetComponent {
 
   constructor() {
     this.references.load();
+    if (this.managesInvitees()) {
+      this.templatesClient.get_mail_templates().subscribe({
+        next: (templates) => this.templates.set(templates),
+        error: (error) => this.error(error),
+      });
+    }
     // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
       const occurrence = this.occurrenceId();
@@ -1438,8 +1492,9 @@ export class PeopleWidgetComponent {
   /** The bar's actions for one person, plus those that only make sense for one. */
   rowMenuItems(contact: MailContactResponse): MenuItem[] {
     const targets = this.targetsOf([contact]);
+    const template = this.chosenTemplate();
     const email: MenuItem = {
-      label: 'Écrire',
+      label: template ? `Écrire avec « ${template.name} »` : 'Écrire',
       icon: 'pi pi-envelope',
       command: () => this.emailTo(targets),
     };
@@ -1696,7 +1751,9 @@ export class PeopleWidgetComponent {
       filter: this.contactFilter(),
       selected: this.selected(),
     });
-    this.router.navigate(['/mailing/new']);
+    // Not loaded: the next page checks it.
+    const template = this.templates() ? this.chosenTemplate()?.id : this.templateId();
+    this.router.navigate(['/mailing/new'], { queryParams: { template } });
   }
 
   load(): void {
