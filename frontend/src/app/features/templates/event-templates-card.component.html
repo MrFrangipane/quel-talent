@@ -1,0 +1,98 @@
+<p-card header="Listes">
+  <div class="flex align-items-start justify-content-between gap-3 mb-3">
+    <p class="m-0 text-sm text-color-secondary">
+      Des tâches et des missions préparées une fois, à ajouter à un évènement depuis ses onglets
+      Planning ou Tâches. Modifier une liste ne change pas les évènements qui l'ont déjà reçue.
+    </p>
+    <p-button
+      class="flex-shrink-0"
+      label="Nouvelle liste"
+      icon="pi pi-plus"
+      size="small"
+      (onClick)="openNew()"
+    />
+  </div>
+  <p-table [value]="items()" [loading]="loading()" [stripedRows]="true">
+    <ng-template #header>
+      <tr>
+        <th>Nom</th>
+        <th>Contenu</th>
+        <th style="width: 7rem"></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ content(item) }}</td>
+        <td class="white-space-nowrap">
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [ariaLabel]="'Modifier la liste ' + item.name"
+            (onClick)="openEdit(item)"
+          />
+          <p-button
+            icon="pi pi-trash"
+            [text]="true"
+            severity="danger"
+            [ariaLabel]="'Supprimer la liste ' + item.name"
+            (onClick)="confirmDelete(item)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="3">Aucune liste</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-card>
+
+<p-dialog
+  [header]="editing() ? 'Modifier la liste' : 'Nouvelle liste'"
+  [modal]="true"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  appBackCloses
+  [unsavedChanges]="changed()"
+  styleClass="phone-fullscreen phone-fullscreen--xl"
+>
+  <div class="flex flex-column gap-4">
+    <label class="flex flex-column gap-1">
+      <span>Nom</span>
+      <input
+        pInputText
+        maxlength="255"
+        autocomplete="off"
+        placeholder="Soirée"
+        [ngModel]="form().name"
+        (ngModelChange)="updateForm('name', $event)"
+      />
+    </label>
+    @for (opened of [opening()]; track opened) {
+      <section class="flex flex-column gap-2">
+        <h3 class="m-0 text-lg">
+          Tâches <span class="font-normal text-sm text-color-secondary">avant une échéance</span>
+        </h3>
+        <app-task-template-lines
+          [lines]="form().tasks"
+          (linesChange)="updateForm('tasks', $event)"
+        />
+      </section>
+      <section class="flex flex-column gap-2">
+        <h3 class="m-0 text-lg">
+          Missions
+          <span class="font-normal text-sm text-color-secondary">à un moment de l'évènement</span>
+        </h3>
+        <app-mission-template-lines
+          [lines]="form().missions"
+          (linesChange)="updateForm('missions', $event)"
+        />
+      </section>
+    }
+  </div>
+  <ng-template #footer>
+    <p-button label="Enregistrer" [loading]="saving()" [disabled]="!valid()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>
