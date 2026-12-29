@@ -1,6 +1,7 @@
 import datetime
 import uuid
 
+from app.planning.application.assignees import find_assignee
 from app.planning.application.dto.planning_dto import (
     AssignmentNoteRequest,
     AssignRequest,
@@ -11,7 +12,7 @@ from app.planning.application.dto.planning_dto import (
     to_mission_response,
 )
 from app.planning.application.planning_rights import planning_editor
-from app.planning.domain.models.planning import Mission, PlanningEditor, Volunteer
+from app.planning.domain.models.planning import Mission, PlanningEditor
 from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation
@@ -114,31 +115,11 @@ class AssignCommand(_MissionCommand):
         mission = await self._find_editable(mission_id)
         if mission is None:
             return None
-        volunteer = await self._volunteer(body)
-        if volunteer.is_archived:
-            raise BusinessRuleViolation(f"{volunteer.name} est archivé·e")
+        volunteer = await find_assignee(self._volunteers, self._directory, body)
         is_on_it = mission.assignment_of(volunteer.id) is not None
         if is_on_it or not await self._missions.add_assignment(mission_id, volunteer.id):
             raise AlreadyExists(f"{volunteer.name} est déjà sur cette mission")
         return await self._reload(mission_id)
-
-    async def _volunteer(self, body: AssignRequest) -> Volunteer:
-        if body.new_name is not None:
-            return await self._volunteers.save_volunteer(Volunteer(name=body.new_name))
-        if body.user_id is not None:
-            linked = await self._volunteers.find_volunteer_by_user(body.user_id)
-            if linked:
-                return linked
-            for member in await self._directory.get_members():
-                if member.user_id == body.user_id:
-                    return await self._volunteers.save_volunteer(
-                        Volunteer(name=member.name, user_id=member.user_id)
-                    )
-        else:
-            volunteer = await self._volunteers.find_volunteer_by_id(body.volunteer_id)
-            if volunteer:
-                return volunteer
-        raise BusinessRuleViolation("Cette personne n'existe pas")
 
 
 class SetAssignmentNoteCommand(_MissionCommand):

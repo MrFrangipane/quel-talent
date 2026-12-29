@@ -81,9 +81,10 @@ export class PlanningPrintComponent implements OnInit {
   }
 
   /** « Technique · Le 211 » */
-  details(mission: MissionResponse): string {
+  details(mission: MissionResponse): { icon?: string; text: string } | null {
     const department = this.store.departmentsById().get(mission.department_id ?? 0);
-    return [department?.name, mission.place].filter(Boolean).join(' · ');
+    const text = [department?.name, mission.place].filter(Boolean).join(' · ');
+    return text ? { icon: department?.icon, text } : null;
   }
 
   /** Out of its day's list, a mission of the small hours must say which night it is in. */

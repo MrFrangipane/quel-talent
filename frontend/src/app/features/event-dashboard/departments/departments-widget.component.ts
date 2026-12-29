@@ -140,7 +140,8 @@ export class DepartmentsWidgetComponent {
   }
 
   showItems(row: DepartmentRow): void {
-    this.listing.set({ title: `${row.department.name} - Budget`, departmentId: row.department.id });
+    const { id, name, icon } = row.department;
+    this.listing.set({ title: `${name} - Budget`, icon, departmentId: id });
   }
 
   showGeneralIncome(): void {

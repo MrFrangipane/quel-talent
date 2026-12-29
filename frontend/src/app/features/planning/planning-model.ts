@@ -263,7 +263,11 @@ export function nightHint(day: Date | null, start: string, end: string): string 
   return startsAtNight(start) ? `Commence ${night}.` : `Se termine ${night}.`;
 }
 
-export function canEdit(planning: PlanningResponse | null, departmentId?: number): boolean {
+/** Same answer for the missions and for the tasks of an edition. */
+export function canEdit(
+  planning: Pick<PlanningResponse, 'can_edit_all' | 'editable_department_ids'> | null,
+  departmentId?: number,
+): boolean {
   if (!planning) return false;
   return (
     planning.can_edit_all ||

@@ -92,6 +92,7 @@ EXPECTED_ACCESS = {
         "get_planning",
         "get_my_missions",
         "get_volunteers",
+        "get_tasks",
         # Then only for the departments one leads, unless one manages the planning: see test_planning.py.
         "create_mission",
         "create_mission_series",
@@ -100,6 +101,11 @@ EXPECTED_ACCESS = {
         "assign_volunteer",
         "set_assignment_note",
         "unassign_volunteer",
+        "create_task",
+        "update_task",
+        "delete_task",
+        "set_task_assignee",
+        "set_task_done",  # also whoever is in charge of it
     },
     Permission.CREATE_EVENTS: {
         "create_event",

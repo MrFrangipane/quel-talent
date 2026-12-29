@@ -24,19 +24,14 @@
       <label for="mission-department">
         {{ departmentRequired() ? 'Pôle' : 'Pôle (facultatif)' }}
       </label>
-      <p-select
+      <app-icon-select
         inputId="mission-department"
-        name="department"
         [options]="departments()"
-        optionLabel="name"
-        optionValue="id"
-        [ngModel]="form().departmentId"
-        (ngModelChange)="update('departmentId', $event)"
+        [value]="form().departmentId"
+        (valueChange)="update('departmentId', $event)"
         [showClear]="!departmentRequired()"
         [filter]="departments().length > 8"
         placeholder="Choisir un pôle"
-        appendTo="body"
-        [fluid]="true"
       />
     </div>
     <div class="flex flex-column gap-1">

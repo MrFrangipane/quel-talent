@@ -5,7 +5,6 @@ import { MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { SelectModule } from 'primeng/select';
 import { Observable } from 'rxjs';
 
 import {
@@ -22,6 +21,7 @@ import {
 import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { IconSelectComponent } from '../../shared/components/icon-select.component';
 import { AssignmentNoteDialogComponent } from './assignment-note-dialog.component';
 import { MissionDialogComponent } from './mission-dialog.component';
 import { MissionRowComponent } from './mission-row.component';
@@ -43,7 +43,7 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
     ButtonModule,
     MenuModule,
     ProgressSpinnerModule,
-    SelectModule,
+    IconSelectComponent,
     AssignmentNoteDialogComponent,
     MissionDialogComponent,
     MissionRowComponent,

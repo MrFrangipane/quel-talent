@@ -27,6 +27,7 @@ import { DepartmentsWidgetComponent } from './departments/departments-widget.com
 import { MailingWidgetComponent } from '../mailing/mailing-widget.component';
 import { PeopleWidgetComponent } from '../people/people-widget.component';
 import { PlanningWidgetComponent } from '../planning/planning-widget.component';
+import { TasksWidgetComponent } from '../tasks/tasks-widget.component';
 import { HelloAssoWidgetComponent } from './helloasso/helloasso-widget.component';
 import { SalesWidgetComponent } from './sales/sales-widget.component';
 import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
@@ -44,6 +45,7 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
     PlanningWidgetComponent,
     SalesWidgetComponent,
     SurveysWidgetComponent,
+    TasksWidgetComponent,
   ],
   templateUrl: './event-dashboard.component.html',
   styles: `

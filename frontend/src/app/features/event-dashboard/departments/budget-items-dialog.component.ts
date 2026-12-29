@@ -33,6 +33,7 @@ import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-a
 /** What the dialog lists: a pôle's lines, or the general income (departmentId null). */
 export interface BudgetListing {
   title: string;
+  icon?: string;
   departmentId: number | null;
 }
 

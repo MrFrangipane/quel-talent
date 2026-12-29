@@ -12,15 +12,11 @@ import {
 import { FormsModule, NgModel } from '@angular/forms';
 import { AutoComplete, AutoCompleteModule } from 'primeng/autocomplete';
 
-import {
-  AssignmentResponse,
-  PlanningMemberResponse,
-  VolunteerResponse,
-} from '../../core/api/api-client';
+import { PlanningMemberResponse, VolunteerResponse } from '../../core/api/api-client';
 import { PersonBadgeComponent } from './person-badge.component';
 import { PersonOption, personOptions } from './planning-model';
 
-/** Search field that puts people on a mission. Stays open after each one, for the next. */
+/** Search field that puts people on a mission or a task. Stays open after each one, for the next. */
 @Component({
   selector: 'app-assign-field',
   imports: [FormsModule, AutoCompleteModule, PersonBadgeComponent],
@@ -40,9 +36,9 @@ import { PersonOption, personOptions } from './planning-model';
       [minQueryLength]="0"
       [delay]="100"
       [maxlength]="255"
-      emptyMessage="Déjà sur la mission, ou personne à proposer"
+      emptyMessage="Personne d'autre à proposer"
       placeholder="Ajouter quelqu'un…"
-      ariaLabel="Ajouter quelqu'un à la mission"
+      [ariaLabel]="label()"
       size="small"
       appendTo="body"
       (keydown.escape)="closed.emit()"
@@ -72,7 +68,9 @@ export class AssignFieldComponent {
 
   readonly volunteers = input.required<VolunteerResponse[]>();
   readonly members = input.required<PlanningMemberResponse[]>();
-  readonly assignments = input.required<AssignmentResponse[]>();
+  /** Those who are not offered again. */
+  readonly assignments = input.required<{ volunteer_id: number }[]>();
+  readonly label = input("Ajouter quelqu'un à la mission");
   readonly chosen = output<PersonOption>();
   readonly closed = output<void>();
 

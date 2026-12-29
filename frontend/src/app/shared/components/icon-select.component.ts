@@ -13,12 +13,16 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
     <p-select
       [inputId]="inputId()"
       [options]="options()"
+      optionLabel="name"
       optionValue="id"
       [ngModel]="value()"
       (ngModelChange)="value.set($event)"
       [showClear]="showClear()"
       [placeholder]="placeholder()"
       [disabled]="disabled()"
+      [filter]="filter()"
+      [size]="size()"
+      [ariaLabel]="ariaLabel()"
       appendTo="body"
       styleClass="w-full"
     >
@@ -32,10 +36,15 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
   `,
 })
 export class IconSelectComponent {
-  readonly inputId = input.required<string>();
+  readonly inputId = input<string>();
   readonly options = input.required<{ id: number; name: string; icon: string }[]>();
   readonly value = model<number | null>(null);
   readonly showClear = input(false);
   readonly placeholder = input('');
   readonly disabled = input(false);
+  /** Search box, for the long lists. */
+  readonly filter = input(false);
+  readonly size = input<'small' | 'large'>();
+  /** When no visible label names the field. */
+  readonly ariaLabel = input<string>();
 }

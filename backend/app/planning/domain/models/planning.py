@@ -106,12 +106,15 @@ class Mission:
 
 @dataclass(frozen=True)
 class PlanningEditor:
-    """What someone may change in the planning of one edition: everything, or the missions of the
+    """What someone may change in the planning of one edition: everything, or the missions and tasks of the
     departments they lead there (chief or deputy)."""
 
     edits_all: bool = False
     department_ids: frozenset[int] = frozenset()
 
+    def can_edit(self, department_id: int | None) -> bool:
+        return self.edits_all or department_id in self.department_ids
+
     def check_can_edit(self, department_id: int | None) -> None:
-        if not self.edits_all and department_id not in self.department_ids:
-            raise PermissionDenied("Vous ne pouvez modifier que les missions de vos pôles")
+        if not self.can_edit(department_id):
+            raise PermissionDenied("Vous ne pouvez modifier que ce qui concerne vos pôles")

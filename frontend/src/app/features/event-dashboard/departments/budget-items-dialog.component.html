@@ -3,11 +3,18 @@
   [modal]="true"
   [visible]="!!listing()"
   (visibleChange)="!$event && closed.emit()"
-  [header]="listing()?.title ?? ''"
   appBackCloses
   styleClass="phone-fullscreen phone-fullscreen--xl"
   [focusOnShow]="false"
 >
+  <ng-template #header>
+    <span class="p-dialog-title">
+      @if (listing()?.icon; as icon) {
+        <i class="pi {{ icon }} mr-2"></i>
+      }
+      {{ listing()?.title }}
+    </span>
+  </ng-template>
   <p-table
     [value]="items()"
     [loading]="itemsLoading()"

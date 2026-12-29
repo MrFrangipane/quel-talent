@@ -2,9 +2,13 @@
   [modal]="true"
   [visible]="!!row()"
   (visibleChange)="!$event && closed.emit()"
-  [header]="row()?.department?.name ?? ''"
   [style]="{ width: '26rem' }"
 >
+  <ng-template #header>
+    <span class="p-dialog-title">
+      <i class="pi {{ row()?.department?.icon }} mr-2"></i>{{ row()?.department?.name }}
+    </span>
+  </ng-template>
   <div class="flex flex-column gap-4 pt-2">
     <div class="flex gap-2 align-items-center">
       <span>Budget alloué</span>

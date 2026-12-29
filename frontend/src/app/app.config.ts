@@ -45,6 +45,7 @@ import {
   SurveysClient,
   TeamsClient,
   UsersClient,
+  TasksClient,
   VolunteersClient,
 } from './core/api/api-client';
 import { AuthService } from './core/auth/auth.service';
@@ -96,6 +97,7 @@ export const appConfig: ApplicationConfig = {
     PublicUnsubscribeClient,
     ReportingClient,
     SurveysClient,
+    TasksClient,
     TeamsClient,
     UsersClient,
     VolunteersClient,

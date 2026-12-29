@@ -13,7 +13,7 @@ from app.planning.infrastructure.persistence.sqlalchemy_planning_orm import (
 )
 
 
-def _to_volunteer(orm: VolunteerORM) -> Volunteer:
+def to_volunteer(orm: VolunteerORM) -> Volunteer:
     return Volunteer(
         id=orm.id, name=orm.name, emoji=orm.emoji, user_id=orm.user_id, is_archived=orm.is_archived
     )
@@ -27,16 +27,16 @@ class SqlAlchemyVolunteerRepository(VolunteerRepository):
         result = await self._session.execute(
             select(VolunteerORM).order_by(func.lower(VolunteerORM.name), VolunteerORM.id)
         )
-        return [_to_volunteer(row) for row in result.scalars()]
+        return [to_volunteer(row) for row in result.scalars()]
 
     async def find_volunteer_by_id(self, volunteer_id: int) -> Volunteer | None:
         row = await self._session.get(VolunteerORM, volunteer_id)
-        return _to_volunteer(row) if row else None
+        return to_volunteer(row) if row else None
 
     async def find_volunteer_by_user(self, user_id: uuid.UUID) -> Volunteer | None:
         result = await self._session.execute(select(VolunteerORM).where(VolunteerORM.user_id == user_id))
         row = result.scalar_one_or_none()
-        return _to_volunteer(row) if row else None
+        return to_volunteer(row) if row else None
 
     async def save_volunteer(self, volunteer: Volunteer) -> Volunteer:
         orm = await self._session.get(VolunteerORM, volunteer.id) if volunteer.id else None
@@ -48,7 +48,7 @@ class SqlAlchemyVolunteerRepository(VolunteerRepository):
         orm.user_id = volunteer.user_id
         orm.is_archived = volunteer.is_archived
         await self._session.flush()
-        return _to_volunteer(orm)
+        return to_volunteer(orm)
 
 
 class SqlAlchemyMissionRepository(MissionRepository):
@@ -122,7 +122,7 @@ class SqlAlchemyMissionRepository(MissionRepository):
         )
         for mission_id, note, volunteer in rows:
             assignments.setdefault(mission_id, []).append(
-                Assignment(volunteer=_to_volunteer(volunteer), note=note)
+                Assignment(volunteer=to_volunteer(volunteer), note=note)
             )
         return [self._to_domain(row, assignments.get(row.id, [])) for row in missions]
 

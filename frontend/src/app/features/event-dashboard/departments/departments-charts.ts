@@ -1,6 +1,6 @@
 import { ChartData, ChartOptions } from 'chart.js';
 
-import { cssColor, formatEuro } from '../../../shared/charts';
+import { cssColor, formatEuro, ICON_FONT, iconLabel } from '../../../shared/charts';
 import { DepartmentRow } from './department-rows';
 
 /** What is left to spend per pôle, red when over budget. */
@@ -8,7 +8,7 @@ export function remainingChart(rows: DepartmentRow[]): ChartData<'bar'> {
   const negative = cssColor('--p-red-400');
   const positive = cssColor('--p-green-400');
   return {
-    labels: rows.map((row) => row.name),
+    labels: rows.map((row) => iconLabel(row.department.icon, row.name)),
     datasets: [
       {
         label: 'Reste',
@@ -30,6 +30,7 @@ export function remainingOptions(): ChartOptions<'bar'> {
     plugins: {
       legend: { display: false },
       tooltip: {
+        titleFont: { family: ICON_FONT },
         callbacks: {
           label: (context) => `Reste : ${formatEuro(context.parsed.x ?? 0)}`,
         },
@@ -50,7 +51,7 @@ export function remainingOptions(): ChartOptions<'bar'> {
       },
       y: {
         grid: { display: false },
-        ticks: { color: cssColor('--p-text-color') },
+        ticks: { color: cssColor('--p-text-color'), font: { family: ICON_FONT } },
       },
     },
   };
@@ -65,7 +66,7 @@ export function shareCharts(rows: DepartmentRow[]) {
   const chart = (title: string, key: 'allocated' | 'spent') => ({
     title,
     data: {
-      labels: rows.map((row) => row.name),
+      labels: rows.map((row) => iconLabel(row.department.icon, row.name)),
       datasets: [{ data: rows.map((row) => row[key]), borderWidth: 0 }],
     } as ChartData<'doughnut'>,
   });
@@ -77,8 +78,12 @@ export function shareOptions(): ChartOptions<'doughnut'> {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { position: 'bottom', labels: { color: cssColor('--p-text-color'), boxWidth: 12 } },
+      legend: {
+        position: 'bottom',
+        labels: { color: cssColor('--p-text-color'), boxWidth: 12, font: { family: ICON_FONT } },
+      },
       tooltip: {
+        titleFont: { family: ICON_FONT },
         callbacks: {
           label: (context) => {
             const values = context.dataset.data as number[];

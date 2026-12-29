@@ -1,0 +1,99 @@
+<p-dialog
+  header="Modifier la tâche"
+  [modal]="true"
+  [visible]="!!task()"
+  (visibleChange)="!$event && task.set(null)"
+  appBackCloses
+  [unsavedChanges]="changed()"
+  styleClass="phone-fullscreen phone-fullscreen--md"
+>
+  <form id="task-form" class="flex flex-column gap-3" (ngSubmit)="save()">
+    <label class="flex flex-column gap-1">
+      <span>Titre</span>
+      <input
+        pInputText
+        name="title"
+        maxlength="255"
+        autocomplete="off"
+        [ngModel]="form().title"
+        (ngModelChange)="update('title', $event)"
+      />
+    </label>
+    <div class="flex flex-column gap-1">
+      <label for="task-due">Échéance (facultatif)</label>
+      <p-date-picker
+        inputId="task-due"
+        name="due"
+        [ngModel]="form().due"
+        (ngModelChange)="update('due', $event)"
+        [defaultDate]="occurrenceDate()"
+        [readonlyInput]="true"
+        [showButtonBar]="true"
+        dateFormat="dd/mm/yy"
+        appendTo="body"
+        [fluid]="true"
+      />
+      <div class="flex flex-wrap gap-2 mt-1" role="group" aria-label="Avant l'évènement">
+        @for (shortcut of shortcuts(); track shortcut.label) {
+          <button
+            pButton
+            type="button"
+            size="small"
+            [severity]="shortcut.chosen ? 'primary' : 'secondary'"
+            [outlined]="!shortcut.chosen"
+            [attr.aria-pressed]="shortcut.chosen"
+            [label]="shortcut.label"
+            (click)="update('due', shortcut.date)"
+          ></button>
+        }
+      </div>
+    </div>
+    <div class="flex flex-column gap-1">
+      <label for="task-department">
+        {{ departmentRequired() ? 'Pôle' : 'Pôle (facultatif)' }}
+      </label>
+      <app-icon-select
+        inputId="task-department"
+        [options]="departments()"
+        [value]="form().departmentId"
+        (valueChange)="update('departmentId', $event)"
+        [showClear]="!departmentRequired()"
+        [filter]="departments().length > 8"
+        placeholder="Choisir un pôle"
+      />
+    </div>
+    <label class="flex flex-column gap-1">
+      <span>Note (facultatif)</span>
+      <textarea
+        pTextarea
+        name="note"
+        rows="2"
+        maxlength="2000"
+        [autoResize]="true"
+        [ngModel]="form().note"
+        (ngModelChange)="update('note', $event)"
+      ></textarea>
+    </label>
+  </form>
+  <ng-template #footer>
+    <div class="flex w-full gap-2">
+      <p-button
+        label="Supprimer"
+        icon="pi pi-trash"
+        severity="danger"
+        [text]="true"
+        [disabled]="saving()"
+        (onClick)="remove()"
+      />
+      <button
+        pButton
+        type="submit"
+        form="task-form"
+        class="ml-auto"
+        [disabled]="!valid()"
+        [loading]="saving()"
+        label="Enregistrer"
+      ></button>
+    </div>
+  </ng-template>
+</p-dialog>

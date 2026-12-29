@@ -30,6 +30,7 @@ from app.mailing.dependencies import build_delivery_worker
 from app.maintenance.api.maintenance_router import router as maintenance_router
 from app.media.api.media_router import media_router, public_media_router
 from app.planning.api.planning_router import planning_router, volunteers_router
+from app.planning.api.tasks_router import tasks_router
 from app.reporting.api.reporting_router import router as reporting_router
 from app.shared.domain.errors import (
     AlreadyExists,
@@ -101,6 +102,7 @@ app.include_router(surveys_router, prefix="/api/v1", tags=["Surveys"])
 app.include_router(public_surveys_router, prefix="/api/v1", tags=["PublicSurveys"])
 app.include_router(reporting_router, prefix="/api/v1", tags=["Reporting"])
 app.include_router(planning_router, prefix="/api/v1", tags=["Planning"])
+app.include_router(tasks_router, prefix="/api/v1", tags=["Tasks"])
 app.include_router(volunteers_router, prefix="/api/v1", tags=["Volunteers"])
 app.include_router(legacy_import_router, prefix="/api/v1", tags=["LegacyImport"])
 app.include_router(maintenance_router, prefix="/api/v1", tags=["Maintenance"])

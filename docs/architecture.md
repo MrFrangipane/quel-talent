@@ -18,7 +18,7 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `departments` | Departments (« pôles ») and their budget per occurrence |
 | `finance` | Expense and income proofs, review, expense reports |
 | `ticketing` | HelloAsso sales, attendees, teams |
-| `planning` | Volunteers (« bénévoles »), the missions of an occurrence and who is on them |
+| `planning` | Volunteers (« bénévoles »), the missions of an occurrence and who is on them, its tasks |
 | `surveys` | Questionnaires and the public answer page |
 | `reporting` | Read-only: budgets and statistics |
 | `maintenance` | Backup download |
@@ -119,6 +119,8 @@ have no account. A volunteer belongs to the association, and may be linked to on
   (`PlanningEditor`), not the guard of the route.
 
 - **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
+- **Tasks.** What is due before a date, when a mission happens at a time. One person is in charge, a volunteer too. Rights
+  are those of the missions, and whoever is in charge may also tick their task (`TaskAccess`).
 - **On paper.** `planning/:occurrenceId/print` is the planning by moment or by person, in A4. The print rules that hide the
   app around a page are in `styles.scss`.
 - **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only

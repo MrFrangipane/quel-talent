@@ -4,6 +4,7 @@ import uuid
 from sqlalchemy import (
     Boolean,
     Date,
+    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -54,3 +55,17 @@ class MissionAssignmentORM(Base):
     mission_id: Mapped[int] = mapped_column(ForeignKey("missions.id"), nullable=False)
     volunteer_id: Mapped[int] = mapped_column(ForeignKey("volunteers.id"), nullable=False, index=True)
     note: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
+
+
+class TaskORM(Base):
+    __tablename__ = "tasks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    volunteer_id: Mapped[int | None] = mapped_column(ForeignKey("volunteers.id"), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    due: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    done_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
+    done_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"), nullable=True)

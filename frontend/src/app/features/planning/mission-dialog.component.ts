@@ -7,7 +7,6 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Observable } from 'rxjs';
 
@@ -22,6 +21,7 @@ import {
 } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
+import { IconSelectComponent } from '../../shared/components/icon-select.component';
 import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import {
@@ -74,7 +74,7 @@ const EMPTY_FORM: MissionForm = {
     DialogModule,
     InputNumberModule,
     InputTextModule,
-    SelectModule,
+    IconSelectComponent,
     TextareaModule,
   ],
   templateUrl: './mission-dialog.component.html',

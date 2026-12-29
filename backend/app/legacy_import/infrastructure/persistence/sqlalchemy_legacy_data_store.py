@@ -45,6 +45,7 @@ CLEARED_TABLES = (
     "edition_contents",
     "mission_assignments",
     "missions",
+    "tasks",
 )
 
 

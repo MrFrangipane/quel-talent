@@ -72,8 +72,13 @@
                     <td class="time">{{ missionTime(mission) }}</td>
                     <td>
                       <strong>{{ mission.title }}</strong>
-                      @if (details(mission); as text) {
-                        <div>{{ text }}</div>
+                      @if (details(mission); as details) {
+                        <div>
+                          @if (details.icon) {
+                            <i class="pi {{ details.icon }} text-xs mr-1"></i>
+                          }
+                          {{ details.text }}
+                        </div>
                       }
                       @if (mission.note) {
                         <div class="note">{{ mission.note }}</div>
@@ -145,8 +150,12 @@
           <td class="time">{{ missionTime(item.mission) }}</td>
           <td>
             <strong>{{ item.mission.title }}</strong>
-            @if (details(item.mission); as text) {
-              · {{ text }}
+            @if (details(item.mission); as details) {
+              ·
+              @if (details.icon) {
+                <i class="pi {{ details.icon }} text-xs mr-1"></i>
+              }
+              {{ details.text }}
             }
             @if (item.missing) {
               <span class="gap">{{ item.missing }}</span>

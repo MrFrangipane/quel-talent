@@ -5,17 +5,13 @@
         {{ missionCount() }} mission{{ missionCount() > 1 ? 's' : '' }}
       </span>
       @if (filterChoices().length > 1) {
-        <p-select
+        <app-icon-select
           [options]="filterChoices()"
-          optionLabel="name"
-          optionValue="id"
-          [ngModel]="departmentFilter()"
-          (ngModelChange)="departmentFilter.set($event)"
+          [(value)]="departmentFilter"
           [showClear]="true"
           placeholder="Tous les pôles"
           ariaLabel="Filtrer par pôle"
           size="small"
-          appendTo="body"
         />
       }
       @if (gapCount() || onlyGaps()) {

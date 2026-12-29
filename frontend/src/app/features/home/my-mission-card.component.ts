@@ -27,7 +27,7 @@ import { longDate, missionTime, startsAtNight, nightHint } from '../planning/pla
           <span><i class="pi pi-map-marker text-xs mr-1"></i>{{ mission().place }}</span>
         }
         @if (department(); as department) {
-          <span><i class="{{ department.icon }} text-xs mr-1"></i>{{ department.name }}</span>
+          <span><i class="pi {{ department.icon }} text-xs mr-1"></i>{{ department.name }}</span>
         }
       </div>
       @if (myNote()) {

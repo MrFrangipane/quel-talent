@@ -7397,6 +7397,402 @@ export class PlanningClient {
 }
 
 @Injectable()
+export class TasksClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Get Tasks
+     * @return Successful Response
+     */
+    get_tasks(occurrence_id: number): Observable<TaskListResponse> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/tasks";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_tasks(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_tasks(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TaskListResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TaskListResponse>;
+        }));
+    }
+
+    protected processGet_tasks(response: HttpResponseBase): Observable<TaskListResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TaskListResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Create Task
+     * @return Successful Response
+     */
+    create_task(occurrence_id: number, body: TaskRequest): Observable<TaskResponse> {
+        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/tasks";
+        if (occurrence_id === undefined || occurrence_id === null)
+            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
+        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreate_task(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreate_task(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TaskResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TaskResponse>;
+        }));
+    }
+
+    protected processCreate_task(response: HttpResponseBase): Observable<TaskResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = TaskResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Update Task
+     * @return Successful Response
+     */
+    update_task(task_id: number, body: TaskRequest): Observable<TaskResponse> {
+        let url_ = this.baseUrl + "/api/v1/tasks/{task_id}";
+        if (task_id === undefined || task_id === null)
+            throw new globalThis.Error("The parameter 'task_id' must be defined.");
+        url_ = url_.replace("{task_id}", encodeURIComponent("" + task_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdate_task(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdate_task(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TaskResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TaskResponse>;
+        }));
+    }
+
+    protected processUpdate_task(response: HttpResponseBase): Observable<TaskResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TaskResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Delete Task
+     * @return Successful Response
+     */
+    delete_task(task_id: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/tasks/{task_id}";
+        if (task_id === undefined || task_id === null)
+            throw new globalThis.Error("The parameter 'task_id' must be defined.");
+        url_ = url_.replace("{task_id}", encodeURIComponent("" + task_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDelete_task(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDelete_task(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDelete_task(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Set Task Assignee
+     * @return Successful Response
+     */
+    set_task_assignee(task_id: number, body: TaskAssigneeRequest): Observable<TaskResponse> {
+        let url_ = this.baseUrl + "/api/v1/tasks/{task_id}/assignee";
+        if (task_id === undefined || task_id === null)
+            throw new globalThis.Error("The parameter 'task_id' must be defined.");
+        url_ = url_.replace("{task_id}", encodeURIComponent("" + task_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSet_task_assignee(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSet_task_assignee(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TaskResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TaskResponse>;
+        }));
+    }
+
+    protected processSet_task_assignee(response: HttpResponseBase): Observable<TaskResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TaskResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Set Task Done
+     * @return Successful Response
+     */
+    set_task_done(task_id: number, body: TaskDoneRequest): Observable<TaskResponse> {
+        let url_ = this.baseUrl + "/api/v1/tasks/{task_id}/done";
+        if (task_id === undefined || task_id === null)
+            throw new globalThis.Error("The parameter 'task_id' must be defined.");
+        url_ = url_.replace("{task_id}", encodeURIComponent("" + task_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSet_task_done(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSet_task_done(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TaskResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TaskResponse>;
+        }));
+    }
+
+    protected processSet_task_done(response: HttpResponseBase): Observable<TaskResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TaskResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
 export class VolunteersClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -18158,6 +18554,389 @@ export interface ISurveyVisibleIf {
     question_key: string;
     operator: SurveyVisibleIfOperator;
     value?: any | undefined;
+
+    [key: string]: any;
+}
+
+/** None: nobody is in charge anymore. */
+export class TaskAssigneeRequest implements ITaskAssigneeRequest {
+    assignee?: AssignRequest | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: ITaskAssigneeRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.assignee = _data["assignee"] ? AssignRequest.fromJS(_data["assignee"]) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): TaskAssigneeRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new TaskAssigneeRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["assignee"] = this.assignee ? this.assignee.toJSON() : undefined as any;
+        return data;
+    }
+}
+
+/** None: nobody is in charge anymore. */
+export interface ITaskAssigneeRequest {
+    assignee?: AssignRequest | undefined;
+
+    [key: string]: any;
+}
+
+export class TaskAssigneeResponse implements ITaskAssigneeResponse {
+    volunteer_id!: number;
+    name!: string;
+    emoji!: string;
+    is_archived!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: ITaskAssigneeResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.volunteer_id = _data["volunteer_id"];
+            this.name = _data["name"];
+            this.emoji = _data["emoji"];
+            this.is_archived = _data["is_archived"];
+        }
+    }
+
+    static fromJS(data: any): TaskAssigneeResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TaskAssigneeResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["volunteer_id"] = this.volunteer_id;
+        data["name"] = this.name;
+        data["emoji"] = this.emoji;
+        data["is_archived"] = this.is_archived;
+        return data;
+    }
+}
+
+export interface ITaskAssigneeResponse {
+    volunteer_id: number;
+    name: string;
+    emoji: string;
+    is_archived: boolean;
+
+    [key: string]: any;
+}
+
+export class TaskDoneRequest implements ITaskDoneRequest {
+    is_done!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: ITaskDoneRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.is_done = _data["is_done"];
+        }
+    }
+
+    static fromJS(data: any): TaskDoneRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new TaskDoneRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["is_done"] = this.is_done;
+        return data;
+    }
+}
+
+export interface ITaskDoneRequest {
+    is_done: boolean;
+
+    [key: string]: any;
+}
+
+/** The tasks by due date, and where the current user may add some. */
+export class TaskListResponse implements ITaskListResponse {
+    tasks!: TaskResponse[];
+    can_edit_all!: boolean;
+    editable_department_ids!: number[];
+
+    [key: string]: any;
+
+    constructor(data?: ITaskListResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.tasks = [];
+            this.editable_department_ids = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["tasks"])) {
+                this.tasks = [] as any;
+                for (let item of _data["tasks"])
+                    this.tasks!.push(TaskResponse.fromJS(item));
+            }
+            this.can_edit_all = _data["can_edit_all"];
+            if (Array.isArray(_data["editable_department_ids"])) {
+                this.editable_department_ids = [] as any;
+                for (let item of _data["editable_department_ids"])
+                    this.editable_department_ids!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): TaskListResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TaskListResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.tasks)) {
+            data["tasks"] = [];
+            for (let item of this.tasks)
+                data["tasks"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["can_edit_all"] = this.can_edit_all;
+        if (Array.isArray(this.editable_department_ids)) {
+            data["editable_department_ids"] = [];
+            for (let item of this.editable_department_ids)
+                data["editable_department_ids"].push(item);
+        }
+        return data;
+    }
+}
+
+/** The tasks by due date, and where the current user may add some. */
+export interface ITaskListResponse {
+    tasks: TaskResponse[];
+    can_edit_all: boolean;
+    editable_department_ids: number[];
+
+    [key: string]: any;
+}
+
+export class TaskRequest implements ITaskRequest {
+    title!: string;
+    department_id?: number | undefined;
+    due?: string | undefined;
+    note?: string;
+
+    [key: string]: any;
+
+    constructor(data?: ITaskRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.note = "";
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.title = _data["title"];
+            this.department_id = _data["department_id"];
+            this.due = _data["due"];
+            this.note = _data["note"] !== undefined ? _data["note"] : "";
+        }
+    }
+
+    static fromJS(data: any): TaskRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new TaskRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["title"] = this.title;
+        data["department_id"] = this.department_id;
+        data["due"] = this.due;
+        data["note"] = this.note;
+        return data;
+    }
+}
+
+export interface ITaskRequest {
+    title: string;
+    department_id?: number | undefined;
+    due?: string | undefined;
+    note?: string;
+
+    [key: string]: any;
+}
+
+export class TaskResponse implements ITaskResponse {
+    id!: number;
+    title!: string;
+    department_id!: number | undefined;
+    assignee!: TaskAssigneeResponse | undefined;
+    due!: string | undefined;
+    note!: string;
+    done_at!: string | undefined;
+    done_by!: string;
+    can_edit!: boolean;
+    can_tick!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: ITaskResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.title = _data["title"];
+            this.department_id = _data["department_id"];
+            this.assignee = _data["assignee"] ? TaskAssigneeResponse.fromJS(_data["assignee"]) : undefined as any;
+            this.due = _data["due"];
+            this.note = _data["note"];
+            this.done_at = _data["done_at"];
+            this.done_by = _data["done_by"];
+            this.can_edit = _data["can_edit"];
+            this.can_tick = _data["can_tick"];
+        }
+    }
+
+    static fromJS(data: any): TaskResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TaskResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["title"] = this.title;
+        data["department_id"] = this.department_id;
+        data["assignee"] = this.assignee ? this.assignee.toJSON() : undefined as any;
+        data["due"] = this.due;
+        data["note"] = this.note;
+        data["done_at"] = this.done_at;
+        data["done_by"] = this.done_by;
+        data["can_edit"] = this.can_edit;
+        data["can_tick"] = this.can_tick;
+        return data;
+    }
+}
+
+export interface ITaskResponse {
+    id: number;
+    title: string;
+    department_id: number | undefined;
+    assignee: TaskAssigneeResponse | undefined;
+    due: string | undefined;
+    note: string;
+    done_at: string | undefined;
+    done_by: string;
+    can_edit: boolean;
+    can_tick: boolean;
 
     [key: string]: any;
 }
