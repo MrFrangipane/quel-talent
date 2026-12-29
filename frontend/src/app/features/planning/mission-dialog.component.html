@@ -1,0 +1,180 @@
+<p-dialog
+  [header]="mission() ? 'Modifier la mission' : 'Nouvelle mission'"
+  [modal]="true"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  appBackCloses
+  [unsavedChanges]="changed()"
+  styleClass="phone-fullscreen phone-fullscreen--md"
+>
+  <form id="mission-form" class="flex flex-column gap-3" (ngSubmit)="save()">
+    <label class="flex flex-column gap-1">
+      <span>Titre</span>
+      <input
+        pInputText
+        name="title"
+        maxlength="255"
+        placeholder="Installation, Caisse, VJ…"
+        autocomplete="off"
+        [ngModel]="form().title"
+        (ngModelChange)="update('title', $event)"
+      />
+    </label>
+    <div class="flex flex-column gap-1">
+      <label for="mission-department">
+        {{ departmentRequired() ? 'Pôle' : 'Pôle (facultatif)' }}
+      </label>
+      <p-select
+        inputId="mission-department"
+        name="department"
+        [options]="departments()"
+        optionLabel="name"
+        optionValue="id"
+        [ngModel]="form().departmentId"
+        (ngModelChange)="update('departmentId', $event)"
+        [showClear]="!departmentRequired()"
+        [filter]="departments().length > 8"
+        placeholder="Choisir un pôle"
+        appendTo="body"
+        [fluid]="true"
+      />
+    </div>
+    <div class="flex flex-column gap-1">
+      <div class="grid">
+        <label class="col-6 flex flex-column gap-1">
+          <span>Début</span>
+          <input
+            pInputText
+            name="start"
+            class="w-full"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength="8"
+            placeholder="14h30"
+            [ngModel]="form().start"
+            (ngModelChange)="setStart($event)"
+            (focus)="typing.set('start')"
+            (blur)="leaveTime('start')"
+          />
+        </label>
+        <label class="col-6 flex flex-column gap-1">
+          <span>Fin (facultatif)</span>
+          <input
+            pInputText
+            name="end"
+            class="w-full"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength="8"
+            placeholder="18h"
+            [disabled]="!start()"
+            [ngModel]="form().end"
+            (ngModelChange)="update('end', $event)"
+            (focus)="typing.set('end')"
+            (blur)="leaveTime('end')"
+          />
+        </label>
+      </div>
+      @if (timeError()) {
+        <small class="text-red-600" role="alert">
+          Heure non reconnue. Exemples : 9h, 14h30, 23:45.
+        </small>
+      }
+      <label for="mission-day">Jour</label>
+      <p-date-picker
+        inputId="mission-day"
+        name="day"
+        [ngModel]="form().day"
+        (ngModelChange)="update('day', $event)"
+        [defaultDate]="occurrenceDate()"
+        [readonlyInput]="true"
+        [showButtonBar]="true"
+        dateFormat="dd/mm/yy"
+        appendTo="body"
+        [fluid]="true"
+      />
+      <div class="flex flex-wrap gap-2 mt-1" role="group" aria-label="Jours de l'évènement">
+        @for (shortcut of dayShortcuts(); track shortcut.label) {
+          <button
+            pButton
+            type="button"
+            size="small"
+            [severity]="shortcut.chosen ? 'primary' : 'secondary'"
+            [outlined]="!shortcut.chosen"
+            [attr.aria-pressed]="shortcut.chosen"
+            [label]="shortcut.label"
+            (click)="update('day', shortcut.date)"
+          ></button>
+        }
+      </div>
+      @if (start() && !form().day) {
+        <small class="text-red-600" role="alert">Choisissez le jour de cette heure de début.</small>
+      }
+      <small class="text-color-secondary" aria-live="polite">
+        {{
+          hint() ||
+            (form().day || start() ? '' : 'Sans jour ni heure, la mission est « sans horaire ».')
+        }}
+      </small>
+    </div>
+    <label class="flex flex-column gap-1">
+      <span>Lieu (facultatif)</span>
+      <input
+        pInputText
+        name="place"
+        maxlength="255"
+        autocomplete="off"
+        [ngModel]="form().place"
+        (ngModelChange)="update('place', $event)"
+      />
+    </label>
+    <div class="flex flex-column gap-1">
+      <label for="mission-people">Personnes nécessaires (facultatif)</label>
+      <p-input-number
+        inputId="mission-people"
+        name="people"
+        [ngModel]="form().peopleNeeded"
+        (ngModelChange)="update('peopleNeeded', $event)"
+        [min]="1"
+        [max]="999"
+        [showButtons]="true"
+        [fluid]="true"
+      />
+    </div>
+    <label class="flex flex-column gap-1">
+      <span>Note (facultatif)</span>
+      <textarea
+        pTextarea
+        name="note"
+        rows="2"
+        maxlength="2000"
+        [autoResize]="true"
+        [ngModel]="form().note"
+        (ngModelChange)="update('note', $event)"
+      ></textarea>
+    </label>
+  </form>
+  <ng-template #footer>
+    <div class="flex w-full gap-2">
+      @if (mission()) {
+        <p-button
+          label="Supprimer"
+          icon="pi pi-trash"
+          severity="danger"
+          [text]="true"
+          [disabled]="saving()"
+          (onClick)="remove()"
+        />
+      }
+      <button
+        pButton
+        type="submit"
+        form="mission-form"
+        class="ml-auto"
+        [disabled]="!valid()"
+        [loading]="saving()"
+        label="Enregistrer"
+      ></button>
+    </div>
+  </ng-template>
+</p-dialog>

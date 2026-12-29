@@ -1,0 +1,141 @@
+<p-dialog
+  [header]="
+    form() ? (form()!.id === null ? 'Nouveau bénévole' : 'Modifier le bénévole') : 'Bénévoles'
+  "
+  [modal]="true"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  appBackCloses
+  styleClass="phone-fullscreen phone-fullscreen--md"
+>
+  @if (form(); as form) {
+    <form class="flex flex-column gap-3" (ngSubmit)="save()">
+      <label class="flex flex-column gap-1">
+        <span>Nom</span>
+        <input
+          pInputText
+          name="name"
+          maxlength="255"
+          autocomplete="off"
+          [ngModel]="form.name"
+          (ngModelChange)="update('name', $event)"
+        />
+        @if (homonym()) {
+          <small class="text-orange-700">Un autre bénévole porte déjà ce nom.</small>
+        }
+      </label>
+      <label class="flex flex-column gap-1">
+        <span>Emoji (facultatif)</span>
+        <input
+          pInputText
+          name="emoji"
+          class="w-5rem"
+          maxlength="16"
+          autocomplete="off"
+          placeholder="🐢"
+          [ngModel]="form.emoji"
+          (ngModelChange)="update('emoji', $event)"
+        />
+      </label>
+      <div class="flex flex-column gap-1">
+        <label for="volunteer-account">Compte dans l'application (facultatif)</label>
+        <p-select
+          inputId="volunteer-account"
+          name="account"
+          [options]="accounts()"
+          optionLabel="name"
+          optionValue="id"
+          [ngModel]="form.userId"
+          (ngModelChange)="update('userId', $event)"
+          [showClear]="true"
+          [filter]="true"
+          placeholder="Aucun compte"
+          appendTo="body"
+          [fluid]="true"
+        />
+      </div>
+      @if (form.id !== null) {
+        <div class="flex align-items-start gap-2">
+          <p-checkbox
+            inputId="volunteer-archived"
+            name="archived"
+            [binary]="true"
+            [ngModel]="form.isArchived"
+            (ngModelChange)="update('isArchived', $event)"
+          />
+          <label for="volunteer-archived">
+            Archivé·e
+            <small class="block text-color-secondary">
+              N'est plus proposé·e, mais reste dans les plannings.
+            </small>
+          </label>
+        </div>
+      }
+      <div class="flex justify-content-end gap-2">
+        <p-button
+          type="button"
+          label="Annuler"
+          severity="secondary"
+          [text]="true"
+          (onClick)="this.form.set(null)"
+        />
+        <p-button
+          type="submit"
+          label="Enregistrer"
+          [disabled]="!form.name.trim()"
+          [loading]="saving()"
+        />
+      </div>
+    </form>
+  } @else {
+    <div class="flex flex-column gap-3">
+      <div class="flex gap-2">
+        <input
+          pInputText
+          type="search"
+          class="flex-1 min-w-0"
+          placeholder="Rechercher"
+          aria-label="Rechercher un bénévole"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <p-button label="Ajouter" icon="pi pi-plus" (onClick)="add()" />
+      </div>
+      <ul class="list-none m-0 p-0">
+        @for (volunteer of shown(); track volunteer.id) {
+          <li class="flex align-items-center gap-2 py-1 border-bottom-1 surface-border">
+            <app-person-badge [name]="volunteer.name" [emoji]="volunteer.emoji" />
+            <div class="flex-1 min-w-0" style="overflow-wrap: anywhere">
+              {{ volunteer.name }}
+              @if (volunteer.account_name && volunteer.account_name !== volunteer.name) {
+                <span class="text-sm text-color-secondary">{{ volunteer.account_name }}</span>
+              }
+            </div>
+            @if (volunteer.is_archived) {
+              <p-tag severity="secondary" value="Archivé·e" />
+            } @else if (!volunteer.user_id) {
+              <span class="text-sm text-color-secondary">sans compte</span>
+            }
+            <p-button
+              icon="pi pi-pencil"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              [rounded]="true"
+              [ariaLabel]="'Modifier ' + volunteer.name"
+              (onClick)="edit(volunteer)"
+            />
+          </li>
+        } @empty {
+          <li class="text-sm text-color-secondary">
+            {{
+              volunteers().length
+                ? 'Aucun bénévole ne porte ce nom.'
+                : "Aucun bénévole pour l'instant."
+            }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</p-dialog>

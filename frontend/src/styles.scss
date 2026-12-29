@@ -94,3 +94,20 @@ body .p-inputtext-sm {
     font-size: var(--p-inputtext-sm-font-size);
   }
 }
+
+// Every calendar opens in the middle of the screen on phones. PrimeNG places it under its field once,
+// with the width it then has: after a rotation it would stick out and widen the whole page. Fixed, it cannot.
+// `!important` is for the position and width PrimeNG writes inline.
+@media (max-width: 767px) {
+  body .p-datepicker-panel:not(.p-datepicker-panel-inline) {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: min(22rem, calc(100vw - 2rem)) !important;
+    min-width: 0 !important;
+    height: fit-content;
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 40%);
+  }
+}

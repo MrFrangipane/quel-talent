@@ -67,6 +67,9 @@
               (templateIdChange)="chooseTemplate($event)"
             />
           }
+          @case ('planning') {
+            <app-planning-widget [occurrence]="occurrence()!" />
+          }
           @case ('mailing') {
             <app-mailing-widget [occurrence]="occurrence()!" />
           }

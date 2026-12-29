@@ -1,0 +1,93 @@
+<div class="mission">
+  <div class="mission__time">{{ time() }}</div>
+
+  <div class="mission__what">
+    <div class="font-semibold">{{ mission().title }}</div>
+    @if (department() || mission().place) {
+      <div class="flex flex-wrap column-gap-3 text-sm text-color-secondary">
+        @if (department(); as department) {
+          <span><i class="{{ department.icon }} text-xs mr-1"></i>{{ department.name }}</span>
+        }
+        @if (mission().place) {
+          <span><i class="pi pi-map-marker text-xs mr-1"></i>{{ mission().place }}</span>
+        }
+      </div>
+    }
+    @if (mission().note) {
+      <div class="text-sm mission__note">{{ mission().note }}</div>
+    }
+  </div>
+
+  <div class="mission__people">
+    @for (person of mission().assignments; track person.volunteer_id) {
+      @if (editable()) {
+        <button
+          type="button"
+          class="person person--button"
+          [attr.aria-label]="person.name + ' : modifier'"
+          aria-haspopup="menu"
+          (click)="personClick.emit({ event: $event, assignment: person })"
+        >
+          <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+          <span>{{ person.name }}</span>
+          @if (person.note) {
+            <span class="person__note">{{ person.note }}</span>
+          }
+          @if (person.is_archived) {
+            <span class="person__note">archivé·e</span>
+          }
+        </button>
+      } @else {
+        <span class="person">
+          <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+          <span>{{ person.name }}</span>
+          @if (person.note) {
+            <span class="person__note">{{ person.note }}</span>
+          }
+        </span>
+      }
+    } @empty {
+      @if (!editable()) {
+        <span class="text-sm text-color-secondary">Personne pour l'instant</span>
+      }
+    }
+    @if (assigning()) {
+      <app-assign-field
+        [volunteers]="volunteers()"
+        [members]="members()"
+        [assignments]="mission().assignments"
+        (chosen)="assign.emit($event)"
+        (closed)="assigningChange.emit(false)"
+      />
+    } @else if (editable()) {
+      <p-button
+        icon="pi pi-plus"
+        size="small"
+        severity="secondary"
+        [rounded]="true"
+        [outlined]="true"
+        [ariaLabel]="'Ajouter quelqu\'un : ' + mission().title"
+        (onClick)="assigningChange.emit(true)"
+      />
+    }
+  </div>
+
+  <div class="mission__end">
+    @if (count()) {
+      <span class="text-sm font-semibold" [attr.aria-label]="count() + ' personnes'">
+        {{ count() }}
+      </span>
+    }
+    @if (editable()) {
+      <p-button
+        icon="pi pi-pencil"
+        size="small"
+        severity="secondary"
+        [text]="true"
+        [rounded]="true"
+        [ariaLabel]="'Modifier la mission : ' + mission().title"
+        (onClick)="edit.emit()"
+      />
+    }
+  </div>
+</div>

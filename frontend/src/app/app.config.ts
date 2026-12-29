@@ -37,6 +37,7 @@ import {
   MediaClient,
   MaintenanceClient,
   OccurrencesClient,
+  PlanningClient,
   ProofStatesClient,
   PublicSurveysClient,
   PublicUnsubscribeClient,
@@ -44,6 +45,7 @@ import {
   SurveysClient,
   TeamsClient,
   UsersClient,
+  VolunteersClient,
 } from './core/api/api-client';
 import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -88,6 +90,7 @@ export const appConfig: ApplicationConfig = {
     MediaClient,
     MaintenanceClient,
     OccurrencesClient,
+    PlanningClient,
     ProofStatesClient,
     PublicSurveysClient,
     PublicUnsubscribeClient,
@@ -95,6 +98,7 @@ export const appConfig: ApplicationConfig = {
     SurveysClient,
     TeamsClient,
     UsersClient,
+    VolunteersClient,
     provideAppInitializer(initAuth),
   ],
 };

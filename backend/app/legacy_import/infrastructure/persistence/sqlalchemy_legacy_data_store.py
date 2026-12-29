@@ -11,6 +11,7 @@ from app.legacy_import.domain.models.legacy_import import TargetRows
 from app.legacy_import.domain.services.ports import LegacyDataStore
 from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
 from app.media.infrastructure.persistence import sqlalchemy_media_orm  # noqa: F401
+from app.planning.infrastructure.persistence import sqlalchemy_planning_orm  # noqa: F401
 from app.shared.persistence.sqlalchemy_database import Base
 from app.surveys.infrastructure.persistence import sqlalchemy_survey_orm  # noqa: F401
 from app.ticketing.infrastructure.persistence import sqlalchemy_attendee_orm  # noqa: F401
@@ -34,7 +35,7 @@ REPLACED_TABLES = (
 
 # Emptied, never filled: they point to the occurrences the import replaces. Children first.
 # `invitees` is registered by `sqlalchemy_attendee_orm`, imported above.
-# `mail_templates` stays: a template does not depend on an occurrence.
+# `mail_templates` and `volunteers` stay: they do not depend on an occurrence.
 CLEARED_TABLES = (
     "mail_deliveries",
     "mail_campaigns",
@@ -42,6 +43,8 @@ CLEARED_TABLES = (
     "media_files",
     "content_fields",
     "edition_contents",
+    "mission_assignments",
+    "missions",
 )
 
 

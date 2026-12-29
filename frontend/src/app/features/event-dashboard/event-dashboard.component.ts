@@ -26,6 +26,7 @@ import { ContentWidgetComponent } from '../content/content-widget.component';
 import { DepartmentsWidgetComponent } from './departments/departments-widget.component';
 import { MailingWidgetComponent } from '../mailing/mailing-widget.component';
 import { PeopleWidgetComponent } from '../people/people-widget.component';
+import { PlanningWidgetComponent } from '../planning/planning-widget.component';
 import { HelloAssoWidgetComponent } from './helloasso/helloasso-widget.component';
 import { SalesWidgetComponent } from './sales/sales-widget.component';
 import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
@@ -40,6 +41,7 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
     HelloAssoWidgetComponent,
     MailingWidgetComponent,
     PeopleWidgetComponent,
+    PlanningWidgetComponent,
     SalesWidgetComponent,
     SurveysWidgetComponent,
   ],

@@ -18,6 +18,7 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `departments` | Departments (« pôles ») and their budget per occurrence |
 | `finance` | Expense and income proofs, review, expense reports |
 | `ticketing` | HelloAsso sales, attendees, teams |
+| `planning` | Volunteers (« bénévoles »), the missions of an occurrence and who is on them |
 | `surveys` | Questionnaires and the public answer page |
 | `reporting` | Read-only: budgets and statistics |
 | `maintenance` | Backup download |
@@ -74,7 +75,7 @@ their own `admin` role or deactivate themselves.
 | Role | In the app | For |
 |---|---|---|
 | `staff` | Membre | Their own expenses; sees the events, the budget totals and who the chiefs are |
-| `organizer` | Organisateur | Edition settings, ticket holders, teams, surveys and their answers, content, department chiefs |
+| `organizer` | Organisateur | Edition settings, planning, ticket holders, teams, surveys and their answers, content, department chiefs |
 | `communication` | Communication | Invitees, campaigns and email templates, with the content and teams the emails show |
 | `accountant` | Comptable | Expenses, incomes, budgets, sales, and all an organizer does |
 | `admin` | Admin | Everything, users and configuration included |
@@ -105,6 +106,19 @@ vérifier »); the answer is saved on the invitee (`linked_attendee_id`, `other_
 
 Only ticket holders have a team or are staff. The invite list and the emails are for admins: staff and accountants get
 the same tab with the ticket holders and their teams.
+
+## Planning
+
+A **mission** belongs to an occurrence, with or without a day and a time. Its people are **volunteers**, not users: many
+have no account. A volunteer belongs to the association, and may be linked to one account.
+
+- **Nights.** `day` is the day a mission is planned under. A start before 05:00 is in the night that follows it, and an end
+  at or before the start is on the next day: use `Mission.starts_at` and `ends_at`, never `day` and `start` alone.
+- **Access.** Everyone with `read_events` reads the planning. `manage_planning` edits all of it; the chief and deputies of a
+  department edit its missions, for the occurrence they lead it in. As this depends on the mission, the commands check it
+  (`PlanningEditor`), not the guard of the route.
+
+What is planned next is in [`specs/planning-v1.md`](specs/planning-v1.md).
 
 ## Email campaigns
 

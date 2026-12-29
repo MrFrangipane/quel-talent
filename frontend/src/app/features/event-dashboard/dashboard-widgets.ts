@@ -36,6 +36,12 @@ export const WIDGETS: WidgetDefinition[] = [
     permission: Permission.Read_attendees,
   },
   {
+    id: 'planning',
+    name: 'Planning',
+    icon: 'pi pi-calendar-clock',
+    permission: Permission.Read_events,
+  },
+  {
     id: 'content',
     name: 'Contenu',
     icon: 'pi pi-id-card',

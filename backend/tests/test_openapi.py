@@ -89,6 +89,15 @@ EXPECTED_ACCESS = {
         "get_user_names",
         "get_helloasso_events",
         "get_option_sales",
+        "get_planning",
+        "get_volunteers",
+        # Then only for the departments one leads, unless one manages the planning: see test_planning.py.
+        "create_mission",
+        "update_mission",
+        "delete_mission",
+        "assign_volunteer",
+        "set_assignment_note",
+        "unassign_volunteer",
     },
     Permission.CREATE_EVENTS: {
         "create_event",
@@ -100,6 +109,10 @@ EXPECTED_ACCESS = {
         "set_occurrence_helloasso_slugs",
         "mark_occurrence_deleted",
         "restore_occurrence",
+    },
+    Permission.MANAGE_PLANNING: {
+        "create_volunteer",
+        "update_volunteer",
     },
     Permission.READ_SALES: {
         "get_ticket_sales",
@@ -224,6 +237,7 @@ EXPECTED_ROLES = {
     Permission.READ_EVENTS: {Role.STAFF, Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
     Permission.CREATE_EVENTS: {Role.ADMIN},
     Permission.MANAGE_EDITIONS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_PLANNING: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
     Permission.READ_SALES: {Role.ACCOUNTANT, Role.ADMIN},
     Permission.WRITE_CONTENT: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
     Permission.READ_ATTENDEES: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},

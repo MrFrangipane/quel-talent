@@ -23,6 +23,8 @@ class Permission(StrEnum):
     MANAGE_EDITIONS = "manage_editions"  # name, date, capacity, HelloAsso link, deletion
     READ_SALES = "read_sales"
     WRITE_CONTENT = "write_content"  # texts, images and media library
+    # Planning (everyone who reads the events reads it; chiefs edit the missions of their department)
+    MANAGE_PLANNING = "manage_planning"  # every mission, and the volunteers
     # Ticket holders
     READ_ATTENDEES = "read_attendees"  # with their emails
     EXPORT_ATTENDEES = "export_attendees"
@@ -47,6 +49,7 @@ _ORGANIZER = frozenset(
         Permission.ASSIGN_CHIEFS,
         Permission.READ_EVENTS,
         Permission.MANAGE_EDITIONS,
+        Permission.MANAGE_PLANNING,
         Permission.WRITE_CONTENT,
         Permission.READ_ATTENDEES,
         Permission.MANAGE_TEAMS,
