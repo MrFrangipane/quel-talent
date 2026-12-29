@@ -8,23 +8,8 @@ export interface StarterTemplate {
   body: string;
 }
 
-/** Text and button styles, from the content of the edition or first of the team. */
-function head(source: 'edition' | 'team'): string {
-  const value = (name: string, otherwise: string) =>
-    `${source === 'team' ? `team.${name} or ` : ''}edition.${name} or '${otherwise}'`;
-  return `<mj-head>
-  <mj-attributes>
-    <mj-all font-family="Helvetica, Arial, sans-serif" />
-    <mj-text font-size="15px" line-height="1.5" color="{{ ${value('text_color', '#18181b')} }}" />
-    <mj-button background-color="{{ ${value('color', '#db2777')} }}" color="{{ (${value('color', '#db2777')})|readable }}" border-radius="6px" font-size="15px" font-weight="bold" />
-    <mj-divider border-width="1px" border-color="{{ ${value('color', '#e4e4e7')} }}" />
-  </mj-attributes>
-</mj-head>`;
-}
-
-const EDITION_START = `${head('edition')}
-
-<mj-body background-color="{{ edition.background_color or '#ffffff' }}">
+/** The app adds the font, sizes and colors of every email (Configuration › Emails) and of the edition. */
+const EDITION_START = `<mj-body>
 
 {% if edition.banner %}
 <mj-section padding="0">
@@ -53,9 +38,9 @@ const IMAGE = `<mj-section>
   </mj-column>
 </mj-section>`;
 
-const BANNER = `<mj-section background-color="{{ edition.color or '#db2777' }}" padding="16px 0">
+const BANNER = `<mj-section background-color="{{ edition.color }}" padding="16px 0">
   <mj-column>
-    <mj-text align="center" color="{{ (edition.color or '#db2777')|readable }}" font-size="22px" font-weight="bold">Titre du bandeau</mj-text>
+    <mj-text align="center" color="{{ edition.color|readable }}" font-size="22px" font-weight="bold">Titre du bandeau</mj-text>
   </mj-column>
 </mj-section>`;
 
@@ -153,9 +138,16 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   },
   {
     label: "Annonce d'équipe",
-    body: `${head('team')}
+    // Its team's colors, where the app would only know the edition's.
+    body: `<mj-head>
+  <mj-attributes>
+    <mj-text color="{{ team.text_color or edition.text_color }}" />
+    <mj-button background-color="{{ team.color or edition.color }}" color="{{ (team.color or edition.color)|readable }}" />
+    <mj-divider border-color="{{ team.color or edition.color }}" />
+  </mj-attributes>
+</mj-head>
 
-<mj-body background-color="{{ team.background_color or edition.background_color or '#ffffff' }}">
+<mj-body background-color="{{ team.background_color or edition.background_color }}">
 
 {% if team.banner or edition.banner %}
 <mj-section padding="0">

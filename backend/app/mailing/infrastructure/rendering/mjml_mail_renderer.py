@@ -18,6 +18,7 @@ from markupsafe import escape
 
 from app.mailing.domain.models.colors import readable_on
 from app.mailing.domain.models.content_sheet import EmptyField, MissingValue
+from app.mailing.domain.models.mail_style import MailStyle
 from app.mailing.domain.services.html_to_text import html_to_text
 from app.mailing.domain.services.mail_renderer import MailRenderer, MailRenderingError, RenderedMail
 from app.mailing.infrastructure.rendering.mjml_source_checker import check_mjml
@@ -25,9 +26,12 @@ from app.mailing.infrastructure.rendering.rich_text import rich_text_to_html, ri
 from app.mailing.infrastructure.rendering.template_fields import unknown_fields
 
 FOOTER_TEMPLATE = "footer.mjml"
+STYLE_TEMPLATE = "style.mjml"
 _BODY_END = "</mj-body>"
 _ROOT_TAG = re.compile(r"</?mjml\b[^>]*>")
+_EMPTY_HEAD = re.compile(r"<mj-head\b[^>]*/>")
 _HEAD_START = re.compile(r"<mj-head\b[^>]*>")
+_BODY_START = re.compile(r"<mj-body\b(?![^>]*\bbackground-color\s*=)")
 
 # The empty values written by the email being rendered.
 _missing: ContextVar[dict[MissingValue, None] | None] = ContextVar("missing_mail_values", default=None)
@@ -54,8 +58,8 @@ class MjmlMailRenderer(MailRenderer):
     """Jinja first, then MJML: a condition or a loop can hold whole sections.
 
     User templates run in Jinja's sandbox (no access to Python internals) with strict variables (an unknown
-    name is an error, never a blank). The unsubscribe footer is a file of the app, trusted: it is rendered by
-    a normal environment and added at the end of every email."""
+    name is an error, never a blank). The default styles and the unsubscribe footer are files of the app,
+    trusted: they are rendered by a normal environment and added to every email."""
 
     def __init__(self, resources_folder: Path, subject_prefix: str = ""):
         self._subject_environment = SandboxedEnvironment(
@@ -66,9 +70,12 @@ class MjmlMailRenderer(MailRenderer):
         )
         for environment in (self._subject_environment, self._body_environment):
             environment.filters["readable"] = _readable
-        self._footer = Environment(
+        trusted = Environment(
             loader=FileSystemLoader(str(resources_folder)), undefined=StrictUndefined, autoescape=True
-        ).get_template(FOOTER_TEMPLATE)
+        )
+        trusted.filters["readable"] = _readable
+        self._style = trusted.get_template(STYLE_TEMPLATE)
+        self._footer = trusted.get_template(FOOTER_TEMPLATE)
         self._subject_prefix = subject_prefix
         # No `mj-include` (a template reads no file), no web font (each opening would call Google).
         self._parser_options = mrml.ParserOptions(include_loader=mrml.noop_loader())
@@ -95,7 +102,12 @@ class MjmlMailRenderer(MailRenderer):
         return problems
 
     def render(
-        self, subject: str, body_mjml: str, variables: Mapping[str, Any], unsubscribe_url: str = ""
+        self,
+        subject: str,
+        body_mjml: str,
+        variables: Mapping[str, Any],
+        unsubscribe_url: str = "",
+        style: MailStyle = MailStyle(),
     ) -> RenderedMail:
         missing: dict[MissingValue, None] = {}
         noting = _missing.set(missing)
@@ -107,7 +119,7 @@ class MjmlMailRenderer(MailRenderer):
         finally:
             _missing.reset(noting)
         one_line_subject = " ".join(rendered_subject.split())
-        mjml = self._complete(body, one_line_subject, unsubscribe_url)
+        mjml = self._complete(body, one_line_subject, unsubscribe_url, style)
         try:
             html = mrml.to_html(mjml, self._parser_options, self._render_options).content
         except OSError as error:
@@ -120,16 +132,21 @@ class MjmlMailRenderer(MailRenderer):
             missing=tuple(missing),
         )
 
-    def _complete(self, email: str, subject: str, unsubscribe_url: str) -> str:
-        """The email of the template with its footer, a title and its language."""
+    def _complete(self, email: str, subject: str, unsubscribe_url: str, style: MailStyle) -> str:
+        """The email of the template with the default styles, its footer, a title and its language."""
         content, end, after = _ROOT_TAG.sub("", email).rpartition(_BODY_END)
         if not end:
             raise MailRenderingError("Modèle invalide : il manque <mj-body>…</mj-body>")
+        # First in the template's own head: MJML reads a single head, where the last value given wins.
+        added = self._style.render(style=style)
         if "<mj-title" not in content:
-            title = f"<mj-title>{escape(subject)}</mj-title>"
-            if head := _HEAD_START.search(content):
-                content = content[: head.end()] + title + content[head.end() :]
-            else:
-                content = f"<mj-head>{title}</mj-head>{content}"
+            added += f"<mj-title>{escape(subject)}</mj-title>"
+        content = _EMPTY_HEAD.sub("", content)
+        if head := _HEAD_START.search(content):
+            content = content[: head.end()] + added + content[head.end() :]
+        else:
+            content = f"<mj-head>{added}</mj-head>{content}"
+        # MJML has no default for this one.
+        content = _BODY_START.sub(f'<mj-body background-color="{style.background_color}"', content, count=1)
         footer = self._footer.render(unsubscribe_url=unsubscribe_url)
         return f'<mjml lang="fr">{content}{footer}{end}{after}</mjml>'

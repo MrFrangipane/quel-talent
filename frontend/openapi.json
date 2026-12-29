@@ -5516,6 +5516,77 @@
         }
       }
     },
+    "/api/v1/mail-style": {
+      "get": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Get Mail Style",
+        "operationId": "get_mail_style",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailStyleResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "MailTemplates"
+        ],
+        "summary": "Save Mail Style",
+        "description": "The look of every email, where neither its template nor its edition says otherwise.",
+        "operationId": "save_mail_style",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailStyleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailStyleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/mail-campaigns/recipients-summary": {
       "post": {
         "tags": [
@@ -8889,6 +8960,19 @@
         ],
         "title": "MailDeliveryResponse"
       },
+      "MailFont": {
+        "type": "string",
+        "enum": [
+          "Helvetica",
+          "Verdana",
+          "Trebuchet MS",
+          "Georgia",
+          "Times New Roman",
+          "Courier New"
+        ],
+        "title": "MailFont",
+        "description": "Fonts already on most devices: many mail apps ignore the others."
+      },
       "MailMissingValueResponse": {
         "properties": {
           "source": {
@@ -9225,6 +9309,75 @@
         ],
         "title": "MailSeriesResponse",
         "description": "A campaign and the passes sent later to who had not received it."
+      },
+      "MailStyleRequest": {
+        "properties": {
+          "font": {
+            "$ref": "#/components/schemas/MailFont"
+          },
+          "text_size": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 12.0,
+            "title": "Text Size"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#?[0-9a-fA-F]{6}$",
+            "title": "Color"
+          },
+          "background_color": {
+            "type": "string",
+            "pattern": "^#?[0-9a-fA-F]{6}$",
+            "title": "Background Color"
+          },
+          "text_color": {
+            "type": "string",
+            "pattern": "^#?[0-9a-fA-F]{6}$",
+            "title": "Text Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "font",
+          "text_size",
+          "color",
+          "background_color",
+          "text_color"
+        ],
+        "title": "MailStyleRequest"
+      },
+      "MailStyleResponse": {
+        "properties": {
+          "font": {
+            "$ref": "#/components/schemas/MailFont"
+          },
+          "text_size": {
+            "type": "integer",
+            "title": "Text Size"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "background_color": {
+            "type": "string",
+            "title": "Background Color"
+          },
+          "text_color": {
+            "type": "string",
+            "title": "Text Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "font",
+          "text_size",
+          "color",
+          "background_color",
+          "text_color"
+        ],
+        "title": "MailStyleResponse"
       },
       "MailSuppressionRequest": {
         "properties": {

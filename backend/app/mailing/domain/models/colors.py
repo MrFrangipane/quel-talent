@@ -5,6 +5,7 @@ LIGHT_TEXT = "#ffffff"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 # Enough for bold or large text (WCAG AA), which is what is written on a team's or a button's color.
 READABLE_CONTRAST = 3
+READABLE_TEXT_CONTRAST = 4.5  # for a text of normal size
 
 
 def _luminance(color: str) -> float:

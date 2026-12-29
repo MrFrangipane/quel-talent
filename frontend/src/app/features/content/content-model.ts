@@ -51,13 +51,20 @@ export function fieldsOf(
   return fields.filter((field) => field.scope === scope);
 }
 
+/** An edition without them has those of every email (Configuration › Emails). */
+const DEFAULTED: readonly CoreKey[] = ['color', 'background_color', 'text_color'];
+
 /** Labels of what is not filled in; `fields` are those of the sheet's scope. */
 export function emptyLabels(
+  scope: ContentScope,
   content: EditionContentRequest | EditionContentResponse | TeamResponse,
   fields: ContentFieldResponse[],
 ): string[] {
   return [
-    ...CORE.filter(({ key }) => !content[key]?.trim()).map(({ label }) => label),
+    ...CORE.filter(
+      ({ key }) =>
+        !content[key]?.trim() && !(scope === ContentScope.Edition && DEFAULTED.includes(key)),
+    ).map(({ label }) => label),
     ...fields.filter(({ key }) => !content.field_values?.[key]?.trim()).map(({ label }) => label),
   ];
 }
@@ -78,6 +85,11 @@ function luminance(color: string): number {
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** Black or white, as the server picks it (`|readable`). */
+export function readableOn(background: string): string {
+  return contrast('#ffffff', background) >= 3 ? '#ffffff' : '#18181b';
 }
 
 /** WCAG contrast: 1 (the same color) to 21 (black on white). */

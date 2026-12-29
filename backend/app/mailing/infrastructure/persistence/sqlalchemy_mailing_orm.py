@@ -30,6 +30,19 @@ class MailTemplateORM(Base):
     )
 
 
+class MailStyleORM(Base):
+    """One row at most (id 1), none until an admin saves it."""
+
+    __tablename__ = "mail_style"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    font: Mapped[str] = mapped_column(String(32), nullable=False)
+    text_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    color: Mapped[str] = mapped_column(String(7), nullable=False)
+    background_color: Mapped[str] = mapped_column(String(7), nullable=False)
+    text_color: Mapped[str] = mapped_column(String(7), nullable=False)
+
+
 class MailCampaignORM(Base):
     __tablename__ = "mail_campaigns"
 

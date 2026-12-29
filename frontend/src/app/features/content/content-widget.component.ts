@@ -312,7 +312,11 @@ export class ContentWidgetComponent {
   }
 
   private item(sheet: Sheet, id: number) {
-    return { id, sheet, empty: emptyLabels(sheet.content, fieldsOf(sheet.scope, this.fields())) };
+    return {
+      id,
+      sheet,
+      empty: emptyLabels(sheet.scope, sheet.content, fieldsOf(sheet.scope, this.fields())),
+    };
   }
 
   private load(occurrenceId: number): void {

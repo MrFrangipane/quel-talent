@@ -124,7 +124,13 @@ def _render(
     errors = renderer.check(subject, body_mjml, allowed_variable_names(occurrence.fields, occurrence.media))
     if not errors:
         try:
-            mail = renderer.render(subject, body_mjml, recipient.variables(), links.page_url(EXAMPLE_TOKEN))
+            mail = renderer.render(
+                subject,
+                body_mjml,
+                recipient.variables(),
+                links.page_url(EXAMPLE_TOKEN),
+                occurrence.style,
+            )
             return MailPreviewResponse(
                 subject=mail.subject,
                 html=mail.html,

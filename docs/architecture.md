@@ -123,6 +123,12 @@ black or white that can be read on a color. An empty value writes nothing and is
 before sending; it does not stop it. Someone without a team has an empty, false `team`. A field the occurrence does
 not have does stop it. The unsubscribe footer (`resources/mailing-templates/footer.mjml`) ends every email.
 
+**Look of the emails.** Font, text size and colors come from, the first that says so: the template's own MJML, the
+occurrence's colors, the style an admin set for every email (`mail_style`), the app's own (`MailStyle`). The renderer
+writes them (`style.mjml`) at the start of the template's `<mj-head>`, so a template holds only what is different.
+They are the one exception to "nothing is filled in silently": `edition.color`, `edition.background_color` and
+`edition.text_color` always have a value. A team's colors are used only where the template writes them.
+
 One template can be chosen to show the teams' sheets, and one the occurrence's, while they are filled in
 (`mail_templates.preview_scope`); without one, `content-preview.mjml` does.
 

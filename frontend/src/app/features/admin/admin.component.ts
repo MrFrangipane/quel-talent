@@ -17,6 +17,7 @@ import { ProofStatesCardComponent } from './components/proof-states-card/proof-s
 import { UsersCardComponent } from './components/users-card/users-card.component';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { SuppressionsCardComponent } from '../mailing/contacts/suppressions-card.component';
+import { MailStyleCardComponent } from '../mailing/templates/mail-style-card.component';
 import { TemplatesCardComponent } from '../mailing/templates/templates-card.component';
 
 @Component({
@@ -29,6 +30,7 @@ import { TemplatesCardComponent } from '../mailing/templates/templates-card.comp
     BackupExportCardComponent,
     IconItemsCardComponent,
     LegacyImportCardComponent,
+    MailStyleCardComponent,
     OccurrencesCardComponent,
     ProofStatesCardComponent,
     UsersCardComponent,

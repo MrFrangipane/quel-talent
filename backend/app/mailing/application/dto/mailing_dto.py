@@ -4,7 +4,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-from app.content.application.dto.content_dto import EditionContentRequest
+from app.content.application.dto.content_dto import Color, EditionContentRequest
 from app.content.domain.models.content import ContentScope
 from app.mailing.domain.models.campaign import (
     Campaign,
@@ -15,6 +15,7 @@ from app.mailing.domain.models.campaign import (
     MailSeries,
 )
 from app.mailing.domain.models.content_sheet import MissingValue
+from app.mailing.domain.models.mail_style import MailFont, MailStyle
 from app.mailing.domain.models.mail_template import MailTemplate
 from app.mailing.domain.models.recipient import MailVariable, RecipientContext, VariableGroup
 from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
@@ -24,6 +25,26 @@ MAX_BODY_LENGTH = 200_000
 
 
 # ── Templates ─────────────────────────────────────────────
+class MailStyleRequest(BaseModel):
+    font: MailFont
+    text_size: int = Field(ge=12, le=20)
+    color: Color
+    background_color: Color
+    text_color: Color
+
+
+class MailStyleResponse(BaseModel):
+    font: MailFont
+    text_size: int
+    color: str
+    background_color: str
+    text_color: str
+
+
+def to_style_response(style: MailStyle) -> MailStyleResponse:
+    return MailStyleResponse(**asdict(style))
+
+
 class MailTemplateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     subject: str = Field(min_length=1, max_length=500)

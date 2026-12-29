@@ -168,6 +168,8 @@ EXPECTED_ACCESS = {
         "delete_mail_template",
         "preview_mail_template",
         "get_mail_variables",
+        "get_mail_style",
+        "save_mail_style",
         "get_mail_recipients_summary",
         "get_mail_sender",
         "send_test_mail",

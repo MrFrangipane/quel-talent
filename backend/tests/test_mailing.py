@@ -18,6 +18,7 @@ from app.events.infrastructure.persistence.sqlalchemy_event_repository import (
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.dependencies import get_mail_sender
 from app.mailing.domain.models.content_sheet import NO_TEAM, ContentSheet, MissingValue
+from app.mailing.domain.models.mail_style import MailFont, MailStyle
 from app.mailing.domain.models.recipient import (
     MAIL_VARIABLES,
     AudienceOccurrence,
@@ -37,6 +38,7 @@ from app.mailing.infrastructure.gateways.library_mail_media import LibraryMailMe
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
+from app.mailing.infrastructure.persistence.sqlalchemy_style_repository import SqlAlchemyMailStyleRepository
 from app.mailing.infrastructure.rendering.mjml_mail_renderer import MjmlMailRenderer
 from app.mailing.infrastructure.rendering.mjml_source_checker import check_mjml
 from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
@@ -58,6 +60,7 @@ MAIL = OutgoingMail("asso@example.org", "Asso", "ada@example.org", "Bonjour", "<
 @pytest.fixture
 def renderer(tmp_path):
     (tmp_path / "footer.mjml").write_text("")
+    (tmp_path / "style.mjml").write_text("")
     return MjmlMailRenderer(tmp_path, subject_prefix="[DEV] ")
 
 
@@ -152,6 +155,69 @@ def test_a_template_may_have_its_own_head(real_renderer, source):
     assert "#123456" in mail.html and mail.text.endswith("Ne plus recevoir ces emails (https://x/u)")
     assert mail.html.count("<title>") == 1
     assert ("<title>Le mien</title>" in mail.html) == ("Le mien" in source)
+
+
+# ── Default style ─────────────────────────────────────────
+
+STYLE = MailStyle(MailFont.TREBUCHET, 17, "#ffff00", "#101010", "#fafafa")
+
+
+def test_emails_have_the_default_style(real_renderer):
+    body = email(
+        section("Bonjour"),
+        "<mj-section><mj-column><mj-button href='x'>B</mj-button></mj-column></mj-section>",
+    )
+    html = real_renderer.render("x", body, {}, style=STYLE).html
+    for written in ("Trebuchet MS, Arial, sans-serif", "17px", "#ffff00", "#101010", "#fafafa"):
+        assert written in html
+    assert "#18181b" in html  # readable on the yellow button
+
+
+@pytest.mark.parametrize("head", ["<mj-head>{}</mj-head>", "<mjml><mj-head>{}</mj-head>"])
+def test_a_template_wins_over_the_default_style(real_renderer, head):
+    own = '<mj-attributes><mj-all color="#123456" /><mj-text font-size="22px" /></mj-attributes>'
+    body = mjml("Bonjour").replace("<mj-body", '<mj-body background-color="#abcdef"')
+    source = head.format(own) + body + ("</mjml>" if "<mjml>" in head else "")
+    html = real_renderer.render("x", source, {}, style=STYLE).html
+    assert "#123456" in html and "22px" in html and "#abcdef" in html and "Trebuchet MS" in html
+    assert "#fafafa" not in html and "#101010" not in html
+
+
+def test_an_empty_head_does_not_hide_the_default_style(real_renderer):
+    assert "Trebuchet MS" in real_renderer.render("x", "<mj-head />" + mjml("a"), {}, style=STYLE).html
+
+
+def test_an_edition_changes_the_colors_it_chose():
+    def style(**colors) -> MailStyle:
+        return replace(OCCURRENCE, default_style=STYLE, edition=ContentSheet("E", **colors)).style
+
+    assert style() == STYLE
+    assert style(color="#00ff00") == replace(STYLE, color="#00ff00")
+    # The default text would be unreadable on this background, unless it was asked for.
+    assert style(background_color="#ffffff").text_color == "#18181b"
+    assert style(background_color="#ffffff", text_color="#fafafa").text_color == "#fafafa"
+    edition = replace(OCCURRENCE, default_style=STYLE).edition_sheet.variables()
+    assert edition["color"] == "#ffff00" and not edition["secondary_color"]
+
+
+async def test_the_style_is_saved_and_used(client, admin, organizer, setup_data):
+    url = "/api/v1/mail-style"
+    saved = (await client.get(url, headers=admin)).json()
+    assert saved["font"] == "Helvetica" and saved["text_size"] == 15
+    changed = saved | {"font": "Georgia", "text_size": 18, "color": "00ff00"}
+    for _ in range(2):  # created, then replaced
+        response = await client.put(url, headers=admin, json=changed)
+        assert response.status_code == 200 and response.json()["color"] == "#00ff00"
+    preview = {
+        "subject": "x",
+        "body_mjml": mjml("{{ edition.color }}"),
+        "occurrence_id": setup_data["occurrence_id"],
+    }
+    shown = (await client.post("/api/v1/mail-templates/preview", headers=admin, json=preview)).json()
+    assert "Georgia, serif" in shown["html"] and "18px" in shown["html"] and "#00ff00" in shown["text"]
+    for wrong in ({"text_size": 40}, {"color": ""}, {"font": "Comic Sans"}):
+        assert (await client.put(url, headers=admin, json=changed | wrong)).status_code == 422
+    assert (await client.put(url, headers=organizer, json=changed)).status_code == 403
 
 
 # ── Checking the MJML ─────────────────────────────────────
@@ -404,7 +470,9 @@ def test_what_an_email_writes_and_nobody_filled_in_is_noted(renderer):
         "{% if team.logo %}",
         section("{{ team.logo }}"),
         "{% endif %}",
-        section("{{ team.banner or edition.banner or 'rien' }} {{ edition.color or edition.lieu }}"),
+        section(
+            "{{ team.banner or edition.banner or 'rien' }} {{ edition.secondary_color or edition.lieu }}"
+        ),
     )
     occurrence = replace(OCCURRENCE, fields=FIELDS)
     team = replace(RED, fields=FIELDS[:3])
@@ -418,7 +486,7 @@ def test_what_an_email_writes_and_nobody_filled_in_is_noted(renderer):
     )
     nobody = replace(_recipient(team=None), occurrence=occurrence)
     without_team = renderer.render("x", body.replace(" or edition.lieu", ""), nobody.variables())
-    assert without_team.missing == (NO_TEAM, MissingValue("Festival 2026", "couleur"))
+    assert without_team.missing == (NO_TEAM, MissingValue("Festival 2026", "couleur secondaire"))
     assert renderer.render("x", mjml("a"), nobody.variables()).missing == ()
 
 
@@ -587,6 +655,7 @@ async def _load_audience(session_factory, occurrence_id: int):
             SqlAlchemyInviteeRepository(session),
             SqlAlchemyContentRepository(session),
             LibraryMailMedia(SqlAlchemyMediaRepository(session), MediaLinks("https://qt.example.org")),
+            SqlAlchemyMailStyleRepository(session),
         ).load(occurrence_id)
 
 
@@ -614,7 +683,7 @@ async def test_audience_carries_the_content_of_the_edition_and_of_every_team(
     )
     occurrence = (await _load_audience(session_factory, setup_data["occurrence_id"])).occurrence
     edition, team = occurrence.edition_sheet.variables(), occurrence.teams[0].variables()
-    assert (edition["name"], edition["lieu"], edition["color"]) == ("TMRLD", "Lille", "")
+    assert (edition["name"], edition["lieu"], edition["banner"]) == ("TMRLD", "Lille", "")
     assert (team["biome"], team["banner"], team["logo"]) == ("métropole", "https://x.example.org/b.png", "")
     assert occurrence.teams[1].name == "Rouge"  # every team, even without members
 

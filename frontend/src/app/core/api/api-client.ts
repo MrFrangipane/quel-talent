@@ -7531,6 +7531,121 @@ export class MailTemplatesClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Get Mail Style
+     * @return Successful Response
+     */
+    get_mail_style(): Observable<MailStyleResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-style";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_mail_style(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_mail_style(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailStyleResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailStyleResponse>;
+        }));
+    }
+
+    protected processGet_mail_style(response: HttpResponseBase): Observable<MailStyleResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailStyleResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Save Mail Style
+     * @return Successful Response
+     */
+    save_mail_style(body: MailStyleRequest): Observable<MailStyleResponse> {
+        let url_ = this.baseUrl + "/api/v1/mail-style";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSave_mail_style(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSave_mail_style(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MailStyleResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MailStyleResponse>;
+        }));
+    }
+
+    protected processSave_mail_style(response: HttpResponseBase): Observable<MailStyleResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MailStyleResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable()
@@ -13437,6 +13552,16 @@ export interface IMailDeliveryResponse {
     [key: string]: any;
 }
 
+/** Fonts already on most devices: many mail apps ignore the others. */
+export enum MailFont {
+    Helvetica = "Helvetica",
+    Verdana = "Verdana",
+    Trebuchet_MS = "Trebuchet MS",
+    Georgia = "Georgia",
+    Times_New_Roman = "Times New Roman",
+    Courier_New = "Courier New",
+}
+
 /** Something the email writes that nobody filled in. `source` is a team or the edition; empty (and `label` too) for the people who have no team. */
 export class MailMissingValueResponse implements IMailMissingValueResponse {
     source!: string;
@@ -14119,6 +14244,134 @@ export interface IMailSeriesResponse {
     pass_count: number;
     first_sent_at: string | undefined;
     last_sent_at: string | undefined;
+
+    [key: string]: any;
+}
+
+export class MailStyleRequest implements IMailStyleRequest {
+    font!: MailFont;
+    text_size!: number;
+    color!: string;
+    background_color!: string;
+    text_color!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailStyleRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.font = _data["font"];
+            this.text_size = _data["text_size"];
+            this.color = _data["color"];
+            this.background_color = _data["background_color"];
+            this.text_color = _data["text_color"];
+        }
+    }
+
+    static fromJS(data: any): MailStyleRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailStyleRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["font"] = this.font;
+        data["text_size"] = this.text_size;
+        data["color"] = this.color;
+        data["background_color"] = this.background_color;
+        data["text_color"] = this.text_color;
+        return data;
+    }
+}
+
+export interface IMailStyleRequest {
+    font: MailFont;
+    text_size: number;
+    color: string;
+    background_color: string;
+    text_color: string;
+
+    [key: string]: any;
+}
+
+export class MailStyleResponse implements IMailStyleResponse {
+    font!: MailFont;
+    text_size!: number;
+    color!: string;
+    background_color!: string;
+    text_color!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMailStyleResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.font = _data["font"];
+            this.text_size = _data["text_size"];
+            this.color = _data["color"];
+            this.background_color = _data["background_color"];
+            this.text_color = _data["text_color"];
+        }
+    }
+
+    static fromJS(data: any): MailStyleResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailStyleResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["font"] = this.font;
+        data["text_size"] = this.text_size;
+        data["color"] = this.color;
+        data["background_color"] = this.background_color;
+        data["text_color"] = this.text_color;
+        return data;
+    }
+}
+
+export interface IMailStyleResponse {
+    font: MailFont;
+    text_size: number;
+    color: string;
+    background_color: string;
+    text_color: string;
 
     [key: string]: any;
 }

@@ -1,0 +1,7 @@
+{# The look of every email, before the template's own <mj-attributes>, which win. The text styles are on
+mj-all: a template can then change them on mj-all as well as on mj-text. #}
+<mj-attributes>
+  <mj-all font-family="{{ style.font.stack }}" font-size="{{ style.text_size }}px" line-height="1.5" color="{{ style.text_color }}" />
+  <mj-button background-color="{{ style.color }}" color="{{ style.color|readable }}" line-height="1.2" border-radius="6px" font-weight="bold" />
+  <mj-divider border-width="1px" border-color="{{ style.color }}" />
+</mj-attributes>

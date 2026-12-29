@@ -253,7 +253,9 @@ interface Draft {
               </p-message>
             }
             <span class="text-xs text-color-secondary">
-              Le pied de page de désinscription est ajouté automatiquement. Valeur de remplacement :
+              La police et les couleurs par défaut (Configuration › Emails), celles de l'édition et
+              le pied de page de désinscription sont ajoutés automatiquement. Valeur de remplacement
+              :
               <code>{{ fallbackExample }}</code>, condition : <code>{{ conditionExample }}</code>,
               noir ou blanc lisible sur une couleur : <code>{{ readableExample }}</code>.
               <a href="https://documentation.mjml.io/#components" target="_blank" rel="noopener"

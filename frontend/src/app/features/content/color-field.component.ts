@@ -23,7 +23,7 @@ import { isHexColor, withHash } from './content-model';
         class="p-inputtext-sm font-mono"
         style="width: 6.5rem"
         maxlength="7"
-        placeholder="Aucune"
+        [placeholder]="placeholder()"
         [attr.aria-label]="label()"
         [invalid]="!!value() && !valid()"
         [ngModel]="value()"
@@ -53,6 +53,7 @@ import { isHexColor, withHash } from './content-model';
 export class ColorFieldComponent {
   readonly label = input.required<string>();
   readonly required = input(false);
+  readonly placeholder = input('Aucune');
   readonly value = model.required<string>();
   readonly valid = computed(() => isHexColor(this.value()));
   readonly withHash = withHash;

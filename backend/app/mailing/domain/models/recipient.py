@@ -6,6 +6,7 @@ from typing import Any
 
 from app.content.domain.models.content import ContentField, ContentScope, FieldType
 from app.mailing.domain.models.content_sheet import ContentSheet, no_team_variables
+from app.mailing.domain.models.mail_style import MailStyle
 
 
 class VariableGroup(StrEnum):
@@ -144,16 +145,33 @@ class AudienceOccurrence:
     edition: ContentSheet | None = None  # None: nothing was filled in
     fields: tuple[ContentField, ...] = ()
     media: Mapping[str, str] = field(default_factory=dict)  # addresses of the library's files, by key
+    default_style: MailStyle = MailStyle()  # what the edition leaves empty
 
     @property
     def team_fields(self) -> tuple[ContentField, ...]:
         return tuple(f for f in self.fields if f.scope is ContentScope.TEAM)
 
     @property
+    def style(self) -> MailStyle:
+        """The look of its emails."""
+        sheet = self.edition
+        if sheet is None:
+            return self.default_style
+        return self.default_style.with_colors(sheet.color, sheet.background_color, sheet.text_color)
+
+    @property
     def edition_sheet(self) -> ContentSheet:
+        """With the colors its emails have, chosen or not. Any other empty value is left empty."""
         fields = tuple(f for f in self.fields if f.scope is ContentScope.EDITION)
         sheet = self.edition or ContentSheet(f"{self.event_name} {self.name}".strip())
-        return replace(sheet, fields=fields)
+        style = self.style
+        return replace(
+            sheet,
+            color=style.color,
+            background_color=style.background_color,
+            text_color=style.text_color,
+            fields=fields,
+        )
 
 
 CONTACT_INVITEE = "invitee"

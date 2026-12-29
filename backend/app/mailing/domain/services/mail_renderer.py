@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.mailing.domain.models.content_sheet import MissingValue
+from app.mailing.domain.models.mail_style import MailStyle
 from app.shared.domain.errors import BusinessRuleViolation
 
 
@@ -31,7 +32,13 @@ class MailRenderer(ABC):
 
     @abstractmethod
     def render(
-        self, subject: str, body_mjml: str, variables: Mapping[str, Any], unsubscribe_url: str = ""
+        self,
+        subject: str,
+        body_mjml: str,
+        variables: Mapping[str, Any],
+        unsubscribe_url: str = "",
+        style: MailStyle = MailStyle(),
     ) -> RenderedMail:
         """The complete email: subject, the template's email followed by the unsubscribe footer, plain-text
-        version, and the empty values it wrote. Raises `MailRenderingError`."""
+        version, and the empty values it wrote. `style` is what the template does not say itself.
+        Raises `MailRenderingError`."""

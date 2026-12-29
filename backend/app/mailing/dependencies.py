@@ -12,6 +12,7 @@ from app.events.domain.repositories.event_repository import EventRepository, Occ
 from app.mailing.application.campaign_planning import CampaignPlanner
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
+from app.mailing.domain.repositories.style_repository import MailStyleRepository
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
@@ -27,6 +28,7 @@ from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository impor
     SqlAlchemyMailCampaignRepository,
 )
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
+from app.mailing.infrastructure.persistence.sqlalchemy_style_repository import SqlAlchemyMailStyleRepository
 from app.mailing.infrastructure.persistence.sqlalchemy_suppression_repository import (
     SqlAlchemyMailSuppressionRepository,
 )
@@ -63,6 +65,12 @@ async def get_mail_suppression_repo(
     return SqlAlchemyMailSuppressionRepository(session)
 
 
+async def get_mail_style_repo(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MailStyleRepository:
+    return SqlAlchemyMailStyleRepository(session)
+
+
 async def get_mail_media(session: Annotated[AsyncSession, Depends(get_db_session)]) -> MailMedia:
     # Built here: `app.media.dependencies` already imports this module.
     return LibraryMailMedia(SqlAlchemyMediaRepository(session), MediaLinks(settings.home_url))
@@ -77,9 +85,18 @@ async def get_mail_audience(
     invitee_repo: Annotated[InviteeRepository, Depends(get_invitee_repo)],
     content_repo: Annotated[ContentRepository, Depends(get_content_repo)],
     media: Annotated[MailMedia, Depends(get_mail_media)],
+    styles: Annotated[MailStyleRepository, Depends(get_mail_style_repo)],
 ) -> MailAudience:
     return TicketingMailAudience(
-        event_repo, occurrence_repo, catalog, assignment_repo, team_repo, invitee_repo, content_repo, media
+        event_repo,
+        occurrence_repo,
+        catalog,
+        assignment_repo,
+        team_repo,
+        invitee_repo,
+        content_repo,
+        media,
+        styles,
     )
 
 

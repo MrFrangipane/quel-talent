@@ -44,6 +44,7 @@ class SendTestMailCommand:
             template.body_mjml,
             recipient.variables(),
             self._links.page_url(EXAMPLE_TOKEN),
+            recipient.occurrence.style,
         )
         subject = f"[TEST] {mail.subject}"
         try:

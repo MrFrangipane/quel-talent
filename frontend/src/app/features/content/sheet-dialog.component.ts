@@ -121,6 +121,9 @@ const PREVIEW_DELAY_MS = 400;
                   <app-color-field
                     [label]="color.label"
                     [required]="isTeam() && color.key === 'color'"
+                    [placeholder]="
+                      !isTeam() && color.key !== 'secondary_color' ? 'Défaut' : 'Aucune'
+                    "
                     [value]="core()[color.key]"
                     (valueChange)="set(color.key, $event)"
                   />
@@ -314,7 +317,10 @@ export class SheetDialogComponent {
   readonly dirty = computed(
     () => !!this.sheet() && JSON.stringify(this.request()) !== this.original(),
   );
-  readonly missing = computed(() => emptyLabels(this.request(), this.fields()));
+  readonly missing = computed(() => {
+    const sheet = this.sheet();
+    return sheet ? emptyLabels(sheet.scope, this.request(), this.fields()) : [];
+  });
   readonly problem = computed(() => {
     const request = this.request();
     if (!request.name) return 'Le nom est obligatoire';

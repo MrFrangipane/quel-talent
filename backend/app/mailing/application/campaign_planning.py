@@ -102,6 +102,7 @@ class CampaignPlanner:
                     template.body_mjml,
                     recipient.variables(),
                     self._links.page_url(token),
+                    loaded.occurrence.style,
                 )
                 plan.rendered.append(PlannedMail(recipient, mail, token))
             except MailRenderingError as error:

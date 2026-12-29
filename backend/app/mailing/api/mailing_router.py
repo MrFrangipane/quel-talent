@@ -21,6 +21,7 @@ from app.mailing.application.commands.manage_suppressions import (
     RemoveMailSuppressionCommand,
     UnsubscribeCommand,
 )
+from app.mailing.application.commands.save_style import GetMailStyleQuery, SaveMailStyleCommand
 from app.mailing.application.commands.save_template import (
     CreateMailTemplateCommand,
     DeleteMailTemplateCommand,
@@ -41,6 +42,8 @@ from app.mailing.application.dto.mailing_dto import (
     MailRecipientsSummaryResponse,
     MailSenderResponse,
     MailSeriesResponse,
+    MailStyleRequest,
+    MailStyleResponse,
     MailSuppressionRequest,
     MailSuppressionResponse,
     MailTemplateRequest,
@@ -76,11 +79,13 @@ from app.mailing.dependencies import (
     get_mail_media,
     get_mail_renderer,
     get_mail_sender,
+    get_mail_style_repo,
     get_mail_suppression_repo,
     get_mail_template_repo,
     get_unsubscribe_links,
 )
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
+from app.mailing.domain.repositories.style_repository import MailStyleRepository
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
@@ -104,6 +109,7 @@ Planner = Annotated[CampaignPlanner, Depends(get_campaign_planner)]
 SuppressionRepo = Annotated[MailSuppressionRepository, Depends(get_mail_suppression_repo)]
 Contents = Annotated[ContentRepository, Depends(get_content_repo)]
 Media = Annotated[MailMedia, Depends(get_mail_media)]
+Styles = Annotated[MailStyleRepository, Depends(get_mail_style_repo)]
 Sender = Annotated[MailSender, Depends(get_mail_sender)]
 Identity = Annotated[MailIdentity, Depends(get_mail_identity)]
 
@@ -209,6 +215,17 @@ async def preview_mail_content(
 async def get_mail_variables(_: MailingManager, contents: Contents, occurrence_id: int | None = None):
     """With the fields of an occurrence, or of all of them."""
     return await GetMailVariablesQuery(contents).execute(occurrence_id)
+
+
+@templates_router.get("/mail-style", response_model=MailStyleResponse, operation_id="get_mail_style")
+async def get_mail_style(_: MailingManager, styles: Styles):
+    return await GetMailStyleQuery(styles).execute()
+
+
+@templates_router.put("/mail-style", response_model=MailStyleResponse, operation_id="save_mail_style")
+async def save_mail_style(body: MailStyleRequest, _: MailingManager, styles: Styles):
+    """The look of every email, where neither its template nor its edition says otherwise."""
+    return await SaveMailStyleCommand(styles).execute(body)
 
 
 # ── Campaigns ─────────────────────────────────────────────
