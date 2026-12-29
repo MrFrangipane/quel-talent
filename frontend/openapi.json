@@ -5492,6 +5492,32 @@
         }
       }
     },
+    "/api/v1/my-tasks": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Get My Tasks",
+        "operationId": "get_my_tasks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTasksResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/occurrences/{occurrence_id}/tasks": {
       "get": {
         "tags": [
@@ -10892,6 +10918,96 @@
         ],
         "title": "MyMissionsResponse",
         "description": "The missions of the current user, in every occurrence."
+      },
+      "MyTaskResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "assignee": {
+            "$ref": "#/components/schemas/TaskAssigneeResponse",
+            "nullable": true
+          },
+          "due": {
+            "title": "Due",
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "done_at": {
+            "title": "Done At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "done_by": {
+            "type": "string",
+            "title": "Done By"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          },
+          "can_tick": {
+            "type": "boolean",
+            "title": "Can Tick"
+          },
+          "occurrence_id": {
+            "type": "integer",
+            "title": "Occurrence Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "department_id",
+          "assignee",
+          "due",
+          "note",
+          "done_at",
+          "done_by",
+          "can_edit",
+          "can_tick",
+          "occurrence_id"
+        ],
+        "title": "MyTaskResponse"
+      },
+      "MyTasksResponse": {
+        "properties": {
+          "is_linked": {
+            "type": "boolean",
+            "title": "Is Linked"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/MyTaskResponse"
+            },
+            "type": "array",
+            "title": "Tasks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_linked",
+          "tasks"
+        ],
+        "title": "MyTasksResponse",
+        "description": "The tasks the current user is in charge of, in every occurrence, by due date."
       },
       "OccurrenceBalanceResponse": {
         "properties": {

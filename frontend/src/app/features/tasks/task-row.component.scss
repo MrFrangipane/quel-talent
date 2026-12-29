@@ -52,3 +52,9 @@
     grid-template-areas: 'tick what person edit';
   }
 }
+
+// Neither the person nor the pencil.
+.task--mine {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'tick what';
+}

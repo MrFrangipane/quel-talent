@@ -26,7 +26,9 @@
       label="Imprimer"
       icon="pi pi-print"
       size="small"
-      [disabled]="!missions().length"
+      [disabled]="
+        layout() === 'people' ? !missions().length && !tasks().length : !missions().length
+      "
       (onClick)="print()"
     />
   </div>
@@ -112,10 +114,18 @@
         @for (person of people(); track person.volunteerId) {
           <section class="block">
             <h2>{{ person.emoji }} {{ person.name }}</h2>
-            <ng-container
-              [ngTemplateOutlet]="lines"
-              [ngTemplateOutletContext]="{ items: person.missions }"
-            />
+            @if (person.missions.length) {
+              <ng-container
+                [ngTemplateOutlet]="lines"
+                [ngTemplateOutletContext]="{ items: person.missions }"
+              />
+            }
+            @if (person.tasks.length) {
+              <ng-container
+                [ngTemplateOutlet]="taskLines"
+                [ngTemplateOutletContext]="{ tasks: person.tasks }"
+              />
+            }
           </section>
         } @empty {
           <p>Personne n'est encore affecté.</p>
@@ -126,6 +136,15 @@
             <ng-container
               [ngTemplateOutlet]="lines"
               [ngTemplateOutletContext]="{ items: gapLines() }"
+            />
+          </section>
+        }
+        @if (unassignedTasks().length) {
+          <section class="block">
+            <h2>Tâches sans responsable</h2>
+            <ng-container
+              [ngTemplateOutlet]="taskLines"
+              [ngTemplateOutletContext]="{ tasks: unassignedTasks() }"
             />
           </section>
         }
@@ -165,6 +184,35 @@
             }
             @if (item.mission.note) {
               <div class="note">{{ item.mission.note }}</div>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-template>
+
+<ng-template #taskLines let-tasks="tasks">
+  <table>
+    <colgroup>
+      <col style="width: 38%" />
+      <col />
+    </colgroup>
+    <tbody>
+      @for (task of tasks; track task.id) {
+        <tr>
+          <td>{{ task.due ? 'Pour le ' + longDate(task.due) : 'Sans échéance' }}</td>
+          <td>
+            <span class="box" aria-hidden="true"></span> <strong>{{ task.title }}</strong>
+            @if (details(task); as details) {
+              ·
+              @if (details.icon) {
+                <i class="pi {{ details.icon }} text-xs mr-1"></i>
+              }
+              {{ details.text }}
+            }
+            @if (task.note) {
+              <div class="note">{{ task.note }}</div>
             }
           </td>
         </tr>

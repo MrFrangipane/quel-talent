@@ -121,15 +121,15 @@ have no account. A volunteer belongs to the association, and may be linked to on
 - **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
 - **Tasks.** What is due before a date, when a mission happens at a time. One person is in charge, a volunteer too. Rights
   are those of the missions, and whoever is in charge may also tick their task (`TaskAccess`).
-- **On paper.** `planning/:occurrenceId/print` is the planning by moment or by person, in A4. The print rules that hide the
-  app around a page are in `styles.scss`.
+- **On paper.** `planning/:occurrenceId/print` is the planning by moment or by person (with their open tasks), in A4. The
+  print rules that hide the app around a page are in `styles.scss`.
 - **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only
   inform: nothing is refused because of them.
 
 ## Home page
 
 *Accueil* (`/home`) is what concerns the user, in every edition: *Aperçu*, *Missions* (`GET /my-missions`, through the
-volunteer linked to the account) and *Dépenses*. Two rules:
+volunteer linked to the account), *Tâches* (`GET /my-tasks`, same link) and *Dépenses*. Two rules:
 
 - All its tabs fit on a phone without scrolling: four at most, with short names.
 - *Aperçu* only summarises the other tabs. Figures about an edition belong in *Gérer un évènement*.

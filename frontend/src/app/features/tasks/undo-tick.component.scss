@@ -1,0 +1,39 @@
+// Within reach of the thumb, over the page.
+.undo {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.undo__bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 100%;
+  padding: 0.625rem 1rem;
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-surface-800);
+  color: var(--p-surface-0);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  pointer-events: auto;
+}
+
+.undo__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo__button {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

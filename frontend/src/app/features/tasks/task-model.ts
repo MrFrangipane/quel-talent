@@ -2,10 +2,10 @@ import { TaskResponse } from '../../core/api/api-client';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { DayShortcut, longDate } from '../planning/planning-model';
 
-export interface TaskGroup {
+export interface TaskGroup<T extends TaskResponse = TaskResponse> {
   id: 'late' | 'soon' | 'later' | 'undated';
   name: string;
-  tasks: TaskResponse[];
+  tasks: T[];
 }
 
 const GROUP_NAMES: Record<TaskGroup['id'], string> = {
@@ -30,11 +30,16 @@ export function groupName(task: TaskResponse, today: Date): string {
   return GROUP_NAMES[groupOf(task, today)];
 }
 
-/** What is left to do, the most urgent first. Empty groups are left out. */
-export function taskGroups(tasks: TaskResponse[], today: Date): TaskGroup[] {
-  const open = tasks
+/** What is left to do, the most urgent first, those without a due date last. */
+export function openTasks<T extends TaskResponse>(tasks: T[]): T[] {
+  return tasks
     .filter((task) => !task.done_at)
     .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9') || a.id - b.id);
+}
+
+/** What is left to do, by urgency. Empty groups are left out. */
+export function taskGroups<T extends TaskResponse>(tasks: T[], today: Date): TaskGroup<T>[] {
+  const open = openTasks(tasks);
   return (Object.keys(GROUP_NAMES) as TaskGroup['id'][])
     .map((id) => ({
       id,
@@ -45,7 +50,7 @@ export function taskGroups(tasks: TaskResponse[], today: Date): TaskGroup[] {
 }
 
 /** The last one ticked first. */
-export function doneTasks(tasks: TaskResponse[]): TaskResponse[] {
+export function doneTasks<T extends TaskResponse>(tasks: T[]): T[] {
   return tasks
     .filter((task) => task.done_at)
     .sort((a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''));

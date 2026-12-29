@@ -2,70 +2,97 @@
   <p-progress-spinner />
 } @else {
   <div class="flex flex-column gap-4">
-    @if (missionsFirst()) {
-      <ng-container [ngTemplateOutlet]="missionsBlock" />
-    }
-    @if (canSubmit()) {
-      <section class="flex flex-column gap-2">
-        <div class="flex flex-wrap align-items-center justify-content-between gap-2">
-          <h2 class="m-0 text-lg">Mes dépenses</h2>
-          <p-button
-            label="Ajouter une dépense"
-            icon="pi pi-plus"
-            size="small"
-            routerLink="/submit-expense"
-          />
-        </div>
-        @for (proof of latestProofs(); track proof.id) {
-          <div class="expense">
-            <app-state-badge
-              [state]="proof.state"
-              [comment]="proof.comment"
-              [internal]="proof.is_internal"
-            />
-            <div class="expense__what">
-              <div class="font-semibold">{{ proof.description }}</div>
-              <div class="text-sm text-color-secondary">
-                {{ proof.is_internal ? 'Dépense interne' : proof.state.name }} ·
-                {{ store.occurrenceLabel(proof.occurrence_id) }}
+    @for (section of sections(); track section) {
+      @switch (section) {
+        @case ('tasks') {
+          @if (tasks(); as mine) {
+            <section class="flex flex-column gap-2">
+              <h2 class="m-0 text-lg">Mes tâches</h2>
+              @for (task of urgentTasks(); track task) {
+                <app-task-row
+                  [task]="task"
+                  [today]="today"
+                  [editionId]="task.occurrence_id"
+                  (tick)="tick.emit({ task, isDone: $event })"
+                />
+              } @empty {
+                <p class="m-0 text-sm text-color-secondary">Aucune tâche à faire.</p>
+              }
+              @if (mine.tasks.length) {
+                <a [routerLink]="[]" [queryParams]="{ tab: 'tasks' }" class="text-sm">
+                  Toutes mes tâches{{
+                    openTaskCount() > urgentTasks().length
+                      ? ' (' + openTaskCount() + ' à faire)'
+                      : ''
+                  }}
+                </a>
+              }
+            </section>
+          }
+        }
+        @case ('missions') {
+          @if (mine(); as mine) {
+            <section class="flex flex-column gap-2">
+              <h2 class="m-0 text-lg">Mes prochaines missions</h2>
+              @for (mission of nextMissions(); track mission.id) {
+                <app-my-mission-card
+                  [mission]="mission"
+                  [volunteerId]="mine.volunteer_id ?? null"
+                  [showEdition]="true"
+                />
+              } @empty {
+                <p class="m-0 text-sm text-color-secondary">Aucune mission à venir.</p>
+              }
+              @if (mine.missions.length) {
+                <a [routerLink]="[]" [queryParams]="{ tab: 'missions' }" class="text-sm"
+                  >Toutes mes missions</a
+                >
+              }
+            </section>
+          }
+        }
+        @case ('expenses') {
+          @if (canSubmit()) {
+            <section class="flex flex-column gap-2">
+              <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 class="m-0 text-lg">Mes dépenses</h2>
+                <p-button
+                  label="Ajouter une dépense"
+                  icon="pi pi-plus"
+                  size="small"
+                  routerLink="/submit-expense"
+                />
               </div>
-            </div>
-            <span class="font-bold white-space-nowrap">{{ proof.amount | currency: 'EUR' }}</span>
-          </div>
-        } @empty {
-          <p class="m-0 text-sm text-color-secondary">Aucune dépense pour l'instant.</p>
+              @for (proof of latestProofs(); track proof.id) {
+                <div class="expense">
+                  <app-state-badge
+                    [state]="proof.state"
+                    [comment]="proof.comment"
+                    [internal]="proof.is_internal"
+                  />
+                  <div class="expense__what">
+                    <div class="font-semibold">{{ proof.description }}</div>
+                    <div class="text-sm text-color-secondary">
+                      {{ proof.is_internal ? 'Dépense interne' : proof.state.name }} ·
+                      {{ store.occurrenceLabel(proof.occurrence_id) }}
+                    </div>
+                  </div>
+                  <span class="font-bold white-space-nowrap">{{
+                    proof.amount | currency: 'EUR'
+                  }}</span>
+                </div>
+              } @empty {
+                <p class="m-0 text-sm text-color-secondary">Aucune dépense pour l'instant.</p>
+              }
+              @if (latestProofs().length) {
+                <a [routerLink]="[]" [queryParams]="{ tab: 'expenses' }" class="text-sm"
+                  >Toutes mes dépenses</a
+                >
+              }
+            </section>
+          }
         }
-        @if (latestProofs().length) {
-          <a [routerLink]="[]" [queryParams]="{ tab: 'expenses' }" class="text-sm"
-            >Toutes mes dépenses</a
-          >
-        }
-      </section>
-    }
-    @if (!missionsFirst()) {
-      <ng-container [ngTemplateOutlet]="missionsBlock" />
+      }
     }
   </div>
 }
-
-<ng-template #missionsBlock>
-  @if (mine(); as mine) {
-    <section class="flex flex-column gap-2">
-      <h2 class="m-0 text-lg">Mes prochaines missions</h2>
-      @for (mission of nextMissions(); track mission.id) {
-        <app-my-mission-card
-          [mission]="mission"
-          [volunteerId]="mine.volunteer_id ?? null"
-          [showEdition]="true"
-        />
-      } @empty {
-        <p class="m-0 text-sm text-color-secondary">Aucune mission à venir.</p>
-      }
-      @if (mine.missions.length) {
-        <a [routerLink]="[]" [queryParams]="{ tab: 'missions' }" class="text-sm"
-          >Toutes mes missions</a
-        >
-      }
-    </section>
-  }
-</ng-template>

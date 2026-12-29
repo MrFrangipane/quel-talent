@@ -110,11 +110,10 @@
         {{ group.name }}
         <span class="font-normal text-color-secondary">{{ group.tasks.length }}</span>
       </h2>
-      @for (task of group.tasks; track task.id) {
+      @for (task of group.tasks; track task) {
         <app-task-row
           [task]="task"
           [today]="today"
-          [department]="store.departmentsById().get(task.department_id ?? 0)"
           [assigning]="assigningId() === task.id"
           [volunteers]="pool()?.volunteers ?? []"
           [members]="pool()?.members ?? []"
@@ -144,11 +143,10 @@
     <details>
       <summary class="cursor-pointer font-semibold">Faites ({{ done().length }})</summary>
       <div class="flex flex-column gap-2 mt-2">
-        @for (task of done(); track task.id) {
+        @for (task of done(); track task) {
           <app-task-row
             [task]="task"
             [today]="today"
-            [department]="store.departmentsById().get(task.department_id ?? 0)"
             [assigning]="assigningId() === task.id"
             [volunteers]="pool()?.volunteers ?? []"
             [members]="pool()?.members ?? []"
@@ -164,14 +162,7 @@
   }
 </section>
 
-<div class="undo" role="status">
-  @if (justDone(); as task) {
-    <div class="undo__bar">
-      <span class="undo__text">« {{ task.title }} » est faite.</span>
-      <button type="button" class="undo__button" (click)="tick(task, false)">Annuler</button>
-    </div>
-  }
-</div>
+<app-undo-tick [(task)]="justDone" (undo)="tick($event, false)" />
 
 <app-task-dialog
   [(task)]="edited"

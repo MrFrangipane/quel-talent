@@ -13,13 +13,14 @@ from app.planning.application.commands.edit_tasks import (
     UpdateTaskCommand,
 )
 from app.planning.application.dto.task_dto import (
+    MyTasksResponse,
     TaskAssigneeRequest,
     TaskDoneRequest,
     TaskListResponse,
     TaskRequest,
     TaskResponse,
 )
-from app.planning.application.queries.get_tasks import GetTasksQuery
+from app.planning.application.queries.get_tasks import GetMyTasksQuery, GetTasksQuery
 from app.planning.dependencies import get_planning_directory, get_task_repo, get_volunteer_repo
 from app.planning.domain.repositories.planning_repository import VolunteerRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
@@ -40,6 +41,11 @@ Directory = Annotated[PlanningDirectory, Depends(get_planning_directory)]
 
 def _manages(user: User) -> bool:
     return user.can(Permission.MANAGE_PLANNING)
+
+
+@tasks_router.get("/my-tasks", response_model=MyTasksResponse, operation_id="get_my_tasks")
+async def get_my_tasks(user: Reader, tasks: Tasks, volunteers: Volunteers, directory: Directory):
+    return await GetMyTasksQuery(tasks, volunteers, directory).execute(user.id, _manages(user))
 
 
 @tasks_router.get(

@@ -93,6 +93,7 @@ EXPECTED_ACCESS = {
         "get_my_missions",
         "get_volunteers",
         "get_tasks",
+        "get_my_tasks",
         # Then only for the departments one leads, unless one manages the planning: see test_planning.py.
         "create_mission",
         "create_mission_series",

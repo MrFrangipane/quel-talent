@@ -1,7 +1,9 @@
 import {
+  AssignmentResponse,
   MissionResponse,
   PlanningMemberResponse,
   PlanningResponse,
+  TaskResponse,
   VolunteerResponse,
 } from '../../core/api/api-client';
 import { fromApiDate } from '../../core/utils/dates';
@@ -170,22 +172,29 @@ export interface PersonMissions {
   emoji: string;
   /** With what was noted about them there. */
   missions: { mission: MissionResponse; note: string }[];
+  tasks: TaskResponse[];
 }
 
-/** Everyone who has something to do, by name, with their missions in the order of the planning. */
-export function planningPeople(missions: MissionResponse[]): PersonMissions[] {
+type Named = Pick<AssignmentResponse, 'volunteer_id' | 'name' | 'emoji'>;
+
+/** Everyone who has something to do, by name. Their missions and tasks stay in the order given. */
+export function planningPeople(
+  missions: MissionResponse[],
+  tasks: TaskResponse[] = [],
+): PersonMissions[] {
   const people = new Map<number, PersonMissions>();
+  const entry = ({ volunteer_id: volunteerId, name, emoji }: Named): PersonMissions => {
+    const person = people.get(volunteerId) ?? { volunteerId, name, emoji, missions: [], tasks: [] };
+    people.set(volunteerId, person);
+    return person;
+  };
   for (const mission of missions) {
-    for (const { volunteer_id, name, emoji, note } of mission.assignments) {
-      const person = people.get(volunteer_id) ?? {
-        volunteerId: volunteer_id,
-        name,
-        emoji,
-        missions: [],
-      };
-      person.missions.push({ mission, note });
-      people.set(volunteer_id, person);
+    for (const assignment of mission.assignments) {
+      entry(assignment).missions.push({ mission, note: assignment.note });
     }
+  }
+  for (const task of tasks) {
+    if (task.assignee) entry(task.assignee).tasks.push(task);
   }
   return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 }

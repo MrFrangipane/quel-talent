@@ -15,6 +15,9 @@ class SqlAlchemyTaskRepository(TaskRepository):
     async def get_all_tasks(self, occurrence_id: int) -> list[Task]:
         return await self._load(TaskORM.occurrence_id == occurrence_id)
 
+    async def get_tasks_of(self, volunteer_id: int) -> list[Task]:
+        return await self._load(TaskORM.volunteer_id == volunteer_id)
+
     async def find_task_by_id(self, task_id: int) -> Task | None:
         tasks = await self._load(TaskORM.id == task_id)
         return tasks[0] if tasks else None

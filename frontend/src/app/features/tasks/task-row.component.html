@@ -1,4 +1,4 @@
-<div class="task" [class.task--done]="task().done_at">
+<div class="task" [class.task--done]="task().done_at" [class.task--mine]="editionId()">
   <p-checkbox
     class="task__tick"
     [binary]="true"
@@ -10,7 +10,7 @@
 
   <div class="task__what">
     <div class="task__title">{{ task().title }}</div>
-    @if (task().done_at || due() || department()) {
+    @if (task().done_at || due() || department() || editionId()) {
       <div class="flex flex-wrap column-gap-3 text-sm text-color-secondary">
         @if (task().done_at) {
           <span
@@ -25,6 +25,14 @@
         @if (department(); as department) {
           <span><i class="pi {{ department.icon }} text-xs mr-1"></i>{{ department.name }}</span>
         }
+        @if (editionId(); as id) {
+          <a
+            routerLink="/event-dashboard"
+            [queryParams]="{ occurrence_id: id, dashboard_widget: 'tasks' }"
+            class="text-color-secondary"
+            >{{ store.occurrenceLabel(id) }}</a
+          >
+        }
       </div>
     }
     @if (task().note) {
@@ -32,51 +40,53 @@
     }
   </div>
 
-  <div class="task__person">
-    @if (assigning()) {
-      <app-assign-field
-        label="Choisir qui est responsable"
-        [volunteers]="volunteers()"
-        [members]="members()"
-        [assignments]="assigned()"
-        (chosen)="assign.emit($event)"
-        (closed)="assigningChange.emit(false)"
-      />
-    } @else if (task().assignee; as person) {
-      @if (task().can_edit) {
-        <button
-          type="button"
-          class="person person--button"
-          [attr.aria-label]="'Responsable : ' + person.name + ', modifier'"
-          aria-haspopup="menu"
-          (click)="personClick.emit($event)"
-        >
-          <app-person-badge [name]="person.name" [emoji]="person.emoji" />
-          <span>{{ person.name }}</span>
-        </button>
+  @if (!editionId()) {
+    <div class="task__person">
+      @if (assigning()) {
+        <app-assign-field
+          label="Choisir qui est responsable"
+          [volunteers]="volunteers()"
+          [members]="members()"
+          [assignments]="assigned()"
+          (chosen)="assign.emit($event)"
+          (closed)="assigningChange.emit(false)"
+        />
+      } @else if (task().assignee; as person) {
+        @if (task().can_edit) {
+          <button
+            type="button"
+            class="person person--button"
+            [attr.aria-label]="'Responsable : ' + person.name + ', modifier'"
+            aria-haspopup="menu"
+            (click)="personClick.emit($event)"
+          >
+            <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+            <span>{{ person.name }}</span>
+          </button>
+        } @else {
+          <span class="person">
+            <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+            <span>{{ person.name }}</span>
+          </span>
+        }
+      } @else if (task().can_edit && !task().done_at) {
+        <p-button
+          label="Responsable"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          [rounded]="true"
+          [outlined]="true"
+          [ariaLabel]="'Choisir qui est responsable : ' + task().title"
+          (onClick)="assigningChange.emit(true)"
+        />
       } @else {
-        <span class="person">
-          <app-person-badge [name]="person.name" [emoji]="person.emoji" />
-          <span>{{ person.name }}</span>
-        </span>
+        <span class="text-sm text-color-secondary">Sans responsable</span>
       }
-    } @else if (task().can_edit && !task().done_at) {
-      <p-button
-        label="Responsable"
-        icon="pi pi-plus"
-        size="small"
-        severity="secondary"
-        [rounded]="true"
-        [outlined]="true"
-        [ariaLabel]="'Choisir qui est responsable : ' + task().title"
-        (onClick)="assigningChange.emit(true)"
-      />
-    } @else {
-      <span class="text-sm text-color-secondary">Sans responsable</span>
-    }
-  </div>
+    </div>
+  }
 
-  @if (task().can_edit) {
+  @if (task().can_edit && !editionId()) {
     <p-button
       class="task__edit"
       icon="pi pi-pencil"

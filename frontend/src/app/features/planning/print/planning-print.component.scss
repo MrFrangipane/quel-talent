@@ -99,6 +99,16 @@ tr,
   break-inside: avoid;
 }
 
+// To tick with a pen.
+.box {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  border: 1px solid #000;
+  vertical-align: -0.1rem;
+}
+
 @media print {
   .toolbar {
     display: none;

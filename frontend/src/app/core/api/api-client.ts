@@ -7408,6 +7408,58 @@ export class TasksClient {
     }
 
     /**
+     * Get My Tasks
+     * @return Successful Response
+     */
+    get_my_tasks(): Observable<MyTasksResponse> {
+        let url_ = this.baseUrl + "/api/v1/my-tasks";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_my_tasks(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_my_tasks(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MyTasksResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MyTasksResponse>;
+        }));
+    }
+
+    protected processGet_my_tasks(response: HttpResponseBase): Observable<MyTasksResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyTasksResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Get Tasks
      * @return Successful Response
      */
@@ -16608,6 +16660,159 @@ export class MyMissionsResponse implements IMyMissionsResponse {
 export interface IMyMissionsResponse {
     volunteer_id: number | undefined;
     missions: MyMissionResponse[];
+
+    [key: string]: any;
+}
+
+export class MyTaskResponse implements IMyTaskResponse {
+    id!: number;
+    title!: string;
+    department_id!: number | undefined;
+    assignee!: TaskAssigneeResponse | undefined;
+    due!: string | undefined;
+    note!: string;
+    done_at!: string | undefined;
+    done_by!: string;
+    can_edit!: boolean;
+    can_tick!: boolean;
+    occurrence_id!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IMyTaskResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.title = _data["title"];
+            this.department_id = _data["department_id"];
+            this.assignee = _data["assignee"] ? TaskAssigneeResponse.fromJS(_data["assignee"]) : undefined as any;
+            this.due = _data["due"];
+            this.note = _data["note"];
+            this.done_at = _data["done_at"];
+            this.done_by = _data["done_by"];
+            this.can_edit = _data["can_edit"];
+            this.can_tick = _data["can_tick"];
+            this.occurrence_id = _data["occurrence_id"];
+        }
+    }
+
+    static fromJS(data: any): MyTaskResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyTaskResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["title"] = this.title;
+        data["department_id"] = this.department_id;
+        data["assignee"] = this.assignee ? this.assignee.toJSON() : undefined as any;
+        data["due"] = this.due;
+        data["note"] = this.note;
+        data["done_at"] = this.done_at;
+        data["done_by"] = this.done_by;
+        data["can_edit"] = this.can_edit;
+        data["can_tick"] = this.can_tick;
+        data["occurrence_id"] = this.occurrence_id;
+        return data;
+    }
+}
+
+export interface IMyTaskResponse {
+    id: number;
+    title: string;
+    department_id: number | undefined;
+    assignee: TaskAssigneeResponse | undefined;
+    due: string | undefined;
+    note: string;
+    done_at: string | undefined;
+    done_by: string;
+    can_edit: boolean;
+    can_tick: boolean;
+    occurrence_id: number;
+
+    [key: string]: any;
+}
+
+/** The tasks the current user is in charge of, in every occurrence, by due date. */
+export class MyTasksResponse implements IMyTasksResponse {
+    is_linked!: boolean;
+    tasks!: MyTaskResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IMyTasksResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.tasks = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.is_linked = _data["is_linked"];
+            if (Array.isArray(_data["tasks"])) {
+                this.tasks = [] as any;
+                for (let item of _data["tasks"])
+                    this.tasks!.push(MyTaskResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): MyTasksResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyTasksResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["is_linked"] = this.is_linked;
+        if (Array.isArray(this.tasks)) {
+            data["tasks"] = [];
+            for (let item of this.tasks)
+                data["tasks"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** The tasks the current user is in charge of, in every occurrence, by due date. */
+export interface IMyTasksResponse {
+    is_linked: boolean;
+    tasks: MyTaskResponse[];
 
     [key: string]: any;
 }

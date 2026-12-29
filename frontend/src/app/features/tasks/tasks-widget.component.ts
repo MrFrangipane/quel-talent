@@ -1,13 +1,4 @@
-import {
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-  input,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -37,9 +28,7 @@ import { canEdit, PersonOption } from '../planning/planning-model';
 import { TaskDialogComponent } from './task-dialog.component';
 import { doneTasks, dueShortcuts, groupName, taskGroups } from './task-model';
 import { TaskRowComponent } from './task-row.component';
-
-/** How long « Annuler » is offered after ticking a task. */
-const UNDO_MS = 8000;
+import { UndoTickComponent } from './undo-tick.component';
 
 /** What is to be done for an edition, and before when. Every member reads it; organizers and chiefs edit it. */
 @Component({
@@ -54,6 +43,7 @@ const UNDO_MS = 8000;
     IconSelectComponent,
     TaskDialogComponent,
     TaskRowComponent,
+    UndoTickComponent,
   ],
   templateUrl: './tasks-widget.component.html',
   styleUrl: './tasks-widget.component.scss',
@@ -79,7 +69,6 @@ export class TasksWidgetComponent {
   readonly personMenu = signal<MenuItem[]>([]);
   readonly edited = signal<TaskResponse | null>(null);
   readonly justDone = signal<TaskResponse | null>(null);
-  private undoTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly newTitle = signal('');
   readonly newDue = signal<Date | null>(null);
@@ -147,7 +136,6 @@ export class TasksWidgetComponent {
         this.load();
       });
     });
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.undoTimer));
   }
 
   load(): void {
@@ -208,17 +196,13 @@ export class TasksWidgetComponent {
   }
 
   tick(task: TaskResponse, isDone: boolean): void {
-    this.dismissUndo();
-    this.run(this.client.set_task_done(task.id, new TaskDoneRequest({ is_done: isDone })), (t) => {
-      if (!isDone) return;
-      this.justDone.set(t);
-      this.undoTimer = setTimeout(() => this.justDone.set(null), UNDO_MS);
-    });
-  }
-
-  dismissUndo(): void {
-    clearTimeout(this.undoTimer);
     this.justDone.set(null);
+    this.run(
+      this.client.set_task_done(task.id, new TaskDoneRequest({ is_done: isDone })),
+      (updated) => {
+        if (isDone) this.justDone.set(updated);
+      },
+    );
   }
 
   setAssigning(task: TaskResponse, open: boolean): void {
@@ -292,6 +276,8 @@ export class TasksWidgetComponent {
       },
       error: (error) => {
         this.error(error);
+        // Lines are tracked by object: new ones untick the box that could not be saved.
+        this.changeTasks((tasks) => tasks.map((task) => new TaskResponse({ ...task })));
         this.load(); // someone else may have changed it
       },
     });

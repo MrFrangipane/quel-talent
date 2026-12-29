@@ -103,12 +103,12 @@ export class ReferenceDataStore {
     );
   }
 
-  /** Replace (or add) one occurrence after a page changed it. */
+  /** Replace (or add) one occurrence after a page changed it. Same order as the API: latest first. */
   upsertOccurrence(occurrence: OccurrenceResponse): void {
     this.occurrences.update((items) =>
-      items.some((item) => item.id === occurrence.id)
-        ? items.map((item) => (item.id === occurrence.id ? occurrence : item))
-        : [...items, occurrence],
+      [...items.filter((item) => item.id !== occurrence.id), occurrence].sort(
+        (a, b) => b.date.localeCompare(a.date) || b.id - a.id,
+      ),
     );
   }
 

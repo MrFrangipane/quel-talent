@@ -21,7 +21,12 @@
     <div class="flex-grow-1" style="min-width: 0">
       @switch (tabId()) {
         @case ('overview') {
-          <app-home-overview [mine]="missions()" [missionsLoading]="missionsLoading()" />
+          <app-home-overview
+            [mine]="missions()"
+            [tasks]="tasks()"
+            [planningLoading]="missionsLoading() || (tasksLoading() && !tasks())"
+            (tick)="tick($event)"
+          />
         }
         @case ('missions') {
           @if (missionsLoading() || !store.loaded()) {
@@ -30,10 +35,18 @@
             <app-my-missions [mine]="mine" />
           }
         }
+        @case ('tasks') {
+          @if ((tasksLoading() && !tasks()) || !store.loaded()) {
+            <p-progress-spinner />
+          } @else if (tasks(); as mine) {
+            <app-my-tasks [mine]="mine" (tick)="tick($event)" />
+          }
+        }
         @case ('expenses') {
           <app-my-expenses />
         }
       }
     </div>
   </div>
+  <app-undo-tick [(task)]="justDone" (undo)="tick({ task: $event, isDone: false })" />
 </app-page-frame>

@@ -146,3 +146,28 @@ async def test_the_legacy_import_can_replace_an_edition_that_has_tasks(
     await _assign(client, organizer, task, {"new_name": "Tinmar"})
     async with session_factory() as session, session.begin():
         await SqlAlchemyLegacyDataStore(session).replace_all({})
+
+
+async def test_my_tasks_are_mine_in_every_edition(client, admin, organizer, member, setup_data):
+    url = "/api/v1/my-tasks"
+    assert (await client.get(url, headers=member)).json() == {"is_linked": False, "tasks": []}
+
+    me = {"user_id": (await _me(client, member))["id"]}
+    for title, due in (("Un jour", None), ("Courses", "2026-10-29"), ("Camion", "2026-10-16")):
+        task = await _create(client, organizer, setup_data, title=title, due=due)
+        assert (await _assign(client, organizer, task, me)).status_code == 200
+    someone = await _create(client, organizer, setup_data, title="Pas pour moi")
+    await _assign(client, organizer, someone, {"new_name": "Tinmar"})
+    assert (await _tick(client, member, task)).status_code == 200
+
+    mine = (await client.get(url, headers=member)).json()
+    assert mine["is_linked"] is True
+    assert [t["title"] for t in mine["tasks"]] == ["Camion", "Courses", "Un jour"]
+    assert [bool(t["done_at"]) for t in mine["tasks"]] == [True, False, False]
+    assert all(t["occurrence_id"] == setup_data["occurrence_id"] for t in mine["tasks"])
+    assert all(t["can_tick"] and not t["can_edit"] for t in mine["tasks"])
+
+    # A deleted edition has nothing left to do.
+    deleted = f"/api/v1/occurrences/{setup_data['occurrence_id']}/mark-deleted"
+    assert (await client.post(deleted, headers=admin)).status_code < 300
+    assert (await client.get(url, headers=member)).json()["tasks"] == []
