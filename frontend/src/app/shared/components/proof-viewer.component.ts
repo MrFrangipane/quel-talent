@@ -1,17 +1,14 @@
 import {
-  afterNextRender,
   Component,
   computed,
   effect,
-  ElementRef,
   input,
   linkedSignal,
-  OnDestroy,
   untracked,
   viewChild,
 } from '@angular/core';
-import Panzoom, { PanzoomObject } from '@panzoom/panzoom';
 
+import { PanZoomDirective } from '../directives/pan-zoom.directive';
 import { ProofImageComponent } from './proof-image.component';
 
 /**
@@ -20,7 +17,7 @@ import { ProofImageComponent } from './proof-image.component';
  */
 @Component({
   selector: 'app-proof-viewer',
-  imports: [ProofImageComponent],
+  imports: [PanZoomDirective, ProofImageComponent],
   template: `
     <div class="viewer" [style.height]="height()">
       @if (pages().length > 1) {
@@ -44,8 +41,15 @@ import { ProofImageComponent } from './proof-image.component';
           }
         </div>
       }
-      <div class="canvas">
-        <div #panzoom class="panzoom">
+      <!-- Without the last one, the browser would drag the image itself. -->
+      <div
+        appPanZoom
+        class="canvas"
+        [minScale]="0.5"
+        [maxScale]="8"
+        (dragstart)="$event.preventDefault()"
+      >
+        <div class="page">
           <app-proof-image
             [proofId]="proofId()"
             [page]="selected()"
@@ -105,6 +109,7 @@ import { ProofImageComponent } from './proof-image.component';
       border-color: var(--p-primary-color);
     }
     .canvas {
+      position: relative;
       flex: 1;
       min-width: 0;
       min-height: 0;
@@ -117,13 +122,15 @@ import { ProofImageComponent } from './proof-image.component';
     .canvas:active {
       cursor: grabbing;
     }
-    .panzoom {
-      width: 100%;
-      height: 100%;
+    .page {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0 0;
+      transform: translate(var(--x), var(--y)) scale(var(--scale));
     }
   `,
 })
-export class ProofViewerComponent implements OnDestroy {
+export class ProofViewerComponent {
   readonly proofId = input.required<number>();
   readonly pageCount = input(1);
   readonly kind = input<'expense' | 'income'>('expense');
@@ -132,27 +139,14 @@ export class ProofViewerComponent implements OnDestroy {
   readonly pages = computed(() => Array.from({ length: this.pageCount() }, (_, index) => index));
   readonly selected = linkedSignal({ source: this.proofId, computation: () => 0 });
 
-  private readonly panzoomElement = viewChild.required<ElementRef<HTMLElement>>('panzoom');
-  private panzoom: PanzoomObject | null = null;
-  private readonly onWheel = (event: WheelEvent) => this.panzoom?.zoomWithWheel(event);
+  private readonly panZoom = viewChild(PanZoomDirective);
 
   constructor() {
-    afterNextRender(() => {
-      const element = this.panzoomElement().nativeElement;
-      this.panzoom = Panzoom(element, { canvas: true, minScale: 0.5, maxScale: 8 });
-      element.parentElement!.addEventListener('wheel', this.onWheel, { passive: false });
-    });
-
     // A new proof or page starts back at the original size and position.
     effect(() => {
       this.proofId();
       this.selected();
-      untracked(() => this.panzoom?.reset({ animate: false }));
+      untracked(() => this.panZoom()?.reset());
     });
-  }
-
-  ngOnDestroy(): void {
-    this.panzoomElement().nativeElement.parentElement?.removeEventListener('wheel', this.onWheel);
-    this.panzoom?.destroy();
   }
 }

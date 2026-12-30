@@ -133,6 +133,14 @@ export class PanZoomDirective {
     this.zoomAt(this.middle(), this.scale / BUTTON_STEP, true);
   }
 
+  /** Back to where it started, at once. */
+  reset(): void {
+    this.x = 0;
+    this.y = 0;
+    this.scale = this.allowed(1);
+    this.apply(false);
+  }
+
   /** Shows a whole area, without enlarging it. */
   fit(area: Area, { margin = 40, animated = true } = {}): void {
     const { clientWidth, clientHeight } = this.element;
