@@ -8,12 +8,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
-from app.associations.api.associations_router import (
-    association_router,
-    associations_router,
-    join_router,
-    public_logos_router,
-)
 from app.config import settings
 from app.content.api.content_router import content_router
 from app.departments.api.departments_router import department_budgets_router, departments_router
@@ -35,6 +29,12 @@ from app.mailing.api.mailing_router import templates_router as mail_templates_ro
 from app.mailing.dependencies import build_delivery_worker
 from app.maintenance.api.maintenance_router import router as maintenance_router
 from app.media.api.media_router import media_router, public_media_router
+from app.organizations.api.organizations_router import (
+    join_router,
+    organization_router,
+    organizations_router,
+    public_logos_router,
+)
 from app.planning.api.event_templates_router import event_templates_router
 from app.planning.api.planning_router import planning_router, volunteers_router
 from app.planning.api.tasks_router import tasks_router
@@ -92,8 +92,8 @@ app.add_middleware(
 # ── Routers (one tag each → one generated <Tag>Client) ─────────
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(users_router, prefix="/api/v1", tags=["Users"])
-app.include_router(associations_router, prefix="/api/v1", tags=["Associations"])
-app.include_router(association_router, prefix="/api/v1", tags=["Association"])
+app.include_router(organizations_router, prefix="/api/v1", tags=["Organizations"])
+app.include_router(organization_router, prefix="/api/v1", tags=["Organization"])
 app.include_router(join_router, prefix="/api/v1", tags=["Join"])
 app.include_router(public_logos_router, prefix="/api/v1", tags=["PublicLogos"])
 app.include_router(events_router, prefix="/api/v1", tags=["Events"])

@@ -32,11 +32,11 @@ EXPECTED_ACCESS = {
     "require_superuser_download_link": {
         "download_backup",
     },
-    # Any account, even in no association.
+    # Any account, even in no organization.
     "get_current_user": {
         "get_me",
         "update_me",
-        "join_association",
+        "join_organization",
         "get_my_todo_counts",
     },
     Permission.SUBMIT_EXPENSES: {
@@ -236,23 +236,23 @@ EXPECTED_ACCESS = {
         "update_proof_state",
         "save_content_fields",
     },
-    Permission.MANAGE_ASSOCIATION: {
+    Permission.MANAGE_ORGANIZATION: {
         "get_join_link",
         "replace_join_link",
         "get_service_accounts",
         "save_service_accounts",
         "get_branding",
-        "save_association_color",
-        "save_association_logo",
-        "remove_association_logo",
+        "save_organization_color",
+        "save_organization_logo",
+        "remove_organization_logo",
     },
-    # The whole server, and no association's data.
+    # The whole server, and no organization's data.
     "require_superuser": {
-        "get_associations",
-        "create_association",
-        "update_association",
-        "get_association_members",
-        "appoint_association_admin",
+        "get_organizations",
+        "create_organization",
+        "update_organization",
+        "get_organization_members",
+        "appoint_organization_admin",
         "import_legacy_backup",
         "create_backup_link",
     },
@@ -285,7 +285,7 @@ EXPECTED_ROLES = {
     Permission.READ_USERS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
     Permission.MANAGE_USERS: {Role.ADMIN},
     Permission.MANAGE_CONFIGURATION: {Role.ADMIN},
-    Permission.MANAGE_ASSOCIATION: {Role.ADMIN},
+    Permission.MANAGE_ORGANIZATION: {Role.ADMIN},
 }
 
 

@@ -46,10 +46,10 @@ export const ADMIN_TABS: AdminTab[] = [
     permission: Permission.Manage_mailing,
   },
   {
-    value: 'association',
-    label: 'Association',
+    value: 'organization',
+    label: 'Organisation',
     icon: 'pi pi-building',
-    permission: Permission.Manage_association,
+    permission: Permission.Manage_organization,
   },
 ];
 

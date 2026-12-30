@@ -8,7 +8,7 @@ from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class UpdateUserCommand:
-    """A member of the association: their roles and access there. Their name is that of their account."""
+    """A member of the organization: their roles and access there. Their name is that of their account."""
 
     def __init__(self, repo: UserRepository):
         self._repo = repo

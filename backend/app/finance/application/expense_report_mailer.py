@@ -14,7 +14,7 @@ class ExpenseReportMailer:
         self,
         email_sender: EmailSender,
         template_renderer: TemplateRenderer,
-        association_name: str,
+        organization_name: str,
         treasurer_email: str,
         home_url: str,
         logo_url: str,
@@ -22,7 +22,7 @@ class ExpenseReportMailer:
     ):
         self._email_sender = email_sender
         self._template_renderer = template_renderer
-        self._association_name = association_name
+        self._organization_name = organization_name
         self._treasurer_email = treasurer_email
         self._home_url = home_url
         self._logo_url = logo_url
@@ -38,7 +38,7 @@ class ExpenseReportMailer:
                 "edition_name": label.edition_name,
                 "total_amount": report.total_amount,
                 "home_url": self._home_url,
-                "association_name": self._association_name,
+                "organization_name": self._organization_name,
                 "logo_url": self._logo_url,
             },
         )

@@ -11,7 +11,7 @@ def normalize_email(email: str) -> str:
 
 @dataclass
 class Invitee:
-    """Someone the association invites to an edition, before (and whether or not) they buy a ticket.
+    """Someone the organization invites to an edition, before (and whether or not) they buy a ticket.
 
     `linked_attendee_id` is set by an admin when the person bought under another email or name; otherwise
     tickets are matched by email (see `invitee_matching`). `other_attendee_ids` are ticket holders an

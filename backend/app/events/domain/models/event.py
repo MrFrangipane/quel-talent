@@ -7,7 +7,7 @@ from app.shared.domain.money import ZERO
 
 @dataclass
 class Event:
-    """A recurring project of the association (e.g. a festival), shown with an emoji."""
+    """A recurring project of the organization (e.g. a festival), shown with an emoji."""
 
     name: str
     emoji: str

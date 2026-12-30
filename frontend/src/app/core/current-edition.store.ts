@@ -1,11 +1,11 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 
 import { EventResponse, EditionResponse } from './api/api-client';
-import { ASSOCIATION_SLUG } from './association/association-path';
+import { ORGANIZATION_SLUG } from './organization/organization-path';
 import { ReferenceDataStore } from './reference-data.store';
 
-/** Each association has its own editions. */
-const STORAGE_KEY = currentEditionKey(ASSOCIATION_SLUG);
+/** Each organization has its own editions. */
+const STORAGE_KEY = currentEditionKey(ORGANIZATION_SLUG);
 
 export function currentEditionKey(slug: string | null): string {
   return `current_edition:${slug}`;

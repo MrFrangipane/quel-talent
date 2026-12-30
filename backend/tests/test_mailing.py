@@ -8,8 +8,6 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
-from app.associations.domain.models.association import Association
-from app.associations.domain.models.service_accounts import Secret, SecretState, ServiceAccounts
 from app.config import settings
 from app.content.domain.models.content import ContentField, ContentScope, FieldType
 from app.content.infrastructure.persistence.sqlalchemy_content_repository import SqlAlchemyContentRepository
@@ -42,8 +40,8 @@ from app.mailing.domain.services.mail_sender import (
 from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
-from app.mailing.infrastructure.gateways.association_mail_accounts import MailAccountFactory
 from app.mailing.infrastructure.gateways.library_mail_media import LibraryMailMedia
+from app.mailing.infrastructure.gateways.organization_mail_accounts import MailAccountFactory
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
@@ -54,6 +52,8 @@ from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
 from app.main import app
 from app.media.domain.services.media_links import MediaLinks
 from app.media.infrastructure.persistence.sqlalchemy_media_repository import SqlAlchemyMediaRepository
+from app.organizations.domain.models.organization import Organization
+from app.organizations.domain.models.service_accounts import Secret, SecretState, ServiceAccounts
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog
 from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
     SqlAlchemyAttendeeAssignmentRepository,
@@ -64,7 +64,7 @@ from tests.conftest import ADMIN, FixedMailAccounts, email, mjml, section
 
 ALLOWED = {"first_name", "team", "options"}
 IDENTITY = MailIdentity("asso@example.org", "Asso")
-ASSO = Association(name="Asso", slug="asso")
+ASSO = Organization(name="Asso", slug="asso")
 MAIL = OutgoingMail("asso@example.org", "Asso", "ada@example.org", "Bonjour", "<p>Hi</p>", "Hi")
 
 
@@ -337,7 +337,7 @@ def test_without_brevo_key_emails_are_only_logged():
     assert account.identity == MailIdentity("server@x.org", "Asso")
 
 
-def test_an_association_sends_with_its_own_account():
+def test_an_organization_sends_with_its_own_account():
     accounts = ServiceAccounts(
         brevo_api_key=Secret.of("key"), mail_from_email="asso@x.org", mail_from_name="Le bureau"
     )
@@ -1049,7 +1049,7 @@ async def test_admins_see_which_service_sends_the_emails(client, admin):
         "name": "Console",
         "delivers": False,
         "from_email": settings.smtp_send_address,  # until they enter their own
-        "from_name": "Quel Talent !",  # the association's
+        "from_name": "Quel Talent !",  # the organization's
     }
 
 

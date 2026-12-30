@@ -7,21 +7,21 @@
     <p-message severity="warn" icon="pi pi-exclamation-triangle">
       <div class="line-height-3">
         Les évènements, éditions, pôles, budgets, types de dépense et de recette, justificatifs,
-        notes de frais, équipes, participants et questionnaires actuels de l'association seront
+        notes de frais, équipes, participants et questionnaires actuels de l'organisation seront
         <strong>remplacés</strong> par ceux de la sauvegarde, et l'historique des envois d'emails et
         les listes d'invités sont <strong>supprimés</strong>.<br />
-        Les autres associations, les utilisateurs, les états de justificatif et les modèles d'email
+        Les autres organisations, les utilisateurs, les états de justificatif et les modèles d'email
         sont conservés&nbsp;; les membres de l'ancienne application qui ne se sont pas encore
         connectés sont créés avec leurs rôles.
       </div>
     </p-message>
 
     <label class="flex flex-column gap-1" style="max-width: 24rem">
-      <span>Association qui reçoit les données</span>
+      <span>Organisation qui reçoit les données</span>
       <p-select
-        [options]="associations()"
+        [options]="organizations()"
         optionLabel="name"
-        placeholder="Choisir une association"
+        placeholder="Choisir une organisation"
         appendTo="body"
         [disabled]="busy()"
         [ngModel]="target()"

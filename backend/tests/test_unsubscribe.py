@@ -77,7 +77,7 @@ async def test_unsubscribing_through_the_link(client, admin, setup_data, session
 
     before = (await client.get(url)).json()
     assert (before["email_masked"], before["unsubscribed"]) == ("e***@example.org", False)
-    assert before["association"]["name"] == "Quel Talent !"  # whose emails they stop
+    assert before["organization"]["name"] == "Quel Talent !"  # whose emails they stop
     after = (await client.post(url)).json()
     assert (after["email_masked"], after["unsubscribed"]) == ("e***@example.org", True)
     assert (await client.get(url)).json()["unsubscribed"] is True

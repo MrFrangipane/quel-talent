@@ -12,13 +12,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.shared.persistence.association_scope import AssociationOwned
+from app.shared.persistence.organization_scope import OrganizationOwned
 from app.shared.persistence.sqlalchemy_database import Base
 
 
-class MailTemplateORM(AssociationOwned, Base):
+class MailTemplateORM(OrganizationOwned, Base):
     __tablename__ = "mail_templates"
-    __table_args__ = (UniqueConstraint("association_id", "name", name="uq_mail_templates_association_name"),)
+    __table_args__ = (
+        UniqueConstraint("organization_id", "name", name="uq_mail_templates_organization_name"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -32,13 +34,13 @@ class MailTemplateORM(AssociationOwned, Base):
     )
 
 
-class MailStyleORM(AssociationOwned, Base):
-    """One row at most per association, none until an admin saves it."""
+class MailStyleORM(OrganizationOwned, Base):
+    """One row at most per organization, none until an admin saves it."""
 
     __tablename__ = "mail_style"
 
-    association_id: Mapped[int] = mapped_column(
-        ForeignKey("associations.id"), primary_key=True, autoincrement=False
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id"), primary_key=True, autoincrement=False
     )
     font: Mapped[str] = mapped_column(String(32), nullable=False)
     text_size: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -47,10 +49,12 @@ class MailStyleORM(AssociationOwned, Base):
     text_color: Mapped[str] = mapped_column(String(7), nullable=False)
 
 
-class MailCampaignORM(AssociationOwned, Base):
+class MailCampaignORM(OrganizationOwned, Base):
     __tablename__ = "mail_campaigns"
     __table_args__ = (
-        UniqueConstraint("association_id", "client_request_id", name="uq_mail_campaigns_association_request"),
+        UniqueConstraint(
+            "organization_id", "client_request_id", name="uq_mail_campaigns_organization_request"
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -70,7 +74,7 @@ class MailCampaignORM(AssociationOwned, Base):
     series_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
 
 
-class MailDeliveryORM(AssociationOwned, Base):
+class MailDeliveryORM(OrganizationOwned, Base):
     __tablename__ = "mail_deliveries"
     __table_args__ = (UniqueConstraint("unsubscribe_token", name="uq_mail_deliveries_unsubscribe_token"),)
 
@@ -95,12 +99,12 @@ class MailDeliveryORM(AssociationOwned, Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
-class MailSuppressionORM(AssociationOwned, Base):
+class MailSuppressionORM(OrganizationOwned, Base):
     """Emails that receive no campaign, whatever the edition."""
 
     __tablename__ = "mail_suppressions"
     __table_args__ = (
-        UniqueConstraint("association_id", "email", name="uq_mail_suppressions_association_email"),
+        UniqueConstraint("organization_id", "email", name="uq_mail_suppressions_organization_email"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

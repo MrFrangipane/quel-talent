@@ -9,7 +9,7 @@ import {
   SurveyAttendeeChoice,
   SurveyPage,
 } from '../../core/api/api-client';
-import { BrandingService } from '../../core/association/branding.service';
+import { BrandingService } from '../../core/organization/branding.service';
 import { Messages } from '../../core/messages.service';
 import { LoadState } from '../../core/utils/load-state';
 import { SurveySession, SurveyStep } from './survey-session';
@@ -58,7 +58,7 @@ export class PublicSurveyStore {
     this.state.run(
       this.client.get_public_survey(this.slug),
       (survey) => {
-        this.branding.apply(survey.association);
+        this.branding.apply(survey.organization);
         this.survey.set(survey);
         this.restore();
       },

@@ -19,7 +19,7 @@ import { Messages } from '../../../../core/messages.service';
           Téléchargez un <code>.zip</code> contenant la base de données (<code>database.sql</code>,
           restaurable avec <code>psql</code>) et tous les fichiers envoyés (justificatifs et notes
           de frais, dans <code>uploads/</code>). Il contient les données de
-          <strong>toutes les associations</strong> : gardez-le en lieu sûr.
+          <strong>toutes les organisations</strong> : gardez-le en lieu sûr.
         </p>
         <div class="flex flex-wrap align-items-center gap-3">
           <p-button

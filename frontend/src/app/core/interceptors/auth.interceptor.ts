@@ -2,16 +2,16 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
-import { ASSOCIATION_SLUG } from '../association/association-path';
+import { ORGANIZATION_SLUG } from '../organization/organization-path';
 import { AuthService } from '../auth/auth.service';
 
-/** Says who is asking, and about which association. */
+/** Says who is asking, and about which organization. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const token = authService.getToken();
   const headers: Record<string, string> = {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  if (ASSOCIATION_SLUG) headers['X-Association'] = ASSOCIATION_SLUG;
+  if (ORGANIZATION_SLUG) headers['X-Organization'] = ORGANIZATION_SLUG;
 
   return next(req.clone({ setHeaders: headers })).pipe(
     catchError((error: unknown) => {

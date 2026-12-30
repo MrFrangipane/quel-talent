@@ -5,8 +5,6 @@ from urllib.parse import urlencode, urljoin
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
 
-from app.associations.dependencies import get_logo_links
-from app.associations.domain.services.logos import LogoLinks
 from app.config import settings
 from app.identity.application.commands.authenticate import AuthenticateCommand
 from app.identity.application.commands.update_my_profile import UpdateMyProfileCommand
@@ -34,6 +32,8 @@ from app.identity.infrastructure.auth.mock_identity_provider import (
     MOCK_GOOGLE_CODE_PREFIX,
     MockIdentityProvider,
 )
+from app.organizations.dependencies import get_logo_links
+from app.organizations.domain.services.logos import LogoLinks
 
 router = APIRouter()
 

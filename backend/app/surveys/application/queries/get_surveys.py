@@ -1,4 +1,4 @@
-from app.associations.application.queries.get_public_association import GetPublicAssociationQuery
+from app.organizations.application.queries.get_public_organization import GetPublicOrganizationQuery
 from app.shared.domain.errors import NotFound
 from app.surveys.application.dto.surveys_dto import PublicSurveyResponse, SurveyResponse
 from app.surveys.application.survey_mapping import to_public_survey_response, to_survey_response
@@ -28,12 +28,12 @@ class GetSurveyQuery:
 
 
 class GetPublicSurveyQuery:
-    def __init__(self, repo: SurveyRepository, association: GetPublicAssociationQuery):
+    def __init__(self, repo: SurveyRepository, organization: GetPublicOrganizationQuery):
         self._repo = repo
-        self._association = association
+        self._organization = organization
 
     async def execute(self, slug: str) -> PublicSurveyResponse:
         survey = await self._repo.open_public_survey(slug)
         if survey is None:
             raise NotFound("Survey not found")
-        return to_public_survey_response(survey, await self._association.execute())
+        return to_public_survey_response(survey, await self._organization.execute())

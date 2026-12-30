@@ -1,20 +1,20 @@
 # Back up and restore
 
 A backup has two parts that go together: the **database** and the **uploads** folder (proofs and expense report
-PDFs). It covers **every association** of the server.
+PDFs). It covers **every organization** of the server.
 
 Settings and secrets are not included: keep them in a password manager. `ENCRYPTION_KEY` matters most: the backup holds
 the HelloAsso and Brevo accounts encrypted with it, and they must be entered again if it is lost.
 
 ## Make a backup
 
-In the app, as a superuser: *Gérer les associations → Télécharger la sauvegarde*. The zip contains `database.sql` and
+In the app, as a superuser: *Gérer les organisations → Télécharger la sauvegarde*. The zip contains `database.sql` and
 `uploads/`. Download it regularly and keep it away from the server.
 
 ## Restore a backup
 
 > **Restoring replaces the whole database.** Everything entered since the backup is lost, so make a new backup
-> first. The import button in *Gérer les associations* does not accept these backups: it is only for
+> first. The import button in *Gérer les organisations* does not accept these backups: it is only for
 > [the legacy app's](#import-a-legacy-backup).
 
 The app must be the same version as the backup or newer: when it starts, it updates an older database.
@@ -51,9 +51,9 @@ Finally, delete `../restore`: it contains personal data.
 
 ## Import a legacy backup
 
-For the association's move from its previous app only. A superuser imports that app's
-`backup-JJ-MM-AAAA.zip` (`git-commit.txt`, `database.sql`, `uploads.zip`) in *Gérer les associations*, into the
-association they choose. The others are not touched.
+For the organization's move from its previous app only. A superuser imports that app's
+`backup-JJ-MM-AAAA.zip` (`git-commit.txt`, `database.sql`, `uploads.zip`) in *Gérer les organisations*, into the
+organization they choose. The others are not touched.
 
 - **Replaced:** events, editions, departments, budgets, expense and income types, proofs, expense reports, teams,
   attendee assignments, surveys and their answers. Ids are kept, so survey links and report numbers still work.

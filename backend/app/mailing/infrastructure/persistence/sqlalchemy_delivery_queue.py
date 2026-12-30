@@ -6,13 +6,13 @@ from typing import Any
 from sqlalchemy import and_, case, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.associations.infrastructure.persistence.sqlalchemy_association_orm import AssociationORM
 from app.mailing.domain.models.campaign import CampaignStatus, DeliveryStatus
 from app.mailing.domain.repositories.delivery_queue import ClaimedDelivery, DeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository import delivery_from_orm
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
+from app.organizations.infrastructure.persistence.sqlalchemy_organization_orm import OrganizationORM
 from app.shared.domain.clock import utc_now
-from app.shared.persistence.association_scope import every_association
+from app.shared.persistence.organization_scope import every_organization
 
 _CANDIDATES = 5  # queued emails tried per claim, in case other processes take the first ones
 _OPEN_CAMPAIGN = MailCampaignORM.status.in_([CampaignStatus.QUEUED.value, CampaignStatus.SENDING.value])
@@ -29,7 +29,7 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
     @asynccontextmanager
     async def _transaction(self) -> AsyncIterator[AsyncSession]:
         async with self._session_factory() as session, session.begin():
-            with every_association(session):
+            with every_organization(session):
                 yield session
 
     async def release_stale_claims(self, older_than: timedelta, max_attempts: int) -> int:
@@ -51,22 +51,22 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
         return failed.rowcount + requeued.rowcount
 
     async def claim_next(
-        self, last_association_id: int = 0, paused: Collection[int] = ()
+        self, last_organization_id: int = 0, paused: Collection[int] = ()
     ) -> ClaimedDelivery | None:
         async with self._transaction() as session:
             candidates = await session.execute(
                 select(MailDeliveryORM.id, MailDeliveryORM.campaign_id)
                 .join(MailCampaignORM, MailCampaignORM.id == MailDeliveryORM.campaign_id)
-                .join(AssociationORM, AssociationORM.id == MailDeliveryORM.association_id)
+                .join(OrganizationORM, OrganizationORM.id == MailDeliveryORM.organization_id)
                 .where(
                     MailDeliveryORM.status == DeliveryStatus.QUEUED.value,
                     _OPEN_CAMPAIGN,
-                    AssociationORM.is_active.is_(True),
-                    MailDeliveryORM.association_id.not_in(paused),
+                    OrganizationORM.is_active.is_(True),
+                    MailDeliveryORM.organization_id.not_in(paused),
                 )
                 .order_by(
-                    case((MailDeliveryORM.association_id > last_association_id, 0), else_=1),
-                    MailDeliveryORM.association_id,
+                    case((MailDeliveryORM.organization_id > last_organization_id, 0), else_=1),
+                    MailDeliveryORM.organization_id,
                     MailDeliveryORM.id,
                 )
                 .limit(_CANDIDATES)
@@ -95,7 +95,7 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
                     .values(status=CampaignStatus.SENDING.value)
                 )
                 orm = await session.get(MailDeliveryORM, delivery_id, populate_existing=True)
-                return ClaimedDelivery(orm.association_id, delivery_from_orm(orm, with_content=True))
+                return ClaimedDelivery(orm.organization_id, delivery_from_orm(orm, with_content=True))
         return None
 
     async def mark_sent(self, delivery_id: int) -> None:

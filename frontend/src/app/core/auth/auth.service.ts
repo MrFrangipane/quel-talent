@@ -6,11 +6,11 @@ import {
   CodeLoginRequest,
   LoginRequest,
   MeResponse,
-  MyAssociationResponse,
+  MyOrganizationResponse,
   Permission,
   TokenResponse,
 } from '../api/api-client';
-import { ASSOCIATION_SLUG, leaveTo } from '../association/association-path';
+import { ORGANIZATION_SLUG, leaveTo } from '../organization/organization-path';
 import { HOME_PERMISSIONS } from './home-permissions';
 
 const TOKEN_KEY = 'access_token';
@@ -23,9 +23,9 @@ export class AuthService {
   private readonly authClient = inject(AuthClient);
 
   readonly currentUser = signal<MeResponse | null>(null);
-  /** The one of the address; null for someone who may not open it, and out of any association. */
-  readonly association = computed<MyAssociationResponse | null>(
-    () => this.currentUser()?.associations.find((item) => item.slug === ASSOCIATION_SLUG) ?? null,
+  /** The one of the address; null for someone who may not open it, and out of any organization. */
+  readonly organization = computed<MyOrganizationResponse | null>(
+    () => this.currentUser()?.organizations.find((item) => item.slug === ORGANIZATION_SLUG) ?? null,
   );
   readonly needsProfile = computed(() => {
     const user = this.currentUser();
@@ -89,7 +89,7 @@ export class AuthService {
     this.logout();
   }
 
-  /** Where to go once logged in: what was asked before, or `/`, which finds the association. */
+  /** Where to go once logged in: what was asked before, or `/`, which finds the organization. */
   continueAfterLogin(): void {
     const path = sessionStorage.getItem(AFTER_LOGIN_KEY) ?? '/';
     sessionStorage.removeItem(AFTER_LOGIN_KEY);
@@ -107,16 +107,16 @@ export class AuthService {
     }
   }
 
-  /** What the user may do in this association, as decided by the backend from their roles there. */
+  /** What the user may do in this organization, as decided by the backend from their roles there. */
   can(permission: Permission): boolean {
-    return this.association()?.permissions.includes(permission) ?? false;
+    return this.organization()?.permissions.includes(permission) ?? false;
   }
 
   canAny(permissions: Permission[]): boolean {
     return permissions.some((permission) => this.can(permission));
   }
 
-  /** The first page of the association the user has access to. */
+  /** The first page of the organization the user has access to. */
   getDefaultRoute(): string {
     if (this.canAny(HOME_PERMISSIONS)) return '/home';
     if (this.can(Permission.Review_expenses)) return '/review-expenses';

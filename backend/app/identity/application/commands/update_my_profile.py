@@ -1,8 +1,8 @@
-from app.associations.domain.services.logos import LogoLinks
 from app.identity.application.dto.identity_dto import MeResponse, UpdateMyProfileRequest
 from app.identity.application.queries.get_me import GetMeQuery
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
+from app.organizations.domain.services.logos import LogoLinks
 
 
 class UpdateMyProfileCommand:

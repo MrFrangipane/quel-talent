@@ -2,11 +2,11 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from app.associations.domain.services.logos import LogoLinks
 from app.identity.domain.models.membership import Membership
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.role import Role
 from app.identity.domain.models.user import User
+from app.organizations.domain.services.logos import LogoLinks
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -41,7 +41,7 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
-class MyAssociationResponse(BaseModel):
+class MyOrganizationResponse(BaseModel):
     slug: str
     name: str
     color: str  # empty: the app's own
@@ -57,11 +57,11 @@ class MeResponse(BaseModel):
     surname: str
     display_name: str
     is_superuser: bool
-    associations: list[MyAssociationResponse]  # those the user can open
+    organizations: list[MyOrganizationResponse]  # those the user can open
 
 
 class UserResponse(BaseModel):
-    """A member of the association."""
+    """A member of the organization."""
 
     id: uuid.UUID
     email: str
@@ -92,12 +92,12 @@ def to_me_response(user: User, memberships: list[Membership], logo_links: LogoLi
         surname=user.surname,
         display_name=user.display_name,
         is_superuser=user.is_superuser,
-        associations=[
-            MyAssociationResponse(
-                slug=membership.association.slug,
-                name=membership.association.name,
-                color=membership.association.color,
-                logo_url=logo_links.url(membership.association.logo_token),
+        organizations=[
+            MyOrganizationResponse(
+                slug=membership.organization.slug,
+                name=membership.organization.name,
+                color=membership.organization.color,
+                logo_url=logo_links.url(membership.organization.logo_token),
                 roles=sorted(membership.roles),
                 permissions=sorted(membership.permissions),
             )

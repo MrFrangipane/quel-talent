@@ -122,7 +122,7 @@ class MyMissionsResponse(BaseModel):
 
 
 class TodoCountResponse(BaseModel):
-    """What the current user has to do in one of their associations."""
+    """What the current user has to do in one of their organizations."""
 
     slug: str
     count: int

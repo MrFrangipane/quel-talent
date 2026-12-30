@@ -14,13 +14,13 @@ import { providePrimeNG } from 'primeng/config';
 import { catchError, of, tap } from 'rxjs';
 
 import { environment } from '../environments/environment';
-import { associationRoutes, globalRoutes } from './app.routes';
+import { organizationRoutes, globalRoutes } from './app.routes';
 import { QuelTalentPreset } from './app.theme';
 import { FRENCH_TRANSLATION } from './primeng-fr';
 import {
   API_BASE_URL,
-  AssociationClient,
-  AssociationsClient,
+  OrganizationClient,
+  OrganizationsClient,
   AttendeesClient,
   AuthClient,
   DepartmentBudgetsClient,
@@ -53,11 +53,11 @@ import {
   VolunteersClient,
 } from './core/api/api-client';
 import {
-  ASSOCIATION_SLUG,
-  lastAssociation,
+  ORGANIZATION_SLUG,
+  lastOrganization,
   ROUTER_BASE,
-} from './core/association/association-path';
-import { BrandingService } from './core/association/branding.service';
+} from './core/organization/organization-path';
+import { BrandingService } from './core/organization/branding.service';
 import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideScrollRestoration } from './core/scroll-restoration';
@@ -68,7 +68,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(
-      ASSOCIATION_SLUG ? associationRoutes : globalRoutes,
+      ORGANIZATION_SLUG ? organizationRoutes : globalRoutes,
       withComponentInputBinding(),
       // Records the scroll positions; provideScrollRestoration() decides where to scroll.
       withInMemoryScrolling({ scrollPositionRestoration: 'disabled' }),
@@ -79,15 +79,15 @@ export const appConfig: ApplicationConfig = {
       theme: { preset: QuelTalentPreset, options: { darkModeSelector: '.app-dark' } },
       translation: FRENCH_TRANSLATION,
     }),
-    // Every route and link is relative to the association of the address. Assets are not: they
+    // Every route and link is relative to the organization of the address. Assets are not: they
     // follow <base href="/"> of index.html.
     { provide: APP_BASE_HREF, useValue: ROUTER_BASE },
     { provide: LOCALE_ID, useValue: 'fr-FR' },
     { provide: API_BASE_URL, useValue: environment.apiUrl },
     MessageService,
     ConfirmationService,
-    AssociationClient,
-    AssociationsClient,
+    OrganizationClient,
+    OrganizationsClient,
     AttendeesClient,
     AuthClient,
     DepartmentBudgetsClient,
@@ -129,10 +129,10 @@ function initAuth() {
   if (!authService.getToken()) return of(null);
   return authService.loadCurrentUser().pipe(
     tap(() => {
-      const association = authService.association();
-      if (!association) return;
-      branding.apply(association);
-      lastAssociation.write(association.slug);
+      const organization = authService.organization();
+      if (!organization) return;
+      branding.apply(organization);
+      lastOrganization.write(organization.slug);
     }),
     catchError(() => {
       authService.clearSession();

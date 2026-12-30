@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.media.domain.models.media_file import MediaFile
 from app.media.domain.repositories.media_repository import MediaRepository
 from app.media.infrastructure.persistence.sqlalchemy_media_orm import MediaFileORM
-from app.shared.persistence.association_scope import every_association
+from app.shared.persistence.organization_scope import every_organization
 
 
 class SqlAlchemyMediaRepository(MediaRepository):
@@ -26,7 +26,7 @@ class SqlAlchemyMediaRepository(MediaRepository):
 
     async def find_file_by_token(self, token: str) -> MediaFile | None:
         query = select(MediaFileORM).where(MediaFileORM.token == token)
-        with every_association(self._session):
+        with every_organization(self._session):
             row = (await self._session.execute(query)).scalar_one_or_none()
             return self._to_domain(row) if row else None
 

@@ -4,9 +4,9 @@ from tests.conftest import ADMIN, JOIN_SECRET, MEMBER, NEWCOMER, SLUG, join, log
 
 
 async def _membership(client, headers) -> dict | None:
-    """What the user is told of the association of the tests, None when they may not open it."""
+    """What the user is told of the organization of the tests, None when they may not open it."""
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
-    return next((association for association in me["associations"] if association["slug"] == SLUG), None)
+    return next((organization for organization in me["organizations"] if organization["slug"] == SLUG), None)
 
 
 async def test_login_rejects_wrong_password(client):
@@ -17,7 +17,7 @@ async def test_login_rejects_wrong_password(client):
 async def test_first_user_is_a_superuser_and_next_users_wait_for_roles(client):
     first = await login(client, ADMIN)
     me = (await client.get("/api/v1/auth/me", headers=first)).json()
-    assert me["is_superuser"] is True and me["associations"] == []
+    assert me["is_superuser"] is True and me["organizations"] == []
     assert (await client.get("/api/v1/events", headers=first)).status_code == 403  # sees no data
 
     newcomer = await join(client, NEWCOMER)
@@ -57,7 +57,7 @@ async def test_deactivated_user_is_refused(client, admin, member):
     target = next(u for u in users if "membre" in u["email"])
     body = {"name": "Mona", "surname": "Membre", "roles": ["staff"], "is_active": False}
     assert (await client.put(f"/api/v1/users/{target['id']}", headers=admin, json=body)).status_code == 200
-    # They keep their account, for their other associations, but this one is closed to them.
+    # They keep their account, for their other organizations, but this one is closed to them.
     member = await login(client, MEMBER)
     assert await _membership(client, member) is None
     assert (await client.get("/api/v1/events", headers=member)).status_code == 403
@@ -90,7 +90,7 @@ async def test_google_sign_in_with_mock_provider(client, admin):
     headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
     assert me["email"] == "gaby@gmail.test"
-    assert me["is_superuser"] is False and me["associations"] == []  # must join one first
+    assert me["is_superuser"] is False and me["organizations"] == []  # must join one first
 
 
 async def test_google_sign_in_rejects_bad_code_and_foreign_redirect(client):

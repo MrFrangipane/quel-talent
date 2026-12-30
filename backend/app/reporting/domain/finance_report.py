@@ -7,7 +7,7 @@ from app.shared.domain.money import ZERO
 
 @dataclass(frozen=True)
 class Season:
-    """An association season runs from September 1st to August 31st."""
+    """An organization season runs from September 1st to August 31st."""
 
     start_year: int
 

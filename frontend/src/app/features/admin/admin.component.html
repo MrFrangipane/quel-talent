@@ -10,7 +10,7 @@
       @if (shows('users')) {
         <p-tabpanel value="users">
           <div class="flex flex-column gap-3 md:gap-4">
-            @if (authService.can(Permission.Manage_association)) {
+            @if (authService.can(Permission.Manage_organization)) {
               <app-join-link-card />
             }
             <app-users-card />
@@ -60,9 +60,9 @@
           </div>
         </p-tabpanel>
       }
-      <!-- ── ASSOCIATION ───── -->
-      @if (shows('association')) {
-        <p-tabpanel value="association">
+      <!-- ── ORGANIZATION ───── -->
+      @if (shows('organization')) {
+        <p-tabpanel value="organization">
           <div class="flex flex-column gap-3 md:gap-4">
             <app-branding-card />
             <app-service-accounts-card />

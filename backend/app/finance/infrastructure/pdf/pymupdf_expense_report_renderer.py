@@ -75,7 +75,7 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
         )
         page.insert_text(
             (MARGIN, MARGIN + 86),
-            f"Association : {document.letterhead.association_name}",
+            f"Organisation : {document.letterhead.organization_name}",
             fontname=FONT,
             fontsize=10,
         )

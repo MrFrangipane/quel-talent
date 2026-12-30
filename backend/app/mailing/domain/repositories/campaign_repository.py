@@ -72,5 +72,5 @@ class MailCampaignRepository(ABC):
 
     @abstractmethod
     async def open_unsubscribe_link(self, token: str) -> Delivery | None:
-        """The email whose unsubscribe link carries this token, without content, whatever its association:
+        """The email whose unsubscribe link carries this token, without content, whatever its organization:
         the rest of the request then works for that one."""

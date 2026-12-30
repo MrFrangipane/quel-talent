@@ -7,9 +7,6 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.associations.dependencies import get_association_repo
-from app.associations.domain.models.association import Association
-from app.associations.domain.repositories.association_repository import AssociationRepository
 from app.config import settings
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
@@ -20,12 +17,15 @@ from app.identity.infrastructure.auth.auth0_identity_provider import Auth0Identi
 from app.identity.infrastructure.auth.jwt_token_service import JwtTokenService
 from app.identity.infrastructure.auth.mock_identity_provider import MockIdentityProvider
 from app.identity.infrastructure.persistence.sqlalchemy_user_repository import SqlAlchemyUserRepository
+from app.organizations.dependencies import get_organization_repo
+from app.organizations.domain.models.organization import Organization
+from app.organizations.domain.repositories.organization_repository import OrganizationRepository
 from app.shared.dependencies import get_db_session
-from app.shared.persistence.association_scope import enter_association
+from app.shared.persistence.organization_scope import enter_organization
 
 _logger = logging.getLogger(__name__)
 
-ASSOCIATION_HEADER = "X-Association"  # its slug
+ORGANIZATION_HEADER = "X-Organization"  # its slug
 
 # ── Adapter selection (at import time) ────────────────────────
 
@@ -68,7 +68,7 @@ async def get_current_user(
     repo: Annotated[UserRepository, Depends(get_user_repo)],
     token_service: Annotated[TokenService, Depends(get_token_service)],
 ) -> User:
-    """The account, whatever the association: it has no role. Most routes need `require_permission`."""
+    """The account, whatever the organization: it has no role. Most routes need `require_permission`."""
     user_id = token_service.decode_token(credentials.credentials) if credentials else None
     user = await repo.find_user_by_id(user_id) if user_id else None
     if user is None:
@@ -80,44 +80,44 @@ async def get_current_user(
     return user
 
 
-async def get_current_association(
+async def get_current_organization(
     request: Request,
     current_user: Annotated[User, Depends(get_current_user)],  # first: outsiders learn nothing
     session: Annotated[AsyncSession, Depends(get_db_session)],
-    associations: Annotated[AssociationRepository, Depends(get_association_repo)],
-) -> Association:
-    """The association the page is about, which the frontend sends in a header. The user must be a member of
+    organizations: Annotated[OrganizationRepository, Depends(get_organization_repo)],
+) -> Organization:
+    """The organization the page is about, which the frontend sends in a header. The user must be a member of
     it. From here on, the database session only sees its data."""
     # Read by hand: declared as a parameter, every method of the generated API client would ask for it.
-    slug = request.headers.get(ASSOCIATION_HEADER)
+    slug = request.headers.get(ORGANIZATION_HEADER)
     if not slug:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=f"{ASSOCIATION_HEADER} header missing"
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f"{ORGANIZATION_HEADER} header missing"
         )
-    association = await associations.find_association_by_slug(slug)
-    if association is not None and association.is_active:
-        enter_association(session, association.id)
+    organization = await organizations.find_organization_by_slug(slug)
+    if organization is not None and organization.is_active:
+        enter_organization(session, organization.id)
         member = await SqlAlchemyUserRepository(session).find_member(current_user.id)
         if member is not None and member.is_active:
-            return association
+            return organization
     # The same answer whether it exists or not.
     raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN, detail="Vous n'avez pas accès à cette association"
+        status_code=status.HTTP_403_FORBIDDEN, detail="Vous n'avez pas accès à cette organisation"
     )
 
 
 async def get_current_member(
     current_user: Annotated[User, Depends(get_current_user)],
-    _: Annotated[Association, Depends(get_current_association)],
+    _: Annotated[Organization, Depends(get_current_organization)],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
 ) -> User:
-    """The user, with their roles in the association of the request."""
+    """The user, with their roles in the organization of the request."""
     return await repo.find_member(current_user.id)
 
 
 @cache  # one guard per permission: FastAPI runs a dependency once per request
 def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, Any, User]]:
-    """Guard factory: the user needs a role that gives `permission` in the association of the request."""
+    """Guard factory: the user needs a role that gives `permission` in the organization of the request."""
 
     async def guard(member: Annotated[User, Depends(get_current_member)]) -> User:
         if not member.can(permission):
@@ -129,7 +129,7 @@ def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, A
 
 
 async def require_superuser(current_user: Annotated[User, Depends(get_current_user)]) -> User:
-    """For what concerns the whole server. Gives access to no association's data."""
+    """For what concerns the whole server. Gives access to no organization's data."""
     if not current_user.is_superuser:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     return current_user

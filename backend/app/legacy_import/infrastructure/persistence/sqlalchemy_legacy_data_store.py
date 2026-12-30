@@ -15,12 +15,12 @@ from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noq
 from app.media.infrastructure.persistence import sqlalchemy_media_orm  # noqa: F401
 from app.planning.infrastructure.persistence import sqlalchemy_planning_orm  # noqa: F401
 from app.shared.domain.errors import BusinessRuleViolation
-from app.shared.persistence.association_scope import current_association_id, every_association
+from app.shared.persistence.organization_scope import current_organization_id, every_organization
 from app.shared.persistence.sqlalchemy_database import Base
 from app.surveys.infrastructure.persistence import sqlalchemy_survey_orm  # noqa: F401
 from app.ticketing.infrastructure.persistence import sqlalchemy_attendee_orm  # noqa: F401
 
-# Only the rows of the association that receives the data.
+# Only the rows of the organization that receives the data.
 # Parents first. Deleted in reverse order. `users` and `proof_states` are not replaced.
 REPLACED_TABLES = (
     "departments",
@@ -66,13 +66,13 @@ class SqlAlchemyLegacyDataStore(LegacyDataStore):
         unknown = set(rows) - set(REPLACED_TABLES)
         if unknown:
             raise ValueError(f"Not replaceable by the legacy import: {sorted(unknown)}")
-        association_id = current_association_id(self._session)
+        organization_id = current_organization_id(self._session)
         # Whole tables are written, which the session's own filter does not cover: each statement says whose
         # rows it is about.
-        with every_association(self._session):
+        with every_organization(self._session):
             for name in (*CLEARED_TABLES, *reversed(REPLACED_TABLES)):
                 table = self._table(name)
-                await self._session.execute(delete(table).where(table.c.association_id == association_id))
+                await self._session.execute(delete(table).where(table.c.organization_id == organization_id))
             await self._check_survey_slugs(rows.get("surveys", []))
             shifts = {name: await self._shift(name, rows[name]) for name in REPLACED_TABLES if rows.get(name)}
             for name in REPLACED_TABLES:
@@ -80,7 +80,7 @@ class SqlAlchemyLegacyDataStore(LegacyDataStore):
                     await self._session.execute(
                         self._table(name).insert(),
                         [
-                            {**self._shifted(name, row, shifts), "association_id": association_id}
+                            {**self._shifted(name, row, shifts), "organization_id": organization_id}
                             for row in rows[name]
                         ],
                     )
@@ -101,12 +101,12 @@ class SqlAlchemyLegacyDataStore(LegacyDataStore):
         taken = (await self._session.scalars(select(table.c.slug).where(table.c.slug.in_(slugs)))).all()
         if taken:
             raise BusinessRuleViolation(
-                f"Une autre association a déjà un questionnaire à l'adresse « {taken[0]} »"
+                f"Une autre organisation a déjà un questionnaire à l'adresse « {taken[0]} »"
             )
 
     async def _shift(self, name: str, rows: list[dict[str, Any]]) -> int:
         """What to add to the ids of a table so that they are free: 0 when they already are. Only the rows of
-        the other associations are left at this point."""
+        the other organizations are left at this point."""
         ids = {row["id"] for row in rows if "id" in row}
         table = self._table(name)
         others = set((await self._session.scalars(select(table.c.id))).all())

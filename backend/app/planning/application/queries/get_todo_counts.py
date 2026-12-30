@@ -9,8 +9,8 @@ from app.shared.domain.clock import to_french_time, utc_now
 
 
 class GetTodoCountsQuery:
-    """How much « À faire » holds in each association of the user, wherever they are now. Only numbers: what
-    it is about is read in the association itself."""
+    """How much « À faire » holds in each organization of the user, wherever they are now. Only numbers: what
+    it is about is read in the organization itself."""
 
     def __init__(self, todo: TodoRepository, users: UserRepository):
         self._todo = todo
@@ -18,7 +18,7 @@ class GetTodoCountsQuery:
 
     async def execute(self, user_id: uuid.UUID) -> list[TodoCountResponse]:
         slugs = {
-            membership.association.id: membership.association.slug
+            membership.organization.id: membership.organization.slug
             for membership in await self._users.get_memberships(user_id)
             if membership.is_open and Permission.READ_EVENTS in membership.permissions
         }
@@ -27,7 +27,7 @@ class GetTodoCountsQuery:
         now = to_french_time(utc_now()).replace(tzinfo=None)
         counts = Counter(await self._todo.count_open_tasks(user_id, set(slugs)))
         counts.update(
-            item.association_id
+            item.organization_id
             for item in await self._todo.get_missions(user_id, set(slugs))
             if not item.mission.is_over(item.edition_date, now)
         )

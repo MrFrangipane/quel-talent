@@ -22,11 +22,11 @@ import { filter, map } from 'rxjs';
 import { APP_VERSION } from '../../../environments/version';
 import { EditionResponse, PlanningClient } from '../../core/api/api-client';
 import {
-  ASSOCIATION_SLUG,
-  associationPath,
+  ORGANIZATION_SLUG,
+  organizationPath,
   leaveTo,
-} from '../../core/association/association-path';
-import { BrandingService } from '../../core/association/branding.service';
+} from '../../core/organization/organization-path';
+import { BrandingService } from '../../core/organization/branding.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentEditionStore } from '../../core/current-edition.store';
 import { MAIN_TOAST } from '../../core/messages.service';
@@ -118,9 +118,9 @@ export class AppShellComponent {
   });
 
   /** The others the user is a member of: opening one loads the app again, with its data only. */
-  private readonly otherAssociations = computed<MenuItem[]>(() =>
-    (this.authService.currentUser()?.associations ?? [])
-      .filter((item) => item.slug !== ASSOCIATION_SLUG)
+  private readonly otherOrganizations = computed<MenuItem[]>(() =>
+    (this.authService.currentUser()?.organizations ?? [])
+      .filter((item) => item.slug !== ORGANIZATION_SLUG)
       .map((item) => ({
         label: this.withTodo(item.name, this.todoCounts().get(item.slug)),
         // Inline: the menu is out of the reach of this component's styles.
@@ -130,11 +130,11 @@ export class AppShellComponent {
           height: '1.5rem',
           background: `url("${item.logo_url}") center / contain no-repeat`,
         },
-        command: () => leaveTo(associationPath(item.slug)),
+        command: () => leaveTo(organizationPath(item.slug)),
       })),
   );
 
-  /** How much is to do in each association, by slug. */
+  /** How much is to do in each organization, by slug. */
   private readonly todoCounts = signal(new Map<string, number>());
 
   constructor() {
@@ -150,9 +150,9 @@ export class AppShellComponent {
     menu.toggle(event);
   }
 
-  /** The names are enough to change association: a failure shows nothing, and the next opening tries again. */
+  /** The names are enough to change organization: a failure shows nothing, and the next opening tries again. */
   private loadTodoCounts(): void {
-    if (!this.otherAssociations().length) return;
+    if (!this.otherOrganizations().length) return;
     this.planningClient.get_my_todo_counts().subscribe({
       next: (counts) =>
         this.todoCounts.set(new Map(counts.map(({ slug, count }) => [slug, count]))),
@@ -161,8 +161,8 @@ export class AppShellComponent {
   }
 
   readonly userMenu = computed<MenuItem[]>(() => [
-    ...(this.otherAssociations().length
-      ? [{ label: "Changer d'association", items: this.otherAssociations() }]
+    ...(this.otherOrganizations().length
+      ? [{ label: "Changer d'organisation", items: this.otherOrganizations() }]
       : []),
     {
       label: this.userLabel(),
@@ -170,9 +170,9 @@ export class AppShellComponent {
         ...(this.authService.currentUser()?.is_superuser
           ? [
               {
-                label: 'Gérer les associations',
+                label: 'Gérer les organisations',
                 icon: 'pi pi-building',
-                command: () => leaveTo('/associations'),
+                command: () => leaveTo('/organizations'),
               },
             ]
           : []),

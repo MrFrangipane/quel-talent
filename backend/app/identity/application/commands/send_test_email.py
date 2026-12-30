@@ -12,7 +12,7 @@ class SendTestEmailCommand:
         repo: UserRepository,
         email_sender: EmailSender,
         renderer: TemplateRenderer,
-        association_name: str,
+        organization_name: str,
         home_url: str,
         logo_url: str,
         subject_prefix: str = "",
@@ -20,7 +20,7 @@ class SendTestEmailCommand:
         self._repo = repo
         self._email_sender = email_sender
         self._renderer = renderer
-        self._association_name = association_name
+        self._organization_name = organization_name
         self._home_url = home_url
         self._logo_url = logo_url
         self._subject_prefix = subject_prefix
@@ -33,7 +33,7 @@ class SendTestEmailCommand:
             html = self._renderer.render(
                 "test-mail.html.j2",
                 {
-                    "association_name": self._association_name,
+                    "organization_name": self._organization_name,
                     "home_url": self._home_url,
                     "logo_url": self._logo_url,
                     "source_email": self._email_sender.send_address,
@@ -42,7 +42,7 @@ class SendTestEmailCommand:
             )
             await self._email_sender.send(
                 EmailMessage(
-                    subject=f"{self._subject_prefix}{self._association_name} - Email de test",
+                    subject=f"{self._subject_prefix}{self._organization_name} - Email de test",
                     html=html,
                     recipients=[user.email],
                 )

@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 
-import { BrandingService } from '../../core/association/branding.service';
+import { BrandingService } from '../../core/organization/branding.service';
 
 /** Logo and name on top of the pages opened without an account. */
 @Component({

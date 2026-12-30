@@ -346,13 +346,13 @@
         ]
       }
     },
-    "/api/v1/admin/associations": {
+    "/api/v1/admin/organizations": {
       "get": {
         "tags": [
-          "Associations"
+          "Organizations"
         ],
-        "summary": "Get Associations",
-        "operationId": "get_associations",
+        "summary": "Get Organizations",
+        "operationId": "get_organizations",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -360,10 +360,10 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/AssociationResponse"
+                    "$ref": "#/components/schemas/OrganizationResponse"
                   },
                   "type": "array",
-                  "title": "Response Get Associations"
+                  "title": "Response Get Organizations"
                 }
               }
             }
@@ -377,15 +377,15 @@
       },
       "post": {
         "tags": [
-          "Associations"
+          "Organizations"
         ],
-        "summary": "Create Association",
-        "operationId": "create_association",
+        "summary": "Create Organization",
+        "operationId": "create_organization",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateAssociationRequest"
+                "$ref": "#/components/schemas/CreateOrganizationRequest"
               }
             }
           },
@@ -397,7 +397,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssociationResponse"
+                  "$ref": "#/components/schemas/OrganizationResponse"
                 }
               }
             }
@@ -420,13 +420,13 @@
         ]
       }
     },
-    "/api/v1/admin/associations/{association_id}": {
+    "/api/v1/admin/organizations/{organization_id}": {
       "put": {
         "tags": [
-          "Associations"
+          "Organizations"
         ],
-        "summary": "Update Association",
-        "operationId": "update_association",
+        "summary": "Update Organization",
+        "operationId": "update_organization",
         "security": [
           {
             "HTTPBearer": []
@@ -434,12 +434,12 @@
         ],
         "parameters": [
           {
-            "name": "association_id",
+            "name": "organization_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Association Id"
+              "title": "Organization Id"
             }
           }
         ],
@@ -448,7 +448,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateAssociationRequest"
+                "$ref": "#/components/schemas/UpdateOrganizationRequest"
               }
             }
           }
@@ -459,7 +459,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssociationResponse"
+                  "$ref": "#/components/schemas/OrganizationResponse"
                 }
               }
             }
@@ -477,14 +477,14 @@
         }
       }
     },
-    "/api/v1/admin/associations/{association_id}/members": {
+    "/api/v1/admin/organizations/{organization_id}/members": {
       "get": {
         "tags": [
-          "Associations"
+          "Organizations"
         ],
         "summary": "Get Members",
         "description": "Names and emails only, to appoint admins.",
-        "operationId": "get_association_members",
+        "operationId": "get_organization_members",
         "security": [
           {
             "HTTPBearer": []
@@ -492,12 +492,12 @@
         ],
         "parameters": [
           {
-            "name": "association_id",
+            "name": "organization_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Association Id"
+              "title": "Organization Id"
             }
           }
         ],
@@ -509,9 +509,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/AssociationMemberResponse"
+                    "$ref": "#/components/schemas/OrganizationMemberResponse"
                   },
-                  "title": "Response Get Association Members"
+                  "title": "Response Get Organization Members"
                 }
               }
             }
@@ -529,13 +529,13 @@
         }
       }
     },
-    "/api/v1/admin/associations/{association_id}/admins/{user_id}": {
+    "/api/v1/admin/organizations/{organization_id}/admins/{user_id}": {
       "put": {
         "tags": [
-          "Associations"
+          "Organizations"
         ],
         "summary": "Appoint Admin",
-        "operationId": "appoint_association_admin",
+        "operationId": "appoint_organization_admin",
         "security": [
           {
             "HTTPBearer": []
@@ -543,12 +543,12 @@
         ],
         "parameters": [
           {
-            "name": "association_id",
+            "name": "organization_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Association Id"
+              "title": "Organization Id"
             }
           },
           {
@@ -579,10 +579,10 @@
         }
       }
     },
-    "/api/v1/association/join-link": {
+    "/api/v1/organization/join-link": {
       "get": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Get Join Link",
         "operationId": "get_join_link",
@@ -605,10 +605,10 @@
         ]
       }
     },
-    "/api/v1/association/join-link/replace": {
+    "/api/v1/organization/join-link/replace": {
       "post": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Replace Join Link",
         "operationId": "replace_join_link",
@@ -631,10 +631,10 @@
         ]
       }
     },
-    "/api/v1/association/service-accounts": {
+    "/api/v1/organization/service-accounts": {
       "get": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Get Service Accounts",
         "operationId": "get_service_accounts",
@@ -658,7 +658,7 @@
       },
       "put": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Save Service Accounts",
         "operationId": "save_service_accounts",
@@ -701,10 +701,10 @@
         ]
       }
     },
-    "/api/v1/association/branding": {
+    "/api/v1/organization/branding": {
       "get": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Get Branding",
         "operationId": "get_branding",
@@ -727,13 +727,13 @@
         ]
       }
     },
-    "/api/v1/association/branding/color": {
+    "/api/v1/organization/branding/color": {
       "put": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Save Color",
-        "operationId": "save_association_color",
+        "operationId": "save_organization_color",
         "requestBody": {
           "content": {
             "application/json": {
@@ -773,13 +773,13 @@
         ]
       }
     },
-    "/api/v1/association/branding/logo": {
+    "/api/v1/organization/branding/logo": {
       "put": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Save Logo",
-        "operationId": "save_association_logo",
+        "operationId": "save_organization_logo",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -796,7 +796,7 @@
                 "required": [
                   "file"
                 ],
-                "title": "Body_save_association_logo"
+                "title": "Body_save_organization_logo"
               }
             }
           },
@@ -832,10 +832,10 @@
       },
       "delete": {
         "tags": [
-          "Association"
+          "Organization"
         ],
         "summary": "Remove Logo",
-        "operationId": "remove_association_logo",
+        "operationId": "remove_organization_logo",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -879,7 +879,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicAssociationResponse"
+                  "$ref": "#/components/schemas/PublicOrganizationResponse"
                 }
               }
             }
@@ -900,8 +900,8 @@
         "tags": [
           "Join"
         ],
-        "summary": "Join Association",
-        "operationId": "join_association",
+        "summary": "Join Organization",
+        "operationId": "join_organization",
         "security": [
           {
             "HTTPBearer": []
@@ -924,7 +924,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JoinedAssociationResponse"
+                  "$ref": "#/components/schemas/JoinedOrganizationResponse"
                 }
               }
             }
@@ -6808,13 +6808,13 @@
         }
       }
     },
-    "/api/v1/admin/associations/{association_id}/legacy-import": {
+    "/api/v1/admin/organizations/{organization_id}/legacy-import": {
       "post": {
         "tags": [
           "LegacyImport"
         ],
         "summary": "Import Legacy Backup",
-        "description": "Replace every event, proof, report, team and survey of the association with those of a legacy\napp backup (zip with `database.sql` and `uploads.zip`). Users, proof states and the other\nassociations are kept. All or nothing.",
+        "description": "Replace every event, proof, report, team and survey of the organization with those of a legacy\napp backup (zip with `database.sql` and `uploads.zip`). Users, proof states and the other\norganizations are kept. All or nothing.",
         "operationId": "import_legacy_backup",
         "security": [
           {
@@ -6823,12 +6823,12 @@
         ],
         "parameters": [
           {
-            "name": "association_id",
+            "name": "organization_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Association Id"
+              "title": "Organization Id"
             }
           }
         ],
@@ -6885,7 +6885,7 @@
           "Maintenance"
         ],
         "summary": "Create Backup Link",
-        "description": "A download link for a full backup, of every association, valid for two minutes: the browser follows\nit itself, so the file goes straight to disk instead of through the page's memory.",
+        "description": "A download link for a full backup, of every organization, valid for two minutes: the browser follows\nit itself, so the file goes straight to disk instead of through the page's memory.",
         "operationId": "create_backup_link",
         "responses": {
           "200": {
@@ -8662,70 +8662,6 @@
         ],
         "title": "AssignmentResponse"
       },
-      "AssociationMemberResponse": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "email": {
-            "type": "string",
-            "title": "Email"
-          },
-          "is_admin": {
-            "type": "boolean",
-            "title": "Is Admin"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "email",
-          "is_admin"
-        ],
-        "title": "AssociationMemberResponse",
-        "description": "All a superuser sees of the members."
-      },
-      "AssociationResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          },
-          "join_secret": {
-            "type": "string",
-            "title": "Join Secret"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "is_active",
-          "join_secret"
-        ],
-        "title": "AssociationResponse",
-        "description": "For superusers."
-      },
       "AttendeeAnswersRequest": {
         "properties": {
           "order_id": {
@@ -8904,7 +8840,7 @@
           "has_own_logo"
         ],
         "title": "BrandingResponse",
-        "description": "How the pages and emails of an association look."
+        "description": "How the pages and emails of an organization look."
       },
       "BudgetItemResponse": {
         "properties": {
@@ -9131,29 +9067,6 @@
         ],
         "title": "ContentScope"
       },
-      "CreateAssociationRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "slug": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 2,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "title": "Slug"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
-        "title": "CreateAssociationRequest"
-      },
       "CreateEditionRequest": {
         "properties": {
           "name": {
@@ -9225,6 +9138,29 @@
           "client_request_id"
         ],
         "title": "CreateMailCampaignRequest"
+      },
+      "CreateOrganizationRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "title": "CreateOrganizationRequest"
       },
       "CreateSurveyRequest": {
         "properties": {
@@ -10630,7 +10566,7 @@
         ],
         "title": "JoinLinkResponse"
       },
-      "JoinedAssociationResponse": {
+      "JoinedOrganizationResponse": {
         "properties": {
           "slug": {
             "type": "string",
@@ -10641,7 +10577,7 @@
         "required": [
           "slug"
         ],
-        "title": "JoinedAssociationResponse"
+        "title": "JoinedOrganizationResponse"
       },
       "LegacyImportResponse": {
         "properties": {
@@ -11844,12 +11780,12 @@
             "type": "boolean",
             "title": "Is Superuser"
           },
-          "associations": {
+          "organizations": {
             "items": {
-              "$ref": "#/components/schemas/MyAssociationResponse"
+              "$ref": "#/components/schemas/MyOrganizationResponse"
             },
             "type": "array",
-            "title": "Associations"
+            "title": "Organizations"
           }
         },
         "type": "object",
@@ -11860,7 +11796,7 @@
           "surname",
           "display_name",
           "is_superuser",
-          "associations"
+          "organizations"
         ],
         "title": "MeResponse"
       },
@@ -12254,50 +12190,6 @@
         ],
         "title": "MissionTemplateLineDto"
       },
-      "MyAssociationResponse": {
-        "properties": {
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "color": {
-            "type": "string",
-            "title": "Color"
-          },
-          "logo_url": {
-            "type": "string",
-            "title": "Logo Url"
-          },
-          "roles": {
-            "items": {
-              "$ref": "#/components/schemas/Role"
-            },
-            "type": "array",
-            "title": "Roles"
-          },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/Permission"
-            },
-            "type": "array",
-            "title": "Permissions"
-          }
-        },
-        "type": "object",
-        "required": [
-          "slug",
-          "name",
-          "color",
-          "logo_url",
-          "roles",
-          "permissions"
-        ],
-        "title": "MyAssociationResponse"
-      },
       "MyMissionResponse": {
         "properties": {
           "id": {
@@ -12392,6 +12284,50 @@
         ],
         "title": "MyMissionsResponse",
         "description": "The missions of the current user, in every edition."
+      },
+      "MyOrganizationResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "logo_url": {
+            "type": "string",
+            "title": "Logo Url"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "color",
+          "logo_url",
+          "roles",
+          "permissions"
+        ],
+        "title": "MyOrganizationResponse"
       },
       "MyTaskResponse": {
         "properties": {
@@ -12540,6 +12476,70 @@
         ],
         "title": "OrderLookupResponse"
       },
+      "OrganizationMemberResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "is_admin"
+        ],
+        "title": "OrganizationMemberResponse",
+        "description": "All a superuser sees of the members."
+      },
+      "OrganizationResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "join_secret": {
+            "type": "string",
+            "title": "Join Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "is_active",
+          "join_secret"
+        ],
+        "title": "OrganizationResponse",
+        "description": "For superusers."
+      },
       "Permission": {
         "type": "string",
         "enum": [
@@ -12568,10 +12568,10 @@
           "read_users",
           "manage_users",
           "manage_configuration",
-          "manage_association"
+          "manage_organization"
         ],
         "title": "Permission",
-        "description": "What a user may do in an association. Routes and pages check permissions, never roles: what each\nrole may do is decided in `ROLE_PERMISSIONS` alone."
+        "description": "What a user may do in an organization. Routes and pages check permissions, never roles: what each\nrole may do is decided in `ROLE_PERMISSIONS` alone."
       },
       "PlanningMemberResponse": {
         "properties": {
@@ -12757,7 +12757,7 @@
         ],
         "title": "ProofStateResponse"
       },
-      "PublicAssociationResponse": {
+      "PublicOrganizationResponse": {
         "properties": {
           "name": {
             "type": "string",
@@ -12778,13 +12778,13 @@
           "color",
           "logo_url"
         ],
-        "title": "PublicAssociationResponse",
-        "description": "What the pages without an account show of the association they are about."
+        "title": "PublicOrganizationResponse",
+        "description": "What the pages without an account show of the organization they are about."
       },
       "PublicSurveyResponse": {
         "properties": {
-          "association": {
-            "$ref": "#/components/schemas/PublicAssociationResponse"
+          "organization": {
+            "$ref": "#/components/schemas/PublicOrganizationResponse"
           },
           "slug": {
             "type": "string",
@@ -12804,7 +12804,7 @@
         },
         "type": "object",
         "required": [
-          "association",
+          "organization",
           "slug",
           "title",
           "definition",
@@ -12940,7 +12940,7 @@
           "admin"
         ],
         "title": "Role",
-        "description": "A job in the association. What each role may do is in `ROLE_PERMISSIONS`."
+        "description": "A job in the organization. What each role may do is in `ROLE_PERMISSIONS`."
       },
       "SaveAnswersRequest": {
         "properties": {
@@ -13973,7 +13973,7 @@
           "count"
         ],
         "title": "TodoCountResponse",
-        "description": "What the current user has to do in one of their associations."
+        "description": "What the current user has to do in one of their organizations."
       },
       "TokenResponse": {
         "properties": {
@@ -14076,8 +14076,8 @@
       },
       "UnsubscribeResponse": {
         "properties": {
-          "association": {
-            "$ref": "#/components/schemas/PublicAssociationResponse"
+          "organization": {
+            "$ref": "#/components/schemas/PublicOrganizationResponse"
           },
           "email_masked": {
             "type": "string",
@@ -14090,31 +14090,11 @@
         },
         "type": "object",
         "required": [
-          "association",
+          "organization",
           "email_masked",
           "unsubscribed"
         ],
         "title": "UnsubscribeResponse"
-      },
-      "UpdateAssociationRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "is_active"
-        ],
-        "title": "UpdateAssociationRequest"
       },
       "UpdateEditionRequest": {
         "properties": {
@@ -14285,6 +14265,26 @@
         ],
         "title": "UpdateMyProfileRequest"
       },
+      "UpdateOrganizationRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "is_active"
+        ],
+        "title": "UpdateOrganizationRequest"
+      },
       "UpdateSurveyRequest": {
         "properties": {
           "title": {
@@ -14416,7 +14416,7 @@
           "is_active"
         ],
         "title": "UserResponse",
-        "description": "A member of the association."
+        "description": "A member of the organization."
       },
       "ValidationError": {
         "properties": {

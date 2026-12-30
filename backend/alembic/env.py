@@ -5,9 +5,6 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-
-# Import EVERY ORM module so Base.metadata is complete.
-from app.associations.infrastructure.persistence import sqlalchemy_association_orm  # noqa: F401
 from app.config import settings
 from app.content.infrastructure.persistence import sqlalchemy_content_orm  # noqa: F401
 from app.departments.infrastructure.persistence import sqlalchemy_department_orm  # noqa: F401
@@ -16,6 +13,9 @@ from app.finance.infrastructure.persistence import sqlalchemy_finance_orm  # noq
 from app.identity.infrastructure.persistence import sqlalchemy_user_orm  # noqa: F401
 from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
 from app.media.infrastructure.persistence import sqlalchemy_media_orm  # noqa: F401
+
+# Import EVERY ORM module so Base.metadata is complete.
+from app.organizations.infrastructure.persistence import sqlalchemy_organization_orm  # noqa: F401
 from app.planning.infrastructure.persistence import sqlalchemy_planning_orm  # noqa: F401
 from app.shared.persistence.sqlalchemy_database import Base
 from app.surveys.infrastructure.persistence import sqlalchemy_survey_orm  # noqa: F401

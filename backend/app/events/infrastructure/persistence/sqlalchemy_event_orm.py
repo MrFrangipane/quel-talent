@@ -4,21 +4,21 @@ from decimal import Decimal
 from sqlalchemy import JSON, Boolean, Date, ForeignKey, Integer, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.shared.persistence.association_scope import AssociationOwned
 from app.shared.persistence.money_column import MONEY
+from app.shared.persistence.organization_scope import OrganizationOwned
 from app.shared.persistence.sqlalchemy_database import Base
 
 
-class EventORM(AssociationOwned, Base):
+class EventORM(OrganizationOwned, Base):
     __tablename__ = "events"
-    __table_args__ = (UniqueConstraint("association_id", "name", name="uq_events_association_name"),)
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_events_organization_name"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     emoji: Mapped[str] = mapped_column(String(16), nullable=False)
 
 
-class EditionORM(AssociationOwned, Base):
+class EditionORM(OrganizationOwned, Base):
     __tablename__ = "event_editions"
     __table_args__ = (UniqueConstraint("event_id", "name", name="uq_event_editions_event_name"),)
 

@@ -1,7 +1,7 @@
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 
-/** Aura with the association's pink as primary colour (same as the legacy app). */
+/** Aura with the organization's pink as primary colour (same as the legacy app). */
 export const QuelTalentPreset = definePreset(Aura, {
   semantic: {
     primary: {

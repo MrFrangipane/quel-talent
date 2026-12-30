@@ -28,7 +28,7 @@ async def create_backup_link(
     current_user: Annotated[User, Depends(require_superuser)],
     signer: Annotated[DownloadLinkSigner, Depends(get_download_link_signer)],
 ):
-    """A download link for a full backup, of every association, valid for two minutes: the browser follows
+    """A download link for a full backup, of every organization, valid for two minutes: the browser follows
     it itself, so the file goes straight to disk instead of through the page's memory."""
     return to_backup_link_response(await CreateBackupLinkCommand(signer).execute(current_user.id))
 

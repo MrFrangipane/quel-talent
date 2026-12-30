@@ -67,7 +67,7 @@ export class DepartmentEditDialogComponent {
   ];
   people: Record<Person, string | null> = { chief: null, deputyChief: null, deputyChief2: null };
 
-  /** Active members of the association: those who may submit expenses. */
+  /** Active members of the organization: those who may submit expenses. */
   readonly staffMembers = computed(() =>
     this.store
       .users()

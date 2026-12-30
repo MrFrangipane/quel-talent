@@ -62,9 +62,9 @@ def delete_attendees() -> None:
     `uv run delete-attendees <edition_id>`."""
     from sqlalchemy import select
 
-    from app.associations.infrastructure.persistence import sqlalchemy_association_orm  # noqa: F401
     from app.events.infrastructure.persistence.sqlalchemy_event_orm import EditionORM
-    from app.shared.persistence.association_scope import enter_association, every_association
+    from app.organizations.infrastructure.persistence import sqlalchemy_organization_orm  # noqa: F401
+    from app.shared.persistence.organization_scope import enter_organization, every_organization
     from app.shared.persistence.sqlalchemy_database import async_session_factory
     from app.ticketing.application.commands.assign_attendees import DeleteAttendeeAssignmentsCommand
     from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
@@ -81,13 +81,13 @@ def delete_attendees() -> None:
     async def run() -> tuple[int, int]:
         edition_id = int(sys.argv[1])
         async with async_session_factory() as session, session.begin():
-            with every_association(session):
-                association_id = await session.scalar(
-                    select(EditionORM.association_id).where(EditionORM.id == edition_id)
+            with every_organization(session):
+                organization_id = await session.scalar(
+                    select(EditionORM.organization_id).where(EditionORM.id == edition_id)
                 )
-            if association_id is None:
+            if organization_id is None:
                 raise SystemExit(f"No edition {edition_id}")
-            enter_association(session, association_id)
+            enter_organization(session, organization_id)
             assignments = await DeleteAttendeeAssignmentsCommand(
                 SqlAlchemyAttendeeAssignmentRepository(session)
             ).execute(edition_id)
@@ -99,7 +99,7 @@ def delete_attendees() -> None:
 
 
 def make_superuser() -> None:
-    """Let someone who already logged in create associations and take backups:
+    """Let someone who already logged in create organizations and take backups:
     `uv run make-superuser someone@example.org`. The first user of a new server already can."""
     from sqlalchemy import func, select
 

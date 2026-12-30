@@ -4,7 +4,6 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-from app.associations.application.dto.branding_dto import PublicAssociationResponse
 from app.content.application.dto.content_dto import Color, EditionContentRequest
 from app.content.domain.models.content import ContentScope
 from app.mailing.domain.models.campaign import (
@@ -21,6 +20,7 @@ from app.mailing.domain.models.mail_template import MailTemplate
 from app.mailing.domain.models.recipient import MailVariable, RecipientContext, VariableGroup
 from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
 from app.mailing.domain.models.suppression import MailSuppression, SuppressionReason
+from app.organizations.application.dto.branding_dto import PublicOrganizationResponse
 
 MAX_BODY_LENGTH = 200_000
 
@@ -318,7 +318,7 @@ class MailContactsResponse(BaseModel):
 
 # ── Unsubscribe ───────────────────────────────────────────
 class UnsubscribeResponse(BaseModel):
-    association: PublicAssociationResponse
+    organization: PublicOrganizationResponse
     email_masked: str  # a***@example.org
     unsubscribed: bool  # already, for the page before confirming; true after confirming
 

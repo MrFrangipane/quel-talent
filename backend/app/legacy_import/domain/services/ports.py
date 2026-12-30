@@ -37,9 +37,9 @@ class LegacyDataStore(ABC):
 
     @abstractmethod
     async def replace_all(self, rows: TargetRows) -> set[str]:
-        """Delete every business row of the association (users and proof states excepted) and insert `rows`.
-        Their ids are kept, except in the tables where another association already has one of them: returns
-        those tables. Raises `BusinessRuleViolation` when another association uses a survey's address."""
+        """Delete every business row of the organization (users and proof states excepted) and insert `rows`.
+        Their ids are kept, except in the tables where another organization already has one of them: returns
+        those tables. Raises `BusinessRuleViolation` when another organization uses a survey's address."""
 
 
 @dataclass(frozen=True)

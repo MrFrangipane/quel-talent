@@ -114,7 +114,7 @@ def upload_root(client, tmp_path, identity_provider):
 
 async def _import(client, headers, content: bytes):
     return await client.post(
-        "/api/v1/admin/associations/1/legacy-import",
+        "/api/v1/admin/organizations/1/legacy-import",
         headers=headers,
         files={"file": ("backup.zip", content, "application/zip")},
     )

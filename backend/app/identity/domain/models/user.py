@@ -7,9 +7,9 @@ from app.identity.domain.models.role import Role
 
 @dataclass
 class User:
-    """An account. The same person has one account, whatever the associations they are a member of.
+    """An account. The same person has one account, whatever the organizations they are a member of.
 
-    `roles` and `is_active` are those of the user in the association of the request (see `Membership`):
+    `roles` and `is_active` are those of the user in the organization of the request (see `Membership`):
     outside one, there are no roles."""
 
     idp_sub: str
@@ -18,7 +18,7 @@ class User:
     surname: str = ""
     roles: set[Role] = field(default_factory=set)
     is_active: bool = True
-    # Creates the associations and takes backups. Not a role: it gives no permission inside an association.
+    # Creates the organizations and takes backups. Not a role: it gives no permission inside an organization.
     is_superuser: bool = False
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 

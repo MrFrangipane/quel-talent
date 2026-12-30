@@ -14,7 +14,7 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
     """Every setting has a default suitable for local development (SQLite, mock identity provider,
-    demo HelloAsso data for the associations without an account, emails logged to the console). On any other
+    demo HelloAsso data for the organizations without an account, emails logged to the console). On any other
     database than SQLite, the app refuses to start with a public SECRET_KEY or, unless `allow_mock_login`,
     the mock login."""
 
@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     secret_key: str = DEV_SECRET_KEY
     access_token_expire_minutes: int = 12 * 60
 
-    # Encrypts the accounts each association saves (HelloAsso, Brevo). Backups hold them encrypted, without
+    # Encrypts the accounts each organization saves (HelloAsso, Brevo). Backups hold them encrypted, without
     # this key: keep a copy elsewhere. If it is lost or changed, they must be entered again.
     encryption_key: str = DEV_ENCRYPTION_KEY
 
@@ -46,7 +46,7 @@ class Settings(BaseSettings):
 
     allow_mock_login: bool = False  # local Docker only: accept the public mock accounts on Postgres
 
-    # ── HelloAsso (each association enters its own account in the app) ──
+    # ── HelloAsso (each organization enters its own account in the app) ──
     helloasso_domain: str = "api.helloasso.com"
     helloasso_cache_seconds: int = 600
 
@@ -57,9 +57,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_send_address: str = "noreply@quel-talent.local"
     home_url: str = "http://localhost:4200"
-    logo_url: str = "http://localhost:4200/logo.png"  # of the associations that did not choose one
+    logo_url: str = "http://localhost:4200/logo.png"  # of the organizations that did not choose one
 
-    # ── Mailing campaigns (Brevo; each association enters its own account in the app) ──
+    # ── Mailing campaigns (Brevo; each organization enters its own account in the app) ──
     brevo_host: str = "https://api.brevo.com/v3"
     mailing_send_interval_seconds: float = 0.2  # pause between two emails, to stay under Brevo's rate limit
     mailing_max_attempts: int = 3
@@ -89,7 +89,7 @@ class Settings(BaseSettings):
                 )
             _logger.warning("ALLOW_MOCK_LOGIN is on: anyone can log in with the public mock accounts")
         if not self.usable_encryption_key:
-            _logger.warning("ENCRYPTION_KEY is empty or a public example: associations cannot save accounts")
+            _logger.warning("ENCRYPTION_KEY is empty or a public example: organizations cannot save accounts")
         return self
 
     @property
@@ -105,7 +105,7 @@ class Settings(BaseSettings):
 
     @property
     def uses_demo_ticketing(self) -> bool:
-        """Fake HelloAsso events for the associations without an account: never on a real server."""
+        """Fake HelloAsso events for the organizations without an account: never on a real server."""
         return self.is_development or (self.allow_mock_login and not self.uses_auth0)
 
     @property
@@ -122,8 +122,8 @@ class Settings(BaseSettings):
         """Frontend page the identity provider redirects to after Google sign-in."""
         return f"{self.home_url.rstrip('/')}/login/callback"
 
-    def association_url(self, slug: str) -> str:
-        """The pages of an association."""
+    def organization_url(self, slug: str) -> str:
+        """The pages of an organization."""
         return f"{self.home_url.rstrip('/')}/a/{slug}"
 
     @property

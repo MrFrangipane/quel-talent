@@ -1,7 +1,7 @@
 import { effect, inject, Injectable, signal, TemplateRef } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 
-import { BrandingService } from './association/branding.service';
+import { BrandingService } from './organization/branding.service';
 
 /**
  * What the shell's top bar shows for the current page: its title (set by `app-page-frame`), or a

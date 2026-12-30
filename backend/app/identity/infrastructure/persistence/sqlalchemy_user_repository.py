@@ -3,16 +3,16 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.associations.infrastructure.persistence.sqlalchemy_association_orm import AssociationORM
-from app.associations.infrastructure.persistence.sqlalchemy_association_repository import (
-    association_from_orm,
-)
 from app.identity.domain.models.membership import Membership
 from app.identity.domain.models.role import Role
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.identity.infrastructure.persistence.sqlalchemy_user_orm import MembershipORM, UserORM
-from app.shared.persistence.association_scope import current_association_id, every_association
+from app.organizations.infrastructure.persistence.sqlalchemy_organization_orm import OrganizationORM
+from app.organizations.infrastructure.persistence.sqlalchemy_organization_repository import (
+    organization_from_orm,
+)
+from app.shared.persistence.organization_scope import current_organization_id, every_organization
 
 
 class SqlAlchemyUserRepository(UserRepository):
@@ -45,21 +45,21 @@ class SqlAlchemyUserRepository(UserRepository):
         await self._session.flush()
 
     async def get_memberships(self, user_id: uuid.UUID) -> list[Membership]:
-        with every_association(self._session):
+        with every_organization(self._session):
             rows = (
                 await self._session.execute(
-                    select(AssociationORM, MembershipORM.roles, MembershipORM.is_active)
-                    .join(MembershipORM, MembershipORM.association_id == AssociationORM.id)
+                    select(OrganizationORM, MembershipORM.roles, MembershipORM.is_active)
+                    .join(MembershipORM, MembershipORM.organization_id == OrganizationORM.id)
                     .where(MembershipORM.user_id == user_id)
-                    .order_by(func.lower(AssociationORM.name), AssociationORM.id)
+                    .order_by(func.lower(OrganizationORM.name), OrganizationORM.id)
                 )
             ).all()
         return [
-            Membership(association_from_orm(association), frozenset(_roles(roles)), is_active)
-            for association, roles, is_active in rows
+            Membership(organization_from_orm(organization), frozenset(_roles(roles)), is_active)
+            for organization, roles, is_active in rows
         ]
 
-    # ── Members of the association of the request ─────────
+    # ── Members of the organization of the request ─────────
     async def get_members(self) -> list[User]:
         rows = await self._session.execute(
             select(UserORM, MembershipORM)
@@ -85,7 +85,7 @@ class SqlAlchemyUserRepository(UserRepository):
         await self._session.flush()
 
     async def _find_membership(self, user_id: uuid.UUID) -> MembershipORM | None:
-        key = {"user_id": user_id, "association_id": current_association_id(self._session)}
+        key = {"user_id": user_id, "organization_id": current_organization_id(self._session)}
         return await self._session.get(MembershipORM, key)
 
     # ── Mappers ───────────────────────────────────────────

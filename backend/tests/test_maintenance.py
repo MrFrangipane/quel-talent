@@ -50,7 +50,7 @@ async def test_backup_link_downloads_database_and_files(client, admin, tmp_path)
 
 
 async def test_backup_link_is_reserved_to_superusers(client, admin):
-    """A backup holds every association's data: being the admin of one is not enough."""
+    """A backup holds every organization's data: being the admin of one is not enough."""
     other_admin = await grant(client, admin, TREASURER, ["admin"])
     assert (await client.post("/api/v1/admin/backup/link", headers=other_admin)).status_code == 403
 

@@ -79,7 +79,7 @@ async def get_my_missions(user: Reader, missions: Missions, volunteers: Voluntee
     "/my-todo-counts", response_model=list[TodoCountResponse], operation_id="get_my_todo_counts"
 )
 async def get_my_todo_counts(
-    user: Annotated[User, Depends(get_current_user)],  # about all their associations, not one
+    user: Annotated[User, Depends(get_current_user)],  # about all their organizations, not one
     todo: Annotated[TodoRepository, Depends(get_todo_repo)],
     users: Annotated[UserRepository, Depends(get_user_repo)],
 ):

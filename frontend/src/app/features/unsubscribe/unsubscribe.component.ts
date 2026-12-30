@@ -4,7 +4,7 @@ import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
 
 import { PublicUnsubscribeClient, UnsubscribeResponse } from '../../core/api/api-client';
-import { BrandingService } from '../../core/association/branding.service';
+import { BrandingService } from '../../core/organization/branding.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
@@ -36,11 +36,11 @@ import { PublicBrandComponent } from '../../shared/components/public-brand.compo
                 @if (state.unsubscribed) {
                   <p-message severity="success" styleClass="w-full">
                     C'est fait : {{ state.email_masked }} ne recevra plus les emails de «
-                    {{ state.association.name }} ».
+                    {{ state.organization.name }} ».
                   </p-message>
                 } @else {
                   <p class="m-0">
-                    Ne plus recevoir les emails de « {{ state.association.name }} » à
+                    Ne plus recevoir les emails de « {{ state.organization.name }} » à
                     <strong>{{ state.email_masked }}</strong> ?
                   </p>
                   <p-button
@@ -87,7 +87,7 @@ export class UnsubscribeComponent implements OnInit {
 
   load(): void {
     this.loadState.run(this.client.get_unsubscribe(this.token()), (state) => {
-      this.branding.apply(state.association);
+      this.branding.apply(state.organization);
       this.state.set(state);
     });
   }

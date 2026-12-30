@@ -4,8 +4,8 @@ import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 
-import { AssociationClient } from '../../../core/api/api-client';
-import { joinUrl } from '../../../core/association/join-link';
+import { OrganizationClient } from '../../../core/api/api-client';
+import { joinUrl } from '../../../core/organization/join-link';
 import { Messages } from '../../../core/messages.service';
 import { askConfirmation } from '../../../core/utils/confirm';
 import { LoadState } from '../../../core/utils/load-state';
@@ -20,7 +20,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
       <app-load-state [state]="state" shape="text" (retry)="load()">
         <ng-template>
           <p class="mt-0">
-            Envoyez ce lien aux personnes de votre association. Une fois connectées, elles
+            Envoyez ce lien aux personnes de votre organisation. Une fois connectées, elles
             apparaissent ci-dessous et attendent que vous leur donniez un rôle.
           </p>
           <div class="flex flex-wrap gap-2">
@@ -29,7 +29,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
               readonly
               class="flex-grow-1"
               style="min-width: 16rem"
-              aria-label="Lien pour rejoindre l'association"
+              aria-label="Lien pour rejoindre l'organisation"
               [value]="url()"
               (focus)="select($event)"
             />
@@ -53,7 +53,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
   `,
 })
 export class JoinLinkCardComponent implements OnInit {
-  private readonly client = inject(AssociationClient);
+  private readonly client = inject(OrganizationClient);
   private readonly confirmationService = inject(ConfirmationService);
   readonly messages = inject(Messages);
 

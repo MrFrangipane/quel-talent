@@ -6,7 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 
 import {
-  AssociationClient,
+  OrganizationClient,
   SecretState,
   ServiceAccountsRequest,
   ServiceAccountsResponse,
@@ -40,7 +40,7 @@ function toForm(saved: ServiceAccountsResponse): Form {
   };
 }
 
-/** Configuration › Association: its own accounts on HelloAsso and Brevo, and its treasurer. */
+/** Configuration › Organisation: its own accounts on HelloAsso and Brevo, and its treasurer. */
 @Component({
   selector: 'app-service-accounts-card',
   imports: [
@@ -55,7 +55,7 @@ function toForm(saved: ServiceAccountsResponse): Form {
   templateUrl: './service-accounts-card.component.html',
 })
 export class ServiceAccountsCardComponent implements OnInit {
-  private readonly client = inject(AssociationClient);
+  private readonly client = inject(OrganizationClient);
   private readonly messages = inject(Messages);
 
   readonly state = new LoadState();

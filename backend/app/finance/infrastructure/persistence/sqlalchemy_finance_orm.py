@@ -16,32 +16,32 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.shared.persistence.association_scope import AssociationOwned
 from app.shared.persistence.money_column import MONEY
+from app.shared.persistence.organization_scope import OrganizationOwned
 from app.shared.persistence.sqlalchemy_database import Base
 
 
-class ExpenseTypeORM(AssociationOwned, Base):
+class ExpenseTypeORM(OrganizationOwned, Base):
     __tablename__ = "expense_types"
-    __table_args__ = (UniqueConstraint("association_id", "name", name="uq_expense_types_association_name"),)
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_expense_types_organization_name"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     icon: Mapped[str] = mapped_column(String(64), nullable=False, server_default="pi pi-tag")
 
 
-class IncomeTypeORM(AssociationOwned, Base):
+class IncomeTypeORM(OrganizationOwned, Base):
     __tablename__ = "income_types"
-    __table_args__ = (UniqueConstraint("association_id", "name", name="uq_income_types_association_name"),)
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_income_types_organization_name"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     icon: Mapped[str] = mapped_column(String(64), nullable=False, server_default="pi pi-tag")
 
 
-class ProofStateORM(AssociationOwned, Base):
+class ProofStateORM(OrganizationOwned, Base):
     __tablename__ = "proof_states"
-    __table_args__ = (UniqueConstraint("association_id", "name", name="uq_proof_states_association_name"),)
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_proof_states_organization_name"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -57,7 +57,7 @@ class ProofStateORM(AssociationOwned, Base):
     editable_by_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
 
 
-class ExpenseReportORM(AssociationOwned, Base):
+class ExpenseReportORM(OrganizationOwned, Base):
     __tablename__ = "expense_reports"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -68,7 +68,7 @@ class ExpenseReportORM(AssociationOwned, Base):
     pdf_filename: Mapped[str] = mapped_column(String(512), nullable=False, server_default="")
 
 
-class ExpenseProofORM(AssociationOwned, Base):
+class ExpenseProofORM(OrganizationOwned, Base):
     __tablename__ = "expense_proofs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -94,7 +94,7 @@ class ExpenseProofORM(AssociationOwned, Base):
     page_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
 
-class IncomeProofORM(AssociationOwned, Base):
+class IncomeProofORM(OrganizationOwned, Base):
     __tablename__ = "income_proofs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

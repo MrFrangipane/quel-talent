@@ -1,4 +1,3 @@
-from app.associations.application.queries.get_public_association import GetPublicAssociationQuery
 from app.mailing.application.dto.mailing_dto import (
     MailSuppressionRequest,
     MailSuppressionResponse,
@@ -8,6 +7,7 @@ from app.mailing.application.dto.mailing_dto import (
 from app.mailing.domain.models.suppression import MailSuppression, SuppressionReason, mask_email
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
+from app.organizations.application.queries.get_public_organization import GetPublicOrganizationQuery
 from app.shared.domain.errors import BusinessRuleViolation, NotFound
 from app.shared.domain.services.rate_limiter import RateLimiter
 from app.ticketing.domain.models.invitee import normalize_email
@@ -20,12 +20,12 @@ class _Unsubscribe:
         campaigns: MailCampaignRepository,
         suppressions: MailSuppressionRepository,
         rate_limiter: RateLimiter,
-        association: GetPublicAssociationQuery,
+        organization: GetPublicOrganizationQuery,
     ):
         self._campaigns = campaigns
         self._suppressions = suppressions
         self._rate_limiter = rate_limiter
-        self._association = association
+        self._organization = organization
 
     async def _email_of(self, client_key: str, token: str) -> str:
         """Refuses an unknown link. Limited per client: tokens cannot be guessed, but they must not be
@@ -39,7 +39,7 @@ class _Unsubscribe:
 
     async def _response(self, email: str, unsubscribed: bool) -> UnsubscribeResponse:
         return UnsubscribeResponse(
-            association=await self._association.execute(),
+            organization=await self._organization.execute(),
             email_masked=mask_email(email),
             unsubscribed=unsubscribed,
         )

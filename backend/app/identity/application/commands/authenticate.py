@@ -37,7 +37,7 @@ class AuthenticateCommand:
                 email=info.email,
                 name=info.name,
                 surname=info.surname,
-                # The very first user creates the associations; the others join one with its link.
+                # The very first user creates the organizations; the others join one with its link.
                 is_superuser=is_first_user,
             )
             _logger.info("Provisioning user %s (first user: %s)", user.id, is_first_user)

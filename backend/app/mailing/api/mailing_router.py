@@ -2,8 +2,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from app.associations.application.queries.get_public_association import GetPublicAssociationQuery
-from app.associations.dependencies import get_public_association
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
 from app.identity.dependencies import require_permission
@@ -93,6 +91,8 @@ from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_media import MailMedia
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailAccount
+from app.organizations.application.queries.get_public_organization import GetPublicOrganizationQuery
+from app.organizations.dependencies import get_public_organization
 from app.shared.dependencies import get_client_key, get_rate_limiter
 from app.shared.domain.services.rate_limiter import RateLimiter
 
@@ -395,7 +395,7 @@ async def remove_mail_suppression(email: str, _: MailingManager, suppressions: S
 
 
 # ── Unsubscribe (public, no account) ──────────────────────
-PublicAssociation = Annotated[GetPublicAssociationQuery, Depends(get_public_association)]
+PublicOrganization = Annotated[GetPublicOrganizationQuery, Depends(get_public_organization)]
 RateLimit = Annotated[RateLimiter, Depends(get_rate_limiter)]
 ClientKey = Annotated[str, Depends(get_client_key)]
 
@@ -409,9 +409,9 @@ async def get_unsubscribe(
     repo: CampaignRepo,
     suppressions: SuppressionRepo,
     rate_limiter: RateLimit,
-    association: PublicAssociation,
+    organization: PublicOrganization,
 ):
-    return await GetUnsubscribeQuery(repo, suppressions, rate_limiter, association).execute(client, token)
+    return await GetUnsubscribeQuery(repo, suppressions, rate_limiter, organization).execute(client, token)
 
 
 @public_unsubscribe_router.post(
@@ -423,7 +423,7 @@ async def unsubscribe(
     repo: CampaignRepo,
     suppressions: SuppressionRepo,
     rate_limiter: RateLimit,
-    association: PublicAssociation,
+    organization: PublicOrganization,
 ):
     """The page's button, and mail clients' one-click (`List-Unsubscribe=One-Click` form body, ignored)."""
-    return await UnsubscribeCommand(repo, suppressions, rate_limiter, association).execute(client, token)
+    return await UnsubscribeCommand(repo, suppressions, rate_limiter, organization).execute(client, token)

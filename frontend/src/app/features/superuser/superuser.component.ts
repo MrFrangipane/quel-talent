@@ -4,17 +4,17 @@ import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 
-import { AssociationResponse, AssociationsClient } from '../../core/api/api-client';
+import { OrganizationResponse, OrganizationsClient } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { LayoutService } from '../../core/layout.service';
 import { MAIN_TOAST } from '../../core/messages.service';
 import { LoadState } from '../../core/utils/load-state';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
-import { AssociationsCardComponent } from './components/associations-card.component';
+import { OrganizationsCardComponent } from './components/organizations-card.component';
 import { BackupExportCardComponent } from './components/backup-export-card/backup-export-card.component';
 import { LegacyImportCardComponent } from './components/legacy-import-card/legacy-import-card.component';
 
-/** What concerns the whole server. A superuser sees no data of the associations they are not in. */
+/** What concerns the whole server. A superuser sees no data of the organizations they are not in. */
 @Component({
   selector: 'app-superuser',
   imports: [
@@ -22,7 +22,7 @@ import { LegacyImportCardComponent } from './components/legacy-import-card/legac
     ConfirmDialogModule,
     ToastModule,
     RouterLink,
-    AssociationsCardComponent,
+    OrganizationsCardComponent,
     BackupExportCardComponent,
     LegacyImportCardComponent,
     PageFrameComponent,
@@ -33,13 +33,13 @@ import { LegacyImportCardComponent } from './components/legacy-import-card/legac
     <header class="bar">
       <p-button
         icon="pi pi-arrow-left"
-        [label]="hasAssociation() && !layout.isMobile() ? 'Mon association' : ''"
-        ariaLabel="Revenir à mon association"
+        [label]="hasOrganization() && !layout.isMobile() ? 'Mon organisation' : ''"
+        ariaLabel="Revenir à mon organisation"
         severity="secondary"
         [text]="true"
         routerLink="/"
       />
-      <strong class="flex-grow-1">Gestion des associations</strong>
+      <strong class="flex-grow-1">Gestion des organisations</strong>
       <p-button
         [label]="layout.isMobile() ? '' : 'Déconnexion'"
         ariaLabel="Déconnexion"
@@ -50,16 +50,16 @@ import { LegacyImportCardComponent } from './components/legacy-import-card/legac
       />
     </header>
     <main class="p-3">
-      <app-page-frame title="Gestion des associations">
+      <app-page-frame title="Gestion des organisations">
         <div class="flex flex-column gap-3 md:gap-4">
-          <app-associations-card
-            [items]="associations()"
+          <app-organizations-card
+            [items]="organizations()"
             [state]="state"
             (retry)="load()"
             (changed)="load()"
           />
           <app-backup-export-card />
-          <app-legacy-import-card [associations]="associations()" />
+          <app-legacy-import-card [organizations]="organizations()" />
         </div>
       </app-page-frame>
     </main>
@@ -77,22 +77,22 @@ import { LegacyImportCardComponent } from './components/legacy-import-card/legac
   `,
 })
 export class SuperuserComponent implements OnInit {
-  private readonly client = inject(AssociationsClient);
+  private readonly client = inject(OrganizationsClient);
   readonly authService = inject(AuthService);
   readonly layout = inject(LayoutService);
   readonly mainToast = MAIN_TOAST;
 
-  readonly associations = signal<AssociationResponse[]>([]);
+  readonly organizations = signal<OrganizationResponse[]>([]);
   readonly state = new LoadState();
-  readonly hasAssociation = computed(() => !!this.authService.currentUser()?.associations.length);
+  readonly hasOrganization = computed(() => !!this.authService.currentUser()?.organizations.length);
 
   ngOnInit(): void {
     this.load();
   }
 
   load(): void {
-    this.state.run(this.client.get_associations(), (items) => this.associations.set(items), {
-      fallback: 'Impossible de charger les associations',
+    this.state.run(this.client.get_organizations(), (items) => this.organizations.set(items), {
+      fallback: 'Impossible de charger les organisations',
     });
   }
 }

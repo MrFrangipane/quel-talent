@@ -11,7 +11,7 @@ import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectModule } from 'primeng/select';
 
 import { environment } from '../../../../../environments/environment';
-import { AssociationResponse, ILegacyImportResponse } from '../../../../core/api/api-client';
+import { OrganizationResponse, ILegacyImportResponse } from '../../../../core/api/api-client';
 import { Messages } from '../../../../core/messages.service';
 import { askConfirmation } from '../../../../core/utils/confirm';
 import { currentEditionKey } from '../../../../core/current-edition.store';
@@ -50,8 +50,8 @@ export class LegacyImportCardComponent {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messages = inject(Messages);
 
-  readonly associations = input.required<AssociationResponse[]>();
-  readonly target = signal<AssociationResponse | null>(null);
+  readonly organizations = input.required<OrganizationResponse[]>();
+  readonly target = signal<OrganizationResponse | null>(null);
 
   readonly maxFileSize = 4 * 1024 * 1024 * 1024; // matches nginx's client_max_body_size
   readonly fileUpload = viewChild<FileUpload>('fileUpload');
@@ -83,7 +83,7 @@ export class LegacyImportCardComponent {
     });
   }
 
-  private upload(file: File, target: AssociationResponse): void {
+  private upload(file: File, target: OrganizationResponse): void {
     const body = new FormData();
     body.append('file', file, file.name);
     this.result.set(null);
@@ -92,7 +92,7 @@ export class LegacyImportCardComponent {
     this.step.set('uploading');
     this.http
       .post<LegacyImportResponse>(
-        `${environment.apiUrl}/api/v1/admin/associations/${target.id}/legacy-import`,
+        `${environment.apiUrl}/api/v1/admin/organizations/${target.id}/legacy-import`,
         body,
         { reportProgress: true, observe: 'events' },
       )
@@ -113,7 +113,7 @@ export class LegacyImportCardComponent {
       });
   }
 
-  private done(report: LegacyImportResponse, target: AssociationResponse): void {
+  private done(report: LegacyImportResponse, target: OrganizationResponse): void {
     this.step.set('done');
     this.result.set(report);
     this.file.set(null);

@@ -1,8 +1,8 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.associations.infrastructure.persistence.sqlalchemy_association_orm import AssociationORM
-from app.shared.persistence.association_scope import enter_association, every_association
+from app.organizations.infrastructure.persistence.sqlalchemy_organization_orm import OrganizationORM
+from app.shared.persistence.organization_scope import enter_organization, every_organization
 from app.surveys.domain.models.survey import Survey, SurveyAnswer
 from app.surveys.domain.repositories.survey_repository import SurveyRepository
 from app.surveys.domain.services.definition_codec import definition_from_dict, definition_to_dict
@@ -32,19 +32,19 @@ class SqlAlchemySurveyRepository(SurveyRepository):
         return self._to_domain(row)
 
     async def is_slug_taken(self, slug: str) -> bool:
-        with every_association(self._session):
+        with every_organization(self._session):
             return await self._session.scalar(select(SurveyORM.id).where(SurveyORM.slug == slug)) is not None
 
     async def open_public_survey(self, slug: str) -> Survey | None:
-        with every_association(self._session):
-            association_id = await self._session.scalar(
-                select(SurveyORM.association_id)
-                .join(AssociationORM, AssociationORM.id == SurveyORM.association_id)
-                .where(SurveyORM.slug == slug, AssociationORM.is_active.is_(True))
+        with every_organization(self._session):
+            organization_id = await self._session.scalar(
+                select(SurveyORM.organization_id)
+                .join(OrganizationORM, OrganizationORM.id == SurveyORM.organization_id)
+                .where(SurveyORM.slug == slug, OrganizationORM.is_active.is_(True))
             )
-        if association_id is None:
+        if organization_id is None:
             return None
-        enter_association(self._session, association_id)
+        enter_organization(self._session, organization_id)
         return await self.find_survey_by_slug(slug)
 
     async def save_survey(self, survey: Survey) -> Survey:

@@ -14,10 +14,10 @@ import { PageFrameComponent } from '../../shared/components/page-frame.component
     <app-page-frame title="Accès en attente">
       <p-card [style]="{ maxWidth: '32rem' }">
         <p class="mt-0">
-          Vous avez bien rejoint « {{ authService.association()?.name }} », mais aucun accès ne vous
-          a encore été attribué.
+          Vous avez bien rejoint « {{ authService.organization()?.name }} », mais aucun accès ne
+          vous a encore été attribué.
         </p>
-        <p>Un administrateur de l'association doit vous donner un rôle (membre, organisateur…).</p>
+        <p>Un administrateur de l'organisation doit vous donner un rôle (membre, organisateur…).</p>
         <p-button
           label="Réessayer"
           icon="pi pi-refresh"

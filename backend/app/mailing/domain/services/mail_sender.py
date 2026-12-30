@@ -27,7 +27,7 @@ class MailSendingError(Exception):
 
 
 class MailAccountError(MailSendingError):
-    """The association's account is the problem (wrong key, used-up quota...), not the email: its other
+    """The organization's account is the problem (wrong key, used-up quota...), not the email: its other
     emails would be refused too, until an admin does something about it."""
 
 
@@ -44,7 +44,7 @@ class MailSender(ABC):
 
 @dataclass(frozen=True)
 class MailAccount:
-    """How an association sends its campaigns."""
+    """How an organization sends its campaigns."""
 
     sender: MailSender
     identity: MailIdentity
@@ -52,5 +52,5 @@ class MailAccount:
 
 class MailAccounts(ABC):
     @abstractmethod
-    async def get_account(self, association_id: int) -> MailAccount:
-        """The account of an association. One that cannot be used fails when it sends."""
+    async def get_account(self, organization_id: int) -> MailAccount:
+        """The account of an organization. One that cannot be used fails when it sends."""

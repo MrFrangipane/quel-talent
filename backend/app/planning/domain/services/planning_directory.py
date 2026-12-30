@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Member:
-    """An account of the association that can be put on missions."""
+    """An account of the organization that can be put on missions."""
 
     user_id: uuid.UUID
     name: str

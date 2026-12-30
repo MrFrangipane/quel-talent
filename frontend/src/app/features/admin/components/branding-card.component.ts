@@ -3,8 +3,8 @@ import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { Observable } from 'rxjs';
 
-import { AssociationClient, BrandingResponse, ColorRequest } from '../../../core/api/api-client';
-import { BrandingService } from '../../../core/association/branding.service';
+import { OrganizationClient, BrandingResponse, ColorRequest } from '../../../core/api/api-client';
+import { BrandingService } from '../../../core/organization/branding.service';
 import { Messages } from '../../../core/messages.service';
 import { contrast, isHexColor, readableOn, withHash } from '../../../core/utils/colors';
 import { LoadState } from '../../../core/utils/load-state';
@@ -14,7 +14,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
 /** Below this, links and titles are hard to read on the white pages (WCAG AA, large text). */
 const MIN_CONTRAST = 3;
 
-/** Configuration › Association: what its pages, emails and PDFs look like. */
+/** Configuration › Organisation: what its pages, emails and PDFs look like. */
 @Component({
   selector: 'app-branding-card',
   imports: [ButtonModule, CardModule, ColorFieldComponent, LoadStateComponent],
@@ -52,7 +52,7 @@ const MIN_CONTRAST = 3;
               <div class="flex flex-wrap align-items-center gap-3">
                 <span>Couleur</span>
                 <app-color-field
-                  label="Couleur de l'association"
+                  label="Couleur de l'organisation"
                   placeholder="Par défaut"
                   [value]="color()"
                   (valueChange)="color.set($event)"
@@ -85,7 +85,7 @@ const MIN_CONTRAST = 3;
   `,
 })
 export class BrandingCardComponent implements OnInit {
-  private readonly client = inject(AssociationClient);
+  private readonly client = inject(OrganizationClient);
   private readonly brandingService = inject(BrandingService);
   private readonly messages = inject(Messages);
 
@@ -120,19 +120,19 @@ export class BrandingCardComponent implements OnInit {
     input.value = ''; // the same file can be chosen again
     if (!file) return;
     this.savingLogo.set(true);
-    const request = this.client.save_association_logo({ data: file, fileName: file.name });
+    const request = this.client.save_organization_logo({ data: file, fileName: file.name });
     this.save(request, () => this.savingLogo.set(false));
   }
 
   removeLogo(): void {
     this.savingLogo.set(true);
-    this.save(this.client.remove_association_logo(), () => this.savingLogo.set(false));
+    this.save(this.client.remove_organization_logo(), () => this.savingLogo.set(false));
   }
 
   saveColor(): void {
     this.savingColor.set(true);
     const hadColor = !!this.branding()?.color;
-    const request = this.client.save_association_color(new ColorRequest({ color: this.shown() }));
+    const request = this.client.save_organization_color(new ColorRequest({ color: this.shown() }));
     this.save(request, (saved) => {
       this.savingColor.set(false);
       if (!saved) return;

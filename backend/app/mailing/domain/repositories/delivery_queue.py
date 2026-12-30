@@ -8,12 +8,12 @@ from app.mailing.domain.models.campaign import Delivery
 
 @dataclass(frozen=True)
 class ClaimedDelivery:
-    association_id: int
+    organization_id: int
     delivery: Delivery
 
 
 class DeliveryQueue(ABC):
-    """The emails of every association waiting to be sent, shared by every process of the app. Each
+    """The emails of every organization waiting to be sent, shared by every process of the app. Each
     method is its own short transaction, saved before it returns: an email is marked as being sent
     before it goes out, so two processes never send the same one, and nothing holds a database connection
     while an email is sent."""
@@ -25,12 +25,12 @@ class DeliveryQueue(ABC):
 
     @abstractmethod
     async def claim_next(
-        self, last_association_id: int = 0, paused: Collection[int] = ()
+        self, last_organization_id: int = 0, paused: Collection[int] = ()
     ) -> ClaimedDelivery | None:
         """Mark a queued email of a campaign that is not cancelled as being sent (one more attempt) and return
-        it with its content: the oldest one of the next association after `last_association_id`, so that a big
-        campaign does not make the others wait. Skips the `paused` and the inactive associations. None when
-        nothing is waiting."""
+        it with its content: the oldest one of the next organization after `last_organization_id`, so that a
+        big campaign does not make the others wait. Skips the `paused` and the inactive organizations. None
+        when nothing is waiting."""
 
     @abstractmethod
     async def mark_sent(self, delivery_id: int) -> None:

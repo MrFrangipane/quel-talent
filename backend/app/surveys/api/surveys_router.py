@@ -4,11 +4,11 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 
-from app.associations.application.queries.get_public_association import GetPublicAssociationQuery
-from app.associations.dependencies import get_public_association
 from app.identity.dependencies import require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
+from app.organizations.application.queries.get_public_organization import GetPublicOrganizationQuery
+from app.organizations.dependencies import get_public_organization
 from app.shared.dependencies import get_client_key, get_rate_limiter
 from app.shared.domain.services.rate_limiter import RateLimiter
 from app.surveys.application.commands.answer_survey import (
@@ -168,9 +168,9 @@ ClientKey = Annotated[str, Depends(get_client_key)]
 async def get_public_survey(
     slug: str,
     repo: Repo,
-    association: Annotated[GetPublicAssociationQuery, Depends(get_public_association)],
+    organization: Annotated[GetPublicOrganizationQuery, Depends(get_public_organization)],
 ):
-    return await GetPublicSurveyQuery(repo, association).execute(slug)
+    return await GetPublicSurveyQuery(repo, organization).execute(slug)
 
 
 @public_surveys_router.post(

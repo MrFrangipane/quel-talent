@@ -11,7 +11,7 @@ import { superuserGuard } from './core/guards/superuser.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
 
-/** Those of no association: with an account or not. */
+/** Those of no organization: with an account or not. */
 export const globalRoutes: Routes = [
   {
     path: 'login/callback',
@@ -38,12 +38,12 @@ export const globalRoutes: Routes = [
       import('./features/unsubscribe/unsubscribe.component').then((m) => m.UnsubscribeComponent),
   },
   {
-    // Shared by the admins of an association: opens without an account, then asks for one.
+    // Shared by the admins of an organization: opens without an account, then asks for one.
     path: 'join/:secret',
     loadComponent: () => import('./features/join/join.component').then((m) => m.JoinComponent),
   },
   {
-    path: 'associations',
+    path: 'organizations',
     canActivate: [authGuard, superuserGuard],
     loadComponent: () =>
       import('./features/superuser/superuser.component').then((m) => m.SuperuserComponent),
@@ -53,15 +53,15 @@ export const globalRoutes: Routes = [
     pathMatch: 'full',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/choose-association/choose-association.component').then(
-        (m) => m.ChooseAssociationComponent,
+      import('./features/choose-organization/choose-organization.component').then(
+        (m) => m.ChooseOrganizationComponent,
       ),
   },
   { path: '**', redirectTo: '' },
 ];
 
-/** Those of one association: their addresses start with `/a/<slug>`. */
-export const associationRoutes: Routes = [
+/** Those of one organization: their addresses start with `/a/<slug>`. */
+export const organizationRoutes: Routes = [
   {
     path: '',
     component: AppShellComponent,

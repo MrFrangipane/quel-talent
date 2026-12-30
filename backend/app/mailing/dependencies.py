@@ -4,15 +4,12 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.associations.dependencies import get_service_accounts_repo, get_ticketing_catalog
-from app.associations.domain.models.association import Association
-from app.associations.domain.repositories.service_accounts_repository import ServiceAccountsRepository
 from app.config import settings
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
 from app.events.dependencies import get_edition_repo, get_event_repo
 from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
-from app.identity.dependencies import get_current_association
+from app.identity.dependencies import get_current_organization
 from app.mailing.application.campaign_planning import CampaignPlanner
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
@@ -24,11 +21,11 @@ from app.mailing.domain.services.mail_media import MailMedia
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailAccount
 from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
-from app.mailing.infrastructure.gateways.association_mail_accounts import (
-    AssociationMailAccounts,
-    MailAccountFactory,
-)
 from app.mailing.infrastructure.gateways.library_mail_media import LibraryMailMedia
+from app.mailing.infrastructure.gateways.organization_mail_accounts import (
+    MailAccountFactory,
+    OrganizationMailAccounts,
+)
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
 from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository import (
     SqlAlchemyMailCampaignRepository,
@@ -45,6 +42,9 @@ from app.mailing.infrastructure.rendering.mjml_mail_renderer import MjmlMailRend
 from app.mailing.infrastructure.worker.delivery_worker import DeliveryWorker
 from app.media.domain.services.media_links import MediaLinks
 from app.media.infrastructure.persistence.sqlalchemy_media_repository import SqlAlchemyMediaRepository
+from app.organizations.dependencies import get_service_accounts_repo, get_ticketing_catalog
+from app.organizations.domain.models.organization import Organization
+from app.organizations.domain.repositories.service_accounts_repository import ServiceAccountsRepository
 from app.shared.dependencies import get_db_session, get_secret_cipher
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.shared.persistence.sqlalchemy_database import async_session_factory
@@ -131,10 +131,10 @@ _mail_renderer: MailRenderer = MjmlMailRenderer(
 
 
 async def get_mail_account(
-    association: Annotated[Association, Depends(get_current_association)],
+    organization: Annotated[Organization, Depends(get_current_organization)],
     accounts: Annotated[ServiceAccountsRepository, Depends(get_service_accounts_repo)],
 ) -> MailAccount:
-    return _account_factory.build(association, await accounts.get_accounts())
+    return _account_factory.build(organization, await accounts.get_accounts())
 
 
 def get_mail_renderer() -> MailRenderer:
@@ -153,7 +153,7 @@ def build_delivery_worker() -> DeliveryWorker:
     """The background sender of this process, started with the app (`app.main`)."""
     command = ProcessDeliveryQueueCommand(
         SqlAlchemyDeliveryQueue(async_session_factory),
-        AssociationMailAccounts(async_session_factory, get_secret_cipher(), _account_factory),
+        OrganizationMailAccounts(async_session_factory, get_secret_cipher(), _account_factory),
         settings.mailing_max_attempts,
         get_unsubscribe_links(),
     )

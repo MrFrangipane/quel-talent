@@ -5,7 +5,7 @@ from app.identity.domain.models.role import Role
 
 
 class Permission(StrEnum):
-    """What a user may do in an association. Routes and pages check permissions, never roles: what each
+    """What a user may do in an organization. Routes and pages check permissions, never roles: what each
     role may do is decided in `ROLE_PERMISSIONS` alone."""
 
     # Expenses and incomes
@@ -41,7 +41,7 @@ class Permission(StrEnum):
     READ_USERS = "read_users"  # with their emails and roles; names alone need READ_EVENTS
     MANAGE_USERS = "manage_users"  # roles included: whoever has it can get every other permission
     MANAGE_CONFIGURATION = "manage_configuration"  # departments, types, states, content fields
-    MANAGE_ASSOCIATION = "manage_association"  # join link, name and logo, HelloAsso and Brevo accounts
+    MANAGE_ORGANIZATION = "manage_organization"  # join link, name and logo, HelloAsso and Brevo accounts
 
 
 _ORGANIZER = frozenset(

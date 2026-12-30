@@ -55,7 +55,7 @@ DEFAULT_TYPES = [
 
 
 class CreateDefaultReferenceDataCommand:
-    """What a new association starts with: expenses cannot be submitted without a type, nor
+    """What a new organization starts with: expenses cannot be submitted without a type, nor
     reviewed without proof states. Its admins then change them as they like."""
 
     def __init__(

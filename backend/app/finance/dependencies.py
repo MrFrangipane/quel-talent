@@ -5,10 +5,6 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.associations.dependencies import get_logo_links, get_logo_storage, get_service_accounts_repo
-from app.associations.domain.models.association import Association
-from app.associations.domain.repositories.service_accounts_repository import ServiceAccountsRepository
-from app.associations.domain.services.logos import LogoLinks, LogoStorage
 from app.config import settings
 from app.departments.dependencies import get_department_repo
 from app.departments.domain.repositories.department_repository import DepartmentRepository
@@ -41,8 +37,12 @@ from app.finance.infrastructure.persistence.sqlalchemy_reference_repository impo
     SqlAlchemyIncomeTypeRepository,
     SqlAlchemyProofStateRepository,
 )
-from app.identity.dependencies import get_current_association, get_user_repo
+from app.identity.dependencies import get_current_organization, get_user_repo
 from app.identity.domain.repositories.user_repository import UserRepository
+from app.organizations.dependencies import get_logo_links, get_logo_storage, get_service_accounts_repo
+from app.organizations.domain.models.organization import Organization
+from app.organizations.domain.repositories.service_accounts_repository import ServiceAccountsRepository
+from app.organizations.domain.services.logos import LogoLinks, LogoStorage
 from app.shared.dependencies import get_db_session, get_email_sender, get_template_renderer
 from app.shared.domain.services.email_sender import EmailSender
 from app.shared.domain.services.template_renderer import TemplateRenderer
@@ -96,18 +96,18 @@ def get_expense_report_renderer() -> ExpenseReportRenderer:
 
 
 async def get_letterhead(
-    association: Annotated[Association, Depends(get_current_association)],
+    organization: Annotated[Organization, Depends(get_current_organization)],
     logos: Annotated[LogoStorage, Depends(get_logo_storage)],
 ) -> Letterhead:
-    logo = await logos.read(association.logo_token) if association.logo_token else None
+    logo = await logos.read(organization.logo_token) if organization.logo_token else None
     if logo is None:
         default = Path(settings.resources_path) / "images" / "logo.png"
         logo = default.read_bytes() if default.is_file() else None
-    return Letterhead(association.name, association.color, logo)
+    return Letterhead(organization.name, organization.color, logo)
 
 
 async def get_expense_report_mailer(
-    association: Annotated[Association, Depends(get_current_association)],
+    organization: Annotated[Organization, Depends(get_current_organization)],
     accounts: Annotated[ServiceAccountsRepository, Depends(get_service_accounts_repo)],
     logo_links: Annotated[LogoLinks, Depends(get_logo_links)],
     email_sender: Annotated[EmailSender, Depends(get_email_sender)],
@@ -116,9 +116,9 @@ async def get_expense_report_mailer(
     return ExpenseReportMailer(
         email_sender,
         template_renderer,
-        association.name,
+        organization.name,
         (await accounts.get_accounts()).treasurer_email,
-        settings.association_url(association.slug),
-        logo_links.url(association.logo_token),
+        settings.organization_url(organization.slug),
+        logo_links.url(organization.logo_token),
         f"[{settings.environment_label}] " if settings.environment_label else "",
     )

@@ -11,8 +11,8 @@
         <ng-template>
           @if (store.survey(); as survey) {
             <div class="flex align-items-center justify-content-center gap-2">
-              <img [src]="survey.association.logo_url" alt="" style="height: 2.5rem" />
-              <span class="font-bold">{{ survey.association.name }}</span>
+              <img [src]="survey.organization.logo_url" alt="" style="height: 2.5rem" />
+              <span class="font-bold">{{ survey.organization.name }}</span>
             </div>
             <div>
               <h1 class="text-3xl font-bold text-primary m-0 text-center">{{ survey.title }}</h1>

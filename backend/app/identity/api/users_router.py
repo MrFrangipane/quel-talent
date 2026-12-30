@@ -3,9 +3,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.associations.dependencies import get_logo_links
-from app.associations.domain.models.association import Association
-from app.associations.domain.services.logos import LogoLinks
 from app.config import settings
 from app.identity.application.commands.send_test_email import SendTestEmailCommand
 from app.identity.application.commands.update_user import UpdateUserCommand
@@ -16,10 +13,13 @@ from app.identity.application.dto.identity_dto import (
     UserResponse,
 )
 from app.identity.application.queries.get_users import GetUserNamesQuery, GetUsersQuery
-from app.identity.dependencies import get_current_association, get_user_repo, require_permission
+from app.identity.dependencies import get_current_organization, get_user_repo, require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
+from app.organizations.dependencies import get_logo_links
+from app.organizations.domain.models.organization import Organization
+from app.organizations.domain.services.logos import LogoLinks
 from app.shared.dependencies import get_email_sender, get_template_renderer
 from app.shared.domain.services.email_sender import EmailSender
 from app.shared.domain.services.template_renderer import TemplateRenderer
@@ -57,7 +57,7 @@ async def update_user(
 @router.post("/users/test-email", response_model=TestEmailResponse, operation_id="send_test_email")
 async def send_test_email(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_USERS))],
-    association: Annotated[Association, Depends(get_current_association)],
+    organization: Annotated[Organization, Depends(get_current_organization)],
     logo_links: Annotated[LogoLinks, Depends(get_logo_links)],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
     email_sender: Annotated[EmailSender, Depends(get_email_sender)],
@@ -67,9 +67,9 @@ async def send_test_email(
         repo,
         email_sender,
         renderer,
-        association.name,
-        settings.association_url(association.slug),
-        logo_links.url(association.logo_token),
+        organization.name,
+        settings.organization_url(organization.slug),
+        logo_links.url(organization.logo_token),
         _subject_prefix(),
     ).execute()
 

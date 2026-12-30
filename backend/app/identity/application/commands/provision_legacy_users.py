@@ -19,7 +19,7 @@ class ProvisionedUsers:
 
 class ProvisionLegacyUsersCommand:
     """Members for the IdP subjects the legacy app referenced (proof owners, department chiefs), in the
-    association that receives its data.
+    organization that receives its data.
 
     Existing members are left untouched. The others join it with their legacy roles read from the IdP.
     Missing accounts are created with the profile the IdP gives; otherwise with an empty one, filled in at

@@ -15,7 +15,7 @@ import { ProofSubmitFormComponent } from '../../shared/components/proof-submit-f
     <app-page-frame title="Enregistrer une recette">
       <p-message severity="success" icon="pi pi-arrow-down-left" styleClass="w-full mb-3">
         <div class="line-height-3">
-          <strong>Vous enregistrez une recette</strong> : de l'argent reçu par l'association.
+          <strong>Vous enregistrez une recette</strong> : de l'argent reçu par l'organisation.
           @if (canSubmitExpenses) {
             <div>
               Vous avez payé quelque chose ?

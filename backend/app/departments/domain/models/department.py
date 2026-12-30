@@ -7,7 +7,7 @@ from app.shared.domain.money import ZERO
 
 @dataclass
 class Department:
-    """A team of the association (« Pôle »): bar, technique, communication..."""
+    """A team of the organization (« Pôle »): bar, technique, communication..."""
 
     name: str
     icon: str

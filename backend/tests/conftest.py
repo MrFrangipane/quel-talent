@@ -16,12 +16,6 @@ from sqlalchemy import select  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
-from app.associations.dependencies import get_logo_storage, get_ticketing_catalog  # noqa: E402
-from app.associations.infrastructure.files.local_logo_storage import LocalLogoStorage  # noqa: E402
-from app.associations.infrastructure.persistence.sqlalchemy_association_orm import (  # noqa: E402
-    AssociationORM,
-    ServiceAccountsORM,
-)
 from app.config import settings  # noqa: E402
 from app.finance.dependencies import get_document_storage  # noqa: E402
 from app.finance.infrastructure.files.local_document_storage import LocalDocumentStorage  # noqa: E402
@@ -38,6 +32,12 @@ from app.mailing.domain.services.mail_sender import (  # noqa: E402
 from app.main import app  # noqa: E402
 from app.media.dependencies import get_media_storage  # noqa: E402
 from app.media.infrastructure.files.local_media_storage import LocalMediaStorage  # noqa: E402
+from app.organizations.dependencies import get_logo_storage, get_ticketing_catalog  # noqa: E402
+from app.organizations.infrastructure.files.local_logo_storage import LocalLogoStorage  # noqa: E402
+from app.organizations.infrastructure.persistence.sqlalchemy_organization_orm import (  # noqa: E402
+    OrganizationORM,
+    ServiceAccountsORM,
+)
 from app.shared.dependencies import (  # noqa: E402
     get_db_session,
     get_email_sender,
@@ -87,10 +87,10 @@ COMMUNICATION = "communication@quel-talent.local"
 NEWCOMER = "nouveau@quel-talent.local"
 TREASURY = "tresorerie@quel-talent.local"  # receives the expense reports
 
-# The association of every test, which its requests name in this header. See `other_association` for another.
+# The organization of every test, which its requests name in this header. Another: `other_organization`.
 SLUG = "festival"
 JOIN_SECRET = "join-festival"
-ASSOCIATION = {"X-Association": SLUG}
+ORGANIZATION = {"X-Organization": SLUG}
 ALL_ROLES = ["staff", "organizer", "communication", "accountant", "admin"]
 
 
@@ -102,10 +102,10 @@ async def session_factory():
     enforce_sqlite_foreign_keys(engine)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    # For the tests' own queries. Those of the app start without an association: see `client`.
-    factory = async_sessionmaker(engine, expire_on_commit=False, info={"association_id": 1})
+    # For the tests' own queries. Those of the app start without an organization: see `client`.
+    factory = async_sessionmaker(engine, expire_on_commit=False, info={"organization_id": 1})
     async with factory() as session, session.begin():
-        session.add(AssociationORM(id=1, name="Quel Talent !", slug=SLUG, join_secret=JOIN_SECRET))
+        session.add(OrganizationORM(id=1, name="Quel Talent !", slug=SLUG, join_secret=JOIN_SECRET))
         await session.flush()
         session.add_all(_reference_data())
         session.add(ServiceAccountsORM(treasurer_email=TREASURY))
@@ -125,7 +125,7 @@ def rate_limiter() -> InMemoryRateLimiter:
 
 @pytest.fixture
 def app_session_factory(session_factory):
-    """The sessions of the app itself: they work for no association until a request says which."""
+    """The sessions of the app itself: they work for no organization until a request says which."""
     return async_sessionmaker(session_factory.kw["bind"], expire_on_commit=False)
 
 
@@ -152,7 +152,7 @@ async def client(app_session_factory, email_sender, rate_limiter, tmp_path):
 async def login(client: AsyncClient, email: str) -> dict[str, str]:
     response = await client.post("/api/v1/auth/login", json={"email": email, "password": DEV_PASSWORD})
     assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}", **ASSOCIATION}
+    return {"Authorization": f"Bearer {response.json()['access_token']}", **ORGANIZATION}
 
 
 async def join(client: AsyncClient, email: str) -> dict[str, str]:
@@ -165,11 +165,11 @@ async def join(client: AsyncClient, email: str) -> dict[str, str]:
 
 @pytest.fixture
 async def admin(client, session_factory) -> dict[str, str]:
-    """The first user to log in, so a superuser, with every role in the association."""
+    """The first user to log in, so a superuser, with every role in the organization."""
     headers = await login(client, ADMIN)
     async with session_factory() as session, session.begin():
         user_id = await session.scalar(select(UserORM.id).where(UserORM.email == ADMIN))
-        session.add(MembershipORM(user_id=user_id, association_id=1, roles=ALL_ROLES))
+        session.add(MembershipORM(user_id=user_id, organization_id=1, roles=ALL_ROLES))
     return headers
 
 
@@ -254,12 +254,12 @@ async def setup_data(client, admin) -> dict[str, int]:
 
 
 class FixedMailAccounts(MailAccounts):
-    """The same account for every association."""
+    """The same account for every organization."""
 
     def __init__(self, sender: MailSender, identity: MailIdentity):
         self._account = MailAccount(sender, identity)
 
-    async def get_account(self, association_id: int) -> MailAccount:
+    async def get_account(self, organization_id: int) -> MailAccount:
         return self._account
 
 

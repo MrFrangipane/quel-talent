@@ -30,7 +30,7 @@ interface VolunteerForm {
   isArchived: boolean;
 }
 
-/** The volunteers of the association: the list, then the form of one of them in its place. */
+/** The volunteers of the organization: the list, then the form of one of them in its place. */
 @Component({
   selector: 'app-volunteers-dialog',
   imports: [

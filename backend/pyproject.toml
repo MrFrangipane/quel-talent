@@ -1,7 +1,7 @@
 [project]
 name = "quel-talent-backend"
 version = "0.1.0"
-description = "Quel Talent ! API — expenses, incomes, events, ticketing and surveys for the association"
+description = "Quel Talent ! API — expenses, incomes, events, ticketing and surveys for the organization"
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 dependencies = [

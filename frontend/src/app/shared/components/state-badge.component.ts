@@ -24,7 +24,7 @@ type Severity =
       <p-popover #popover appendTo="body">
         <div class="text-xs">
           <p class="font-bold m-0">Dépense interne</p>
-          <p class="font-italic m-0">Effectuée avec le compte de l'association</p>
+          <p class="font-italic m-0">Effectuée avec le compte de l'organisation</p>
         </div>
       </p-popover>
     } @else {

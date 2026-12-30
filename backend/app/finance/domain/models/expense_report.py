@@ -79,7 +79,7 @@ class ExpenseReportLine:
 class Letterhead:
     """What tells whose document it is."""
 
-    association_name: str
+    organization_name: str
     color: str = ""  # "#db2777"; empty: the default one
     logo: bytes | None = None
 
