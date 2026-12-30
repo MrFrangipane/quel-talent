@@ -5,16 +5,17 @@ import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
 
 import { SurveyPage, SurveyQuestion } from '../../../core/api/api-client';
-import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { Messages } from '../../../core/messages.service';
 import { PublicSurveyStore } from '../public-survey.store';
 import { isAnswered, isConditionMet } from '../survey-visibility';
 import { SurveyQuestionComponent } from './survey-question/survey-question.component';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 
 /** Step 3: the questions, page by page; each page is saved before the next one. */
 @Component({
   selector: 'app-survey-answers-step',
   imports: [
-    NoTouchAutofocusDirective,
+    DialogDirective,
     ButtonModule,
     DialogModule,
     DividerModule,
@@ -26,6 +27,7 @@ import { SurveyQuestionComponent } from './survey-question/survey-question.compo
 })
 export class SurveyAnswersStepComponent {
   readonly store = inject(PublicSurveyStore);
+  private readonly messages = inject(Messages);
 
   readonly tooltipText = signal<string | null>(null);
   readonly currentPage = computed(() => this.store.visiblePages()[this.store.pageIndex()] ?? null);
@@ -74,7 +76,7 @@ export class SurveyAnswersStepComponent {
         !isAnswered(question, this.store.answers()[question.key]),
     );
     if (missing) {
-      this.store.error(`Veuillez répondre : ${missing.label.split(/\r?\n/)[0]}`);
+      this.messages.warn(`Veuillez répondre : ${missing.label.split(/\r?\n/)[0]}`);
       return false;
     }
     return true;

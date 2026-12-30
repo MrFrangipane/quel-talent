@@ -1,17 +1,15 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
-import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { SkeletonModule } from 'primeng/skeleton';
-import { forkJoin, map, Observable, of, Subscription } from 'rxjs';
+import { forkJoin, map, Observable, of } from 'rxjs';
 
 import { EditionBalanceResponse, ReportingClient, SeasonResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { balanceBarChart, barValueLabels } from './balance-bar-chart';
@@ -37,12 +35,10 @@ type Sort = 'balance' | 'date';
   imports: [
     NoTouchAutofocusDirective,
     FormsModule,
-    ButtonModule,
     ChartModule,
-    MessageModule,
     SelectModule,
     SelectButtonModule,
-    SkeletonModule,
+    LoadStateComponent,
     PageFrameComponent,
     KpiTilesComponent,
     StatisticsTableComponent,
@@ -55,7 +51,6 @@ export class StatisticsComponent implements OnInit {
   private readonly store = inject(ReferenceDataStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private request?: Subscription;
 
   protected readonly barValueLabels = [barValueLabels];
 
@@ -73,8 +68,8 @@ export class StatisticsComponent implements OnInit {
   readonly sort = signal<Sort>('balance');
   readonly seasons = signal<SeasonResponse[]>([]);
   readonly season = signal<SeasonResponse | null>(null);
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
+  readonly seasonsState = new LoadState();
+  readonly state = new LoadState();
 
   /** Editions of the selected season, and of the season before it (for the comparisons). */
   private readonly rows = signal<EditionBalanceResponse[]>([]);
@@ -144,9 +139,8 @@ export class StatisticsComponent implements OnInit {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
     // Back from an edition: the charts and the table arrive after the page opens.
-    restoreScrollWhenReady(computed(() => !this.loading()));
+    restoreScrollWhenReady(this.state.loaded);
   }
 
   ngOnInit(): void {
@@ -155,21 +149,19 @@ export class StatisticsComponent implements OnInit {
     const mode = params.get('aggregate_mode') as Mode | null;
     if (mode && this.modes.some((item) => item.value === mode)) this.mode.set(mode);
     if (params.get('sort') === 'date') this.sort.set('date');
-    this.client.get_seasons().subscribe({
-      next: (seasons) => {
-        this.seasons.set(seasons);
-        const wanted = params.get('season');
-        this.season.set(
-          seasons.find((season) => season.start_date.startsWith(wanted ?? '-')) ??
-            seasons[0] ??
-            null,
-        );
-        this.refresh();
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error.set(apiErrorMessage(error));
-      },
+    this.load();
+  }
+
+  /** Also what « Réessayer » does. */
+  load(): void {
+    if (this.seasonsState.loaded()) return this.refresh();
+    this.seasonsState.run(this.client.get_seasons(), (seasons) => {
+      this.seasons.set(seasons);
+      const wanted = this.route.snapshot.queryParamMap.get('season');
+      this.season.set(
+        seasons.find((season) => season.start_date.startsWith(wanted ?? '-')) ?? seasons[0] ?? null,
+      );
+      this.refresh();
     });
   }
 
@@ -190,44 +182,31 @@ export class StatisticsComponent implements OnInit {
 
   refresh(): void {
     this.updateUrl();
-    this.request?.unsubscribe();
-    this.error.set(null);
-    const season = this.season();
-    if (!season) {
-      this.rows.set([]);
-      this.previousRows.set(null);
-      this.seasonItems.set([]);
-      this.loading.set(false);
-      return;
-    }
+    // The figures of another season or grouping would be under the wrong title.
+    this.state.reset();
+    this.state.run(this.figures(), () => {});
+  }
 
-    this.loading.set(true);
-    let request: Observable<unknown>;
+  private figures(): Observable<unknown> {
+    const season = this.season();
+    if (!season) return of(null);
     if (this.mode() === 'Par saison') {
-      request = forkJoin(
+      return forkJoin(
         this.seasons().map((item) =>
           this.balances(item).pipe(map((rows) => seasonItem(item, rows))),
         ),
       ).pipe(map((items) => this.seasonItems.set(items)));
-    } else {
-      const previous = this.previousSeason();
-      request = forkJoin({
-        rows: this.balances(season),
-        previousRows: previous ? this.balances(previous) : of(null),
-      }).pipe(
-        map(({ rows, previousRows }) => {
-          this.rows.set(rows);
-          this.previousRows.set(previousRows);
-        }),
-      );
     }
-    this.request = request.subscribe({
-      next: () => this.loading.set(false),
-      error: (error) => {
-        this.loading.set(false);
-        this.error.set(apiErrorMessage(error));
-      },
-    });
+    const previous = this.previousSeason();
+    return forkJoin({
+      rows: this.balances(season),
+      previousRows: previous ? this.balances(previous) : of(null),
+    }).pipe(
+      map(({ rows, previousRows }) => {
+        this.rows.set(rows);
+        this.previousRows.set(previousRows);
+      }),
+    );
   }
 
   /** A bar of the chart: in place like a link, in a new tab on Ctrl/Cmd-click. */

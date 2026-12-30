@@ -1,10 +1,9 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MenuItem, MessageService } from 'primeng/api';
+import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { Menu, MenuModule } from 'primeng/menu';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { Observable } from 'rxjs';
 
 import {
@@ -18,9 +17,11 @@ import {
   VolunteerPoolResponse,
   VolunteersClient,
 } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { IconSelectComponent } from '../../shared/components/icon-select.component';
 import { AssignmentNoteDialogComponent } from './assignment-note-dialog.component';
 import { MissionDialogComponent } from './mission-dialog.component';
@@ -43,8 +44,8 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
     RouterLink,
     ButtonModule,
     MenuModule,
-    ProgressSpinnerModule,
     IconSelectComponent,
+    LoadStateComponent,
     AddTemplateDialogComponent,
     AssignmentNoteDialogComponent,
     MissionDialogComponent,
@@ -58,13 +59,13 @@ export class PlanningWidgetComponent {
   readonly layout = inject(LayoutService);
   private readonly client = inject(PlanningClient);
   private readonly volunteersClient = inject(VolunteersClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly edition = input.required<EditionResponse>();
   private readonly editionId = computed(() => this.edition().id);
 
   readonly planning = signal<PlanningResponse | null>(null);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly pool = signal<VolunteerPoolResponse | null>(null);
 
   readonly departmentFilter = signal<number | null>(null);
@@ -118,38 +119,28 @@ export class PlanningWidgetComponent {
         this.departmentFilter.set(null);
         this.onlyGaps.set(false);
         this.assigningId.set(null);
+        this.state.reset();
         this.load();
       });
     });
   }
 
   load(): void {
-    const editionId = this.editionId();
-    this.loading.set(true);
-    this.client.get_planning(editionId).subscribe({
-      next: (planning) => {
-        if (editionId !== this.editionId()) return; // another edition was chosen since
-        this.loading.set(false);
-        this.planning.set(planning);
-        // A mission that moved out of the filter would seem lost.
-        const filter = this.departmentFilter();
-        if (filter && !planning.missions.some((item) => item.department_id === filter)) {
-          this.departmentFilter.set(null);
-        }
-        if (this.canCreate() && !this.pool()) this.loadPool();
-      },
-      error: (error) => {
-        if (editionId !== this.editionId()) return;
-        this.loading.set(false);
-        this.error(error);
-      },
+    this.state.run(this.client.get_planning(this.editionId()), (planning) => {
+      this.planning.set(planning);
+      // A mission that moved out of the filter would seem lost.
+      const filter = this.departmentFilter();
+      if (filter && !planning.missions.some((item) => item.department_id === filter)) {
+        this.departmentFilter.set(null);
+      }
+      if (this.canCreate() && !this.pool()) this.loadPool();
     });
   }
 
   private loadPool(): void {
     this.volunteersClient.get_volunteers().subscribe({
       next: (pool) => this.pool.set(pool),
-      error: (error) => this.error(error),
+      error: (error) => this.messages.error(error),
     });
   }
 
@@ -248,13 +239,9 @@ export class PlanningWidgetComponent {
         done?.();
       },
       error: (error) => {
-        this.error(error);
+        this.messages.error(error);
         this.load(); // someone else may have changed it
       },
     });
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
   }
 }

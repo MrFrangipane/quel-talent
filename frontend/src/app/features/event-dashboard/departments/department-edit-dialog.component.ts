@@ -1,8 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -14,11 +12,14 @@ import {
   DepartmentBudgetsClient,
   Permission,
 } from '../../../core/api/api-client';
+import { Messages } from '../../../core/messages.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../core/utils/api-error';
 import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
 import { DepartmentRow } from './department-rows';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../../core/utils/form-snapshot';
 
 type Person = 'chief' | 'deputyChief' | 'deputyChief2';
 
@@ -26,10 +27,11 @@ type Person = 'chief' | 'deputyChief' | 'deputyChief2';
 @Component({
   selector: 'app-department-edit-dialog',
   imports: [
+    DialogFooterComponent,
+    DialogDirective,
     NoTouchAutofocusDirective,
     CurrencyPipe,
     FormsModule,
-    ButtonModule,
     DialogModule,
     FloatLabelModule,
     InputNumberModule,
@@ -49,7 +51,7 @@ export class DepartmentEditDialogComponent {
   readonly Permission = Permission;
   private readonly store = inject(ReferenceDataStore);
   private readonly client = inject(DepartmentBudgetsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly editionId = input.required<number>();
   readonly row = input<DepartmentRow | null>(null);
@@ -73,6 +75,8 @@ export class DepartmentEditDialogComponent {
       .sort((a, b) => a.display_name.localeCompare(b.display_name)),
   );
 
+  readonly snapshot = new FormSnapshot(() => [this.allocatedBudget, this.people]);
+
   constructor() {
     effect(() => {
       const row = this.row();
@@ -83,6 +87,7 @@ export class DepartmentEditDialogComponent {
         deputyChief: row.budget?.deputy_chief_user_id ?? null,
         deputyChief2: row.budget?.deputy_chief_2_user_id ?? null,
       };
+      this.snapshot.take();
     });
   }
 
@@ -108,7 +113,7 @@ export class DepartmentEditDialogComponent {
         },
         error: (error) => {
           this.saving.set(false);
-          this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+          this.messages.error(error);
         },
       });
   }

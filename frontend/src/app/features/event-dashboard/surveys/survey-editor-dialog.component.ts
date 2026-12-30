@@ -14,8 +14,9 @@ import {
   UpdateSurveyRequest,
 } from '../../../core/api/api-client';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
-import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../../core/utils/form-snapshot';
 
 const DEFAULT_DEFINITION = {
   pages: [
@@ -31,8 +32,8 @@ const DEFAULT_DEFINITION = {
 @Component({
   selector: 'app-survey-editor-dialog',
   imports: [
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogFooterComponent,
+    DialogDirective,
     FormsModule,
     ButtonModule,
     DialogModule,
@@ -56,6 +57,8 @@ export class SurveyEditorDialogComponent {
   title = '';
   json = '';
 
+  readonly snapshot = new FormSnapshot(() => [this.slug, this.title, this.json]);
+
   constructor() {
     // Each opening starts from the survey as saved.
     effect(() => {
@@ -64,6 +67,7 @@ export class SurveyEditorDialogComponent {
       this.slug = survey?.slug ?? '';
       this.title = survey?.title ?? '';
       this.json = JSON.stringify(survey?.definition.toJSON() ?? DEFAULT_DEFINITION, null, 2);
+      this.snapshot.take();
       this.error.set('');
     });
   }

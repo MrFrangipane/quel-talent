@@ -1,23 +1,20 @@
 import { Component, inject, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
 import { ExpenseProofResponse, ExpenseProofsClient } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { LayoutService } from '../../core/layout.service';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 
 @Component({
   selector: 'app-my-expenses',
   imports: [
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogDirective,
     ButtonModule,
     DialogModule,
     ProofEditorComponent,
@@ -29,7 +26,7 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
       mode="user"
       [compact]="layout.isMobile()"
       [proofs]="proofs()"
-      [loading]="loading()"
+      [state]="state"
       (details)="selected.set($event)"
       (select)="selected.set($event)"
       (refresh)="load()"
@@ -43,11 +40,9 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
     </app-proof-table>
 
     <p-dialog
+      appDialog="proof"
       header="Détails"
-      [modal]="true"
-      appBackCloses
       [unsavedChanges]="editor()?.dirty() ?? false"
-      styleClass="phone-fullscreen phone-fullscreen--proof"
       [visible]="!!selected()"
       (visibleChange)="!$event && selected.set(null)"
     >
@@ -60,11 +55,10 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
 export class MyExpensesComponent implements OnInit {
   private readonly client = inject(ExpenseProofsClient);
   private readonly store = inject(ReferenceDataStore);
-  private readonly messageService = inject(MessageService);
   readonly layout = inject(LayoutService);
 
   readonly proofs = signal<ExpenseProofResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly selected = signal<ExpenseProofResponse | null>(null);
   /** The open proof's form: closing the dialog asks before dropping its edits. */
   readonly editor = viewChild(ProofEditorComponent);
@@ -75,17 +69,7 @@ export class MyExpensesComponent implements OnInit {
   }
 
   load(): void {
-    this.loading.set(true);
-    this.client.get_my_expense_proofs().subscribe({
-      next: (proofs) => {
-        this.proofs.set(proofs);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
-    });
+    this.state.run(this.client.get_my_expense_proofs(), (proofs) => this.proofs.set(proofs));
   }
 
   onSaved(proof: ExpenseProofResponse): void {

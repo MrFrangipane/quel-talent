@@ -1,8 +1,8 @@
 <p-dialog
-  [modal]="true"
+  appDialog="sm"
+  [unsavedChanges]="snapshot.changed()"
   [visible]="!!row()"
   (visibleChange)="!$event && closed.emit()"
-  [style]="{ width: '26rem' }"
 >
   <ng-template #header>
     <span class="p-dialog-title">
@@ -47,8 +47,8 @@
         <label [for]="field.key">{{ field.label }}</label>
       </p-floatlabel>
     }
-    <div class="flex justify-content-center">
-      <p-button label="Enregistrer" [loading]="saving()" (onClick)="save()" />
-    </div>
   </div>
+  <ng-template #footer>
+    <app-dialog-footer [saving]="saving()" (save)="save()" />
+  </ng-template>
 </p-dialog>

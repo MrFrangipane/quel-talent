@@ -23,12 +23,14 @@ import { APP_VERSION } from '../../../environments/version';
 import { EditionResponse } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentEditionStore } from '../../core/current-edition.store';
+import { MAIN_TOAST } from '../../core/messages.service';
 import { LayoutService } from '../../core/layout.service';
 import { PageHeaderService } from '../../core/page-header.service';
 import { EditionSelectorComponent } from '../../shared/components/edition-selector.component';
+import { UndoToastComponent } from '../../shared/components/undo-toast.component';
 import { NAV_ITEMS, NavItem } from '../nav-items';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
+import { IS_TOUCH_DEVICE } from '../../shared/directives/no-touch-autofocus.directive';
 
 /** Route `data.editionContext` of the deepest active route. */
 function usesEditionContext(route: ActivatedRouteSnapshot): boolean {
@@ -39,7 +41,6 @@ function usesEditionContext(route: ActivatedRouteSnapshot): boolean {
 @Component({
   selector: 'app-shell',
   imports: [
-    NoTouchAutofocusDirective,
     NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
@@ -53,11 +54,16 @@ function usesEditionContext(route: ActivatedRouteSnapshot): boolean {
     ToastModule,
     EditionSelectorComponent,
     ProfileDialogComponent,
+    UndoToastComponent,
   ],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })
 export class AppShellComponent {
+  /** Focusing a field would pop the keyboard up. */
+  readonly focusOnShow = !IS_TOUCH_DEVICE;
+  readonly mainToast = MAIN_TOAST;
+
   readonly authService = inject(AuthService);
   readonly layout = inject(LayoutService);
   readonly current = inject(CurrentEditionStore);

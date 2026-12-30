@@ -8,6 +8,7 @@ import { Observable } from 'rxjs';
 
 import { EventRequest, EventResponse, EventsClient } from '../../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
+import { LoadStateComponent } from '../../../../shared/components/load-state.component';
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { CardTexts, EditableCard } from '../shared/editable-card';
 
@@ -23,6 +24,7 @@ interface EventForm {
     ButtonModule,
     CardModule,
     InputTextModule,
+    LoadStateComponent,
     TableModule,
     EditDialogComponent,
   ],
@@ -31,32 +33,46 @@ interface EventForm {
       <div class="flex justify-content-end mb-3">
         <p-button label="Nouvel évènement" icon="pi pi-plus" size="small" (onClick)="openNew()" />
       </div>
-      <p-table [value]="items()" [loading]="loading()" [stripedRows]="true">
-        <ng-template #header>
-          <tr>
-            <th style="width: 4rem">Emoji</th>
-            <th>Nom</th>
-            <th style="width: 4rem"></th>
-          </tr>
+      <app-load-state [state]="state" shape="table" (retry)="load()">
+        <ng-template>
+          <p-table [value]="items()" [stripedRows]="true" [scrollable]="true" styleClass="text-sm">
+            <ng-template #header>
+              <tr>
+                <th style="width: 4rem">Emoji</th>
+                <th>Nom</th>
+                <th style="width: 4rem"></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-item>
+              <tr>
+                <td>{{ item.emoji }}</td>
+                <td>{{ item.name }}</td>
+                <td>
+                  <p-button
+                    [ariaLabel]="'Modifier ' + item.name"
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    [text]="true"
+                    [rounded]="true"
+                    (onClick)="openEdit(item)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="3" class="empty-message">Aucun évènement pour l'instant.</td>
+              </tr>
+            </ng-template>
+          </p-table>
         </ng-template>
-        <ng-template #body let-item>
-          <tr>
-            <td>{{ item.emoji }}</td>
-            <td>{{ item.name }}</td>
-            <td><p-button icon="pi pi-pencil" [text]="true" (onClick)="openEdit(item)" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="3">Aucun évènement</td>
-          </tr>
-        </ng-template>
-      </p-table>
+      </app-load-state>
     </p-card>
 
     <app-edit-dialog
       [header]="dialogHeader()"
       [(visible)]="dialogVisible"
+      [unsavedChanges]="snapshot.changed()"
       [saving]="saving()"
       [valid]="!!form().name.trim() && !!form().emoji.trim()"
       (save)="save()"
@@ -83,8 +99,6 @@ export class EventsCardComponent extends EditableCard<EventResponse, EventForm> 
   protected texts(): CardTexts {
     return {
       loadFailed: 'Impossible de charger les évènements',
-      created: 'Évènement créé',
-      updated: 'Évènement mis à jour',
       saveFailed: "Impossible d'enregistrer l'évènement",
     };
   }

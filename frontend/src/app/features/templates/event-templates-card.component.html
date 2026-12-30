@@ -12,51 +12,56 @@
       (onClick)="openNew()"
     />
   </div>
-  <p-table [value]="items()" [loading]="loading()" [stripedRows]="true">
-    <ng-template #header>
-      <tr>
-        <th>Nom</th>
-        <th>Contenu</th>
-        <th style="width: 7rem"></th>
-      </tr>
+  <app-load-state [state]="state" shape="table" (retry)="load()">
+    <ng-template>
+      <p-table [value]="items()" [stripedRows]="true" [scrollable]="true" styleClass="text-sm">
+        <ng-template #header>
+          <tr>
+            <th>Nom</th>
+            <th>Contenu</th>
+            <th style="width: 7rem"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-item>
+          <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ content(item) }}</td>
+            <td class="white-space-nowrap">
+              <p-button
+                icon="pi pi-pencil"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                [ariaLabel]="'Modifier la liste ' + item.name"
+                (onClick)="openEdit(item)"
+              />
+              <p-button
+                icon="pi pi-trash"
+                [text]="true"
+                [rounded]="true"
+                severity="danger"
+                [ariaLabel]="'Supprimer la liste ' + item.name"
+                (onClick)="confirmDelete(item)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="3" class="empty-message">Aucune liste pour l'instant.</td>
+          </tr>
+        </ng-template>
+      </p-table>
     </ng-template>
-    <ng-template #body let-item>
-      <tr>
-        <td>{{ item.name }}</td>
-        <td>{{ content(item) }}</td>
-        <td class="white-space-nowrap">
-          <p-button
-            icon="pi pi-pencil"
-            [text]="true"
-            [ariaLabel]="'Modifier la liste ' + item.name"
-            (onClick)="openEdit(item)"
-          />
-          <p-button
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            [ariaLabel]="'Supprimer la liste ' + item.name"
-            (onClick)="confirmDelete(item)"
-          />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="3">Aucune liste</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  </app-load-state>
 </p-card>
 
 <p-dialog
+  appDialog="lg"
   [header]="editing() ? 'Modifier la liste' : 'Nouvelle liste'"
-  [modal]="true"
   [visible]="dialogVisible()"
   (visibleChange)="dialogVisible.set($event)"
-  appBackCloses
-  [unsavedChanges]="changed()"
-  styleClass="phone-fullscreen phone-fullscreen--xl"
+  [unsavedChanges]="snapshot.changed()"
 >
   <div class="flex flex-column gap-4">
     <label class="flex flex-column gap-1">
@@ -93,6 +98,6 @@
     }
   </div>
   <ng-template #footer>
-    <p-button label="Enregistrer" [loading]="saving()" [disabled]="!valid()" (onClick)="save()" />
+    <app-dialog-footer [saving]="saving()" [disabled]="!valid()" (save)="save()" />
   </ng-template>
 </p-dialog>

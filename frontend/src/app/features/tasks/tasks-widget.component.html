@@ -1,160 +1,124 @@
-<section class="flex flex-column gap-3">
-  <div class="flex flex-wrap align-items-center gap-2">
-    <span class="text-color-secondary">{{ openCount() }} à faire</span>
-    @if (filterChoices().length > 1) {
-      <app-icon-select
-        [options]="filterChoices()"
-        [(value)]="departmentFilter"
-        [showClear]="true"
-        placeholder="Tous les pôles"
-        ariaLabel="Filtrer par pôle"
-        size="small"
-      />
-    }
-    @if (unassignedCount() || onlyUnassigned()) {
-      <button
-        pButton
-        type="button"
-        size="small"
-        icon="pi pi-filter"
-        [severity]="onlyUnassigned() ? 'primary' : 'secondary'"
-        [outlined]="!onlyUnassigned()"
-        [attr.aria-pressed]="onlyUnassigned()"
-        [label]="unassignedCount() + ' sans responsable'"
-        (click)="onlyUnassigned.set(!onlyUnassigned())"
-      ></button>
-    }
-    @if (canCreate()) {
-      <p-button
-        class="md:ml-auto"
-        label="Ajouter une liste"
-        icon="pi pi-list-check"
-        size="small"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="addingTemplate.set(true)"
-      />
-    }
-  </div>
-
-  @if (canCreate()) {
-    <form class="flex flex-column gap-1" (ngSubmit)="add(); titleField.focus()">
-      <div class="flex flex-wrap gap-2">
-        <input
-          #titleField
-          pInputText
-          name="title"
-          class="w-full md:w-auto md:flex-1"
-          maxlength="255"
-          autocomplete="off"
-          enterkeyhint="done"
-          aria-label="Nouvelle tâche"
-          placeholder="Nouvelle tâche : réserver le camion…"
-          [ngModel]="newTitle()"
-          (ngModelChange)="newTitle.set($event)"
-        />
-        @if (choosesDepartment()) {
-          <app-icon-select
-            class="flex-1 md:flex-none"
-            [options]="editableDepartments()"
-            [value]="newDepartmentId()"
-            (valueChange)="chosenDepartment.set($event)"
-            ariaLabel="Pôle de la nouvelle tâche"
-          />
-        }
-        <p-date-picker
-          #duePicker
-          name="due"
-          class="add__due"
-          [ngModel]="newDue()"
-          (ngModelChange)="newDue.set($event)"
-          [defaultDate]="editionDate()"
-          [readonlyInput]="true"
-          [showButtonBar]="true"
-          dateFormat="dd/mm/yy"
-          placeholder="Échéance"
-          ariaLabel="Échéance de la nouvelle tâche"
-          appendTo="body"
-          [fluid]="true"
-        >
-          <ng-template #footer>
-            <div
-              class="flex justify-content-center gap-2 pt-2"
-              role="group"
-              aria-label="Avant l'évènement"
-            >
-              @for (shortcut of shortcuts(); track shortcut.label) {
-                <button
-                  pButton
-                  type="button"
-                  size="small"
-                  severity="secondary"
-                  [outlined]="true"
-                  [label]="shortcut.label"
-                  (click)="newDue.set(shortcut.date); duePicker.hideOverlay()"
-                ></button>
-              }
-            </div>
-          </ng-template>
-        </p-date-picker>
-        <button
-          pButton
-          type="submit"
-          icon="pi pi-plus"
-          label="Ajouter"
-          [disabled]="!newTitle().trim()"
-        ></button>
-      </div>
-      <small class="text-color-secondary" aria-live="polite">{{ added() }}</small>
-    </form>
-  }
-
-  @if (loading() && !list()) {
-    <p-progress-spinner />
-  }
-
-  <p-menu #personActions [model]="personMenu()" [popup]="true" appendTo="body" />
-
-  @for (group of groups(); track group.id) {
-    <section class="flex flex-column gap-2">
-      <h2 class="m-0 text-lg" [class.text-red-600]="group.id === 'late'">
-        {{ group.name }}
-        <span class="font-normal text-color-secondary">{{ group.tasks.length }}</span>
-      </h2>
-      @for (task of group.tasks; track task) {
-        <app-task-row
-          [task]="task"
-          [today]="today"
-          [assigning]="assigningId() === task.id"
-          [volunteers]="pool()?.volunteers ?? []"
-          [members]="pool()?.members ?? []"
-          (tick)="tick(task, $event)"
-          (edit)="edited.set(task)"
-          (assigningChange)="setAssigning(task, $event)"
-          (assign)="assign(task, $event)"
-          (personClick)="openPerson(personActions, task, $event)"
+<app-load-state class="flex flex-column gap-3" [state]="state" shape="list" (retry)="load()">
+  <ng-template>
+    <div class="flex flex-wrap align-items-center gap-2">
+      <span class="text-color-secondary">{{ openCount() }} à faire</span>
+      @if (filterChoices().length > 1) {
+        <app-icon-select
+          [options]="filterChoices()"
+          [(value)]="departmentFilter"
+          [showClear]="true"
+          placeholder="Tous les pôles"
+          ariaLabel="Filtrer par pôle"
+          size="small"
         />
       }
-    </section>
-  } @empty {
-    @if (list()) {
-      <p class="m-0 text-sm text-color-secondary">
-        @if (onlyUnassigned()) {
-          Chaque tâche a un responsable.
-        } @else if (tasks().length) {
-          Tout est fait.
-        } @else {
-          Aucune tâche pour l'instant.
-        }
-      </p>
-    }
-  }
+      @if (unassignedCount() || onlyUnassigned()) {
+        <button
+          pButton
+          type="button"
+          size="small"
+          icon="pi pi-filter"
+          [severity]="onlyUnassigned() ? 'primary' : 'secondary'"
+          [outlined]="!onlyUnassigned()"
+          [attr.aria-pressed]="onlyUnassigned()"
+          [label]="unassignedCount() + ' sans responsable'"
+          (click)="onlyUnassigned.set(!onlyUnassigned())"
+        ></button>
+      }
+      @if (canCreate()) {
+        <p-button
+          class="md:ml-auto"
+          label="Ajouter une liste"
+          icon="pi pi-list-check"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="addingTemplate.set(true)"
+        />
+      }
+    </div>
 
-  @if (done().length) {
-    <details>
-      <summary class="cursor-pointer font-semibold">Faites ({{ done().length }})</summary>
-      <div class="flex flex-column gap-2 mt-2">
-        @for (task of done(); track task) {
+    @if (canCreate()) {
+      <form class="flex flex-column gap-1" (ngSubmit)="add(); titleField.focus()">
+        <div class="flex flex-wrap gap-2">
+          <input
+            #titleField
+            pInputText
+            name="title"
+            class="w-full md:w-auto md:flex-1"
+            maxlength="255"
+            autocomplete="off"
+            enterkeyhint="done"
+            aria-label="Nouvelle tâche"
+            placeholder="Nouvelle tâche : réserver le camion…"
+            [ngModel]="newTitle()"
+            (ngModelChange)="newTitle.set($event)"
+          />
+          @if (choosesDepartment()) {
+            <app-icon-select
+              class="flex-1 md:flex-none"
+              [options]="editableDepartments()"
+              [value]="newDepartmentId()"
+              (valueChange)="chosenDepartment.set($event)"
+              ariaLabel="Pôle de la nouvelle tâche"
+            />
+          }
+          <p-date-picker
+            #duePicker
+            name="due"
+            class="add__due"
+            [ngModel]="newDue()"
+            (ngModelChange)="newDue.set($event)"
+            [defaultDate]="editionDate()"
+            [readonlyInput]="true"
+            [showButtonBar]="true"
+            dateFormat="dd/mm/yy"
+            placeholder="Échéance"
+            ariaLabel="Échéance de la nouvelle tâche"
+            appendTo="body"
+            [fluid]="true"
+          >
+            <ng-template #footer>
+              <div
+                class="flex justify-content-center gap-2 pt-2"
+                role="group"
+                aria-label="Avant l'évènement"
+              >
+                @for (shortcut of shortcuts(); track shortcut.label) {
+                  <button
+                    pButton
+                    type="button"
+                    size="small"
+                    severity="secondary"
+                    [outlined]="true"
+                    [label]="shortcut.label"
+                    (click)="newDue.set(shortcut.date); duePicker.hideOverlay()"
+                  ></button>
+                }
+              </div>
+            </ng-template>
+          </p-date-picker>
+          <button
+            pButton
+            type="submit"
+            icon="pi pi-plus"
+            label="Ajouter"
+            [disabled]="!newTitle().trim()"
+          ></button>
+        </div>
+        <small class="text-color-secondary" aria-live="polite">{{ added() }}</small>
+      </form>
+    }
+
+    <p-menu #personActions [model]="personMenu()" [popup]="true" appendTo="body" />
+
+    @for (group of groups(); track group.id) {
+      <section class="flex flex-column gap-2">
+        <h2 class="m-0 text-lg" [class.text-red-600]="group.id === 'late'">
+          {{ group.name }}
+          <span class="font-normal text-color-secondary">{{ group.tasks.length }}</span>
+        </h2>
+        @for (task of group.tasks; track task) {
           <app-task-row
             [task]="task"
             [today]="today"
@@ -168,10 +132,42 @@
             (personClick)="openPerson(personActions, task, $event)"
           />
         }
-      </div>
-    </details>
-  }
-</section>
+      </section>
+    } @empty {
+      <p class="empty-message">
+        @if (onlyUnassigned()) {
+          Chaque tâche a un responsable.
+        } @else if (tasks().length) {
+          Tout est fait.
+        } @else {
+          Aucune tâche pour l'instant.
+        }
+      </p>
+    }
+
+    @if (done().length) {
+      <details>
+        <summary class="cursor-pointer font-semibold">Faites ({{ done().length }})</summary>
+        <div class="flex flex-column gap-2 mt-2">
+          @for (task of done(); track task) {
+            <app-task-row
+              [task]="task"
+              [today]="today"
+              [assigning]="assigningId() === task.id"
+              [volunteers]="pool()?.volunteers ?? []"
+              [members]="pool()?.members ?? []"
+              (tick)="tick(task, $event)"
+              (edit)="edited.set(task)"
+              (assigningChange)="setAssigning(task, $event)"
+              (assign)="assign(task, $event)"
+              (personClick)="openPerson(personActions, task, $event)"
+            />
+          }
+        </div>
+      </details>
+    }
+  </ng-template>
+</app-load-state>
 
 <app-undo-tick [(task)]="justDone" (undo)="tick($event, false)" />
 

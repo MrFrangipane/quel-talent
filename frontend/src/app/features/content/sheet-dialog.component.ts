@@ -12,12 +12,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
+import { ConfirmationService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
-import { catchError, debounceTime, EMPTY, Observable, of, switchMap } from 'rxjs';
+import { debounceTime, Observable } from 'rxjs';
 
 import {
   ContentClient,
@@ -33,8 +32,11 @@ import {
   TeamResponse,
   TeamsClient,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { Messages } from '../../core/messages.service';
+import { confirmDelete } from '../../core/utils/confirm';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { MailFrameComponent } from '../mailing/mail-frame.component';
 import { ColorFieldComponent } from './color-field.component';
 import {
@@ -46,11 +48,11 @@ import {
   isHexColor,
   MIN_TEXT_CONTRAST,
   Sheet,
-  sheetName,
   withHash,
 } from './content-model';
 import { ImageFieldComponent } from './image-field.component';
 import { RichTextFieldComponent } from './rich-text-field.component';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 type Core = Record<'name' | CoreKey, string>;
 
@@ -70,13 +72,14 @@ const PREVIEW_DELAY_MS = 400;
 @Component({
   selector: 'app-sheet-dialog',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
-    ButtonModule,
+    DialogDirective,
     ColorFieldComponent,
     DialogModule,
     ImageFieldComponent,
     InputTextModule,
+    LoadStateComponent,
     MailFrameComponent,
     MessageModule,
     RichTextFieldComponent,
@@ -107,7 +110,7 @@ export class SheetDialogComponent {
   private readonly contentClient = inject(ContentClient);
   private readonly teamsClient = inject(TeamsClient);
   private readonly mailClient = inject(MailTemplatesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -181,6 +184,7 @@ export class SheetDialogComponent {
     );
   });
 
+  readonly previewState = new LoadState();
   private readonly previewRequest = computed(() => {
     const sheet = this.sheet();
     if (!sheet) return null;
@@ -200,16 +204,18 @@ export class SheetDialogComponent {
       if (sheet) untracked(() => this.open(sheet));
     });
     toObservable(this.previewRequest)
-      .pipe(
-        debounceTime(PREVIEW_DELAY_MS),
-        switchMap((request) => {
-          if (request === undefined) return EMPTY;
-          if (request === null) return of(null);
-          return this.mailClient.preview_mail_content(request).pipe(catchError(() => EMPTY));
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((preview) => this.preview.set(preview));
+      .pipe(debounceTime(PREVIEW_DELAY_MS), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadPreview());
+  }
+
+  loadPreview(): void {
+    const request = this.previewRequest();
+    if (!request) return;
+    this.previewState.run(
+      this.mailClient.preview_mail_content(request),
+      (preview) => this.preview.set(preview),
+      { quiet: true },
+    );
   }
 
   set(key: keyof Core, value: string): void {
@@ -236,14 +242,10 @@ export class SheetDialogComponent {
         this.saving.set(false);
         this.sheet.set(null);
         this.saved.emit({ scope: sheet.scope, content });
-        this.messageService.add({
-          severity: 'success',
-          summary: `${sheetName(content)} enregistré`,
-        });
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }
@@ -256,21 +258,16 @@ export class SheetDialogComponent {
         : team.headcount
           ? "1 personne n'aura plus d'équipe."
           : "Personne n'est dans cette équipe.";
-    this.confirmationService.confirm({
-      header: 'Supprimer une équipe',
+    confirmDelete(this.confirmationService, {
+      header: "Supprimer l'équipe",
       message: `Supprimer ${team.name} et tout ce qui a été écrit dans sa fiche ? ${members}`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () =>
         this.teamsClient.delete_team(team.id).subscribe({
           next: () => {
             this.sheet.set(null);
             this.deleted.emit(team);
           },
-          error: (error) =>
-            this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) }),
+          error: (error) => this.messages.error(error),
         }),
     });
   }
@@ -282,6 +279,7 @@ export class SheetDialogComponent {
     this.values.set({ ...sheet.content.field_values });
     this.uploads.set(0);
     this.preview.set(null);
+    this.previewState.reset();
     this.original.set(JSON.stringify(this.request()));
   }
 }

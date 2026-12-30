@@ -33,126 +33,128 @@
     />
   </div>
 
-  @if (loading() || !store.loaded()) {
-    <p-progress-spinner />
-  } @else if (edition(); as edition) {
-    <article class="sheet">
-      <header class="sheet__header">
-        <h1>Planning · {{ store.editionLabel(edition.id) }}</h1>
-        <p>
-          {{ longDate(edition.date) }} · imprimé le {{ today | date: 'dd/MM/yyyy à HH:mm' }}
-          @if (gaps().length) {
-            · {{ gaps().length }} à pourvoir
-          }
-        </p>
-      </header>
+  <app-load-state [state]="[store.state, state]" shape="table" (retry)="retry()">
+    <ng-template>
+      @if (edition(); as edition) {
+        <article class="sheet">
+          <header class="sheet__header">
+            <h1>Planning · {{ store.editionLabel(edition.id) }}</h1>
+            <p>
+              {{ longDate(edition.date) }} · imprimé le {{ today | date: 'dd/MM/yyyy à HH:mm' }}
+              @if (gaps().length) {
+                · {{ gaps().length }} à pourvoir
+              }
+            </p>
+          </header>
 
-      @if (layout() === 'moments') {
-        @for (day of days(); track day.key) {
-          @for (moment of day.moments; track moment.label; let first = $first) {
-            <table>
-              <colgroup>
-                <col style="width: 22%" />
-                <col style="width: 33%" />
-                <col />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th colspan="3">
-                    @if (first) {
-                      <h2>{{ day.name }} {{ day.date }}</h2>
-                    }
-                    @if (moment.label) {
-                      <h3>{{ moment.label }}</h3>
-                    }
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (mission of moment.missions; track mission.id) {
-                  <tr>
-                    <td class="time">{{ missionTime(mission) }}</td>
-                    <td>
-                      <strong>{{ mission.title }}</strong>
-                      @if (details(mission); as details) {
-                        <div>
-                          @if (details.icon) {
-                            <i class="pi {{ details.icon }} text-xs mr-1"></i>
+          @if (layout() === 'moments') {
+            @for (day of days(); track day.key) {
+              @for (moment of day.moments; track moment.label; let first = $first) {
+                <table>
+                  <colgroup>
+                    <col style="width: 22%" />
+                    <col style="width: 33%" />
+                    <col />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th colspan="3">
+                        @if (first) {
+                          <h2>{{ day.name }} {{ day.date }}</h2>
+                        }
+                        @if (moment.label) {
+                          <h3>{{ moment.label }}</h3>
+                        }
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (mission of moment.missions; track mission.id) {
+                      <tr>
+                        <td class="time">{{ missionTime(mission) }}</td>
+                        <td>
+                          <strong>{{ mission.title }}</strong>
+                          @if (details(mission); as details) {
+                            <div>
+                              @if (details.icon) {
+                                <i class="pi {{ details.icon }} text-xs mr-1"></i>
+                              }
+                              {{ details.text }}
+                            </div>
                           }
-                          {{ details.text }}
-                        </div>
-                      }
-                      @if (mission.note) {
-                        <div class="note">{{ mission.note }}</div>
-                      }
-                    </td>
-                    <td>
-                      @for (person of mission.assignments; track person.volunteer_id) {
-                        <span class="person"
-                          >{{ person.emoji }} {{ person.name
-                          }}{{ person.note ? ' (' + person.note + ')' : ''
-                          }}{{ $last ? '' : ',' }}</span
-                        >
-                      }
-                      @if (isUnderstaffed(mission)) {
-                        <span class="gap"
-                          >À pourvoir {{ mission.assignments.length }}/{{
-                            mission.people_needed
-                          }}</span
-                        >
-                      }
-                    </td>
-                  </tr>
+                          @if (mission.note) {
+                            <div class="note">{{ mission.note }}</div>
+                          }
+                        </td>
+                        <td>
+                          @for (person of mission.assignments; track person.volunteer_id) {
+                            <span class="person"
+                              >{{ person.emoji }} {{ person.name
+                              }}{{ person.note ? ' (' + person.note + ')' : ''
+                              }}{{ $last ? '' : ',' }}</span
+                            >
+                          }
+                          @if (isUnderstaffed(mission)) {
+                            <span class="gap"
+                              >À pourvoir {{ mission.assignments.length }}/{{
+                                mission.people_needed
+                              }}</span
+                            >
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            } @empty {
+              <p>Aucune mission pour l'instant.</p>
+            }
+          } @else {
+            @for (person of people(); track person.volunteerId) {
+              <section class="block">
+                <h2>{{ person.emoji }} {{ person.name }}</h2>
+                @if (person.missions.length) {
+                  <ng-container
+                    [ngTemplateOutlet]="lines"
+                    [ngTemplateOutletContext]="{ items: person.missions }"
+                  />
                 }
-              </tbody>
-            </table>
+                @if (person.tasks.length) {
+                  <ng-container
+                    [ngTemplateOutlet]="taskLines"
+                    [ngTemplateOutletContext]="{ tasks: person.tasks }"
+                  />
+                }
+              </section>
+            } @empty {
+              <p>Personne n'est encore affecté.</p>
+            }
+            @if (gaps().length) {
+              <section class="block">
+                <h2>À pourvoir</h2>
+                <ng-container
+                  [ngTemplateOutlet]="lines"
+                  [ngTemplateOutletContext]="{ items: gapLines() }"
+                />
+              </section>
+            }
+            @if (unassignedTasks().length) {
+              <section class="block">
+                <h2>Tâches sans responsable</h2>
+                <ng-container
+                  [ngTemplateOutlet]="taskLines"
+                  [ngTemplateOutletContext]="{ tasks: unassignedTasks() }"
+                />
+              </section>
+            }
           }
-        } @empty {
-          <p>Aucune mission pour l'instant.</p>
-        }
+        </article>
       } @else {
-        @for (person of people(); track person.volunteerId) {
-          <section class="block">
-            <h2>{{ person.emoji }} {{ person.name }}</h2>
-            @if (person.missions.length) {
-              <ng-container
-                [ngTemplateOutlet]="lines"
-                [ngTemplateOutletContext]="{ items: person.missions }"
-              />
-            }
-            @if (person.tasks.length) {
-              <ng-container
-                [ngTemplateOutlet]="taskLines"
-                [ngTemplateOutletContext]="{ tasks: person.tasks }"
-              />
-            }
-          </section>
-        } @empty {
-          <p>Personne n'est encore affecté.</p>
-        }
-        @if (gaps().length) {
-          <section class="block">
-            <h2>À pourvoir</h2>
-            <ng-container
-              [ngTemplateOutlet]="lines"
-              [ngTemplateOutletContext]="{ items: gapLines() }"
-            />
-          </section>
-        }
-        @if (unassignedTasks().length) {
-          <section class="block">
-            <h2>Tâches sans responsable</h2>
-            <ng-container
-              [ngTemplateOutlet]="taskLines"
-              [ngTemplateOutletContext]="{ tasks: unassignedTasks() }"
-            />
-          </section>
-        }
+        <p>Cet évènement n'existe pas, ou il a été supprimé.</p>
       }
-    </article>
-  } @else {
-    <p>Cet évènement n'existe pas, ou il a été supprimé.</p>
-  }
+    </ng-template>
+  </app-load-state>
 </app-page-frame>
 
 <ng-template #lines let-items="items">

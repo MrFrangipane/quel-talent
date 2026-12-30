@@ -1,6 +1,5 @@
 import { Component, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -12,17 +11,19 @@ import {
   InviteeImportResponse,
   InviteesClient,
 } from '../../../core/api/api-client';
-import { apiErrorMessage } from '../../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
-import { plural } from '../mailing-model';
+import { plural } from '../../../core/utils/plural';
+import { Messages } from '../../../core/messages.service';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { readImportFile } from './contacts-model';
+import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
 
 /** Paste a list (or pick a CSV file) and add it to the invite list, then show what happened. */
 @Component({
   selector: 'app-invitee-import-dialog',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
+    DialogDirective,
     ButtonModule,
     DialogModule,
     InputTextModule,
@@ -33,7 +34,7 @@ import { readImportFile } from './contacts-model';
 })
 export class InviteeImportDialogComponent {
   private readonly client = inject(InviteesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly visible = model(false);
   readonly editionId = input.required<number>();
@@ -68,7 +69,7 @@ export class InviteeImportDialogComponent {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

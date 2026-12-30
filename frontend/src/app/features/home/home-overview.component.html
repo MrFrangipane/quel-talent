@@ -1,7 +1,11 @@
-@if (loading()) {
-  <p-progress-spinner />
-} @else {
-  <div class="flex flex-column gap-4">
+<app-load-state
+  class="flex flex-column gap-4"
+  [state]="states()"
+  [partial]="true"
+  shape="list"
+  (retry)="reload()"
+>
+  <ng-template>
     @for (section of sections(); track section) {
       @switch (section) {
         @case ('todo') {
@@ -23,7 +27,9 @@
                   />
                 }
               } @empty {
-                <p class="m-0 text-sm text-color-secondary">{{ nothing }}</p>
+                @if (tasks() && missions()) {
+                  <p class="m-0 text-sm text-color-secondary">{{ nothing }}</p>
+                }
               }
               @if (tasks()?.tasks?.length || missions()?.missions?.length) {
                 <a [routerLink]="[]" [queryParams]="{ tab: 'todo' }" class="text-sm">
@@ -36,7 +42,7 @@
           }
         }
         @case ('expenses') {
-          @if (canSubmit()) {
+          @if (canSubmit() && proofsState.loaded()) {
             <section class="flex flex-column gap-2">
               <div class="flex flex-wrap align-items-center justify-content-between gap-2">
                 <h2 class="m-0 text-lg">Mes dépenses</h2>
@@ -66,7 +72,7 @@
                   }}</span>
                 </div>
               } @empty {
-                <p class="m-0 text-sm text-color-secondary">Aucune dépense pour l'instant.</p>
+                <p class="empty-message">Aucune dépense pour l'instant.</p>
               }
               @if (latestProofs().length) {
                 <a [routerLink]="[]" [queryParams]="{ tab: 'expenses' }" class="text-sm"
@@ -78,5 +84,5 @@
         }
       }
     }
-  </div>
-}
+  </ng-template>
+</app-load-state>

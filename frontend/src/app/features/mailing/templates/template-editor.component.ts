@@ -14,14 +14,14 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 
 import {
   ContentScope,
@@ -33,10 +33,14 @@ import {
   MediaFileResponse,
   Permission,
 } from '../../../core/api/api-client';
+import { Messages } from '../../../core/messages.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentEditionStore } from '../../../core/current-edition.store';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { askConfirmation } from '../../../core/utils/confirm';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { MediaLibraryDialogComponent } from '../../media/media-library-dialog.component';
 import {
@@ -79,6 +83,7 @@ interface Draft {
     RouterLink,
     ButtonModule,
     InputTextModule,
+    LoadStateComponent,
     MediaLibraryDialogComponent,
     MessageModule,
     SelectModule,
@@ -101,7 +106,7 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
   private readonly client = inject(MailTemplatesClient);
   private readonly authService = inject(AuthService);
   private readonly current = inject(CurrentEditionStore);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -118,6 +123,11 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
       : { label: 'Modèles', link: '/admin', queryParams: { tab: 'emails' } },
   );
   readonly isNew = computed(() => this.id() === 'new');
+  /** The template the page is filled with; no id for a blank one. */
+  private readonly source = computed(() => ({
+    id: this.isNew() ? this.copy() : this.id(),
+    asCopy: this.isNew(),
+  }));
   /** Undefined until a new template is saved. */
   private readonly savedId = computed(() => (this.isNew() ? undefined : this.id()));
 
@@ -157,6 +167,7 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
     previewScope: null,
   });
 
+  readonly state = new LoadState();
   readonly saving = signal(false);
   /** What the page was filled with, to load it once. */
   private shown = '';
@@ -179,7 +190,11 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
     );
   });
   readonly canSave = computed(
-    () => this.name().trim() !== '' && this.subject().trim() !== '' && !this.saving(),
+    () =>
+      this.state.loaded() &&
+      this.name().trim() !== '' &&
+      this.subject().trim() !== '' &&
+      !this.saving(),
   );
 
   private readonly previewRequest = computed(() => {
@@ -193,15 +208,16 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
     });
   });
 
+  private previewFailed = false;
+
   constructor() {
     // Duplicating or saving a new template changes the address, not the page: it stays loaded.
     effect(() => {
-      const id = this.isNew() ? this.copy() : this.id();
-      const asCopy = this.isNew();
+      const { id, asCopy } = this.source();
       const key = `${asCopy ? 'copy' : 'edit'}:${id}`;
-      if (!id || key === this.shown) return;
+      if (key === this.shown) return;
       this.shown = key;
-      untracked(() => this.load(id, asCopy));
+      untracked(() => this.load());
     });
     toObservable(this.previewRequest)
       .pipe(
@@ -210,8 +226,11 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
         switchMap((request) =>
           request
             ? this.client.preview_mail_template(request).pipe(
+                tap(() => (this.previewFailed = false)),
                 catchError((error) => {
-                  this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+                  // Asked again at every change: said once.
+                  if (!this.previewFailed) this.messages.error(error);
+                  this.previewFailed = true;
                   return of(null);
                 }),
               )
@@ -223,21 +242,19 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
   }
 
   /** Fills the page with a template, or with a copy of it for a new one. */
-  private load(id: string, asCopy: boolean): void {
-    this.client.get_mail_template(Number(id)).subscribe({
-      next: (template) => {
-        const draft = toDraft(template);
-        this.apply(draft);
-        if (!asCopy) return;
-        // A copy has its own name, and the original stays the one shown in Contenu.
-        this.saved.set({ name: '', subject: '', body: STARTER_BODY, previewScope: null });
-        this.name.set(`${draft.name.slice(0, 247)} (copie)`);
-        this.previewScope.set(null);
-      },
-      error: (error) => {
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-        this.router.navigate(['/admin'], { queryParams: { tab: 'emails' } });
-      },
+  load(): void {
+    const { id, asCopy } = this.source();
+    // A blank one has nothing to wait for.
+    const request = id ? this.client.get_mail_template(Number(id)) : of(null);
+    this.state.run(request, (template) => {
+      if (!template) return;
+      const draft = toDraft(template);
+      this.apply(draft);
+      if (!asCopy) return;
+      // A copy has its own name, and the original stays the one shown in Contenu.
+      this.saved.set({ name: '', subject: '', body: STARTER_BODY, previewScope: null });
+      this.name.set(`${draft.name.slice(0, 247)} (copie)`);
+      this.previewScope.set(null);
     });
   }
 
@@ -257,12 +274,11 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
       this.saved.update((saved) => ({ ...saved, body: starter.body }));
     };
     if (this.body() === this.saved().body) return replace();
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Remplacer le contenu',
       message: `Remplacer ce que vous avez écrit par « ${starter.label} » ?`,
-      icon: 'pi pi-exclamation-triangle',
+      danger: true,
       acceptLabel: 'Remplacer',
-      rejectLabel: 'Annuler',
       accept: replace,
     });
   }
@@ -319,6 +335,7 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
       body_mjml: this.body(),
       preview_scope: this.previewScope() ?? undefined,
     });
+    this.messages.clear();
     this.saving.set(true);
     this.saveErrors.set([]);
     const call = this.isNew()
@@ -328,7 +345,7 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
       next: (template) => {
         this.saving.set(false);
         this.apply(toDraft(template));
-        this.messageService.add({ severity: 'success', summary: 'Modèle enregistré' });
+        this.messages.success('Modèle enregistré');
         if (this.isNew()) {
           this.shown = `edit:${template.id}`;
           this.router.navigate(['/mailing/templates', template.id], {

@@ -31,7 +31,7 @@ export class MailFrameComponent {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly html = input.required<string>();
-  readonly title = input('Aperçu de l’email');
+  readonly title = input("Aperçu de l'email");
   readonly height = input('32rem');
 
   // Trusted on purpose: the frame is sandboxed (no scripts, no navigation of this page).

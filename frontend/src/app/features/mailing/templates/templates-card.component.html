@@ -11,70 +11,74 @@
     />
   </div>
 
-  <p-table
-    [value]="templates()"
-    [loading]="loading() && !templates().length"
-    [rowHover]="true"
-    [scrollable]="true"
-    styleClass="text-sm"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Nom</th>
-        <th class="hidden md:table-cell">Objet</th>
-        <th>Modifié</th>
-        <th></th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-template>
-      <tr class="cursor-pointer" (click)="open(template)">
-        <td>
-          <div class="font-semibold">
-            {{ template.name }}
-            @if (template.preview_scope) {
-              <p-tag
-                [value]="template.preview_scope === 'team' ? scopeTags.team : scopeTags.edition"
+  <app-load-state [state]="state" shape="table" (retry)="load()">
+    <ng-template>
+      <p-table
+        [value]="templates()"
+        [rowHover]="true"
+        [scrollable]="true"
+        styleClass="text-sm"
+        [stripedRows]="true"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Nom</th>
+            <th class="hidden md:table-cell">Objet</th>
+            <th class="hidden md:table-cell">Modifié</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-template>
+          <tr class="cursor-pointer" (click)="open(template)">
+            <td>
+              <div class="font-semibold">
+                {{ template.name }}
+                @if (template.preview_scope) {
+                  <p-tag
+                    [value]="template.preview_scope === 'team' ? scopeTags.team : scopeTags.edition"
+                    severity="secondary"
+                    styleClass="ml-1"
+                  />
+                }
+              </div>
+              <div class="md:hidden text-xs text-color-secondary">{{ template.subject }}</div>
+            </td>
+            <td class="hidden md:table-cell">{{ template.subject }}</td>
+            <td class="hidden md:table-cell white-space-nowrap text-color-secondary">
+              {{ updatedAt(template) | date: 'dd/MM/yyyy à HH:mm' }}
+              @if (template.updated_by_email) {
+                <div class="text-xs">{{ template.updated_by_email }}</div>
+              }
+            </td>
+            <td class="text-right white-space-nowrap">
+              <p-button
+                icon="pi pi-clone"
                 severity="secondary"
-                styleClass="ml-1"
+                [text]="true"
+                [rounded]="true"
+                [ariaLabel]="'Dupliquer ' + template.name"
+                (onClick)="duplicate(template, $event)"
               />
-            }
-          </div>
-          <div class="md:hidden text-xs text-color-secondary">{{ template.subject }}</div>
-        </td>
-        <td class="hidden md:table-cell">{{ template.subject }}</td>
-        <td class="white-space-nowrap text-color-secondary">
-          {{ updatedAt(template) | date: 'dd/MM/yyyy HH:mm' }}
-          @if (template.updated_by_email) {
-            <div class="text-xs">{{ template.updated_by_email }}</div>
-          }
-        </td>
-        <td class="text-right white-space-nowrap">
-          <p-button
-            icon="pi pi-clone"
-            severity="secondary"
-            [text]="true"
-            [rounded]="true"
-            [ariaLabel]="'Dupliquer ' + template.name"
-            (onClick)="duplicate(template, $event)"
-          />
-          <p-button
-            icon="pi pi-trash"
-            severity="danger"
-            [text]="true"
-            [rounded]="true"
-            [ariaLabel]="'Supprimer ' + template.name"
-            [loading]="deletingId() === template.id"
-            (onClick)="remove(template, $event)"
-          />
-        </td>
-      </tr>
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                [ariaLabel]="'Supprimer ' + template.name"
+                [loading]="deletingId() === template.id"
+                (onClick)="remove(template, $event)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="4" class="empty-message">
+              Aucun modèle pour l'instant : créez-en un pour envoyer un email.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
     </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="4" class="font-italic text-color-secondary">
-          Aucun modèle. Créez-en un pour envoyer un email.
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+  </app-load-state>
 </p-card>

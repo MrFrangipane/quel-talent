@@ -33,54 +33,61 @@
         (onClick)="sidebarOpen.set(!sidebarOpen())"
       />
     </nav>
-    <div class="flex-grow-1" style="min-width: 0">
-      @if (!edition()) {
-        <div class="flex flex-column align-items-start gap-2">
-          <p class="font-italic m-0">Choisissez l'évènement et l'édition à gérer.</p>
-          <p-button
-            label="Choisir un évènement"
-            icon="pi pi-calendar"
-            (onClick)="current.openPicker()"
-          />
-        </div>
-      } @else {
-        @switch (widgetId()) {
-          @case ('tickets-sold') {
-            <app-sales-widget [edition]="edition()!" />
-          }
-          @case ('departments') {
-            <app-departments-widget [edition]="edition()!" />
-          }
-          @case ('content') {
-            <app-content-widget [edition]="edition()!" />
-          }
-          @case ('hello-asso') {
-            <app-helloasso-widget
-              [edition]="edition()!"
-              (editionChange)="store.upsertEdition($event)"
+    <app-load-state
+      class="flex-grow-1"
+      [state]="store.state"
+      shape="block"
+      (retry)="store.refresh()"
+    >
+      <ng-template>
+        @if (!edition()) {
+          <div class="flex flex-column align-items-start gap-2">
+            <p class="empty-message">Choisissez l'évènement et l'édition à gérer.</p>
+            <p-button
+              label="Choisir un évènement"
+              icon="pi pi-calendar"
+              (onClick)="current.openPicker()"
             />
-          }
-          @case ('people') {
-            <app-people-widget
-              [edition]="edition()!"
-              [templateId]="templateId()"
-              (templateIdChange)="chooseTemplate($event)"
-            />
-          }
-          @case ('planning') {
-            <app-planning-widget [edition]="edition()!" />
-          }
-          @case ('tasks') {
-            <app-tasks-widget [edition]="edition()!" />
-          }
-          @case ('mailing') {
-            <app-mailing-widget [edition]="edition()!" />
-          }
-          @case ('surveys') {
-            <app-surveys-widget [edition]="edition()!" />
+          </div>
+        } @else {
+          @switch (widgetId()) {
+            @case ('tickets-sold') {
+              <app-sales-widget [edition]="edition()!" />
+            }
+            @case ('departments') {
+              <app-departments-widget [edition]="edition()!" />
+            }
+            @case ('content') {
+              <app-content-widget [edition]="edition()!" />
+            }
+            @case ('hello-asso') {
+              <app-helloasso-widget
+                [edition]="edition()!"
+                (editionChange)="store.upsertEdition($event)"
+              />
+            }
+            @case ('people') {
+              <app-people-widget
+                [edition]="edition()!"
+                [templateId]="templateId()"
+                (templateIdChange)="chooseTemplate($event)"
+              />
+            }
+            @case ('planning') {
+              <app-planning-widget [edition]="edition()!" />
+            }
+            @case ('tasks') {
+              <app-tasks-widget [edition]="edition()!" />
+            }
+            @case ('mailing') {
+              <app-mailing-widget [edition]="edition()!" />
+            }
+            @case ('surveys') {
+              <app-surveys-widget [edition]="edition()!" />
+            }
           }
         }
-      }
-    </div>
+      </ng-template>
+    </app-load-state>
   </div>
 </app-page-frame>

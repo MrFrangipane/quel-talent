@@ -41,6 +41,7 @@ import { PublicSurveyStore } from '../public-survey.store';
         icon="pi pi-arrow-right"
         iconPos="right"
         [disabled]="!store.attendeeId()"
+        [loading]="store.busy()"
         (onClick)="store.selectAttendee()"
       />
     </div>

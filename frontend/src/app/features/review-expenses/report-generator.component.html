@@ -10,6 +10,7 @@
 
 <!-- Result -->
 <p-dialog
+  appDialog="md"
   [visible]="dialogVisible()"
   (visibleChange)="dialogVisible.set($event)"
   [header]="
@@ -17,12 +18,10 @@
       ? 'Veuillez patienter'
       : 'Note de frais ' + (report()?.report_number ?? '') + ' générée !'
   "
-  [modal]="true"
   [closable]="!generating()"
-  [style]="{ width: '45rem' }"
 >
   @if (generating()) {
-    <p>Génération et envoi de la note de frais...</p>
+    <p>Génération et envoi de la note de frais…</p>
     <div class="flex justify-content-center"><p-progress-spinner /></div>
   } @else if (report(); as result) {
     @if (result.email_sent) {
@@ -55,7 +54,9 @@
         (onClick)="copy(result.suggested_money_transfer_label)"
       />
     </div>
-    <div class="flex justify-content-end gap-2">
+  }
+  <ng-template #footer>
+    @if (!generating() && report(); as result) {
       <p-button
         label="Voir le PDF"
         icon="pi pi-file-pdf"
@@ -63,7 +64,7 @@
         [outlined]="true"
         (onClick)="openPdf(result.report.id)"
       />
-      <p-button label="OK" (onClick)="dialogVisible.set(false)" />
-    </div>
-  }
+      <p-button label="Fermer" (onClick)="dialogVisible.set(false)" />
+    }
+  </ng-template>
 </p-dialog>

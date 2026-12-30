@@ -1,10 +1,11 @@
 import { Component, input, output } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
+import { DialogFooterComponent } from './dialog-footer.component';
 
 /** Buttons of a proof editor: save, delete or restore. */
 @Component({
   selector: 'app-proof-editor-actions',
-  imports: [ButtonModule],
+  imports: [DialogFooterComponent, ButtonModule],
   host: { class: 'block' },
   templateUrl: './proof-editor-actions.component.html',
 })

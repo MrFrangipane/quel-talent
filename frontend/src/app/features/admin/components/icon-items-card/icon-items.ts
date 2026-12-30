@@ -28,11 +28,9 @@ interface IconItemLabels extends CardTexts {
 const TYPE_LABELS = {
   new: 'Nouveau type',
   edit: 'Modifier le type',
-  empty: 'Aucun type',
+  empty: "Aucun type pour l'instant.",
   icon: 'pi-tag',
   loadFailed: 'Impossible de charger les types',
-  created: 'Type créé',
-  updated: 'Type mis à jour',
   saveFailed: "Impossible d'enregistrer le type",
 };
 
@@ -41,11 +39,9 @@ export const ICON_ITEM_LABELS: Record<IconItemKind, IconItemLabels> = {
     title: 'Pôles',
     new: 'Nouveau pôle',
     edit: 'Modifier le pôle',
-    empty: 'Aucun pôle',
+    empty: "Aucun pôle pour l'instant.",
     icon: 'pi-flag',
     loadFailed: 'Impossible de charger les pôles',
-    created: 'Pôle créé',
-    updated: 'Pôle mis à jour',
     saveFailed: "Impossible d'enregistrer le pôle",
   },
   expense: { title: 'Types de dépense', ...TYPE_LABELS },

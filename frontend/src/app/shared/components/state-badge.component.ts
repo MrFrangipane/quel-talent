@@ -15,6 +15,7 @@ type Severity =
     @if (internal()) {
       <p-button
         icon="pi pi-receipt"
+        ariaLabel="Dépense interne"
         size="small"
         [rounded]="true"
         severity="warn"
@@ -29,6 +30,7 @@ type Severity =
     } @else {
       <p-button
         [icon]="state().icon"
+        [ariaLabel]="state().name"
         size="small"
         [rounded]="true"
         [severity]="severity(state().color)"

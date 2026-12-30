@@ -1,12 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
 
 import { environment } from '../../../../../environments/environment';
 import { MaintenanceClient } from '../../../../core/api/api-client';
-import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { Messages } from '../../../../core/messages.service';
 
 /** Asks for a short-lived download link and lets the browser follow it: the backup (possibly
  * several GB) goes straight to the downloads folder, with the browser's own progress. */
@@ -42,7 +41,7 @@ import { apiErrorMessage } from '../../../../core/utils/api-error';
 })
 export class BackupExportCardComponent {
   private readonly client = inject(MaintenanceClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly requesting = signal(false);
   readonly started = signal(false);
@@ -63,12 +62,7 @@ export class BackupExportCardComponent {
       },
       error: (error: unknown) => {
         this.requesting.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Export impossible',
-          detail: apiErrorMessage(error),
-          sticky: true,
-        });
+        this.messages.error(error, { fallback: "Impossible d'exporter la sauvegarde" });
       },
     });
   }

@@ -1,5 +1,4 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { Observable } from 'rxjs';
 
 import {
@@ -8,7 +7,7 @@ import {
   BulkAssignmentRequest,
   IBulkAssignmentRequest,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
 
 /** What to do once saved, or refused (the list then shows again what the server has). */
 interface Handlers {
@@ -20,7 +19,7 @@ interface Handlers {
 @Injectable()
 export class TeamAssignments {
   private readonly client = inject(AttendeesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly saving = signal(false);
 
@@ -52,16 +51,17 @@ export class TeamAssignments {
     summary: string | null,
     { saved, failed }: Handlers,
   ): void {
+    this.messages.clear();
     this.saving.set(true);
     request.subscribe({
       next: (attendees) => {
         this.saving.set(false);
-        if (summary) this.messageService.add({ severity: 'success', summary });
+        if (summary) this.messages.success(summary);
         saved(attendees);
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
         failed();
       },
     });

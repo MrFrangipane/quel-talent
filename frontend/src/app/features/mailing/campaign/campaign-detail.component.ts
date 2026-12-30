@@ -12,12 +12,9 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
@@ -37,10 +34,14 @@ import {
   MailRecipientsSummaryResponse,
   TeamsClient,
 } from '../../../core/api/api-client';
+import { plural } from '../../../core/utils/plural';
+import { Messages } from '../../../core/messages.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../core/utils/api-error';
+import { askConfirmation } from '../../../core/utils/confirm';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { MailFrameComponent } from '../mail-frame.component';
 import { RecipientsSummaryComponent } from '../send/recipients-summary.component';
 import { describeAudience } from '../send/send-model';
@@ -50,8 +51,9 @@ import {
   fromApiDateTime,
   isCampaignActive,
   newRequestId,
-  plural,
 } from '../mailing-model';
+import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
+import { SearchFieldComponent } from '../../../shared/components/search-field.component';
 
 const REFRESH_MS = 3000;
 
@@ -61,15 +63,15 @@ type DeliveryFilter = 'all' | 'failed' | 'pending';
 @Component({
   selector: 'app-campaign-detail',
   imports: [
+    SearchFieldComponent,
+    DialogFooterComponent,
     DatePipe,
     FormsModule,
     RouterLink,
-    BackClosesDialogDirective,
+    DialogDirective,
     ButtonModule,
     DialogModule,
-    IconFieldModule,
-    InputIconModule,
-    InputTextModule,
+    LoadStateComponent,
     ProgressBarModule,
     SelectButtonModule,
     TableModule,
@@ -85,7 +87,7 @@ export class CampaignDetailComponent implements OnInit {
   readonly references = inject(ReferenceDataStore);
   private readonly client = inject(MailCampaignsClient);
   private readonly teamsClient = inject(TeamsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
@@ -110,7 +112,7 @@ export class CampaignDetailComponent implements OnInit {
     const campaign = this.campaign();
     return campaign ? describeAudience(campaign.recipient_filter, this.teamNames()) : '';
   });
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly busy = signal(false);
   readonly deliveryFilter = signal<DeliveryFilter>('all');
   readonly search = signal('');
@@ -168,7 +170,6 @@ export class CampaignDetailComponent implements OnInit {
   });
 
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private destroyed = false;
 
   constructor() {
     // A new pass opens on this same page: follow the route parameter.
@@ -176,7 +177,7 @@ export class CampaignDetailComponent implements OnInit {
       this.id();
       untracked(() => {
         this.campaign.set(null);
-        this.loading.set(true);
+        this.state.reset();
         this.load();
       });
     });
@@ -194,10 +195,7 @@ export class CampaignDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.references.load();
-    this.destroyRef.onDestroy(() => {
-      this.destroyed = true;
-      clearTimeout(this.timer);
-    });
+    this.destroyRef.onDestroy(() => clearTimeout(this.timer));
   }
 
   deliveryStatusOf(delivery: MailDeliveryResponse) {
@@ -217,7 +215,7 @@ export class CampaignDetailComponent implements OnInit {
       },
       error: (error) => {
         this.openingId.set(null);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
@@ -228,11 +226,10 @@ export class CampaignDetailComponent implements OnInit {
       next: (summary) => {
         this.followUpLoading.set(false);
         if (!summary.recipient_count && !summary.rendering_failures.length) {
-          this.messageService.add({
-            severity: 'info',
-            summary: 'Personne de nouveau',
-            detail: 'Tout le monde a déjà reçu cet envoi (ou va le recevoir).',
-          });
+          this.messages.info(
+            'Personne de nouveau',
+            'Tout le monde a déjà reçu cet envoi (ou va le recevoir).',
+          );
           return;
         }
         this.followUpRequestId = newRequestId();
@@ -240,7 +237,7 @@ export class CampaignDetailComponent implements OnInit {
       },
       error: (error) => {
         this.followUpLoading.set(false);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
@@ -260,7 +257,7 @@ export class CampaignDetailComponent implements OnInit {
       },
       error: (error) => {
         this.followUpSending.set(false);
-        this.error(error);
+        this.messages.error(error);
         // The list changed since it was shown (409): show the new one.
         this.followUp.set(null);
         this.openFollowUp();
@@ -270,24 +267,22 @@ export class CampaignDetailComponent implements OnInit {
 
   retry(): void {
     const failed = this.campaign()?.counts.failed ?? 0;
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Relancer les échecs',
       message: `Renvoyer les ${plural(failed, 'email')} en échec ?`,
       icon: 'pi pi-refresh',
       acceptLabel: 'Relancer',
-      rejectLabel: 'Annuler',
       accept: () => this.run(this.client.retry_mail_campaign(this.campaignId())),
     });
   }
 
   cancel(): void {
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: "Annuler l'envoi",
       message: 'Les emails pas encore partis ne seront pas envoyés. Ceux déjà envoyés le restent.',
-      icon: 'pi pi-exclamation-triangle',
+      danger: true,
       acceptLabel: "Annuler l'envoi",
       rejectLabel: 'Continuer',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () => this.run(this.client.cancel_mail_campaign(this.campaignId())),
     });
   }
@@ -305,29 +300,23 @@ export class CampaignDetailComponent implements OnInit {
       },
       error: (error) => {
         this.busy.set(false);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
 
-  private load(): void {
+  /** `quiet`: the page refreshes itself, the user did not ask for it. */
+  load(quiet = false): void {
     clearTimeout(this.timer);
-    this.client.get_mail_campaign(this.campaignId()).subscribe({
-      next: (campaign) => {
-        this.loading.set(false);
+    this.state.run(
+      this.client.get_mail_campaign(this.campaignId()),
+      (campaign) => {
         this.campaign.set(campaign);
-        if (isCampaignActive(campaign.status) && !this.destroyed) {
-          this.timer = setTimeout(() => this.load(), REFRESH_MS);
+        if (isCampaignActive(campaign.status)) {
+          this.timer = setTimeout(() => this.load(true), REFRESH_MS);
         }
       },
-      error: (error) => {
-        this.loading.set(false);
-        this.error(error);
-      },
-    });
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+      { quiet },
+    );
   }
 }

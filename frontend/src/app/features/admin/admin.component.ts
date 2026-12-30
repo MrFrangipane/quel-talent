@@ -1,9 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TabsModule } from 'primeng/tabs';
-import { ToastModule } from 'primeng/toast';
 
 import { Permission } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
@@ -24,9 +21,7 @@ import { TemplatesCardComponent } from '../mailing/templates/templates-card.comp
 @Component({
   selector: 'app-admin',
   imports: [
-    ConfirmDialogModule,
     TabsModule,
-    ToastModule,
     EventsCardComponent,
     BackupExportCardComponent,
     IconItemsCardComponent,
@@ -40,7 +35,6 @@ import { TemplatesCardComponent } from '../mailing/templates/templates-card.comp
     EventTemplatesCardComponent,
     TemplatesCardComponent,
   ],
-  providers: [ConfirmationService, MessageService],
   templateUrl: './admin.component.html',
   // Phones: the tab panel, card and table paddings stack up and leave little room for the
   // content, so the panel loses its side padding and cards, titles and cells tighten up.

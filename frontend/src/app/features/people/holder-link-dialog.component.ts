@@ -1,7 +1,5 @@
 import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 
@@ -11,22 +9,21 @@ import {
   InviteesClient,
   MailContactResponse,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { Messages } from '../../core/messages.service';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 /** Says which invitee a ticket is for, when someone else bought it. */
 @Component({
   selector: 'app-holder-link-dialog',
-  imports: [FormsModule, BackClosesDialogDirective, ButtonModule, DialogModule, SelectModule],
+  imports: [DialogFooterComponent, FormsModule, DialogDirective, DialogModule, SelectModule],
   template: `
     <p-dialog
+      appDialog="md"
+      [unsavedChanges]="!!inviteeId()"
       header="Relier à un invité"
-      [modal]="true"
       [visible]="!!holder()"
       (visibleChange)="!$event && holder.set(null)"
-      appBackCloses
-      styleClass="phone-fullscreen"
-      [style]="{ width: '30rem' }"
       [focusOnShow]="false"
     >
       @if (holder(); as holder) {
@@ -49,28 +46,22 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
             styleClass="w-full"
             emptyMessage="Tous les invités ont déjà leur billet"
           />
-          <div class="flex justify-content-end gap-2">
-            <p-button
-              label="Annuler"
-              severity="secondary"
-              [text]="true"
-              (onClick)="this.holder.set(null)"
-            />
-            <p-button
-              label="Relier"
-              [loading]="saving()"
-              [disabled]="!inviteeId()"
-              (onClick)="save()"
-            />
-          </div>
         </div>
       }
+      <ng-template #footer>
+        <app-dialog-footer
+          saveLabel="Relier"
+          [saving]="saving()"
+          [disabled]="!inviteeId()"
+          (save)="save()"
+        />
+      </ng-template>
     </p-dialog>
   `,
 })
 export class HolderLinkDialogComponent {
   private readonly client = inject(InviteesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly holder = model<MailContactResponse | null>(null);
   readonly invitees = input<InviteeResponse[]>([]);
@@ -112,7 +103,7 @@ export class HolderLinkDialogComponent {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

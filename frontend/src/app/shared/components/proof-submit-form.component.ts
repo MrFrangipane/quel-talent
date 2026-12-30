@@ -10,11 +10,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService } from 'primeng/api';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { ListboxModule } from 'primeng/listbox';
+import { MessageModule } from 'primeng/message';
 
 import {
   EventResponse,
@@ -25,11 +25,11 @@ import {
 import { Observable } from 'rxjs';
 
 import { CurrentEditionStore } from '../../core/current-edition.store';
+import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { showAlert } from '../../core/utils/alert';
-import { apiErrorMessage } from '../../core/utils/api-error';
 import { toApiDate } from '../../core/utils/dates';
 import { ProofDraft } from './proof-draft';
+import { LoadStateComponent } from './load-state.component';
 import { ProofDraftFieldsComponent } from './proof-draft-fields.component';
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
@@ -44,6 +44,8 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
     ButtonModule,
     FileUploadModule,
     ListboxModule,
+    MessageModule,
+    LoadStateComponent,
     ProofDraftFieldsComponent,
   ],
   templateUrl: './proof-submit-form.component.html',
@@ -53,7 +55,7 @@ export class ProofSubmitFormComponent implements OnInit {
   private readonly current = inject(CurrentEditionStore);
   private readonly expenseClient = inject(ExpenseProofsClient);
   private readonly incomeClient = inject(IncomeProofsClient);
-  private readonly confirmationService = inject(ConfirmationService);
+  private readonly messages = inject(Messages);
 
   readonly kind = input<'expense' | 'income'>('expense');
   readonly fileUpload = viewChild<FileUpload>('fileUpload');
@@ -64,6 +66,7 @@ export class ProofSubmitFormComponent implements OnInit {
   readonly edition = this.current.edition;
   readonly editions = computed(() => this.store.editionsOf(this.event()?.id));
   readonly sending = signal(false);
+  readonly sendTried = signal(false);
 
   activePanel: string | number | null = 'event';
   readonly draft = signal(new ProofDraft());
@@ -96,21 +99,19 @@ export class ProofSubmitFormComponent implements OnInit {
     this.file = event.currentFiles[0] ?? null;
   }
 
+  /** What is still to fill in, listed above the button once it was tried. */
+  missing(): string[] {
+    const missing: string[] = [];
+    if (!this.event()) missing.push('évènement');
+    if (!this.edition()) missing.push('édition');
+    if (!this.draft().isComplete(this.kind())) missing.push('détails');
+    if (!this.file) missing.push('justificatif');
+    return missing;
+  }
+
   send(): void {
-    const missing = [
-      !this.event() && 'Évènement',
-      !this.edition() && 'Édition',
-      !this.draft().isComplete(this.kind()) && 'Détails',
-      !this.file && 'Fichier justificatif',
-    ].filter(Boolean);
-    if (missing.length) {
-      showAlert(
-        this.confirmationService,
-        'Formulaire incomplet',
-        `Les éléments suivants sont obligatoires :<br> - ${missing.join('<br> - ')}`,
-      );
-      return;
-    }
+    this.sendTried.set(true);
+    if (this.missing().length) return;
 
     const file = { data: this.file!, fileName: this.file!.name };
     const draft = this.draft();
@@ -139,21 +140,20 @@ export class ProofSubmitFormComponent implements OnInit {
             draft.departmentId,
           );
 
+    this.messages.clear();
     this.sending.set(true);
     request.subscribe({
       next: () => {
         this.sending.set(false);
-        this.reset();
-        showAlert(
-          this.confirmationService,
-          'Succès',
-          this.kind() === 'expense' ? 'Dépense enregistrée !' : 'Recette enregistrée !',
-          { icon: 'pi pi-check' },
+        this.messages.success(
+          this.kind() === 'expense' ? 'Dépense enregistrée' : 'Recette enregistrée',
+          draft.description.trim(),
         );
+        this.reset();
       },
       error: (error) => {
         this.sending.set(false);
-        showAlert(this.confirmationService, 'Echec', apiErrorMessage(error));
+        this.messages.error(error);
       },
     });
   }
@@ -162,6 +162,7 @@ export class ProofSubmitFormComponent implements OnInit {
   private reset(): void {
     this.activePanel = this.edition() ? 'details' : 'event';
     this.draft.set(new ProofDraft());
+    this.sendTried.set(false);
     this.file = null;
     this.fileUpload()?.clear();
   }

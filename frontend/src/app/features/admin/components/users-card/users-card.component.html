@@ -12,64 +12,79 @@
       (onClick)="sendTestEmail()"
     />
   </div>
-  <p-table
-    [value]="items()"
-    [loading]="loading()"
-    [stripedRows]="true"
-    sortField="email"
-    [sortOrder]="1"
-  >
-    <ng-template #header>
-      <tr>
-        <th pSortableColumn="email">Email <p-sortIcon field="email" /></th>
-        <th pSortableColumn="name">Prénom <p-sortIcon field="name" /></th>
-        <th pSortableColumn="surname">Nom <p-sortIcon field="surname" /></th>
-        <th>Rôles</th>
-        <th style="width: 4rem"></th>
-      </tr>
+  <app-load-state [state]="state" shape="table" (retry)="load()">
+    <ng-template>
+      <p-table
+        [value]="items()"
+        [stripedRows]="true"
+        sortField="email"
+        [sortOrder]="1"
+        [scrollable]="true"
+        styleClass="text-sm"
+      >
+        <ng-template #header>
+          <tr>
+            <th pSortableColumn="email">Email <p-sortIcon field="email" /></th>
+            <th pSortableColumn="name">Prénom <p-sortIcon field="name" /></th>
+            <th pSortableColumn="surname">Nom <p-sortIcon field="surname" /></th>
+            <th>Rôles</th>
+            <th pFrozenColumn alignFrozen="right" style="width: 4rem"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-user>
+          <tr [class.opacity-50]="!user.is_active">
+            <td>
+              @if (user.email) {
+                {{ user.email }}
+              } @else {
+                <span
+                  class="font-italic text-color-secondary"
+                  title="Compte importé de l'ancienne application dont le profil Auth0 n'a pas pu être lu à l'import : l'email sera renseigné à sa première connexion"
+                  >Pas encore connecté</span
+                >
+              }
+            </td>
+            <td>{{ user.name }}</td>
+            <td>{{ user.surname }}</td>
+            <td>
+              <div class="flex flex-wrap gap-1">
+                @for (role of user.roles; track role) {
+                  <p-tag
+                    [value]="roleLabel(role)"
+                    [severity]="role === 'admin' ? 'danger' : 'info'"
+                  />
+                }
+                @if (!user.is_active) {
+                  <p-tag value="Désactivé" severity="secondary" />
+                }
+              </div>
+            </td>
+            <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
+              <p-button
+                [ariaLabel]="'Modifier ' + (user.email ?? user.name)"
+                icon="pi pi-pencil"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="openEdit(user)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="5" class="empty-message">Aucun utilisateur pour l'instant.</td>
+          </tr>
+        </ng-template>
+      </p-table>
     </ng-template>
-    <ng-template #body let-user>
-      <tr [class.opacity-50]="!user.is_active">
-        <td>
-          @if (user.email) {
-            {{ user.email }}
-          } @else {
-            <span
-              class="font-italic text-color-secondary"
-              title="Compte importé de l'ancienne application dont le profil Auth0 n'a pas pu être lu à l'import : l'email sera renseigné à sa première connexion"
-              >Pas encore connecté</span
-            >
-          }
-        </td>
-        <td>{{ user.name }}</td>
-        <td>{{ user.surname }}</td>
-        <td>
-          <div class="flex flex-wrap gap-1">
-            @for (role of user.roles; track role) {
-              <p-tag [value]="roleLabel(role)" [severity]="role === 'admin' ? 'danger' : 'info'" />
-            }
-            @if (!user.is_active) {
-              <p-tag value="Désactivé" severity="secondary" />
-            }
-          </div>
-        </td>
-        <td>
-          <p-button icon="pi pi-pencil" [text]="true" (onClick)="openEdit(user)" />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="5">Aucun utilisateur</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  </app-load-state>
 </p-card>
 
 <app-edit-dialog
   [header]="editing()?.email || 'Utilisateur importé'"
   [(visible)]="dialogVisible"
-  width="28rem"
+  [unsavedChanges]="snapshot.changed()"
   [saving]="saving()"
   (save)="save()"
 >

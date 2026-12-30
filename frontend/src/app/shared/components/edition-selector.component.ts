@@ -5,38 +5,46 @@ import { SelectModule } from 'primeng/select';
 import { EventResponse, EditionResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
+import { LoadStateComponent } from './load-state.component';
 
 /** Event + edition pickers, stacked full width (used in the shell's context picker). */
 @Component({
   selector: 'app-edition-selector',
-  imports: [NoTouchAutofocusDirective, FormsModule, SelectModule],
+  imports: [NoTouchAutofocusDirective, FormsModule, LoadStateComponent, SelectModule],
   template: `
-    <div class="flex flex-column gap-2">
-      <p-select
-        [options]="store.events()"
-        [ngModel]="event()"
-        (ngModelChange)="onEventChange($event)"
-        [showClear]="clearable()"
-        [filter]="store.events().length > 8"
-        filterBy="name"
-        placeholder="Evènement"
-        appendTo="body"
-        styleClass="w-full"
-      >
-        <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-        <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
-      </p-select>
-      <p-select
-        [options]="editions()"
-        [(ngModel)]="edition"
-        optionLabel="name"
-        [showClear]="clearable()"
-        [disabled]="!event()"
-        placeholder="Édition"
-        appendTo="body"
-        styleClass="w-full"
-      />
-    </div>
+    <app-load-state
+      class="flex flex-column gap-2"
+      [state]="store.state"
+      shape="text"
+      (retry)="store.refresh()"
+    >
+      <ng-template>
+        <p-select
+          [options]="store.events()"
+          [ngModel]="event()"
+          (ngModelChange)="onEventChange($event)"
+          [showClear]="clearable()"
+          [filter]="store.events().length > 8"
+          filterBy="name"
+          placeholder="Évènement"
+          appendTo="body"
+          styleClass="w-full"
+        >
+          <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+          <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
+        </p-select>
+        <p-select
+          [options]="editions()"
+          [(ngModel)]="edition"
+          optionLabel="name"
+          [showClear]="clearable()"
+          [disabled]="!event()"
+          placeholder="Édition"
+          appendTo="body"
+          styleClass="w-full"
+        />
+      </ng-template>
+    </app-load-state>
   `,
 })
 export class EditionSelectorComponent implements OnInit {

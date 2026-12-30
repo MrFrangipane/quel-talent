@@ -47,142 +47,145 @@
       }
     </div>
 
-    @if (campaign(); as campaign) {
-      @let status = campaignStatus()!;
-      <div class="flex flex-column gap-1">
-        <div class="flex flex-wrap align-items-center gap-2">
-          <span class="text-xl font-semibold">{{ campaign.template_name }}</span>
-          <p-tag [value]="status.label" [severity]="status.severity" />
-          @if (campaign.pass_number > 1) {
-            <p-tag [value]="'Passage ' + campaign.pass_number" severity="secondary" />
-          }
-        </div>
-        <span class="text-sm text-color-secondary">
-          {{ references.editionLabel(campaign.edition_id) }} · le
-          {{ createdAt() | date: 'dd/MM/yyyy à HH:mm' }} par {{ campaign.created_by_email }}
-        </span>
-        <span class="text-sm">
-          <span class="text-color-secondary">Destinataires :</span> {{ audience() }}
-        </span>
-        <span class="text-sm">
-          <span class="text-color-secondary">Objet :</span> {{ campaign.subject_source }}
-        </span>
-        @if (campaign.pass_number > 1) {
-          <a class="text-sm" [routerLink]="['/mailing/campaigns', campaign.series_id]">
-            Voir le premier envoi de la série
-          </a>
-        }
-      </div>
-
-      <div class="flex flex-column gap-2">
-        <p-progressbar [value]="progress()" [showValue]="false" style="height: 0.5rem" />
-        <div class="flex flex-wrap gap-3 text-sm">
-          <span>{{ plural(campaign.counts.sent, 'envoyé') }} sur {{ campaign.counts.total }}</span>
-          @if (campaign.counts.queued + campaign.counts.sending) {
-            <span class="text-color-secondary">
-              {{ campaign.counts.queued + campaign.counts.sending }} en attente
+    <app-load-state
+      class="flex flex-column gap-3"
+      [state]="state"
+      shape="filtered-table"
+      (retry)="load()"
+    >
+      <ng-template>
+        @if (campaign(); as campaign) {
+          @let status = campaignStatus()!;
+          <div class="flex flex-column gap-1">
+            <div class="flex flex-wrap align-items-center gap-2">
+              <span class="text-xl font-semibold">{{ campaign.template_name }}</span>
+              <p-tag [value]="status.label" [severity]="status.severity" />
+              @if (campaign.pass_number > 1) {
+                <p-tag [value]="'Passage ' + campaign.pass_number" severity="secondary" />
+              }
+            </div>
+            <span class="text-sm text-color-secondary">
+              {{ references.editionLabel(campaign.edition_id) }} · le
+              {{ createdAt() | date: 'dd/MM/yyyy à HH:mm' }} par {{ campaign.created_by_email }}
             </span>
-          }
-          @if (campaign.counts.failed) {
-            <span class="text-red-500">{{ plural(campaign.counts.failed, 'échec') }}</span>
-          }
-          @if (campaign.counts.cancelled) {
-            <span class="text-orange-500">{{ plural(campaign.counts.cancelled, 'annulé') }}</span>
-          }
-        </div>
-      </div>
+            <span class="text-sm">
+              <span class="text-color-secondary">Destinataires :</span> {{ audience() }}
+            </span>
+            <span class="text-sm">
+              <span class="text-color-secondary">Objet :</span> {{ campaign.subject_source }}
+            </span>
+            @if (campaign.pass_number > 1) {
+              <a class="text-sm" [routerLink]="['/mailing/campaigns', campaign.series_id]">
+                Voir le premier envoi de la série
+              </a>
+            }
+          </div>
 
-      <div class="flex flex-wrap align-items-center gap-2">
-        <p-selectbutton
-          [options]="filters"
-          [ngModel]="deliveryFilter()"
-          (ngModelChange)="deliveryFilter.set($event)"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          size="small"
-        />
-        <p-iconfield class="flex-1" style="min-width: 12rem">
-          <p-inputicon styleClass="pi pi-search" />
-          <input
-            pInputText
-            type="search"
-            pSize="small"
-            class="w-full"
-            placeholder="Nom ou email"
-            [ngModel]="search()"
-            (ngModelChange)="search.set($event)"
-          />
-        </p-iconfield>
-      </div>
+          <div class="flex flex-column gap-2">
+            <p-progressbar [value]="progress()" [showValue]="false" style="height: 0.5rem" />
+            <div class="flex flex-wrap gap-3 text-sm">
+              <span
+                >{{ plural(campaign.counts.sent, 'envoyé') }} sur {{ campaign.counts.total }}</span
+              >
+              @if (campaign.counts.queued + campaign.counts.sending) {
+                <span class="text-color-secondary">
+                  {{ campaign.counts.queued + campaign.counts.sending }} en attente
+                </span>
+              }
+              @if (campaign.counts.failed) {
+                <span class="text-red-500">{{ plural(campaign.counts.failed, 'échec') }}</span>
+              }
+              @if (campaign.counts.cancelled) {
+                <span class="text-orange-500">{{
+                  plural(campaign.counts.cancelled, 'annulé')
+                }}</span>
+              }
+            </div>
+          </div>
 
-      <p-table
-        [value]="deliveries()"
-        [paginator]="deliveries().length > 50"
-        [rows]="50"
-        [rowHover]="true"
-        [scrollable]="true"
-        styleClass="text-sm"
-      >
-        <ng-template #header>
-          <tr>
-            <th>Nom</th>
-            <th>Email</th>
-            <th>Statut</th>
-            <th>Détail</th>
-            <th></th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-delivery>
-          @let deliveryStatus = deliveryStatusOf(delivery);
-          <tr>
-            <td>{{ delivery.full_name }}</td>
-            <td>{{ delivery.email }}</td>
-            <td>
-              <p-tag [value]="deliveryStatus.label" [severity]="deliveryStatus.severity" />
-            </td>
-            <td class="text-color-secondary">
-              @if (delivery.error) {
-                <span class="text-red-500 white-space-pre-wrap">{{ delivery.error }}</span>
-              } @else if (delivery.sent_at) {
-                {{ sentAt(delivery) | date: 'dd/MM HH:mm:ss' }}
-              }
-              @if (delivery.attempts > 1) {
-                <span class="text-xs"> ({{ delivery.attempts }} essais)</span>
-              }
-            </td>
-            <td class="text-right">
-              <p-button
-                icon="pi pi-eye"
-                severity="secondary"
-                [text]="true"
-                [rounded]="true"
-                ariaLabel="Voir l'email"
-                [loading]="openingId() === delivery.id"
-                (onClick)="openDelivery(delivery)"
-              />
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="5" class="font-italic text-color-secondary">Aucun email.</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    } @else if (loading()) {
-      <p-progressbar mode="indeterminate" style="height: 0.25rem" />
-    }
+          <div class="flex flex-wrap align-items-center gap-2">
+            <p-selectbutton
+              [options]="filters"
+              [ngModel]="deliveryFilter()"
+              (ngModelChange)="deliveryFilter.set($event)"
+              optionLabel="label"
+              optionValue="value"
+              [allowEmpty]="false"
+              size="small"
+            />
+            <app-search-field
+              class="flex-1"
+              style="min-width: 12rem"
+              placeholder="Nom ou email"
+              [(value)]="search"
+            />
+          </div>
+
+          <p-table
+            [value]="deliveries()"
+            [paginator]="deliveries().length > 50"
+            [rows]="50"
+            [scrollable]="true"
+            styleClass="text-sm"
+            [stripedRows]="true"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Statut</th>
+                <th>Détail</th>
+                <th></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-delivery>
+              @let deliveryStatus = deliveryStatusOf(delivery);
+              <tr>
+                <td>{{ delivery.full_name }}</td>
+                <td>{{ delivery.email }}</td>
+                <td>
+                  <p-tag [value]="deliveryStatus.label" [severity]="deliveryStatus.severity" />
+                </td>
+                <td class="text-color-secondary">
+                  @if (delivery.error) {
+                    <span class="text-red-500 white-space-pre-wrap">{{ delivery.error }}</span>
+                  } @else if (delivery.sent_at) {
+                    {{ sentAt(delivery) | date: 'dd/MM/yyyy à HH:mm' }}
+                  }
+                  @if (delivery.attempts > 1) {
+                    <span class="text-xs"> ({{ delivery.attempts }} essais)</span>
+                  }
+                </td>
+                <td class="text-right">
+                  <p-button
+                    icon="pi pi-eye"
+                    severity="secondary"
+                    [text]="true"
+                    [rounded]="true"
+                    ariaLabel="Voir l'email"
+                    [loading]="openingId() === delivery.id"
+                    (onClick)="openDelivery(delivery)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="5" class="empty-message">Aucun email ne correspond à ces filtres.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </ng-template>
+    </app-load-state>
   </div>
 </app-page-frame>
 
 <p-dialog
+  appDialog="md"
   header="Envoyer aux nouveaux"
-  [modal]="true"
   [visible]="!!followUp()"
   (visibleChange)="!$event && followUp.set(null)"
-  appBackCloses
-  styleClass="phone-fullscreen phone-fullscreen--lg"
   [focusOnShow]="false"
 >
   @if (followUp(); as summary) {
@@ -192,33 +195,26 @@
         qui ne l'a pas encore reçu : nouveaux invités, nouveaux billets, emails en échec ou annulés.
       </span>
       <app-recipients-summary [summary]="summary" />
-      <div class="flex justify-content-end gap-2">
-        <p-button
-          label="Annuler"
-          severity="secondary"
-          [text]="true"
-          (onClick)="followUp.set(null)"
-        />
-        <p-button
-          [label]="'Envoyer à ' + plural(summary.recipient_count, 'personne')"
-          icon="pi pi-send"
-          [disabled]="!summary.recipient_count || summary.rendering_failures.length > 0"
-          [loading]="followUpSending()"
-          (onClick)="sendFollowUp(summary)"
-        />
-      </div>
     </div>
   }
+  <ng-template #footer>
+    @if (followUp(); as summary) {
+      <app-dialog-footer
+        [saveLabel]="'Envoyer à ' + plural(summary.recipient_count, 'personne')"
+        saveIcon="pi pi-send"
+        [saving]="followUpSending()"
+        [disabled]="!summary.recipient_count || summary.rendering_failures.length > 0"
+        (save)="sendFollowUp(summary)"
+      />
+    }
+  </ng-template>
 </p-dialog>
 
 <p-dialog
-  [modal]="true"
+  appDialog="lg"
   [visible]="!!openedDelivery()"
   (visibleChange)="!$event && openedDelivery.set(null)"
   [header]="openedDelivery()?.subject ?? ''"
-  appBackCloses
-  styleClass="phone-fullscreen phone-fullscreen--xl"
-  [style]="{ width: '50rem' }"
   [focusOnShow]="false"
 >
   @if (openedDelivery(); as delivery) {

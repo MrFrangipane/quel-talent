@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, model, output, signal } from '@angular/core';
+import { Component, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -14,8 +14,11 @@ import {
   MailSuppressionResponse,
   SuppressionReason,
 } from '../../../core/api/api-client';
-import { apiErrorMessage } from '../../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
+import { Messages } from '../../../core/messages.service';
+import { askConfirmation } from '../../../core/utils/confirm';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { fromApiDateTime } from '../mailing-model';
 
 /** Emails that receive no campaign, whatever the edition: add one, or let someone receive them again. */
@@ -24,10 +27,11 @@ import { fromApiDateTime } from '../mailing-model';
   imports: [
     DatePipe,
     FormsModule,
-    BackClosesDialogDirective,
+    DialogDirective,
     ButtonModule,
     DialogModule,
     InputTextModule,
+    LoadStateComponent,
     TableModule,
     TagModule,
   ],
@@ -35,7 +39,7 @@ import { fromApiDateTime } from '../mailing-model';
 })
 export class SuppressionsDialogComponent {
   private readonly client = inject(MailCampaignsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly visible = model(false);
@@ -43,13 +47,13 @@ export class SuppressionsDialogComponent {
   readonly changed = output<void>();
 
   readonly suppressions = signal<MailSuppressionResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly saving = signal(false);
   readonly email = signal('');
 
   constructor() {
     effect(() => {
-      if (this.visible()) this.load();
+      if (this.visible()) untracked(() => this.load());
     });
   }
 
@@ -74,44 +78,31 @@ export class SuppressionsDialogComponent {
       },
       error: (error) => {
         this.saving.set(false);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
 
   remove(suppression: MailSuppressionResponse): void {
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Réabonner',
       message: `${suppression.email} recevra de nouveau les campagnes. À faire seulement si la personne l'a demandé.`,
       icon: 'pi pi-undo',
       acceptLabel: 'Réabonner',
-      rejectLabel: 'Annuler',
       accept: () =>
         this.client.remove_mail_suppression(suppression.email).subscribe({
           next: () => {
             this.load();
             this.changed.emit();
           },
-          error: (error) => this.error(error),
+          error: (error) => this.messages.error(error),
         }),
     });
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.client.get_mail_suppressions().subscribe({
-      next: (suppressions) => {
-        this.loading.set(false);
-        this.suppressions.set(suppressions);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error(error);
-      },
-    });
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+  load(): void {
+    this.state.run(this.client.get_mail_suppressions(), (suppressions) =>
+      this.suppressions.set(suppressions),
+    );
   }
 }

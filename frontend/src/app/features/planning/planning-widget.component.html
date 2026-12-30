@@ -1,119 +1,117 @@
-<section class="flex flex-column gap-3">
-  <div class="flex flex-wrap align-items-center justify-content-between gap-2">
-    <div class="flex flex-wrap align-items-center gap-2">
-      <span class="text-color-secondary">
-        {{ missionCount() }} mission{{ missionCount() > 1 ? 's' : '' }}
-      </span>
-      @if (filterChoices().length > 1) {
-        <app-icon-select
-          [options]="filterChoices()"
-          [(value)]="departmentFilter"
-          [showClear]="true"
-          placeholder="Tous les pôles"
-          ariaLabel="Filtrer par pôle"
-          size="small"
-        />
-      }
-      @if (gapCount() || onlyGaps()) {
-        <button
-          pButton
-          type="button"
-          size="small"
-          icon="pi pi-filter"
-          [severity]="onlyGaps() ? 'primary' : 'secondary'"
-          [outlined]="!onlyGaps()"
-          [attr.aria-pressed]="onlyGaps()"
-          [label]="gapCount() + ' à pourvoir'"
-          (click)="onlyGaps.set(!onlyGaps())"
-        ></button>
-      }
-    </div>
-    <div class="flex flex-wrap gap-2">
-      @if (missions().length) {
-        <p-button
-          [label]="layout.isMobile() ? '' : 'Imprimer'"
-          icon="pi pi-print"
-          size="small"
-          severity="secondary"
-          ariaLabel="Imprimer le planning"
-          [routerLink]="['/planning', edition().id, 'print']"
-        />
-      }
-      @if (planning()?.can_edit_all) {
-        <p-button
-          label="Bénévoles"
-          icon="pi pi-users"
-          size="small"
-          severity="secondary"
-          (onClick)="volunteersVisible.set(true)"
-        />
-      }
-      @if (canCreate()) {
-        <p-button
-          [label]="layout.isMobile() ? 'Liste' : 'Ajouter une liste'"
-          icon="pi pi-list-check"
-          size="small"
-          severity="secondary"
-          ariaLabel="Ajouter une liste"
-          (onClick)="addingTemplate.set(true)"
-        />
-        <p-button
-          label="Mission"
-          icon="pi pi-plus"
-          size="small"
-          ariaLabel="Ajouter une mission"
-          (onClick)="openMission(null)"
-        />
-      }
-    </div>
-  </div>
-
-  @if (loading() && !planning()) {
-    <p-progress-spinner />
-  }
-
-  <p-menu #personActions [model]="personMenu()" [popup]="true" appendTo="body" />
-
-  @for (day of days(); track day.key) {
-    <section class="flex flex-column gap-2">
-      <h2 class="m-0 text-lg">
-        {{ day.name }}
-        @if (day.date) {
-          <span [class]="day.name ? 'font-normal text-color-secondary' : ''">{{ day.date }}</span>
-        }
-      </h2>
-      @for (moment of day.moments; track moment.label) {
-        @if (moment.label) {
-          <h3 class="m-0 text-sm font-semibold text-color-secondary">{{ moment.label }}</h3>
-        }
-        @for (mission of moment.missions; track mission.id) {
-          <app-mission-row
-            [mission]="mission"
-            [department]="store.departmentsById().get(mission.department_id ?? 0)"
-            [conflicts]="conflicts().get(mission.id) ?? []"
-            [editable]="isEditable(mission)"
-            [assigning]="assigningId() === mission.id"
-            [volunteers]="pool()?.volunteers ?? []"
-            [members]="pool()?.members ?? []"
-            (edit)="openMission(mission)"
-            (assigningChange)="setAssigning(mission, $event)"
-            (assign)="assign(mission, $event)"
-            (personClick)="openPerson(personActions, mission, $event)"
+<app-load-state class="flex flex-column gap-3" [state]="state" shape="list" (retry)="load()">
+  <ng-template>
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="flex flex-wrap align-items-center gap-2">
+        <span class="text-color-secondary">
+          {{ missionCount() }} mission{{ missionCount() > 1 ? 's' : '' }}
+        </span>
+        @if (filterChoices().length > 1) {
+          <app-icon-select
+            [options]="filterChoices()"
+            [(value)]="departmentFilter"
+            [showClear]="true"
+            placeholder="Tous les pôles"
+            ariaLabel="Filtrer par pôle"
+            size="small"
           />
         }
+        @if (gapCount() || onlyGaps()) {
+          <button
+            pButton
+            type="button"
+            size="small"
+            icon="pi pi-filter"
+            [severity]="onlyGaps() ? 'primary' : 'secondary'"
+            [outlined]="!onlyGaps()"
+            [attr.aria-pressed]="onlyGaps()"
+            [label]="gapCount() + ' à pourvoir'"
+            (click)="onlyGaps.set(!onlyGaps())"
+          ></button>
+        }
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @if (missions().length) {
+          <p-button
+            [label]="layout.isMobile() ? '' : 'Imprimer'"
+            icon="pi pi-print"
+            size="small"
+            severity="secondary"
+            ariaLabel="Imprimer le planning"
+            [routerLink]="['/planning', edition().id, 'print']"
+          />
+        }
+        @if (planning()?.can_edit_all) {
+          <p-button
+            label="Bénévoles"
+            icon="pi pi-users"
+            size="small"
+            severity="secondary"
+            (onClick)="volunteersVisible.set(true)"
+          />
+        }
+        @if (canCreate()) {
+          <p-button
+            [label]="layout.isMobile() ? 'Liste' : 'Ajouter une liste'"
+            icon="pi pi-list-check"
+            size="small"
+            severity="secondary"
+            ariaLabel="Ajouter une liste"
+            (onClick)="addingTemplate.set(true)"
+          />
+          <p-button
+            label="Mission"
+            icon="pi pi-plus"
+            size="small"
+            ariaLabel="Ajouter une mission"
+            (onClick)="openMission(null)"
+          />
+        }
+      </div>
+    </div>
+
+    <p-menu #personActions [model]="personMenu()" [popup]="true" appendTo="body" />
+
+    @for (day of days(); track day.key) {
+      <section class="flex flex-column gap-2">
+        <h2 class="m-0 text-lg">
+          {{ day.name }}
+          @if (day.date) {
+            <span [class]="day.name ? 'font-normal text-color-secondary' : ''">{{ day.date }}</span>
+          }
+        </h2>
+        @for (moment of day.moments; track moment.label) {
+          @if (moment.label) {
+            <h3 class="m-0 text-sm font-semibold text-color-secondary">{{ moment.label }}</h3>
+          }
+          @for (mission of moment.missions; track mission.id) {
+            <app-mission-row
+              [mission]="mission"
+              [department]="store.departmentsById().get(mission.department_id ?? 0)"
+              [conflicts]="conflicts().get(mission.id) ?? []"
+              [editable]="isEditable(mission)"
+              [assigning]="assigningId() === mission.id"
+              [volunteers]="pool()?.volunteers ?? []"
+              [members]="pool()?.members ?? []"
+              (edit)="openMission(mission)"
+              (assigningChange)="setAssigning(mission, $event)"
+              (assign)="assign(mission, $event)"
+              (personClick)="openPerson(personActions, mission, $event)"
+            />
+          }
+        }
+      </section>
+    } @empty {
+      @if (missionCount()) {
+        <p class="empty-message">Il ne manque personne.</p>
+      } @else {
+        <p class="empty-message">
+          Aucune mission pour l'instant.
+          {{ canCreate() ? 'Ajoutez la première : « Installation », « Caisse », « VJ »…' : '' }}
+        </p>
       }
-    </section>
-  } @empty {
-    @if (missionCount()) {
-      <p class="m-0 text-sm text-color-secondary">Il ne manque personne.</p>
-    } @else if (planning()) {
-      <p class="m-0 text-sm text-color-secondary">
-        Aucune mission pour l'instant.
-        {{ canCreate() ? 'Ajoutez la première : « Installation », « Caisse », « VJ »…' : '' }}
-      </p>
     }
-  }
-</section>
+  </ng-template>
+</app-load-state>
 
 <app-mission-dialog
   [(visible)]="dialogVisible"

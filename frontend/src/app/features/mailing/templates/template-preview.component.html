@@ -19,7 +19,7 @@
       [filter]="true"
       filterBy="label"
       [showClear]="true"
-      placeholder="Première personne"
+      [placeholder]="contactsFailed() ? 'Liste indisponible' : 'Première personne'"
       [disabled]="!current.edition()"
       size="small"
       appendTo="body"
@@ -37,12 +37,12 @@
   </div>
 
   @if (!current.edition()) {
-    <p class="font-italic text-color-secondary m-0">
+    <p class="empty-message">
       Choisissez une édition pour voir l'email tel qu'un participant le recevra.
     </p>
   } @else if (preview(); as mail) {
     @if (mail.errors.length && !showErrors()) {
-      <p class="font-italic text-color-secondary m-0">Corrigez le modèle pour voir l'aperçu.</p>
+      <p class="empty-message">Corrigez le modèle pour voir l'aperçu.</p>
     } @else if (mail.errors.length) {
       <p-message severity="error" styleClass="w-full">
         <ul class="m-0 pl-3">
@@ -57,7 +57,7 @@
         <span class="font-semibold">{{ mail.subject }}</span>
       </div>
       @if (!mail.recipient) {
-        <div class="text-xs font-italic text-color-secondary">
+        <div class="text-xs text-color-secondary">
           Aucun participant pour l'instant : valeurs d'exemple.
         </div>
       }

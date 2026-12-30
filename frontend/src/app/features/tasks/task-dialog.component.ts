@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
@@ -14,12 +14,13 @@ import {
   TaskResponse,
   TasksClient,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
+import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { IconSelectComponent } from '../../shared/components/icon-select.component';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { dueShortcuts } from './task-model';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 interface TaskForm {
   title: string;
@@ -34,9 +35,9 @@ const EMPTY_FORM: TaskForm = { title: '', departmentId: null, due: null, note: '
 @Component({
   selector: 'app-task-dialog',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogDirective,
     ButtonModule,
     DatePickerModule,
     DialogModule,
@@ -48,7 +49,7 @@ const EMPTY_FORM: TaskForm = { title: '', departmentId: null, due: null, note: '
 })
 export class TaskDialogComponent {
   private readonly client = inject(TasksClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly task = model.required<TaskResponse | null>();
@@ -120,13 +121,9 @@ export class TaskDialogComponent {
   remove(): void {
     const task = this.task();
     if (!task) return;
-    this.confirmationService.confirm({
+    confirmDelete(this.confirmationService, {
       header: 'Supprimer la tâche',
       message: `Supprimer « ${task.title} » ?`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.saving.set(true);
         this.client.delete_task(task.id).subscribe({
@@ -147,6 +144,6 @@ export class TaskDialogComponent {
 
   private failed(error: unknown): void {
     this.saving.set(false);
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+    this.messages.error(error);
   }
 }

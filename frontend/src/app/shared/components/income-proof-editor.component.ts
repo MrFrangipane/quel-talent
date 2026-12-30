@@ -1,6 +1,6 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { DatePickerModule } from 'primeng/datepicker';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -12,13 +12,15 @@ import {
   IncomeProofsClient,
   UpdateIncomeProofRequest,
 } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { IconSelectComponent } from './icon-select.component';
 import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
+import { FormSnapshot } from '../../core/utils/form-snapshot';
 
 /** Edit an income proof: the income counterpart of `app-proof-editor`. */
 @Component({
@@ -39,7 +41,8 @@ import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
 export class IncomeProofEditorComponent {
   readonly store = inject(ReferenceDataStore);
   private readonly client = inject(IncomeProofsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly proof = input.required<IncomeProofResponse>();
   readonly saved = output<IncomeProofResponse>();
@@ -53,6 +56,16 @@ export class IncomeProofEditorComponent {
   description = '';
   date: Date | null = null;
 
+  readonly snapshot = new FormSnapshot(() => [
+    this.eventId(),
+    this.editionId,
+    this.departmentId,
+    this.incomeTypeId,
+    this.amount,
+    this.description,
+    this.date,
+  ]);
+
   constructor() {
     effect(() => {
       const proof = this.proof();
@@ -63,6 +76,7 @@ export class IncomeProofEditorComponent {
       this.amount = proof.amount;
       this.description = proof.description;
       this.date = fromApiDate(proof.date);
+      this.snapshot.take();
     });
   }
 
@@ -76,30 +90,32 @@ export class IncomeProofEditorComponent {
       date: toApiDate(this.date!),
       description: this.description.trim(),
     });
-    this.run(this.client.update_income_proof(this.proof().id, request), 'Recette mise à jour');
+    this.run(this.client.update_income_proof(this.proof().id, request));
   }
 
   toggleDeleted(): void {
-    const id = this.proof().id;
-    this.run(
-      this.proof().is_deleted
-        ? this.client.restore_income_proof(id)
-        : this.client.mark_income_proof_deleted(id),
-      this.proof().is_deleted ? 'Recette restaurée' : 'Recette marquée comme supprimée',
-    );
+    const proof = this.proof();
+    if (proof.is_deleted) {
+      this.run(this.client.restore_income_proof(proof.id));
+      return;
+    }
+    confirmDelete(this.confirmationService, {
+      header: 'Supprimer la recette',
+      message: `Supprimer « ${proof.description} » ? Elle pourra être restaurée.`,
+      accept: () => this.run(this.client.mark_income_proof_deleted(proof.id)),
+    });
   }
 
-  private run(request: Observable<IncomeProofResponse>, success: string): void {
+  private run(request: Observable<IncomeProofResponse>): void {
     this.saving.set(true);
     request.subscribe({
       next: (proof) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'success', summary: success });
         this.saved.emit(proof);
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

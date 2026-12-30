@@ -1,31 +1,35 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { ConfirmationService } from 'primeng/api';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MessageModule } from 'primeng/message';
 
-import { showAlert } from '../../core/utils/alert';
+import { Permission } from '../../core/api/api-client';
+import { AuthService } from '../../core/auth/auth.service';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { ProofSubmitFormComponent } from '../../shared/components/proof-submit-form.component';
 
+/** Members regularly took this form for the expense one: a banner says which it is, and links to it. */
 @Component({
   selector: 'app-submit-income',
-  imports: [PageFrameComponent, ProofSubmitFormComponent],
+  imports: [RouterLink, MessageModule, PageFrameComponent, ProofSubmitFormComponent],
   template: `
     <app-page-frame title="Enregistrer une recette">
+      <p-message severity="success" icon="pi pi-arrow-down-left" styleClass="w-full mb-3">
+        <div class="line-height-3">
+          <strong>Vous enregistrez une recette</strong> : de l'argent reçu par l'association.
+          @if (canSubmitExpenses) {
+            <div>
+              Vous avez payé quelque chose ?
+              <a routerLink="/submit-expense" class="font-semibold underline">
+                Enregistrer une dépense
+              </a>
+            </div>
+          }
+        </div>
+      </p-message>
       <app-proof-submit-form kind="income" />
     </app-page-frame>
   `,
 })
-export class SubmitIncomeComponent implements OnInit {
-  private readonly confirmationService = inject(ConfirmationService);
-
-  ngOnInit(): void {
-    // Same warning as the legacy page: members regularly confused income and expense forms.
-    setTimeout(() =>
-      showAlert(
-        this.confirmationService,
-        '!! Attention !!',
-        "Cette page permet d'enregistrer une <b>recette</b><br/>Pour enregistrer une dépense, utilisez 'Enregistrer une dépense' dans le menu",
-        { acceptLabel: 'Je dépose une recette' },
-      ),
-    );
-  }
+export class SubmitIncomeComponent {
+  readonly canSubmitExpenses = inject(AuthService).can(Permission.Submit_expenses);
 }

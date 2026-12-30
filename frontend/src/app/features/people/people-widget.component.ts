@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -11,18 +12,13 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
+import { ConfirmationService, MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -52,12 +48,15 @@ import {
   TeamsClient,
   Permission,
 } from '../../core/api/api-client';
+import { plural } from '../../core/utils/plural';
+import { Messages } from '../../core/messages.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { askConfirmation } from '../../core/utils/confirm';
 import { downloadFile } from '../../core/utils/files';
-import { plural } from '../mailing/mailing-model';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { MailSelection, MailSelectionStore } from '../mailing/mail-selection.store';
 import { describeAudience, toSelectionFilter } from '../mailing/send/send-model';
 import {
@@ -87,10 +86,9 @@ import { HolderLinkDialogComponent } from './holder-link-dialog.component';
 import { PeopleChecksComponent } from './people-checks.component';
 import { headcountLabel, sortByOrder, toPerson, withAssignments } from './people-model';
 import { TeamAssignments } from './team-assignments';
+import { SearchFieldComponent } from '../../shared/components/search-field.component';
 
 const PAGE_SIZE = 50;
-/** The message that offers to undo "Répartir". */
-const FILL_TOAST = 'teams-filled';
 
 /** Some people (the selection, or one row) and the ids each action would apply to among them. */
 interface ActionTargets {
@@ -133,23 +131,20 @@ function changedMessage({ changed }: InviteesChangedResponse): { summary: string
   selector: 'app-people-widget',
   providers: [TeamAssignments],
   imports: [
+    SearchFieldComponent,
     NgTemplateOutlet,
     RouterLink,
     FormsModule,
     ButtonModule,
     CheckboxModule,
-    IconFieldModule,
-    InputIconModule,
     InputNumberModule,
-    InputTextModule,
     MenuModule,
     MultiSelectModule,
-    ProgressBarModule,
     SelectModule,
     TableModule,
     TagModule,
-    ToastModule,
     TooltipModule,
+    LoadStateComponent,
     InviteeEditDialogComponent,
     InviteeGroupDialogComponent,
     InviteeImportDialogComponent,
@@ -220,7 +215,7 @@ export class PeopleWidgetComponent {
   private readonly teamsClient = inject(TeamsClient);
   private readonly campaignsClient = inject(MailCampaignsClient);
   private readonly inviteesClient = inject(InviteesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly selectionStore = inject(MailSelectionStore);
@@ -228,7 +223,6 @@ export class PeopleWidgetComponent {
 
   readonly plural = plural;
   readonly pageSize = PAGE_SIZE;
-  readonly fillToast = FILL_TOAST;
   /** Sees the invitees and writes to people; others only get the ticket holders and their teams. */
   readonly managesInvitees = computed(
     () =>
@@ -251,7 +245,7 @@ export class PeopleWidgetComponent {
   readonly data = signal<MailContactsResponse | null>(null);
   readonly invitees = signal<InviteesResponse | null>(null);
   readonly teams = signal<TeamResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
 
   readonly status = signal<StatusFilter | null>(null);
   readonly groupFilter = signal<string[]>([]);
@@ -516,11 +510,12 @@ export class PeopleWidgetComponent {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.messages.clearUndo());
     this.references.load();
     if (this.managesInvitees()) {
       this.templatesClient.get_mail_templates().subscribe({
         next: (templates) => this.templates.set(templates),
-        error: (error) => this.error(error),
+        error: (error) => this.messages.error(error),
       });
     }
     // Keyed on the id: the edition object is replaced when the reference data reloads.
@@ -530,7 +525,7 @@ export class PeopleWidgetComponent {
         this.data.set(null);
         this.invitees.set(null);
         this.teams.set([]);
-        this.messageService.clear(FILL_TOAST);
+        this.messages.clearUndo();
         this.openKey.set(null);
         // Back from writing an email: the list is as it was left.
         const left = this.selectionStore.takeListState(edition);
@@ -547,6 +542,7 @@ export class PeopleWidgetComponent {
         this.staffFilter.set(filter.staff);
         this.optionFilter.set(filter.options);
         this.selected.set(left?.selected ?? this.emptySelection);
+        this.state.reset();
         if (edition) this.load();
       });
     });
@@ -663,14 +659,13 @@ export class PeopleWidgetComponent {
   fillTeams(): void {
     const count = this.unassignedCount();
     const several = count > 1;
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Répartir les sans équipe',
       message:
         `${plural(count, 'personne')} sans équipe ${several ? 'seront réparties' : 'sera placée'} au hasard ` +
         `(${plural(this.teams().length, 'équipe')}). Les autres ne changent pas.`,
       icon: 'pi pi-users',
       acceptLabel: 'Répartir',
-      rejectLabel: 'Annuler',
       accept: () => this.fill(),
     });
   }
@@ -681,7 +676,7 @@ export class PeopleWidgetComponent {
         .filter((contact) => contact.attendee_id && !contact.team_id)
         .map((contact) => contact.attendee_id!),
     );
-    this.messageService.clear(FILL_TOAST);
+    this.messages.clearUndo();
     this.assignments.assignRandomly(this.editionId(), false, null, {
       saved: (attendees) => {
         this.showAssignments(attendees);
@@ -690,12 +685,10 @@ export class PeopleWidgetComponent {
             .filter((attendee) => waiting.has(attendee.id) && attendee.team_id)
             .map((attendee) => [attendee.id, attendee.team_id!]),
         );
-        this.messageService.add({
-          key: FILL_TOAST,
-          severity: 'success',
+        this.messages.undoable({
           summary: plural(placed.size, 'personne répartie', 'personnes réparties'),
+          undo: placed.size ? () => this.undoFill(placed) : undefined,
           sticky: true,
-          data: placed,
         });
       },
       failed: () => this.load(),
@@ -703,8 +696,7 @@ export class PeopleWidgetComponent {
   }
 
   /** Takes the people just placed out of their team, except those moved to another one since. */
-  undoFill(placed: ReadonlyMap<string, number>): void {
-    this.messageService.clear(FILL_TOAST);
+  private undoFill(placed: ReadonlyMap<string, number>): void {
     const ids = this.contacts()
       .filter(
         ({ attendee_id, team_id }) => attendee_id && team_id && placed.get(attendee_id) === team_id,
@@ -715,21 +707,19 @@ export class PeopleWidgetComponent {
   }
 
   reshuffleTeams(): void {
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Tout remélanger',
       message:
         'Toutes les personnes avec un billet, staff compris, seront réassignées au hasard. ' +
         'Les équipes actuelles seront perdues. Continuer ?',
-      icon: 'pi pi-exclamation-triangle',
+      danger: true,
       acceptLabel: 'Tout remélanger',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () => this.reshuffle(),
     });
   }
 
   private reshuffle(): void {
-    this.messageService.clear(FILL_TOAST);
+    this.messages.clearUndo();
     this.assignments.assignRandomly(this.editionId(), true, 'Équipes remélangées', {
       saved: (attendees) => this.showAssignments(attendees),
       failed: () => this.load(),
@@ -750,7 +740,7 @@ export class PeopleWidgetComponent {
   private downloadCsv(): void {
     this.attendeesClient.export_attendees_csv(this.editionId()).subscribe({
       next: (file) => downloadFile(file, `participants-${this.edition().name}.csv`),
-      error: (error) => this.error(error),
+      error: (error) => this.messages.error(error),
     });
   }
 
@@ -771,13 +761,11 @@ export class PeopleWidgetComponent {
     const several = inviteeIds.length > 1;
     const [first] = contacts.filter((contact) => contact.invitee_id);
     const who = several ? `${inviteeIds.length} personnes` : first.full_name || first.email;
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Retirer de la liste',
       message: `Retirer ${who} des invités ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,
-      icon: 'pi pi-trash',
+      danger: true,
       acceptLabel: several ? `Retirer ${who}` : 'Retirer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () =>
         this.run(
           this.inviteesClient.delete_invitees(
@@ -995,12 +983,11 @@ export class PeopleWidgetComponent {
           : holders
             ? ` ${plural(holders, 'personne a', 'personnes ont')} un billet : à rembourser dans HelloAsso pour libérer la place.`
             : '';
-      this.confirmationService.confirm({
+      askConfirmation(this.confirmationService, {
         header: 'Ne vient pas',
         message: `${who} ne recevr${inviteeIds.length > 1 ? 'ont' : 'a'} plus aucun email de l'édition.${refund}`,
         icon: 'pi pi-user-minus',
         acceptLabel: 'Confirmer',
-        rejectLabel: 'Annuler',
         accept: () => this.applyState(action, inviteeIds),
       });
       return;
@@ -1038,6 +1025,7 @@ export class PeopleWidgetComponent {
     message: (result: T) => { summary: string; detail?: string },
   ): void {
     if (this.busy()) return;
+    this.messages.clear();
     this.busy.set(true);
     request.subscribe({
       next: (result) => {
@@ -1045,18 +1033,14 @@ export class PeopleWidgetComponent {
         this.grouping.set(null);
         this.selected.set(this.emptySelection);
         const { summary, detail } = message(result);
-        // A detail says what was left aside: it stays longer.
-        this.messageService.add({
-          severity: detail ? 'warn' : 'success',
-          summary,
-          detail,
-          life: detail ? 8000 : 3000,
-        });
+        // A detail says what was left aside.
+        if (detail) this.messages.warn(summary, detail);
+        else this.messages.success(summary);
         this.load();
       },
       error: (error) => {
         this.busy.set(false);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
@@ -1113,7 +1097,6 @@ export class PeopleWidgetComponent {
   load(): void {
     const id = this.editionId();
     if (!id) return;
-    this.loading.set(true);
     const teams = this.teamsClient.get_teams(id);
     const request: Observable<Loaded> = this.managesInvitees()
       ? forkJoin({
@@ -1131,21 +1114,13 @@ export class PeopleWidgetComponent {
             invitees: null,
           })),
         );
-    request.subscribe({
-      next: ({ teams, contacts, invitees }) => {
-        if (this.editionId() !== id) return;
-        this.loading.set(false);
-        this.teams.set(teams);
-        this.data.set(contacts);
-        this.invitees.set(invitees);
-        // Whoever left the list meanwhile is no longer selected.
-        const keys = new Set(contacts.contacts.map((contact) => contact.contact_key));
-        this.selected.update((selected) => new Set([...selected].filter((key) => keys.has(key))));
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error(error);
-      },
+    this.state.run(request, ({ teams, contacts, invitees }) => {
+      this.teams.set(teams);
+      this.data.set(contacts);
+      this.invitees.set(invitees);
+      // Whoever left the list meanwhile is no longer selected.
+      const keys = new Set(contacts.contacts.map((contact) => contact.contact_key));
+      this.selected.update((selected) => new Set([...selected].filter((key) => keys.has(key))));
     });
   }
 
@@ -1153,26 +1128,20 @@ export class PeopleWidgetComponent {
     const edition = this.edition();
     if (!edition) return;
     const count = this.invitedCount();
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Vider la liste des invités',
       message: `Retirer les ${plural(count, 'invité')} de ${this.references.editionLabel(edition.id)} ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,
-      icon: 'pi pi-exclamation-triangle',
+      danger: true,
       acceptLabel: 'Vider la liste',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () =>
         this.inviteesClient.delete_edition_invitees(edition.id).subscribe({
           next: () => this.load(),
-          error: (error) => this.error(error),
+          error: (error) => this.messages.error(error),
         }),
     });
   }
 
   private inviteeOf(contact: MailContactResponse): InviteeResponse | null {
     return contact.invitee_id ? (this.inviteeById().get(contact.invitee_id) ?? null) : null;
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
   }
 }

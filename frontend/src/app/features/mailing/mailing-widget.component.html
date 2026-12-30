@@ -27,56 +27,62 @@
     </div>
   </div>
 
-  <p-table
-    [value]="campaigns()"
-    [loading]="loading() && !campaigns().length"
-    [rowHover]="true"
-    [scrollable]="true"
-    styleClass="text-sm"
-  >
-    <ng-template #header>
-      <tr>
-        <th class="hidden md:table-cell">Date</th>
-        <th>Modèle</th>
-        <th class="hidden md:table-cell">Destinataires</th>
-        <th>Envois</th>
-        <th>Statut</th>
-      </tr>
+  <app-load-state [state]="state" shape="table" (retry)="load()">
+    <ng-template>
+      <p-table
+        [value]="campaigns()"
+        [rowHover]="true"
+        [scrollable]="true"
+        styleClass="text-sm"
+        [stripedRows]="true"
+      >
+        <ng-template #header>
+          <tr>
+            <th class="hidden md:table-cell">Date</th>
+            <th>Modèle</th>
+            <th class="hidden md:table-cell">Destinataires</th>
+            <th>Envois</th>
+            <th>Statut</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-campaign>
+          @let status = statusOf(campaign);
+          <tr class="cursor-pointer" (click)="open(campaign)">
+            <td class="hidden md:table-cell white-space-nowrap">
+              {{ createdAt(campaign) | date: 'dd/MM/yyyy à HH:mm' }}
+            </td>
+            <td>
+              {{ campaign.template_name }}
+              @if (campaign.pass_number > 1) {
+                <p-tag
+                  [value]="'Passage ' + campaign.pass_number"
+                  severity="secondary"
+                  styleClass="ml-1"
+                />
+              }
+              <!-- On phones the date and audience columns fold in under the template. -->
+              <div class="md:hidden text-xs text-color-secondary mt-1">
+                {{ createdAt(campaign) | date: 'dd/MM/yyyy à HH:mm' }} · {{ audienceOf(campaign) }}
+              </div>
+            </td>
+            <td class="hidden md:table-cell text-color-secondary">{{ audienceOf(campaign) }}</td>
+            <td class="white-space-nowrap">
+              {{ campaign.counts.sent }} / {{ campaign.counts.total }}
+              @if (campaign.counts.failed) {
+                <span class="text-red-500 ml-1"
+                  >· {{ plural(campaign.counts.failed, 'échec') }}</span
+                >
+              }
+            </td>
+            <td><p-tag [value]="status.label" [severity]="status.severity" /></td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="5" class="empty-message">Aucun envoi pour l'instant.</td>
+          </tr>
+        </ng-template>
+      </p-table>
     </ng-template>
-    <ng-template #body let-campaign>
-      @let status = statusOf(campaign);
-      <tr class="cursor-pointer" (click)="open(campaign)">
-        <td class="hidden md:table-cell white-space-nowrap">
-          {{ createdAt(campaign) | date: 'dd/MM/yyyy HH:mm' }}
-        </td>
-        <td>
-          {{ campaign.template_name }}
-          @if (campaign.pass_number > 1) {
-            <p-tag
-              [value]="'Passage ' + campaign.pass_number"
-              severity="secondary"
-              styleClass="ml-1"
-            />
-          }
-          <!-- On phones the date and audience columns fold in under the template. -->
-          <div class="md:hidden text-xs text-color-secondary mt-1">
-            {{ createdAt(campaign) | date: 'dd/MM HH:mm' }} · {{ audienceOf(campaign) }}
-          </div>
-        </td>
-        <td class="hidden md:table-cell text-color-secondary">{{ audienceOf(campaign) }}</td>
-        <td class="white-space-nowrap">
-          {{ campaign.counts.sent }} / {{ campaign.counts.total }}
-          @if (campaign.counts.failed) {
-            <span class="text-red-500 ml-1">· {{ campaign.counts.failed }} échec(s)</span>
-          }
-        </td>
-        <td><p-tag [value]="status.label" [severity]="status.severity" /></td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="5" class="font-italic text-color-secondary">Aucun envoi pour l'instant.</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  </app-load-state>
 </div>

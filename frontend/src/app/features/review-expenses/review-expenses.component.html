@@ -15,7 +15,7 @@
           [compact]="split || layout.isMobile()"
           [height]="split ? 'max(20rem, calc(100dvh - 19rem))' : 'max(20rem, calc(100dvh - 17rem))'"
           [proofs]="queue.proofs()"
-          [loading]="queue.loading()"
+          [state]="queue.state"
           [selected]="queue.selected()"
           (select)="open($event)"
           (details)="open($event)"
@@ -39,8 +39,8 @@
           />
         } @else {
           <div class="workspace__empty">
-            @if (queue.selectedId() !== null && queue.loading()) {
-              <p-progress-spinner />
+            @if (queue.selectedId() !== null && queue.state.loading()) {
+              <p-skeleton width="100%" height="24rem" />
             } @else {
               <i class="pi pi-file text-4xl mb-3"></i>
               <span>Sélectionnez une dépense dans la liste pour la vérifier.</span>
@@ -51,30 +51,6 @@
     }
   </div>
 </app-page-frame>
-
-<!-- Decision toasts, with « Annuler » to put the proof back as it was. -->
-<p-toast key="review" position="bottom-center">
-  <ng-template #message let-message>
-    <div class="flex align-items-center gap-3 w-full">
-      <i class="pi pi-check-circle text-xl"></i>
-      <div class="flex-1 min-w-0">
-        <div class="font-semibold">{{ message.summary }}</div>
-        <div class="text-sm white-space-nowrap overflow-hidden text-overflow-ellipsis">
-          {{ message.detail }}
-        </div>
-      </div>
-      @if (message.data) {
-        <p-button
-          label="Annuler"
-          icon="pi pi-undo"
-          size="small"
-          severity="secondary"
-          (onClick)="undo(message.data, 'review')"
-        />
-      }
-    </div>
-  </ng-template>
-</p-toast>
 
 <!-- The review's own top bar where it replaces the list: back, what it is, how much. -->
 <ng-template #detailBar>

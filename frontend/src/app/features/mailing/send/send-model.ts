@@ -1,6 +1,6 @@
 import { AudienceKind, RecipientFilterDto, StaffFilter } from '../../../core/api/api-client';
+import { plural } from '../../../core/utils/plural';
 import { STATUS_FILTER_LABEL, statusFilterOf } from '../contacts/contacts-model';
-import { plural } from '../mailing-model';
 
 /** Audiences of campaigns sent before the invite list chose recipients (still shown on them). */
 const AUDIENCE_LABEL: Record<AudienceKind, string> = {

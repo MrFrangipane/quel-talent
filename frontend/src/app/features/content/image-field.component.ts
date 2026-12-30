@@ -1,9 +1,8 @@
 import { Component, inject, input, model, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 
 import { MediaClient } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
 import { MediaLibraryDialogComponent } from '../media/media-library-dialog.component';
 
 /** An image dropped, uploaded or picked in the edition's library. Its address is never shown. */
@@ -39,7 +38,7 @@ import { MediaLibraryDialogComponent } from '../media/media-library-dialog.compo
 })
 export class ImageFieldComponent {
   private readonly client = inject(MediaClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly label = input.required<string>();
   readonly editionId = input.required<number>();
@@ -63,19 +62,11 @@ export class ImageFieldComponent {
       next: (added) => {
         this.uploading.set(false);
         if (added.is_image) this.value.set(added.url);
-        else
-          this.messageService.add({
-            severity: 'error',
-            summary: "Ce fichier n'est pas une image",
-          });
+        else this.messages.error("Ce fichier n'est pas une image");
       },
       error: (error) => {
         this.uploading.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: apiErrorMessage(error),
-          detail: file.name,
-        });
+        this.messages.error(error, { detail: file.name });
       },
     });
   }

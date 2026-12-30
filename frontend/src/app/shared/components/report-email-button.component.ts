@@ -1,9 +1,8 @@
 import { Component, inject, input, output, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 
 import { ExpenseReportsClient } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
 
 /** « Renvoyer l'email »: sends an expense report again to the organization and the member. */
 @Component({
@@ -23,7 +22,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 })
 export class ReportEmailButtonComponent {
   private readonly client = inject(ExpenseReportsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly reportId = input.required<number>();
   readonly sent = output<void>();
@@ -34,16 +33,12 @@ export class ReportEmailButtonComponent {
     this.client.send_expense_report_email(this.reportId()).subscribe({
       next: (response) => {
         this.sending.set(false);
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Note de frais envoyée',
-          detail: response.target_emails.join(', '),
-        });
+        this.messages.success('Note de frais envoyée', response.target_emails.join(', '));
         this.sent.emit();
       },
       error: (error) => {
         this.sending.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

@@ -5,13 +5,6 @@
   padding: 1rem;
 }
 
-/* Four tiles in a row on wide screens, 2 × 2 on phones. */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 0.75rem;
-}
-
 .note {
   color: var(--p-text-muted-color);
   font-size: 0.8rem;

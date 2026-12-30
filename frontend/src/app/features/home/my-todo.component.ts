@@ -38,7 +38,9 @@ export interface TaskTick {
           }
         </section>
       } @empty {
-        <p class="m-0 text-color-secondary">{{ emptyMessage() }}</p>
+        @if (tasks() && missions()) {
+          <p class="m-0 text-color-secondary">{{ emptyMessage() }}</p>
+        }
       }
       @if (done().length) {
         <details>

@@ -10,6 +10,36 @@ body {
   color: var(--p-text-color);
 }
 
+// Room is kept for the scrollbar: the page does not move sideways when content makes it scroll.
+html {
+  scrollbar-gutter: stable;
+}
+
+// PrimeNG makes up for the scrollbar an open dialog hides: with its room kept, that would move
+// the page.
+.p-overflow-hidden {
+  padding-right: 0 !important;
+}
+
+// Phones: messages are wider than the screen by default.
+.p-toast {
+  max-width: calc(100vw - 1.5rem);
+}
+
+// What a list says when it has nothing to show, on a `<td>`, a `<p>`…
+.empty-message {
+  margin: 0;
+  color: var(--p-text-muted-color);
+}
+
+// Amounts and counts in a table: on the right, digits under one another.
+.p-datatable th.num,
+.p-datatable td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 a {
   color: var(--p-primary-color);
 }
@@ -33,46 +63,52 @@ a {
   min-width: 0;
 }
 
-// Task dialogs (long forms, proofs, tables): full screen on phones, a centred window from
-// tablet up. Confirmations and short forms keep PrimeNG's default window.
-// Usage: styleClass="phone-fullscreen phone-fullscreen--lg" (no [style] width / [breakpoints],
-// which would override these widths inline).
-.p-dialog.phone-fullscreen {
+// Dialog sizes, set by the `appDialog` directive: full screen on phones (but for `window`), a
+// centred window from tablet up.
+.p-dialog.app-dialog {
   width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
   border-radius: 0;
 }
 
+.p-dialog.app-dialog--window {
+  width: min(26rem, 95vw);
+  height: auto;
+  max-height: 90%;
+  border-radius: var(--p-dialog-border-radius);
+}
+
 @media (min-width: 768px) {
-  .p-dialog.phone-fullscreen {
+  .p-dialog.app-dialog {
     width: min(40rem, 95vw);
     height: auto;
     max-height: 90%;
     border-radius: var(--p-dialog-border-radius);
   }
 
-  .p-dialog.phone-fullscreen--md {
+  .p-dialog.app-dialog--window,
+  .p-dialog.app-dialog--sm {
     width: min(26rem, 95vw);
   }
 
-  .p-dialog.phone-fullscreen--xl {
+  .p-dialog.app-dialog--lg {
     width: min(60rem, 95vw);
   }
 
-  .p-dialog.phone-fullscreen--xxl {
+  .p-dialog.app-dialog--xl {
     width: min(80rem, 95vw);
   }
 
   // Proof editors: a form-sized window, widened to put the document beside the form when there is
   // room (same breakpoint as LayoutService.isWide).
-  .p-dialog.phone-fullscreen--proof {
+  .p-dialog.app-dialog--proof {
     width: min(26rem, 95vw);
   }
 }
 
 @media (min-width: 1200px) {
-  .p-dialog.phone-fullscreen--proof {
+  .p-dialog.app-dialog--proof {
     width: min(75rem, 95vw);
   }
 }

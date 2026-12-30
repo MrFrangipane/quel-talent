@@ -12,6 +12,7 @@ event budgets, HelloAsso ticket sales, attendee teams, public questionnaires and
 | Read | To |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | Find your way in the code, add a feature |
+| [`docs/ui-guidelines.md`](docs/ui-guidelines.md) | Keep pages, dialogs and messages consistent |
 | [`docs/deploy.md`](docs/deploy.md) | Install on a server, update, release |
 | [`docs/restore.md`](docs/restore.md) | Back up, restore, import the legacy app's data |
 

@@ -5,20 +5,18 @@ import { LayoutService } from '../../core/layout.service';
 import { ProofImageComponent } from './proof-image.component';
 import { ProofOriginalButtonComponent } from './proof-original-button.component';
 import { ProofViewerComponent } from './proof-viewer.component';
-import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
-import { BackClosesDialogDirective } from '../directives/back-closes-dialog.directive';
+import { DialogDirective } from '../directives/dialog.directive';
 
 /**
  * Layout of a proof editor: the form (projected) and its proof.
  * - Wide screens: form on the left, the pan/zoom viewer on the right, to check while typing.
  * - Otherwise: form, then a thumbnail that opens the viewer full screen.
- * Both offer the original file in a new tab. Host dialogs use `phone-fullscreen--proof`.
+ * Both offer the original file in a new tab. Host dialogs use `appDialog="proof"`.
  */
 @Component({
   selector: 'app-proof-editor-frame',
   imports: [
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogDirective,
     DialogModule,
     ProofImageComponent,
     ProofOriginalButtonComponent,

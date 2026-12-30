@@ -5,6 +5,7 @@ import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { Observable } from 'rxjs';
+import { LoadStateComponent } from '../../../../shared/components/load-state.component';
 
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { CardTexts, EditableCard } from '../shared/editable-card';
@@ -24,6 +25,7 @@ interface IconItemForm {
     ButtonModule,
     CardModule,
     InputTextModule,
+    LoadStateComponent,
     TableModule,
     EditDialogComponent,
     IconPickerComponent,
@@ -33,32 +35,46 @@ interface IconItemForm {
       <div class="flex justify-content-end mb-3">
         <p-button [label]="labels().new" icon="pi pi-plus" size="small" (onClick)="openNew()" />
       </div>
-      <p-table [value]="items()" [loading]="loading()" [stripedRows]="true">
-        <ng-template #header>
-          <tr>
-            <th style="width: 4rem">Icône</th>
-            <th>Nom</th>
-            <th style="width: 4rem"></th>
-          </tr>
+      <app-load-state [state]="state" shape="table" (retry)="load()">
+        <ng-template>
+          <p-table [value]="items()" [stripedRows]="true" [scrollable]="true" styleClass="text-sm">
+            <ng-template #header>
+              <tr>
+                <th style="width: 4rem">Icône</th>
+                <th>Nom</th>
+                <th style="width: 4rem"></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-item>
+              <tr>
+                <td><i class="pi {{ item.icon }}"></i></td>
+                <td>{{ item.name }}</td>
+                <td>
+                  <p-button
+                    [ariaLabel]="'Modifier ' + item.name"
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    [text]="true"
+                    [rounded]="true"
+                    (onClick)="openEdit(item)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="3" class="empty-message">{{ labels().empty }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
         </ng-template>
-        <ng-template #body let-item>
-          <tr>
-            <td><i class="pi {{ item.icon }}"></i></td>
-            <td>{{ item.name }}</td>
-            <td><p-button icon="pi pi-pencil" [text]="true" (onClick)="openEdit(item)" /></td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="3">{{ labels().empty }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
+      </app-load-state>
     </p-card>
 
     <app-edit-dialog
       [header]="editing() ? labels().edit : labels().new"
       [(visible)]="dialogVisible"
+      [unsavedChanges]="snapshot.changed()"
       [saving]="saving()"
       [valid]="!!form().name.trim()"
       (save)="save()"

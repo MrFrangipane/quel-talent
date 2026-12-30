@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
 import { IftaLabelModule } from 'primeng/iftalabel';
@@ -24,9 +24,10 @@ import {
   Permission,
   UpdateExpenseProofRequest,
 } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { confirmDelete } from '../../core/utils/confirm';
 import { ExpenseProofForm } from './expense-proof-form';
 import { IconSelectComponent } from './icon-select.component';
 import { ProofEditorActionsComponent } from './proof-editor-actions.component';
@@ -59,7 +60,8 @@ export class ProofEditorComponent {
   readonly auth = inject(AuthService);
   readonly Permission = Permission;
   private readonly client = inject(ExpenseProofsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly proof = input.required<ExpenseProofResponse>();
   readonly saved = output<ExpenseProofResponse>();
@@ -99,33 +101,32 @@ export class ProofEditorComponent {
   }
 
   save(): void {
-    this.run(
-      this.client.update_expense_proof(this.proof().id, this.updateRequest()),
-      'Dépense mise à jour',
-    );
+    this.run(this.client.update_expense_proof(this.proof().id, this.updateRequest()));
   }
 
   toggleDeleted(): void {
-    const id = this.proof().id;
-    this.run(
-      this.proof().is_deleted
-        ? this.client.restore_expense_proof(id)
-        : this.client.mark_expense_proof_deleted(id),
-      this.proof().is_deleted ? 'Dépense restaurée' : 'Dépense marquée comme supprimée',
-    );
+    const proof = this.proof();
+    if (proof.is_deleted) {
+      this.run(this.client.restore_expense_proof(proof.id));
+      return;
+    }
+    confirmDelete(this.confirmationService, {
+      header: 'Supprimer la dépense',
+      message: `Supprimer « ${proof.description} » ? Elle pourra être restaurée.`,
+      accept: () => this.run(this.client.mark_expense_proof_deleted(proof.id)),
+    });
   }
 
-  private run(request: Observable<ExpenseProofResponse>, success: string): void {
+  private run(request: Observable<ExpenseProofResponse>): void {
     this.saving.set(true);
     request.subscribe({
       next: (proof) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'success', summary: success });
         this.saved.emit(proof);
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

@@ -1,4 +1,5 @@
-<p-toast position="top-center" />
+<p-toast [key]="mainToast" position="top-center" />
+<app-undo-toast />
 <p-confirmdialog />
 <app-profile-dialog />
 
@@ -120,7 +121,8 @@
   [draggable]="false"
   [visible]="current.pickerVisible()"
   (visibleChange)="current.pickerVisible.set($event)"
-  [style]="{ width: 'min(24rem, 95vw)' }"
+  styleClass="app-dialog app-dialog--window"
+  [focusOnShow]="focusOnShow"
 >
   <app-edition-selector
     [event]="current.event()"

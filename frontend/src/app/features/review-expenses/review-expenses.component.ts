@@ -12,17 +12,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { ToastModule } from 'primeng/toast';
+import { SkeletonModule } from 'primeng/skeleton';
 
 import { ExpenseProofResponse } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { LayoutService } from '../../core/layout.service';
 import { PageHeaderService } from '../../core/page-header.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { showAlert } from '../../core/utils/alert';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { confirmDiscard as askDiscard } from '../../core/utils/confirm';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { ProofTableComponent } from '../../shared/components/proof-table.component';
 import { ReportGeneratorComponent } from './report-generator.component';
@@ -44,8 +43,7 @@ interface UndoData {
   imports: [
     CurrencyPipe,
     ButtonModule,
-    ProgressSpinnerModule,
-    ToastModule,
+    SkeletonModule,
     PageFrameComponent,
     ProofTableComponent,
     ReportGeneratorComponent,
@@ -60,7 +58,7 @@ export class ReviewExpensesComponent implements OnInit {
   readonly store = inject(ReferenceDataStore);
   readonly layout = inject(LayoutService);
   readonly queue = inject(ReviewQueue);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -81,7 +79,10 @@ export class ReviewExpensesComponent implements OnInit {
         !this.layout.isSplit() && this.queue.selected() ? (this.detailBar() ?? null) : null;
       this.header.bar.set(bar);
     });
-    inject(DestroyRef).onDestroy(() => this.header.bar.set(null));
+    inject(DestroyRef).onDestroy(() => {
+      this.header.bar.set(null);
+      this.messages.clearUndo();
+    });
 
     this.route.queryParamMap
       .pipe(takeUntilDestroyed())
@@ -150,20 +151,14 @@ export class ReviewExpensesComponent implements OnInit {
       proceed();
       return;
     }
-    this.confirmationService.confirm({
-      header: 'Modifications non enregistrées',
-      message: 'Abandonner les modifications de cette dépense ?',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Abandonner',
-      rejectLabel: 'Continuer la modification',
-      acceptButtonProps: { severity: 'danger' },
-      rejectButtonProps: { severity: 'secondary', outlined: true },
-      accept: () => {
+    askDiscard(
+      this.confirmationService,
+      () => {
         this.panel()?.editor()?.reset();
         proceed();
       },
-      reject: cancel,
-    });
+      cancel,
+    );
   }
 
   move(offset: number): void {
@@ -180,8 +175,7 @@ export class ReviewExpensesComponent implements OnInit {
       return;
     }
     if (dirty && !editor?.valid()) {
-      showAlert(
-        this.confirmationService,
+      this.messages.warn(
         'Détails incomplets',
         'Complétez ou annulez les modifications avant de décider.',
       );
@@ -194,25 +188,23 @@ export class ReviewExpensesComponent implements OnInit {
     // Where to go next is decided before the list changes (the proof may leave the filter).
     const next = this.queue.neighbour(1);
 
+    this.messages.clear();
     this.reviewing.set(true);
     this.queue
       .review(proof.id, { stateId: state.id, comment }, dirty ? editor!.updateRequest() : undefined)
       .subscribe({
         next: (updated) => {
           this.reviewing.set(false);
-          this.messageService.add({
-            key: 'review',
-            severity: 'success',
+          this.messages.undoable({
             summary: `${state.name}${dirty ? ' (avec corrections)' : ''}`,
             detail: updated.description,
-            life: 6000,
-            data: undoable ? before : null,
+            undo: undoable ? () => this.undo(before) : undefined,
           });
           this.advance(next);
         },
         error: (error) => {
           this.reviewing.set(false);
-          showAlert(this.confirmationService, 'Echec', apiErrorMessage(error));
+          this.messages.error(error);
         },
       });
   }
@@ -222,19 +214,18 @@ export class ReviewExpensesComponent implements OnInit {
     if (next) {
       this.moveTo(next);
     } else {
-      this.messageService.add({ severity: 'info', summary: 'Fin de la liste' });
+      this.messages.info('Fin de la liste');
     }
   }
 
-  /** The toast's « Annuler »: puts the state and comment back, and returns to that proof. */
-  undo(data: UndoData, messageKey: string): void {
-    this.messageService.clear(messageKey);
+  /** « Annuler » after a decision: puts the state and comment back, and returns to that proof. */
+  private undo(data: UndoData): void {
     this.queue.review(data.proofId, data).subscribe({
       next: (restored) => {
         this.confirmDiscard(() => this.moveTo(restored));
-        this.messageService.add({ severity: 'info', summary: 'Décision annulée' });
+        this.messages.info('Décision annulée');
       },
-      error: (error) => showAlert(this.confirmationService, 'Echec', apiErrorMessage(error)),
+      error: (error) => this.messages.error(error),
     });
   }
 }

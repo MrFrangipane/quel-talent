@@ -10,7 +10,6 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -22,7 +21,9 @@ import {
   EditionResponse,
   TeamsClient,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { plural } from '../../core/utils/plural';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { MailSenderBadgeComponent } from './mail-sender-badge.component';
 import { CAMPAIGN_STATUS, fromApiDateTime, isCampaignActive } from './mailing-model';
 import { describeAudience } from './send/send-model';
@@ -36,6 +37,7 @@ const REFRESH_MS = 5000;
     DatePipe,
     RouterLink,
     ButtonModule,
+    LoadStateComponent,
     MailSenderBadgeComponent,
     TableModule,
     TagModule,
@@ -44,6 +46,7 @@ const REFRESH_MS = 5000;
   templateUrl: './mailing-widget.component.html',
 })
 export class MailingWidgetComponent implements OnDestroy {
+  readonly plural = plural;
   readonly edition = input.required<EditionResponse>();
   private readonly editionId = computed(() => this.edition().id);
   readonly inviteesParams = computed(() => ({
@@ -52,18 +55,16 @@ export class MailingWidgetComponent implements OnDestroy {
   }));
   private readonly client = inject(MailCampaignsClient);
   private readonly teamsClient = inject(TeamsClient);
-  private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
 
   readonly campaigns = signal<MailCampaignResponse[]>([]);
   /** Team names, to say which teams a campaign was for. */
   private readonly teamNames = signal<ReadonlyMap<number, string>>(new Map());
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   private readonly anyActive = computed(() =>
     this.campaigns().some((c) => isCampaignActive(c.status)),
   );
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private destroyed = false;
 
   constructor() {
     // Keyed on the id: the edition object is replaced when the reference data reloads.
@@ -72,6 +73,7 @@ export class MailingWidgetComponent implements OnDestroy {
       untracked(() => {
         this.campaigns.set([]);
         this.teamNames.set(new Map());
+        this.state.reset();
         this.load();
         this.loadTeams();
       });
@@ -79,7 +81,6 @@ export class MailingWidgetComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.destroyed = true;
     clearTimeout(this.timer);
   }
 
@@ -99,21 +100,18 @@ export class MailingWidgetComponent implements OnDestroy {
     this.router.navigate(['/mailing/campaigns', campaign.id]);
   }
 
-  private load(): void {
-    this.loading.set(true);
-    const editionId = this.edition().id;
-    this.client.get_mail_campaigns().subscribe({
-      next: (campaigns) => {
-        if (this.edition().id !== editionId) return;
+  /** `quiet`: the page refreshes itself, the user did not ask for it. */
+  load(quiet = false): void {
+    clearTimeout(this.timer);
+    const editionId = this.editionId();
+    this.state.run(
+      this.client.get_mail_campaigns(),
+      (campaigns) => {
         this.campaigns.set(campaigns.filter((c) => c.edition_id === editionId));
-        this.loading.set(false);
         this.scheduleRefresh();
       },
-      error: (error) => {
-        this.loading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
-    });
+      { quiet },
+    );
   }
 
   private loadTeams(): void {
@@ -130,8 +128,8 @@ export class MailingWidgetComponent implements OnDestroy {
 
   private scheduleRefresh(): void {
     clearTimeout(this.timer);
-    if (this.anyActive() && !this.destroyed) {
-      this.timer = setTimeout(() => this.load(), REFRESH_MS);
+    if (this.anyActive()) {
+      this.timer = setTimeout(() => this.load(true), REFRESH_MS);
     }
   }
 }

@@ -1,18 +1,15 @@
 <p-dialog
+  appDialog="xl"
   [header]="isTeam() ? 'Équipe' : 'Édition'"
-  [modal]="true"
-  [draggable]="false"
   [visible]="!!sheet()"
   (visibleChange)="!$event && sheet.set(null)"
-  appBackCloses
   [unsavedChanges]="dirty()"
-  styleClass="phone-fullscreen"
-  [style]="{ width: '72rem', maxWidth: '96vw' }"
   [focusOnShow]="false"
 >
   @if (sheet(); as opened) {
     <!-- A file dropped beside an image must not replace the page. -->
     <form
+      id="sheet-form"
       class="grid"
       (ngSubmit)="save()"
       (dragover)="$event.preventDefault()"
@@ -124,18 +121,25 @@
 
       <div class="col-12 lg:col-5 flex flex-column gap-2 preview">
         <span class="text-sm font-semibold">Aperçu dans un email</span>
-        @if (preview(); as mail) {
-          @if (mail.errors.length) {
-            <p-message severity="warn" styleClass="w-full">
-              Le modèle qui sert d'aperçu ne peut pas être affiché. Votre fiche n'est pas en cause :
-              prévenez la personne qui gère les modèles.
-            </p-message>
-          } @else {
-            <app-mail-frame [html]="mail.html" height="32rem" />
-          }
-        } @else {
-          <span class="text-sm font-italic text-color-secondary">Chargement…</span>
+        @if (problem() && !previewState.loaded()) {
+          <span class="text-sm font-italic text-color-secondary"
+            >Corrigez la fiche pour voir l'aperçu.</span
+          >
         }
+        <app-load-state [state]="previewState" shape="block" (retry)="loadPreview()">
+          <ng-template>
+            @if (preview(); as mail) {
+              @if (mail.errors.length) {
+                <p-message severity="warn" styleClass="w-full">
+                  Le modèle qui sert d'aperçu ne peut pas être affiché. Votre fiche n'est pas en
+                  cause : prévenez la personne qui gère les modèles.
+                </p-message>
+              } @else {
+                <app-mail-frame [html]="mail.html" height="32rem" />
+              }
+            }
+          </ng-template>
+        </app-load-state>
       </div>
 
       <div class="col-12 flex flex-column gap-2">
@@ -144,34 +148,16 @@
         } @else if (missing().length) {
           <small class="text-color-secondary">À compléter : {{ missing().join(', ') }}</small>
         }
-        <div class="flex flex-wrap justify-content-between gap-2">
-          @if (isTeam()) {
-            <p-button
-              label="Supprimer l'équipe"
-              icon="pi pi-trash"
-              severity="danger"
-              [text]="true"
-              (onClick)="remove()"
-            />
-          } @else {
-            <span></span>
-          }
-          <div class="flex gap-2">
-            <p-button
-              label="Annuler"
-              severity="secondary"
-              [text]="true"
-              (onClick)="sheet.set(null)"
-            />
-            <p-button
-              type="submit"
-              label="Enregistrer"
-              [disabled]="!!problem() || uploads() > 0"
-              [loading]="saving()"
-            />
-          </div>
-        </div>
       </div>
     </form>
   }
+  <ng-template #footer>
+    <app-dialog-footer
+      form="sheet-form"
+      [deleteLabel]="isTeam() ? 'Supprimer' : ''"
+      (delete)="remove()"
+      [saving]="saving()"
+      [disabled]="!!problem() || uploads() > 0"
+    />
+  </ng-template>
 </p-dialog>

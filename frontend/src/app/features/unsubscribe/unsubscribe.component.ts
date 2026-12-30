@@ -2,15 +2,16 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
-import { ProgressBarModule } from 'primeng/progressbar';
 
 import { PublicUnsubscribeClient, UnsubscribeResponse } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 
 /** The page an email's "Ne plus recevoir ces emails" link opens: no account, one button. */
 @Component({
   selector: 'app-unsubscribe',
-  imports: [ButtonModule, CardModule, MessageModule, ProgressBarModule],
+  imports: [ButtonModule, CardModule, LoadStateComponent, MessageModule],
   template: `
     <div class="unsubscribe-page">
       <p-card [style]="{ width: '100%', maxWidth: '32rem' }">
@@ -18,28 +19,36 @@ import { apiErrorMessage } from '../../core/utils/api-error';
           <img src="logo.png" alt="" style="height: 5rem" />
           <h1 class="text-primary text-2xl font-bold m-0">Quel Talent !</h1>
 
-          @if (loading()) {
-            <p-progress-bar mode="indeterminate" class="w-full" [style]="{ height: '6px' }" />
-          } @else if (error()) {
-            <p-message severity="error" [text]="error()!" styleClass="w-full" />
-          } @else if (state(); as state) {
-            @if (state.unsubscribed) {
-              <p-message severity="success" styleClass="w-full">
-                C'est fait : {{ state.email_masked }} ne recevra plus nos emails.
-              </p-message>
-            } @else {
-              <p class="m-0">
-                Ne plus recevoir les emails de Quel Talent ! à
-                <strong>{{ state.email_masked }}</strong> ?
-              </p>
-              <p-button
-                label="Me désinscrire"
-                icon="pi pi-ban"
-                [loading]="saving()"
-                (onClick)="confirm()"
-              />
-            }
-          }
+          <app-load-state
+            class="flex flex-column align-items-center gap-3 w-full"
+            [state]="loadState"
+            shape="text"
+            (retry)="load()"
+          >
+            <ng-template>
+              @if (error()) {
+                <p-message severity="error" [text]="error()!" styleClass="w-full" />
+              }
+              @if (state(); as state) {
+                @if (state.unsubscribed) {
+                  <p-message severity="success" styleClass="w-full">
+                    C'est fait : {{ state.email_masked }} ne recevra plus nos emails.
+                  </p-message>
+                } @else {
+                  <p class="m-0">
+                    Ne plus recevoir les emails de Quel Talent ! à
+                    <strong>{{ state.email_masked }}</strong> ?
+                  </p>
+                  <p-button
+                    label="Me désinscrire"
+                    icon="pi pi-ban"
+                    [loading]="saving()"
+                    (onClick)="confirm()"
+                  />
+                }
+              }
+            </ng-template>
+          </app-load-state>
         </div>
       </p-card>
     </div>
@@ -62,25 +71,22 @@ export class UnsubscribeComponent implements OnInit {
   readonly token = input.required<string>();
 
   readonly state = signal<UnsubscribeResponse | null>(null);
-  readonly loading = signal(true);
+  readonly loadState = new LoadState();
   readonly saving = signal(false);
+  /** Of the button. */
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.client.get_unsubscribe(this.token()).subscribe({
-      next: (state) => {
-        this.loading.set(false);
-        this.state.set(state);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error.set(apiErrorMessage(error));
-      },
-    });
+    this.load();
+  }
+
+  load(): void {
+    this.loadState.run(this.client.get_unsubscribe(this.token()), (state) => this.state.set(state));
   }
 
   confirm(): void {
     this.saving.set(true);
+    this.error.set(null);
     this.client.unsubscribe(this.token()).subscribe({
       next: (state) => {
         this.saving.set(false);

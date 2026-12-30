@@ -1,28 +1,22 @@
 <p-dialog
+  appDialog="lg"
+  [unsavedChanges]="snapshot.changed()"
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
-  [modal]="true"
   [header]="
     survey()?.slug
       ? 'Modifier le questionnaire \'' + survey()?.slug + '\''
       : 'Nouveau questionnaire'
   "
-  appBackCloses
-  styleClass="phone-fullscreen phone-fullscreen--xl"
 >
   <div class="flex flex-column gap-3">
     <label class="flex flex-column gap-1">
-      <span class="text-sm font-medium">Slug</span>
-      <input
-        pInputText
-        [(ngModel)]="slug"
-        [disabled]="!!survey()"
-        placeholder="summer-event-feedback"
-      />
+      <span class="text-sm font-medium">Identifiant (dans l'adresse du questionnaire)</span>
+      <input pInputText [(ngModel)]="slug" [disabled]="!!survey()" placeholder="avis-soiree-ete" />
     </label>
     <label class="flex flex-column gap-1">
       <span class="text-sm font-medium">Titre</span>
-      <input pInputText [(ngModel)]="title" placeholder="Summer Event Feedback" />
+      <input pInputText [(ngModel)]="title" placeholder="Votre avis sur la soirée" />
     </label>
     <label class="flex flex-column gap-1">
       <span class="text-sm font-medium">JSON</span>
@@ -37,27 +31,21 @@
     @if (error()) {
       <p class="m-0 text-sm text-red-500">{{ error() }}</p>
     }
-    <div class="flex flex-wrap justify-content-end gap-2">
+  </div>
+  <ng-template #footer>
+    <app-dialog-footer
+      [saveLabel]="survey()?.slug ? 'Enregistrer' : 'Créer'"
+      [saving]="saving()"
+      [disabled]="!slug.trim() || !title.trim()"
+      (save)="save()"
+    >
       <p-button
         label="Formater JSON"
         icon="pi pi-code"
         severity="secondary"
+        [text]="true"
         (onClick)="formatJson()"
       />
-      <p-button
-        label="Annuler"
-        icon="pi pi-times"
-        severity="secondary"
-        [disabled]="saving()"
-        (onClick)="visible.set(false)"
-      />
-      <p-button
-        [label]="survey()?.slug ? 'Enregistrer' : 'Créer'"
-        [icon]="survey()?.slug ? 'pi pi-save' : 'pi pi-plus'"
-        [loading]="saving()"
-        [disabled]="!slug.trim() || !title.trim()"
-        (onClick)="save()"
-      />
-    </div>
-  </div>
+    </app-dialog-footer>
+  </ng-template>
 </p-dialog>

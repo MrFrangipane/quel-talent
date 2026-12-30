@@ -1,15 +1,14 @@
 <p-dialog
+  appDialog="sm"
+  [unsavedChanges]="!!form() && snapshot.changed()"
   [header]="
     form() ? (form()!.id === null ? 'Nouveau bénévole' : 'Modifier le bénévole') : 'Bénévoles'
   "
-  [modal]="true"
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
-  appBackCloses
-  styleClass="phone-fullscreen phone-fullscreen--md"
 >
   @if (form(); as form) {
-    <form class="flex flex-column gap-3" (ngSubmit)="save()">
+    <form id="volunteer-form" class="flex flex-column gap-3" (ngSubmit)="save()">
       <label class="flex flex-column gap-1">
         <span>Nom</span>
         <input
@@ -71,33 +70,14 @@
           </label>
         </div>
       }
-      <div class="flex justify-content-end gap-2">
-        <p-button
-          type="button"
-          label="Annuler"
-          severity="secondary"
-          [text]="true"
-          (onClick)="this.form.set(null)"
-        />
-        <p-button
-          type="submit"
-          label="Enregistrer"
-          [disabled]="!form.name.trim()"
-          [loading]="saving()"
-        />
-      </div>
     </form>
   } @else {
     <div class="flex flex-column gap-3">
       <div class="flex gap-2">
-        <input
-          pInputText
-          type="search"
+        <app-search-field
           class="flex-1 min-w-0"
-          placeholder="Rechercher"
-          aria-label="Rechercher un bénévole"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
+          ariaLabel="Rechercher un bénévole"
+          [(value)]="search"
         />
         <p-button label="Ajouter" icon="pi pi-plus" (onClick)="add()" />
       </div>
@@ -127,10 +107,10 @@
             />
           </li>
         } @empty {
-          <li class="text-sm text-color-secondary">
+          <li class="empty-message">
             {{
               volunteers().length
-                ? 'Aucun bénévole ne porte ce nom.'
+                ? 'Aucun bénévole ne correspond à cette recherche.'
                 : "Aucun bénévole pour l'instant."
             }}
           </li>
@@ -138,4 +118,14 @@
       </ul>
     </div>
   }
+  <ng-template #footer>
+    @if (form(); as form) {
+      <app-dialog-footer
+        form="volunteer-form"
+        [back]="closeForm"
+        [saving]="saving()"
+        [disabled]="!form.name.trim()"
+      />
+    }
+  </ng-template>
 </p-dialog>

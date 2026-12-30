@@ -1,6 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { forkJoin } from 'rxjs';
 
 import {
@@ -11,8 +9,10 @@ import {
   EditionResponse,
   ReportingClient,
 } from '../../../core/api/api-client';
+import { Messages } from '../../../core/messages.service';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../core/utils/api-error';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { downloadFile } from '../../../core/utils/files';
 import { BudgetItemsDialogComponent, BudgetListing } from './budget-items-dialog.component';
 import { DepartmentEditDialogComponent } from './department-edit-dialog.component';
@@ -25,7 +25,7 @@ import { DepartmentsTableComponent } from './departments-table.component';
 @Component({
   selector: 'app-departments-widget',
   imports: [
-    ProgressSpinnerModule,
+    LoadStateComponent,
     BudgetItemsDialogComponent,
     DepartmentEditDialogComponent,
     DepartmentsChartsComponent,
@@ -38,14 +38,15 @@ export class DepartmentsWidgetComponent {
   private readonly store = inject(ReferenceDataStore);
   private readonly budgetsClient = inject(DepartmentBudgetsClient);
   private readonly reportingClient = inject(ReportingClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
   readonly budgets = signal<DepartmentBudgetResponse[]>([]);
   readonly balances = signal<DepartmentBalanceResponse[]>([]);
   /** Income attached to no pôle (ticket sales, grants…): in the result, in no pôle's budget. */
   readonly generalEarned = signal(0);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
 
   readonly rows = computed(() =>
     departmentRows(this.store.departments(), this.balances(), this.budgets(), (id) =>
@@ -62,29 +63,26 @@ export class DepartmentsWidgetComponent {
   readonly savingAllocatedId = signal<number | null>(null);
 
   constructor() {
+    // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
-      this.edition();
-      this.load();
+      this.editionId();
+      untracked(() => {
+        this.state.reset();
+        this.load();
+      });
     });
   }
 
   load(): void {
-    const editionId = this.edition().id;
-    this.loading.set(true);
-    forkJoin({
+    const editionId = this.editionId();
+    const request = forkJoin({
       budgets: this.budgetsClient.get_department_budgets(editionId),
       budget: this.reportingClient.get_edition_budget(editionId),
-    }).subscribe({
-      next: ({ budgets, budget }) => {
-        this.budgets.set(budgets);
-        this.balances.set(budget.departments);
-        this.generalEarned.set(budget.general_earned);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
+    });
+    this.state.run(request, ({ budgets, budget }) => {
+      this.budgets.set(budgets);
+      this.balances.set(budget.departments);
+      this.generalEarned.set(budget.general_earned);
     });
   }
 
@@ -120,7 +118,7 @@ export class DepartmentsWidgetComponent {
         },
         error: (error) => {
           this.savingAllocatedId.set(null);
-          this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+          this.messages.error(error);
           this.load();
         },
       });
@@ -134,8 +132,7 @@ export class DepartmentsWidgetComponent {
   exportCsv(): void {
     this.reportingClient.export_edition_budget_csv(this.edition().id).subscribe({
       next: (file) => downloadFile(file, `budget-${this.edition().name}.csv`),
-      error: (error) =>
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) }),
+      error: (error) => this.messages.error(error),
     });
   }
 

@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
@@ -14,11 +13,14 @@ import {
   VolunteerResponse,
   VolunteersClient,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { Messages } from '../../core/messages.service';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { PersonBadgeComponent } from './person-badge.component';
 import { searchKey } from './planning-model';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../core/utils/form-snapshot';
+import { SearchFieldComponent } from '../../shared/components/search-field.component';
 
 interface VolunteerForm {
   id: number | null;
@@ -32,8 +34,10 @@ interface VolunteerForm {
 @Component({
   selector: 'app-volunteers-dialog',
   imports: [
+    SearchFieldComponent,
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
+    DialogDirective,
     NoTouchAutofocusDirective,
     ButtonModule,
     CheckboxModule,
@@ -47,7 +51,7 @@ interface VolunteerForm {
 })
 export class VolunteersDialogComponent {
   private readonly client = inject(VolunteersClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly visible = model.required<boolean>();
   readonly volunteers = input.required<VolunteerResponse[]>();
@@ -81,6 +85,9 @@ export class VolunteersDialogComponent {
     return this.volunteers().some((item) => item.id !== form.id && searchKey(item.name) === key);
   });
 
+  readonly snapshot = new FormSnapshot(() => this.form());
+  readonly closeForm = () => this.form.set(null);
+
   constructor() {
     effect(() => {
       if (!this.visible()) return;
@@ -92,6 +99,7 @@ export class VolunteersDialogComponent {
   add(): void {
     const name = this.shown().length ? '' : this.search().trim();
     this.form.set({ id: null, name, emoji: '', userId: null, isArchived: false });
+    this.snapshot.take();
   }
 
   edit(volunteer: VolunteerResponse): void {
@@ -102,6 +110,7 @@ export class VolunteersDialogComponent {
       userId: volunteer.user_id ?? null,
       isArchived: volunteer.is_archived,
     });
+    this.snapshot.take();
   }
 
   update<K extends keyof VolunteerForm>(field: K, value: VolunteerForm[K]): void {
@@ -131,7 +140,7 @@ export class VolunteersDialogComponent {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

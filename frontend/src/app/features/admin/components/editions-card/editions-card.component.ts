@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -19,8 +19,9 @@ import {
 } from '../../../../core/api/api-client';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { confirmDelete } from '../../../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../../../core/utils/dates';
+import { LoadStateComponent } from '../../../../shared/components/load-state.component';
 import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { CardTexts, EditableCard } from '../shared/editable-card';
@@ -35,6 +36,7 @@ import { EditionFieldsComponent, EditionForm } from './edition-fields.component'
     FormsModule,
     ButtonModule,
     CardModule,
+    LoadStateComponent,
     SelectModule,
     TableModule,
     TagModule,
@@ -60,8 +62,11 @@ export class EditionsCardComponent extends EditableCard<EditionResponse, Edition
     super();
     this.store.load();
     effect(() => {
-      if (this.event()) this.load();
-      else this.items.set([]);
+      const event = this.event();
+      untracked(() => {
+        this.state.reset();
+        if (event) this.load();
+      });
     });
   }
 
@@ -71,8 +76,6 @@ export class EditionsCardComponent extends EditableCard<EditionResponse, Edition
   protected texts(): CardTexts {
     return {
       loadFailed: 'Impossible de charger les éditions',
-      created: 'Édition créée',
-      updated: 'Édition mise à jour',
       saveFailed: "Impossible d'enregistrer l'édition",
     };
   }
@@ -119,29 +122,24 @@ export class EditionsCardComponent extends EditableCard<EditionResponse, Edition
   }
 
   confirmDelete(item: EditionResponse): void {
-    this.confirmationService.confirm({
+    confirmDelete(this.confirmationService, {
       header: "Supprimer l'édition",
-      message: `Marquer ${item.name} comme supprimée ? Elle pourra être restaurée.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => this.run(this.client.mark_edition_deleted(item.id), 'Édition supprimée'),
+      message: `Supprimer « ${item.name} » ? Elle pourra être restaurée.`,
+      accept: () => this.run(this.client.mark_edition_deleted(item.id)),
     });
   }
 
   restore(item: EditionResponse): void {
-    this.run(this.client.restore_edition(item.id), 'Édition restaurée');
+    this.run(this.client.restore_edition(item.id));
   }
 
-  private run(request: Observable<EditionResponse>, success: string): void {
+  private run(request: Observable<EditionResponse>): void {
     request.subscribe({
       next: () => {
-        this.toast('success', success);
         this.load();
-        this.store.refresh().subscribe();
+        this.store.refresh();
       },
-      error: (error) => this.toast('error', apiErrorMessage(error)),
+      error: (error) => this.messages.error(error),
     });
   }
 }

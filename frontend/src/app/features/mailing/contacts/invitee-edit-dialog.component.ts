@@ -1,7 +1,5 @@
 import { Component, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 
@@ -10,24 +8,25 @@ import {
   InviteesClient,
   InviteeUpdateRequest,
 } from '../../../core/api/api-client';
-import { apiErrorMessage } from '../../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
+import { Messages } from '../../../core/messages.service';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../../core/utils/form-snapshot';
 
 /** Name and email of one invitee (the group is changed on its own, for one or several people). */
 @Component({
   selector: 'app-invitee-edit-dialog',
-  imports: [FormsModule, BackClosesDialogDirective, ButtonModule, DialogModule, InputTextModule],
+  imports: [DialogFooterComponent, FormsModule, DialogDirective, DialogModule, InputTextModule],
   template: `
     <p-dialog
+      appDialog="sm"
+      [unsavedChanges]="snapshot.changed()"
       header="Modifier nom et email"
-      [modal]="true"
       [visible]="!!invitee()"
       (visibleChange)="!$event && invitee.set(null)"
-      appBackCloses
-      styleClass="phone-fullscreen"
       [focusOnShow]="false"
     >
-      <form class="flex flex-column gap-3" (ngSubmit)="save()">
+      <form id="invitee-form" class="flex flex-column gap-3" (ngSubmit)="save()">
         <div class="flex flex-column gap-1">
           <label for="invitee-email" class="text-sm font-semibold">Email</label>
           <input
@@ -49,27 +48,16 @@ import { BackClosesDialogDirective } from '../../../shared/directives/back-close
             <input pInputText id="invitee-last" name="last" [(ngModel)]="lastName" />
           </div>
         </div>
-        <div class="flex justify-content-end gap-2">
-          <p-button
-            label="Annuler"
-            severity="secondary"
-            [text]="true"
-            (onClick)="invitee.set(null)"
-          />
-          <p-button
-            type="submit"
-            label="Enregistrer"
-            [disabled]="!email().trim()"
-            [loading]="saving()"
-          />
-        </div>
       </form>
+      <ng-template #footer>
+        <app-dialog-footer form="invitee-form" [saving]="saving()" [disabled]="!email().trim()" />
+      </ng-template>
     </p-dialog>
   `,
 })
 export class InviteeEditDialogComponent {
   private readonly client = inject(InviteesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   /** The invitee being edited; null closes the dialog. */
   readonly invitee = model<InviteeResponse | null>(null);
@@ -80,6 +68,8 @@ export class InviteeEditDialogComponent {
   readonly lastName = signal('');
   readonly saving = signal(false);
 
+  readonly snapshot = new FormSnapshot(() => [this.email(), this.firstName(), this.lastName()]);
+
   constructor() {
     effect(() => {
       const invitee = this.invitee();
@@ -88,6 +78,7 @@ export class InviteeEditDialogComponent {
         this.email.set(invitee.email);
         this.firstName.set(invitee.first_name);
         this.lastName.set(invitee.last_name);
+        this.snapshot.take();
       });
     });
   }
@@ -109,7 +100,7 @@ export class InviteeEditDialogComponent {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

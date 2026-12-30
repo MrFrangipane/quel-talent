@@ -2,9 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 import {
   MissionResponse,
@@ -13,7 +11,8 @@ import {
   TasksClient,
 } from '../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../core/utils/api-error';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { fromApiDate } from '../../../core/utils/dates';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { openTasks } from '../../tasks/task-model';
@@ -35,7 +34,7 @@ import {
     NgTemplateOutlet,
     RouterLink,
     ButtonModule,
-    ProgressSpinnerModule,
+    LoadStateComponent,
     PageFrameComponent,
   ],
   templateUrl: './planning-print.component.html',
@@ -45,7 +44,6 @@ export class PlanningPrintComponent implements OnInit {
   readonly store = inject(ReferenceDataStore);
   private readonly client = inject(PlanningClient);
   private readonly tasksClient = inject(TasksClient);
-  private readonly messageService = inject(MessageService);
 
   /** Route parameter. */
   readonly editionId = input.required({ transform: numberAttribute });
@@ -55,7 +53,7 @@ export class PlanningPrintComponent implements OnInit {
     { id: 'people', name: 'Par personne' },
   ] as const;
   readonly layout = signal<'moments' | 'people'>('moments');
-  readonly loading = signal(true);
+  readonly state = new LoadState();
   readonly missions = signal<MissionResponse[]>([]);
   /** Those left to do, by due date. */
   readonly tasks = signal<TaskResponse[]>([]);
@@ -79,20 +77,23 @@ export class PlanningPrintComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.load();
-    forkJoin({
+    this.load();
+  }
+
+  load(): void {
+    const request = forkJoin({
       planning: this.client.get_planning(this.editionId()),
       list: this.tasksClient.get_tasks(this.editionId()),
-    }).subscribe({
-      next: ({ planning, list }) => {
-        this.missions.set(planning.missions);
-        this.tasks.set(openTasks(list.tasks));
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
     });
+    this.state.run(request, ({ planning, list }) => {
+      this.missions.set(planning.missions);
+      this.tasks.set(openTasks(list.tasks));
+    });
+  }
+
+  retry(): void {
+    this.store.load();
+    this.load();
   }
 
   /** « Technique · Le 211 » */

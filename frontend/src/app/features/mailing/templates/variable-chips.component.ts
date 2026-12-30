@@ -20,6 +20,9 @@ const GROUPS = [
   selector: 'app-variable-chips',
   imports: [ButtonModule, TooltipModule],
   template: `
+    @if (failed()) {
+      <span class="text-sm text-red-500">Impossible de charger les variables.</span>
+    }
     @for (group of groups(); track group.id) {
       <div class="flex flex-wrap align-items-center gap-1 mb-1">
         <span class="text-xs text-color-secondary group">{{ group.label }}</span>
@@ -51,6 +54,7 @@ export class VariableChipsComponent {
   readonly editionId = input<number>();
   readonly insert = output<string>();
   private readonly variables = signal<MailVariableResponse[]>([]);
+  readonly failed = signal(false);
   readonly groups = computed(() =>
     GROUPS.map((group) => ({
       ...group,
@@ -60,9 +64,13 @@ export class VariableChipsComponent {
 
   constructor() {
     effect((onCleanup) => {
-      const loading = this.client
-        .get_mail_variables(this.editionId())
-        .subscribe((variables) => this.variables.set(variables));
+      const loading = this.client.get_mail_variables(this.editionId()).subscribe({
+        next: (variables) => {
+          this.failed.set(false);
+          this.variables.set(variables);
+        },
+        error: () => this.failed.set(true),
+      });
       onCleanup(() => loading.unsubscribe());
     });
   }

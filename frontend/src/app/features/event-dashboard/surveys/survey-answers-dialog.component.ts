@@ -1,29 +1,39 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Table, TableModule } from 'primeng/table';
 
 import { AnswersTableResponse, SurveyResponse, SurveysClient } from '../../../core/api/api-client';
-import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadCsv as saveCsv } from '../../../core/utils/files';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
-import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { SearchFieldComponent } from '../../../shared/components/search-field.component';
 
 /** Answers of a survey, and who has not answered yet. Open while `survey` is set. */
 @Component({
   selector: 'app-survey-answers-dialog',
   imports: [
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    SearchFieldComponent,
+    DialogDirective,
     FormsModule,
     ButtonModule,
     DialogModule,
-    InputTextModule,
     MultiSelectModule,
     TableModule,
+    LoadStateComponent,
   ],
   templateUrl: './survey-answers-dialog.component.html',
 })
@@ -35,8 +45,9 @@ export class SurveyAnswersDialogComponent {
 
   readonly mode = signal<'answers' | 'missing'>('answers');
   readonly answers = signal<AnswersTableResponse | null>(null);
-  readonly loading = signal(false);
-  readonly error = signal('');
+  readonly state = new LoadState();
+  readonly table = viewChild(Table);
+  readonly search = signal('');
   readonly rows = computed(() => this.answers()?.rows ?? []);
   /** Pages of the survey being viewed, to pick which question columns to show. */
   readonly pageOptions = computed(() =>
@@ -70,36 +81,38 @@ export class SurveyAnswersDialogComponent {
     });
     effect(() => {
       const survey = this.survey();
-      const mode = this.mode();
-      if (survey) this.loadAnswers(survey, mode);
+      this.mode();
+      if (!survey) return;
+      untracked(() => {
+        this.state.reset();
+        this.search.set('');
+        this.load();
+      });
     });
   }
 
   /** Exports what the answers dialog shows: the selected pages' columns and the rows matching the search. */
-  downloadCsv(table: Table): void {
+  downloadCsv(): void {
     const survey = this.survey();
-    if (!survey) return;
+    const table = this.table();
+    if (!survey || !table) return;
     const rows = (table.filteredValue as Record<string, unknown>[] | null) ?? this.rows();
     const suffix = this.mode() === 'missing' ? '-reponses-manquantes' : '-reponses';
     saveCsv(this.displayedColumns(), rows, `${survey.slug}${suffix}.csv`);
   }
 
-  private loadAnswers(survey: SurveyResponse, mode: 'answers' | 'missing'): void {
-    this.loading.set(true);
-    this.error.set('');
+  filter(search: string): void {
+    this.search.set(search);
+    this.table()?.filterGlobal(search, 'contains');
+  }
+
+  load(): void {
+    const survey = this.survey();
+    if (!survey) return;
     const request =
-      mode === 'answers'
+      this.mode() === 'answers'
         ? this.client.get_survey_answers(survey.slug)
         : this.client.get_survey_missing_answers(survey.slug);
-    request.subscribe({
-      next: (answers) => {
-        this.answers.set(answers);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error.set(apiErrorMessage(error));
-      },
-    });
+    this.state.run(request, (answers) => this.answers.set(answers));
   }
 }

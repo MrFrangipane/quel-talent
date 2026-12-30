@@ -11,6 +11,7 @@ import {
   ProofStatesClient,
 } from '../../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
+import { LoadStateComponent } from '../../../../shared/components/load-state.component';
 import { buttonSeverity } from '../../../../shared/severities';
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { CardTexts, EditableCard } from '../shared/editable-card';
@@ -23,6 +24,7 @@ import { ProofStateFieldsComponent, ProofStateForm } from './proof-state-fields.
     CardModule,
     TableModule,
     TagModule,
+    LoadStateComponent,
     EditDialogComponent,
     ProofStateFieldsComponent,
   ],
@@ -39,8 +41,6 @@ export class ProofStatesCardComponent extends EditableCard<ProofStateResponse, P
   protected texts(): CardTexts {
     return {
       loadFailed: 'Impossible de charger les états',
-      created: 'État créé',
-      updated: 'État mis à jour',
       saveFailed: "Impossible d'enregistrer l'état",
     };
   }

@@ -1,11 +1,10 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MenuItem, MessageService } from 'primeng/api';
+import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 import { Menu, MenuModule } from 'primeng/menu';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { Observable } from 'rxjs';
 
 import {
@@ -21,8 +20,10 @@ import {
   VolunteerPoolResponse,
   VolunteersClient,
 } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { IconSelectComponent } from '../../shared/components/icon-select.component';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { canEdit, PersonOption } from '../planning/planning-model';
@@ -41,8 +42,8 @@ import { UndoTickComponent } from './undo-tick.component';
     DatePickerModule,
     InputTextModule,
     MenuModule,
-    ProgressSpinnerModule,
     IconSelectComponent,
+    LoadStateComponent,
     AddTemplateDialogComponent,
     TaskDialogComponent,
     TaskRowComponent,
@@ -55,13 +56,13 @@ export class TasksWidgetComponent {
   readonly store = inject(ReferenceDataStore);
   private readonly client = inject(TasksClient);
   private readonly volunteersClient = inject(VolunteersClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly edition = input.required<EditionResponse>();
   private readonly editionId = computed(() => this.edition().id);
 
   readonly list = signal<TaskListResponse | null>(null);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly pool = signal<VolunteerPoolResponse | null>(null);
   readonly today = new Date();
 
@@ -137,33 +138,23 @@ export class TasksWidgetComponent {
         this.justDone.set(null);
         this.added.set('');
         this.newDue.set(null);
+        this.state.reset();
         this.load();
       });
     });
   }
 
   load(): void {
-    const editionId = this.editionId();
-    this.loading.set(true);
-    this.client.get_tasks(editionId).subscribe({
-      next: (list) => {
-        if (editionId !== this.editionId()) return; // another edition was chosen since
-        this.loading.set(false);
-        this.list.set(list);
-        if (this.canCreate() && !this.pool()) this.loadPool();
-      },
-      error: (error) => {
-        if (editionId !== this.editionId()) return;
-        this.loading.set(false);
-        this.error(error);
-      },
+    this.state.run(this.client.get_tasks(this.editionId()), (list) => {
+      this.list.set(list);
+      if (this.canCreate() && !this.pool()) this.loadPool();
     });
   }
 
   private loadPool(): void {
     this.volunteersClient.get_volunteers().subscribe({
       next: (pool) => this.pool.set(pool),
-      error: (error) => this.error(error),
+      error: (error) => this.messages.error(error),
     });
   }
 
@@ -194,7 +185,7 @@ export class TasksWidgetComponent {
           this.newTitle.set(title);
           this.newDue.set(due);
         }
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
@@ -286,15 +277,11 @@ export class TasksWidgetComponent {
         done?.(updated);
       },
       error: (error) => {
-        this.error(error);
+        this.messages.error(error);
         // Lines are tracked by object: new ones untick the box that could not be saved.
         this.changeTasks((tasks) => tasks.map((task) => new TaskResponse({ ...task })));
         this.load(); // someone else may have changed it
       },
     });
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
   }
 }

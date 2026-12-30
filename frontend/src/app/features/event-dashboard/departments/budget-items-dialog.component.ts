@@ -9,7 +9,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { TableModule } from 'primeng/table';
@@ -24,11 +23,13 @@ import {
   IncomeProofsClient,
   ReportingClient,
 } from '../../../core/api/api-client';
+import { Messages } from '../../../core/messages.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { IncomeProofEditorComponent } from '../../../shared/components/income-proof-editor.component';
 import { ProofEditorComponent } from '../../../shared/components/proof-editor.component';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
-import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 
 /** What the dialog lists: a pôle's lines, or the general income (departmentId null). */
 export interface BudgetListing {
@@ -41,14 +42,14 @@ export interface BudgetListing {
 @Component({
   selector: 'app-budget-items-dialog',
   imports: [
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogDirective,
     CurrencyPipe,
     DatePipe,
     ButtonModule,
     DialogModule,
     TableModule,
     TooltipModule,
+    LoadStateComponent,
     ProofEditorComponent,
     IncomeProofEditorComponent,
   ],
@@ -59,7 +60,7 @@ export class BudgetItemsDialogComponent {
   private readonly reportingClient = inject(ReportingClient);
   private readonly expenseClient = inject(ExpenseProofsClient);
   private readonly incomeClient = inject(IncomeProofsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly editionId = input.required<number>();
   readonly listing = input<BudgetListing | null>(null);
@@ -68,7 +69,7 @@ export class BudgetItemsDialogComponent {
   readonly changed = output<void>();
 
   readonly items = signal<BudgetItemResponse[]>([]);
-  readonly itemsLoading = signal(false);
+  readonly state = new LoadState();
   /** Line whose proof is being fetched before the editor opens. */
   readonly editLoadingKey = signal<string | null>(null);
   /** Proof behind a ledger line, open in the editor dialog. */
@@ -79,10 +80,15 @@ export class BudgetItemsDialogComponent {
   >(null);
   /** The expense being edited: closing its dialog asks before dropping its edits. */
   readonly proofEditor = viewChild(ProofEditorComponent);
+  readonly incomeEditor = viewChild(IncomeProofEditorComponent);
 
   constructor() {
     effect(() => {
-      if (this.listing()) untracked(() => this.loadItems());
+      if (!this.listing()) return;
+      untracked(() => {
+        this.state.reset();
+        this.loadItems();
+      });
     });
   }
 
@@ -90,22 +96,11 @@ export class BudgetItemsDialogComponent {
     const listing = this.listing();
     if (!listing) return;
     const editionId = this.editionId();
-    this.items.set([]);
-    this.itemsLoading.set(true);
     const request =
       listing.departmentId === null
         ? this.reportingClient.get_general_income_items(editionId)
         : this.reportingClient.get_budget_items(editionId, listing.departmentId);
-    request.subscribe({
-      next: (items) => {
-        this.items.set(items);
-        this.itemsLoading.set(false);
-      },
-      error: (error) => {
-        this.itemsLoading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
-    });
+    this.state.run(request, (items) => this.items.set(items));
   }
 
   toggleItem(item: BudgetItemResponse): void {
@@ -126,8 +121,7 @@ export class BudgetItemsDialogComponent {
         this.loadItems();
         this.changed.emit();
       },
-      error: (error) =>
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) }),
+      error: (error) => this.messages.error(error),
     });
   }
 
@@ -140,7 +134,7 @@ export class BudgetItemsDialogComponent {
     const editionId = this.editionId();
     const fail = (summary: string) => {
       this.editLoadingKey.set(null);
-      this.messageService.add({ severity: 'error', summary });
+      this.messages.error(summary);
     };
     this.editLoadingKey.set(this.itemKey(item));
     if (item.expense_proof_id) {

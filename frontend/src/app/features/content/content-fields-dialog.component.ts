@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -24,9 +24,11 @@ import {
   ContentScope,
   FieldType,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { Messages } from '../../core/messages.service';
+import { confirmDelete } from '../../core/utils/confirm';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { FIELD_TYPES } from './content-model';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 interface Row {
   scope: ContentScope;
@@ -40,8 +42,9 @@ interface Row {
 @Component({
   selector: 'app-content-fields-dialog',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
+    DialogDirective,
     ButtonModule,
     DialogModule,
     InputTextModule,
@@ -57,7 +60,7 @@ interface Row {
 })
 export class ContentFieldsDialogComponent {
   private readonly client = inject(ContentClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly editionId = input.required<number>();
@@ -127,15 +130,11 @@ export class ContentFieldsDialogComponent {
   remove(row: Row): void {
     const drop = () => this.rows.update((rows) => rows.filter((other) => other !== row));
     if (!row.key) return drop();
-    this.confirmationService.confirm({
-      header: 'Supprimer un champ',
+    confirmDelete(this.confirmationService, {
+      header: 'Supprimer le champ',
       message:
         `Supprimer « ${row.label} » des fiches ? Les modèles qui utilisent ` +
         `${row.scope}.${row.key} ne pourront plus être envoyés pour cette édition.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: drop,
     });
   }
@@ -151,11 +150,10 @@ export class ContentFieldsDialogComponent {
         this.saving.set(false);
         this.visible.set(false);
         this.saved.emit(fields);
-        this.messageService.add({ severity: 'success', summary: 'Champs enregistrés' });
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { forkJoin, Observable, of, tap } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 
 import {
   DepartmentResponse,
@@ -19,6 +19,7 @@ import {
   UsersClient,
 } from './api/api-client';
 import { AuthService } from './auth/auth.service';
+import { LoadState } from './utils/load-state';
 
 /**
  * Small cache of the reference data used by most pages (events, editions, departments, types,
@@ -44,9 +45,10 @@ export class ReferenceDataStore {
   /** With their emails and roles: empty for those who may not read them. */
   readonly users = signal<UserResponse[]>([]);
   readonly userNames = signal<UserNameResponse[]>([]);
-  readonly loaded = signal(false);
+  /** For the pages that cannot be read without it. */
+  readonly state = new LoadState();
   /** What is loaded depends on the user: someone else logging in gets their own. */
-  private loadedFor: string | undefined;
+  private requestedFor: string | undefined;
 
   readonly eventsById = computed(() => new Map(this.events().map((item) => [item.id, item])));
   readonly editionsById = computed(() => new Map(this.editions().map((item) => [item.id, item])));
@@ -68,15 +70,17 @@ export class ReferenceDataStore {
       ]),
   );
 
-  /** Loads once per user; later calls are no-ops. */
+  /** Loads once per user; later calls are no-ops, unless it failed. */
   load(): void {
-    if (!this.loaded() || this.loadedFor !== this.authService.currentUser()?.id)
-      this.refresh().subscribe();
+    const isRequested = this.state.loading() || this.state.loaded();
+    if (isRequested && this.requestedFor === this.authService.currentUser()?.id) return;
+    this.state.reset();
+    this.refresh();
   }
 
-  refresh(): Observable<unknown> {
-    const userId = this.authService.currentUser()?.id;
-    return forkJoin({
+  refresh(): void {
+    this.requestedFor = this.authService.currentUser()?.id;
+    const request = forkJoin({
       events: this.eventsClient.get_events(),
       editions: this.editionsClient.get_editions(undefined, false),
       departments: this.departmentsClient.get_departments(),
@@ -85,20 +89,17 @@ export class ReferenceDataStore {
       proofStates: this.proofStatesClient.get_proof_states(false),
       userNames: this.usersClient.get_user_names(),
       users: this.authService.can(Permission.Read_users) ? this.usersClient.get_users() : of([]),
-    }).pipe(
-      tap((data) => {
-        this.events.set(data.events);
-        this.editions.set(data.editions);
-        this.departments.set(data.departments);
-        this.expenseTypes.set(data.expenseTypes);
-        this.incomeTypes.set(data.incomeTypes);
-        this.proofStates.set(data.proofStates);
-        this.userNames.set(data.userNames);
-        this.users.set(data.users);
-        this.loadedFor = userId;
-        this.loaded.set(true);
-      }),
-    );
+    });
+    this.state.run(request, (data) => {
+      this.events.set(data.events);
+      this.editions.set(data.editions);
+      this.departments.set(data.departments);
+      this.expenseTypes.set(data.expenseTypes);
+      this.incomeTypes.set(data.incomeTypes);
+      this.proofStates.set(data.proofStates);
+      this.userNames.set(data.userNames);
+      this.users.set(data.users);
+    });
   }
 
   /** Replace (or add) one edition after a page changed it. Same order as the API: latest first. */

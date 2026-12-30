@@ -12,11 +12,9 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { forkJoin } from 'rxjs';
 
@@ -36,15 +34,18 @@ import {
   TemplateItemsRequest,
   TemplateItemsResponse,
 } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { toApiDate } from '../../core/utils/dates';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { canEdit, longDate, missionTime } from '../planning/planning-model';
 import { dueLabel } from '../tasks/task-model';
 import { dayFor, daysBeforeLabel } from './day-offset';
 import { missionDetails, shiftsOf } from './mission-template-model';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 /** What a line of the list becomes in the edition. */
 interface PreviewRow {
@@ -69,14 +70,15 @@ interface PreviewRow {
 @Component({
   selector: 'app-add-template-dialog',
   imports: [
+    DialogFooterComponent,
     FormsModule,
     RouterLink,
-    BackClosesDialogDirective,
+    DialogDirective,
     NoTouchAutofocusDirective,
     ButtonModule,
     CheckboxModule,
     DialogModule,
-    ProgressSpinnerModule,
+    LoadStateComponent,
     SelectModule,
   ],
   templateUrl: './add-template-dialog.component.html',
@@ -86,14 +88,14 @@ export class AddTemplateDialogComponent {
   private readonly templatesClient = inject(EventTemplatesClient);
   private readonly planningClient = inject(PlanningClient);
   private readonly tasksClient = inject(TasksClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly visible = model.required<boolean>();
   readonly edition = input.required<EditionResponse>();
   readonly added = output<TemplateItemsResponse>();
 
-  /** Null while they load. */
-  readonly templates = signal<EventTemplateResponse[] | null>(null);
+  readonly state = new LoadState();
+  readonly templates = signal<EventTemplateResponse[]>([]);
   readonly template = signal<EventTemplateResponse | null>(null);
   readonly saving = signal(false);
   private readonly planning = signal<PlanningResponse | null>(null);
@@ -134,30 +136,28 @@ export class AddTemplateDialogComponent {
 
   constructor() {
     effect(() => {
-      if (this.visible()) untracked(() => this.load());
+      if (!this.visible()) return;
+      untracked(() => {
+        this.template.set(null);
+        this.state.reset();
+        this.load();
+      });
     });
   }
 
-  private load(): void {
+  load(): void {
     const id = this.edition().id;
-    this.templates.set(null);
-    this.template.set(null);
-    forkJoin([
+    const request = forkJoin([
       this.templatesClient.get_event_templates(),
       this.planningClient.get_planning(id),
       this.tasksClient.get_tasks(id),
-    ]).subscribe({
-      next: ([templates, planning, list]) => {
-        this.planning.set(planning);
-        this.tasks.set(list.tasks);
-        const usable = templates.filter((item) => item.tasks.length || item.missions.length);
-        this.templates.set(usable);
-        if (usable.length === 1) this.template.set(usable[0]);
-      },
-      error: (error) => {
-        this.visible.set(false);
-        this.error(error);
-      },
+    ]);
+    this.state.run(request, ([templates, planning, list]) => {
+      this.planning.set(planning);
+      this.tasks.set(list.tasks);
+      const usable = templates.filter((item) => item.tasks.length || item.missions.length);
+      this.templates.set(usable);
+      if (usable.length === 1) this.template.set(usable[0]);
     });
   }
 
@@ -246,18 +246,14 @@ export class AddTemplateDialogComponent {
         const { tasks, missions } = created;
         const isOne = tasks.length + missions.length === 1;
         const summary = `${countLabel(tasks.length, missions.length)} ajoutée${isOne ? '' : 's'}`;
-        this.messageService.add({ severity: 'success', summary, life: 3000 });
+        this.messages.success(summary);
         this.added.emit(created);
       },
       error: (error) => {
         this.saving.set(false);
-        this.error(error);
+        this.messages.error(error);
       },
     });
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
   }
 }
 

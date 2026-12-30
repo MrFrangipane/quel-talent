@@ -1,5 +1,4 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 
 import {
   AttendeeAnswersRequest,
@@ -10,7 +9,8 @@ import {
   SurveyAttendeeChoice,
   SurveyPage,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
+import { LoadState } from '../../core/utils/load-state';
 import { SurveySession, SurveyStep } from './survey-session';
 import { Answers, isConditionMet, withRankDefaults } from './survey-visibility';
 
@@ -18,13 +18,16 @@ import { Answers, isConditionMet, withRankDefaults } from './survey-visibility';
 @Injectable()
 export class PublicSurveyStore {
   private readonly client = inject(PublicSurveysClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private slug = '';
   private session = new SurveySession('');
 
   readonly survey = signal<PublicSurveyResponse | null>(null);
-  readonly loading = signal(true);
-  readonly loadError = signal('');
+  readonly state = new LoadState();
+  /** After a reload, until the respondent is back where they were. */
+  readonly resuming = signal(false);
+  /** A step's « Continuer » is waiting for the server. */
+  readonly busy = signal(false);
   readonly step = signal<SurveyStep>('order');
   readonly attendees = signal<SurveyAttendeeChoice[]>([]);
   readonly answers = signal<Answers>({});
@@ -46,31 +49,34 @@ export class PublicSurveyStore {
   open(slug: string): void {
     this.slug = slug;
     this.session = new SurveySession(slug);
-    this.client.get_public_survey(this.slug).subscribe({
-      next: (survey) => {
+    this.load();
+  }
+
+  load(): void {
+    this.state.run(
+      this.client.get_public_survey(this.slug),
+      (survey) => {
         this.survey.set(survey);
-        this.loading.set(false);
         this.restore();
       },
-      error: (error) => {
-        this.loading.set(false);
-        this.loadError.set(apiErrorMessage(error, 'Questionnaire introuvable'));
-      },
-    });
+      { fallback: 'Questionnaire introuvable' },
+    );
   }
 
   lookupOrder(): void {
+    if (this.busy()) return;
     const orderId = Number(this.orderId().replace(/\s+/g, ''));
     if (!orderId) {
-      this.error('Numéro de commande invalide');
+      this.messages.warn('Numéro de commande invalide');
       return;
     }
-    this.loading.set(true);
+    this.messages.clear();
+    this.busy.set(true);
     this.client
       .lookup_survey_order(this.slug, new OrderLookupRequest({ order_id: orderId }))
       .subscribe({
         next: (response) => {
-          this.loading.set(false);
+          this.busy.set(false);
           this.attendees.set(response.attendees);
           this.attendeeId.set(
             response.attendees.length === 1 ? response.attendees[0].attendee_id : null,
@@ -79,16 +85,17 @@ export class PublicSurveyStore {
           this.persist();
         },
         error: (error) => {
-          this.loading.set(false);
-          this.error(apiErrorMessage(error, 'Commande introuvable'));
+          this.busy.set(false);
+          this.messages.error(error, { fallback: 'Commande introuvable' });
         },
       });
   }
 
   /** Loads the chosen attendee's answers. */
   selectAttendee(): void {
-    if (!this.attendeeId()) return;
-    this.loading.set(true);
+    if (!this.attendeeId() || this.busy()) return;
+    this.messages.clear();
+    this.busy.set(true);
     this.client
       .load_survey_answers(
         this.slug,
@@ -99,7 +106,8 @@ export class PublicSurveyStore {
       )
       .subscribe({
         next: (response) => {
-          this.loading.set(false);
+          this.busy.set(false);
+          this.resuming.set(false);
           this.answers.set(
             withRankDefaults(this.survey()!.definition, { ...(response.answers ?? {}) }),
           );
@@ -109,14 +117,16 @@ export class PublicSurveyStore {
           this.persist();
         },
         error: (error) => {
-          this.loading.set(false);
-          this.error(apiErrorMessage(error));
+          this.busy.set(false);
+          this.resuming.set(false);
+          this.messages.error(error);
         },
       });
   }
 
   save(then: () => void): void {
     if (!this.attendeeId()) return;
+    this.messages.clear();
     this.saving.set(true);
     this.client
       .save_survey_answers(
@@ -137,7 +147,7 @@ export class PublicSurveyStore {
         },
         error: (error) => {
           this.saving.set(false);
-          this.error(apiErrorMessage(error, "Impossible d'enregistrer les réponses"));
+          this.messages.error(error, { fallback: "Impossible d'enregistrer les réponses" });
         },
       });
   }
@@ -155,10 +165,6 @@ export class PublicSurveyStore {
     this.pageIndex.set(index);
     this.clampPageIndex();
     this.persist();
-  }
-
-  error(summary: string): void {
-    this.messageService.add({ severity: 'error', summary, life: 5000 });
   }
 
   private clampPageIndex(): void {
@@ -183,12 +189,11 @@ export class PublicSurveyStore {
     if (state.step === 'order') return;
     const targetStep = state.step;
     const attendeeId = state.attendeeId;
-    this.loading.set(true);
+    this.resuming.set(true);
     this.client
       .lookup_survey_order(this.slug, new OrderLookupRequest({ order_id: Number(state.orderId) }))
       .subscribe({
         next: (response) => {
-          this.loading.set(false);
           this.attendees.set(response.attendees);
           this.step.set('attendee');
           if (
@@ -199,10 +204,12 @@ export class PublicSurveyStore {
             this.attendeeId.set(attendeeId);
             this.pageIndex.set(state.pageIndex ?? 0);
             this.selectAttendee();
+          } else {
+            this.resuming.set(false);
           }
         },
         error: () => {
-          this.loading.set(false);
+          this.resuming.set(false);
           this.session.clear();
         },
       });

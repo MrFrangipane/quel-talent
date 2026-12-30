@@ -14,7 +14,6 @@
       />
       <p-button
         label="Enregistrer"
-        icon="pi pi-save"
         severity="secondary"
         [outlined]="true"
         size="small"
@@ -27,8 +26,8 @@
     </div>
   } @else {
     <p-button
-      [label]="deleted() ? 'Restaurer' : 'Marquer comme supprimé'"
-      [icon]="deleted() ? 'pi pi-refresh' : 'pi pi-trash'"
+      [label]="deleted() ? 'Restaurer' : 'Supprimer'"
+      [icon]="deleted() ? 'pi pi-undo' : 'pi pi-trash'"
       [severity]="deleted() ? 'secondary' : 'danger'"
       [text]="true"
       size="small"
@@ -37,24 +36,22 @@
     />
   }
 } @else {
-  <!-- Stacked full width (the editor is at most 26rem wide), the main action on top. -->
-  <div class="flex flex-column-reverse gap-2">
-    <p-button
-      [label]="deleted() ? 'Restaurer' : 'Marquer comme supprimé'"
-      [icon]="deleted() ? 'pi pi-refresh' : 'pi pi-trash'"
-      [severity]="deleted() ? 'secondary' : 'danger'"
-      [outlined]="true"
-      [fluid]="true"
-      [loading]="saving()"
-      (onClick)="toggleDeleted.emit()"
-    />
-    <p-button
-      label="Sauvegarder les modifications"
-      icon="pi pi-save"
-      [fluid]="true"
-      [loading]="saving()"
-      [disabled]="!valid()"
-      (onClick)="save.emit()"
-    />
-  </div>
+  <app-dialog-footer
+    [deleteLabel]="deleted() ? '' : 'Supprimer'"
+    (delete)="toggleDeleted.emit()"
+    [saving]="saving()"
+    [disabled]="!valid()"
+    (save)="save.emit()"
+  >
+    @if (deleted()) {
+      <p-button
+        label="Restaurer"
+        icon="pi pi-undo"
+        severity="secondary"
+        [text]="true"
+        [disabled]="saving()"
+        (onClick)="toggleDeleted.emit()"
+      />
+    }
+  </app-dialog-footer>
 }

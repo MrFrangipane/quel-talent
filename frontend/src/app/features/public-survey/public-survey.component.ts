@@ -1,11 +1,12 @@
 import { Component, inject, input, OnInit } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
-import { ProgressBarModule } from 'primeng/progressbar';
+import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 
+import { MAIN_TOAST } from '../../core/messages.service';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { SurveyAnswersStepComponent } from './components/survey-answers-step.component';
 import { SurveyAttendeeStepComponent } from './components/survey-attendee-step.component';
 import { SurveyOrderStepComponent } from './components/survey-order-step.component';
@@ -18,13 +19,14 @@ import { PublicSurveyStore } from './public-survey.store';
     ButtonModule,
     CardModule,
     MessageModule,
-    ProgressBarModule,
+    LoadStateComponent,
+    SkeletonModule,
     ToastModule,
     SurveyAnswersStepComponent,
     SurveyAttendeeStepComponent,
     SurveyOrderStepComponent,
   ],
-  providers: [MessageService, PublicSurveyStore],
+  providers: [PublicSurveyStore],
   templateUrl: './public-survey.component.html',
   styles: `
     .public-survey-page {
@@ -38,6 +40,7 @@ import { PublicSurveyStore } from './public-survey.store';
 })
 export class PublicSurveyComponent implements OnInit {
   readonly store = inject(PublicSurveyStore);
+  readonly mainToast = MAIN_TOAST;
 
   /** Route parameter (component input binding). */
   readonly slug = input.required<string>();

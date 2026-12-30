@@ -23,7 +23,7 @@ export class LayoutService {
     this.breakpointObserver.observe('(max-width: 1023px)').pipe(map((state) => state.matches)),
     { initialValue: false },
   );
-  /** Room for a form and a document side by side (keep in sync with `phone-fullscreen--proof`). */
+  /** Room for a form and a document side by side (keep in sync with `app-dialog--proof`). */
   readonly isWide = toSignal(
     this.breakpointObserver.observe('(min-width: 1200px)').pipe(map((state) => state.matches)),
     { initialValue: false },

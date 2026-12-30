@@ -25,6 +25,7 @@ import { HelpButtonComponent } from './help-button.component';
           <p-button
             type="button"
             icon="pi pi-arrow-up"
+            [ariaLabel]="'Monter ' + option.label"
             severity="secondary"
             size="small"
             [text]="true"
@@ -35,6 +36,7 @@ import { HelpButtonComponent } from './help-button.component';
           <p-button
             type="button"
             icon="pi pi-arrow-down"
+            [ariaLabel]="'Descendre ' + option.label"
             severity="secondary"
             size="small"
             [text]="true"

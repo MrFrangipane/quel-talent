@@ -1,12 +1,8 @@
 <p-dialog
+  appDialog="lg"
   [header]="mode() === 'manage' ? 'Médiathèque' : 'Choisir dans la médiathèque'"
-  [modal]="true"
-  [draggable]="false"
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
-  appBackCloses
-  styleClass="phone-fullscreen"
-  [style]="{ width: '50rem' }"
   [focusOnShow]="false"
 >
   <div class="flex flex-column gap-3">
@@ -32,59 +28,61 @@
       </span>
     </div>
 
-    <div class="files">
-      @for (file of shown(); track file.id) {
-        <div class="file">
-          <a
-            class="thumbnail"
-            [href]="file.url"
-            target="_blank"
-            rel="noopener"
-            [attr.aria-label]="'Ouvrir ' + file.filename"
-          >
-            @if (file.is_image) {
-              <img [src]="file.url" alt="" loading="lazy" />
-            } @else {
-              <i class="pi pi-file-pdf text-4xl"></i>
-            }
-          </a>
-          <span class="name text-sm" [title]="file.filename">{{ file.filename }}</span>
-          <span class="text-xs text-color-secondary">{{ describe(file) }}</span>
-          <div class="flex align-items-center gap-1">
-            @if (mode() !== 'manage') {
-              <p-button
-                label="Choisir"
-                size="small"
-                [ariaLabel]="'Choisir ' + file.filename"
-                (onClick)="choose(file)"
-              />
-            }
-            <p-button
-              icon="pi pi-copy"
-              size="small"
-              severity="secondary"
-              [text]="true"
-              [ariaLabel]="
-                (mode() === 'any' ? 'Copier la variable de ' : 'Copier l’adresse de ') +
-                file.filename
-              "
-              (onClick)="copy(file)"
-            />
-            <p-button
-              icon="pi pi-trash"
-              size="small"
-              severity="secondary"
-              [text]="true"
-              [ariaLabel]="'Supprimer ' + file.filename"
-              (onClick)="remove(file)"
-            />
-          </div>
+    <app-load-state [state]="state" shape="grid" (retry)="load()">
+      <ng-template>
+        <div class="files">
+          @for (file of shown(); track file.id) {
+            <div class="file">
+              <a
+                class="thumbnail"
+                [href]="file.url"
+                target="_blank"
+                rel="noopener"
+                [attr.aria-label]="'Ouvrir ' + file.filename"
+              >
+                @if (file.is_image) {
+                  <img [src]="file.url" alt="" loading="lazy" />
+                } @else {
+                  <i class="pi pi-file-pdf text-4xl"></i>
+                }
+              </a>
+              <span class="name text-sm" [title]="file.filename">{{ file.filename }}</span>
+              <span class="text-xs text-color-secondary">{{ describe(file) }}</span>
+              <div class="flex align-items-center gap-1">
+                @if (mode() !== 'manage') {
+                  <p-button
+                    label="Choisir"
+                    size="small"
+                    [ariaLabel]="'Choisir ' + file.filename"
+                    (onClick)="choose(file)"
+                  />
+                }
+                <p-button
+                  icon="pi pi-copy"
+                  size="small"
+                  severity="secondary"
+                  [text]="true"
+                  [ariaLabel]="
+                    (mode() === 'any' ? 'Copier la variable de ' : 'Copier l\'adresse de ') +
+                    file.filename
+                  "
+                  (onClick)="copy(file)"
+                />
+                <p-button
+                  icon="pi pi-trash"
+                  size="small"
+                  severity="danger"
+                  [text]="true"
+                  [ariaLabel]="'Supprimer ' + file.filename"
+                  (onClick)="remove(file)"
+                />
+              </div>
+            </div>
+          } @empty {
+            <span class="empty-message">Aucun fichier pour l'instant.</span>
+          }
         </div>
-      } @empty {
-        <span class="font-italic text-color-secondary">
-          {{ loading() ? 'Chargement…' : "Aucun fichier pour l'instant." }}
-        </span>
-      }
-    </div>
+      </ng-template>
+    </app-load-state>
   </div>
 </p-dialog>

@@ -34,11 +34,11 @@
           {{ item.label }}
         }
         @if (mode() === 'Par édition') {
-          <div class="note md:hidden">{{ item.date | date: 'd MMM yyyy' }}</div>
+          <div class="note md:hidden">{{ item.date | date: 'dd/MM/yyyy' }}</div>
         }
       </td>
       @if (mode() === 'Par édition') {
-        <td class="hidden md:table-cell">{{ item.date | date: 'yyyy-MM-dd' }}</td>
+        <td class="hidden md:table-cell">{{ item.date | date: 'dd/MM/yyyy' }}</td>
       }
       <td class="num hidden md:table-cell">{{ formatEuro(item.earned) }}</td>
       <td class="num hidden md:table-cell">{{ formatEuro(item.spent) }}</td>

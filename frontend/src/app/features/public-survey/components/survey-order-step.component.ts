@@ -21,7 +21,7 @@ import { PublicSurveyStore } from '../public-survey.store';
     <p class="m-0">
       Entrez votre <b>numéro de commande HelloAsso</b> pour accéder au questionnaire.
     </p>
-    <p class="m-0">Il se trouve dans le <b>mail adressé par HelloAsso</b>.</p>
+    <p class="m-0">Il se trouve dans le <b>email envoyé par HelloAsso</b>.</p>
     <input
       pInputText
       inputmode="numeric"
@@ -36,6 +36,7 @@ import { PublicSurveyStore } from '../public-survey.store';
         icon="pi pi-arrow-right"
         iconPos="right"
         [disabled]="!store.orderId().trim()"
+        [loading]="store.busy()"
         (onClick)="store.lookupOrder()"
       />
     </div>

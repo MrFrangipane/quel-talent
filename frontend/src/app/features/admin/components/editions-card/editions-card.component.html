@@ -4,7 +4,7 @@
       [options]="store.events()"
       [ngModel]="event()"
       (ngModelChange)="event.set($event)"
-      placeholder="Evènement"
+      placeholder="Évènement"
       size="small"
       styleClass="w-15rem"
     >
@@ -21,62 +21,86 @@
       />
     }
   </div>
-  <p-table
-    [value]="items()"
-    [loading]="loading()"
-    [stripedRows]="true"
-    sortField="date"
-    [sortOrder]="-1"
-  >
-    <ng-template #header>
-      <tr>
-        <th pSortableColumn="name">Nom <p-sortIcon field="name" /></th>
-        <th pSortableColumn="date">Date <p-sortIcon field="date" /></th>
-        <th>Jauge</th>
-        <th>Prix</th>
-        <th>Marge</th>
-        <th style="width: 7rem"></th>
-      </tr>
+  @if (!event()) {
+    <p class="m-0 text-color-secondary">Sélectionnez un évènement</p>
+  }
+  <app-load-state [state]="state" shape="table" (retry)="load()">
+    <ng-template>
+      <p-table
+        [value]="items()"
+        [stripedRows]="true"
+        sortField="date"
+        [sortOrder]="-1"
+        [scrollable]="true"
+        styleClass="text-sm"
+      >
+        <ng-template #header>
+          <tr>
+            <th pSortableColumn="name">Nom <p-sortIcon field="name" /></th>
+            <th pSortableColumn="date">Date <p-sortIcon field="date" /></th>
+            <th class="num">Jauge</th>
+            <th class="num">Prix</th>
+            <th class="num">Marge</th>
+            <th pFrozenColumn alignFrozen="right" style="width: 7rem"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-item>
+          <tr [class.opacity-50]="item.is_deleted">
+            <td>
+              {{ item.name }}
+              @if (item.is_deleted) {
+                <p-tag value="Supprimée" severity="secondary" styleClass="ml-2" />
+              }
+            </td>
+            <td>{{ item.date | date: 'dd/MM/yyyy' }}</td>
+            <td class="num">{{ item.attendance_limit }}</td>
+            <td class="num">{{ item.ticket_price | currency: 'EUR' }}</td>
+            <td class="num">{{ item.budget_security_margin_percent }} %</td>
+            <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
+              <p-button
+                [ariaLabel]="'Modifier ' + item.name"
+                icon="pi pi-pencil"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="openEdit(item)"
+              />
+              @if (item.is_deleted) {
+                <p-button
+                  [ariaLabel]="'Restaurer ' + item.name"
+                  icon="pi pi-undo"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  (onClick)="restore(item)"
+                />
+              } @else {
+                <p-button
+                  [ariaLabel]="'Supprimer ' + item.name"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="danger"
+                  (onClick)="confirmDelete(item)"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="empty-message">Aucune édition pour l'instant.</td>
+          </tr>
+        </ng-template>
+      </p-table>
     </ng-template>
-    <ng-template #body let-item>
-      <tr [class.opacity-50]="item.is_deleted">
-        <td>
-          {{ item.name }}
-          @if (item.is_deleted) {
-            <p-tag value="Supprimée" severity="secondary" styleClass="ml-2" />
-          }
-        </td>
-        <td>{{ item.date | date: 'dd/MM/yyyy' }}</td>
-        <td>{{ item.attendance_limit }}</td>
-        <td>{{ item.ticket_price | currency: 'EUR' }}</td>
-        <td>{{ item.budget_security_margin_percent }} %</td>
-        <td>
-          <p-button icon="pi pi-pencil" [text]="true" (onClick)="openEdit(item)" />
-          @if (item.is_deleted) {
-            <p-button icon="pi pi-undo" [text]="true" severity="info" (onClick)="restore(item)" />
-          } @else {
-            <p-button
-              icon="pi pi-trash"
-              [text]="true"
-              severity="danger"
-              (onClick)="confirmDelete(item)"
-            />
-          }
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="6">{{ event() ? 'Aucune édition' : 'Sélectionnez un évènement' }}</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  </app-load-state>
 </p-card>
 
 <app-edit-dialog
   [header]="dialogHeader()"
   [(visible)]="dialogVisible"
-  width="28rem"
+  [unsavedChanges]="snapshot.changed()"
   [saving]="saving()"
   [valid]="!!form().name.trim() && !!form().date"
   (save)="save()"

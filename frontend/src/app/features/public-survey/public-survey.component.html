@@ -1,61 +1,65 @@
 <div class="public-survey-page">
-  <p-toast position="top-center" />
+  <p-toast [key]="mainToast" position="top-center" />
   <p-card [style]="{ width: '100%', maxWidth: '48rem' }">
     <div class="flex flex-column gap-4">
-      @if (store.survey(); as survey) {
-        <div>
-          <h1 class="text-3xl font-bold text-primary m-0 text-center">{{ survey.title }}</h1>
-          @if (survey.definition.description) {
-            <p class="white-space-pre-line">{{ survey.definition.description }}</p>
-          }
-        </div>
-        @if (store.locked()) {
-          <p-message
-            severity="warn"
-            text="Les réponses à ce questionnaire sont verrouillées : vous pouvez les consulter mais plus les modifier."
-          />
-        }
-      }
-
-      @if (store.loading()) {
-        <div>
-          <p class="mb-2">Veuillez patienter...</p>
-          <p-progress-bar mode="indeterminate" [style]="{ height: '6px' }" />
-        </div>
-      } @else if (store.loadError()) {
-        <p-message severity="error" [text]="store.loadError()" />
-      } @else {
-        @switch (store.step()) {
-          <!-- ── ORDER ───── -->
-          @case ('order') {
-            <app-survey-order-step />
-          }
-
-          <!-- ── ATTENDEE ───── -->
-          @case ('attendee') {
-            <app-survey-attendee-step />
-          }
-
-          <!-- ── ANSWERS ───── -->
-          @case ('answers') {
-            <app-survey-answers-step />
-          }
-
-          <!-- ── DONE ───── -->
-          @case ('done') {
-            <h2 class="m-0">Merci !</h2>
-            <p class="m-0">Votre réponse a bien été enregistrée.</p>
+      <app-load-state
+        class="flex flex-column gap-4"
+        [state]="store.state"
+        shape="text"
+        (retry)="store.load()"
+      >
+        <ng-template>
+          @if (store.survey(); as survey) {
             <div>
-              <p-button
-                label="Modifier mes réponses"
-                severity="secondary"
-                icon="pi pi-pencil"
-                (onClick)="editAgain()"
-              />
+              <h1 class="text-3xl font-bold text-primary m-0 text-center">{{ survey.title }}</h1>
+              @if (survey.definition.description) {
+                <p class="white-space-pre-line">{{ survey.definition.description }}</p>
+              }
             </div>
+            @if (store.locked()) {
+              <p-message
+                severity="warn"
+                text="Les réponses à ce questionnaire sont verrouillées : vous pouvez les consulter mais plus les modifier."
+              />
+            }
           }
-        }
-      }
+
+          @if (store.resuming()) {
+            <p-skeleton height="12rem" />
+          } @else {
+            @switch (store.step()) {
+              <!-- ── ORDER ───── -->
+              @case ('order') {
+                <app-survey-order-step />
+              }
+
+              <!-- ── ATTENDEE ───── -->
+              @case ('attendee') {
+                <app-survey-attendee-step />
+              }
+
+              <!-- ── ANSWERS ───── -->
+              @case ('answers') {
+                <app-survey-answers-step />
+              }
+
+              <!-- ── DONE ───── -->
+              @case ('done') {
+                <h2 class="m-0">Merci !</h2>
+                <p class="m-0">Votre réponse a bien été enregistrée.</p>
+                <div>
+                  <p-button
+                    label="Modifier mes réponses"
+                    severity="secondary"
+                    icon="pi pi-pencil"
+                    (onClick)="editAgain()"
+                  />
+                </div>
+              }
+            }
+          }
+        </ng-template>
+      </app-load-state>
     </div>
   </p-card>
 </div>

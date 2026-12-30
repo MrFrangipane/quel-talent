@@ -11,11 +11,10 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import { StepperModule } from 'primeng/stepper';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
@@ -32,15 +31,19 @@ import {
   MailTemplateResponse,
   MailTemplatesClient,
   MailTemplateSummaryResponse,
-  RecipientFilterDto,
   SendTestMailRequest,
 } from '../../../core/api/api-client';
+import { plural } from '../../../core/utils/plural';
+import { Messages } from '../../../core/messages.service';
 import { CurrentEditionStore } from '../../../core/current-edition.store';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { askConfirmation } from '../../../core/utils/confirm';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { MailSenderBadgeComponent } from '../mail-sender-badge.component';
-import { newRequestId, plural } from '../mailing-model';
+import { newRequestId } from '../mailing-model';
 import { TemplatePreviewComponent } from '../templates/template-preview.component';
 import { RecipientsSummaryComponent } from './recipients-summary.component';
 import { MailSelection, MailSelectionStore } from '../mail-selection.store';
@@ -59,7 +62,7 @@ const enum Step {
     ButtonModule,
     CheckboxModule,
     MessageModule,
-    ProgressSpinnerModule,
+    LoadStateComponent,
     SelectModule,
     StepperModule,
     MailSenderBadgeComponent,
@@ -75,7 +78,7 @@ export class MailSendComponent {
   private readonly templatesClient = inject(MailTemplatesClient);
   private readonly campaignsClient = inject(MailCampaignsClient);
   private readonly inviteesClient = inject(InviteesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -88,7 +91,7 @@ export class MailSendComponent {
   readonly step = signal<number>(Step.Template);
 
   readonly templates = signal<MailTemplateSummaryResponse[]>([]);
-  readonly templatesLoading = signal(false);
+  readonly templatesState = new LoadState();
   /** Query parameter: the id of the chosen template. */
   readonly templateParam = input<string>(undefined, { alias: 'template' });
   /** An unknown one (deleted since) is as none; the only one there is needs no choosing. */
@@ -98,6 +101,7 @@ export class MailSendComponent {
     return (chosen ?? (templates.length === 1 ? templates[0] : null))?.id ?? null;
   });
   readonly template = signal<MailTemplateResponse | null>(null);
+  readonly templateState = new LoadState();
 
   /** Who to email, chosen in the invite list (none: the page sends there first). */
   readonly selection = signal<MailSelection | null>(null);
@@ -115,9 +119,7 @@ export class MailSendComponent {
   });
 
   readonly summary = signal<MailRecipientsSummaryResponse | null>(null);
-  readonly summaryLoading = signal(false);
-  readonly summaryError = signal<string | null>(null);
-  private summaryRequests = 0;
+  readonly summaryState = new LoadState();
 
   readonly previewContactKey = signal<string | null>(null);
   readonly preview = signal<MailPreviewResponse | null>(null);
@@ -128,7 +130,8 @@ export class MailSendComponent {
     const summary = this.summary();
     return (
       !!summary &&
-      !this.summaryLoading() &&
+      !this.summaryState.loading() &&
+      !this.summaryState.error() &&
       summary.recipient_count > 0 &&
       summary.rendering_failures.length === 0
     );
@@ -162,11 +165,10 @@ export class MailSendComponent {
 
     effect(() => {
       const templateId = this.templateId();
-      untracked(() => this.template.set(null));
-      if (templateId === null) return;
-      this.templatesClient.get_mail_template(templateId).subscribe({
-        next: (template) => this.template.set(template),
-        error: (error) => this.error(error),
+      untracked(() => {
+        this.template.set(null);
+        this.templateState.reset();
+        if (templateId !== null) this.loadTemplate();
       });
     });
 
@@ -174,13 +176,11 @@ export class MailSendComponent {
     effect(() => {
       const filter = this.filter();
       const template = this.template();
-      // The previous list stays on screen (dimmed) until the new one arrives.
-      untracked(() => this.summaryError.set(null));
-      if (!filter || !template) {
-        untracked(() => this.summary.set(null));
-        return;
-      }
-      untracked(() => this.loadSummary(filter, template.id));
+      untracked(() => {
+        if (filter && template) return this.loadSummary();
+        this.summary.set(null);
+        this.summaryState.reset();
+      });
     });
 
     // The preview starts on someone who will receive the email.
@@ -207,6 +207,7 @@ export class MailSendComponent {
     const template = this.template();
     const edition = this.edition();
     if (!template || !edition) return;
+    this.messages.clear();
     this.testing.set(true);
     const request = new SendTestMailRequest({
       template_id: template.id,
@@ -216,15 +217,11 @@ export class MailSendComponent {
     this.campaignsClient.send_test_mail(request).subscribe({
       next: (result) => {
         this.testing.set(false);
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Test envoyé',
-          detail: `À ${result.sent_to}`,
-        });
+        this.messages.success('Test envoyé', `À ${result.sent_to}`);
       },
       error: (error) => {
         this.testing.set(false);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
@@ -233,12 +230,11 @@ export class MailSendComponent {
     const summary = this.summary();
     const template = this.template();
     if (!summary || !template || !this.canSend()) return;
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Envoyer la campagne',
       message: `Envoyer « ${template.name} » à ${this.recipientsLabel()} ? L'envoi ne peut pas être repris une fois les emails partis.`,
       icon: 'pi pi-send',
       acceptLabel: `Envoyer à ${this.recipientsLabel()}`,
-      rejectLabel: 'Annuler',
       accept: () => this.send(summary.recipient_count, template.id),
     });
   }
@@ -263,10 +259,9 @@ export class MailSendComponent {
       },
       error: (error) => {
         this.creating.set(false);
-        this.error(error);
+        this.messages.error(error);
         // The list changed since it was shown (409): show the new one.
-        const filterNow = this.filter();
-        if (filterNow) this.loadSummary(filterNow, templateId);
+        this.loadSummary();
       },
     });
   }
@@ -289,7 +284,7 @@ export class MailSendComponent {
       .subscribe({
         next: () => open(),
         error: (error) =>
-          this.confirmationService.confirm({
+          askConfirmation(this.confirmationService, {
             header: 'Place proposée non enregistrée',
             message: `L'envoi est parti, mais « place proposée » n'a pas pu être enregistré (${apiErrorMessage(error)}).`,
             icon: 'pi pi-exclamation-triangle',
@@ -301,42 +296,31 @@ export class MailSendComponent {
       });
   }
 
-  private loadTemplates(): void {
-    this.templatesLoading.set(true);
-    this.templatesClient.get_mail_templates().subscribe({
-      next: (templates) => {
-        this.templates.set(templates);
-        this.templatesLoading.set(false);
-      },
-      error: (error) => {
-        this.templatesLoading.set(false);
-        this.error(error);
-      },
-    });
+  loadTemplates(): void {
+    this.templatesState.run(this.templatesClient.get_mail_templates(), (templates) =>
+      this.templates.set(templates),
+    );
   }
 
-  private loadSummary(filter: RecipientFilterDto, templateId: number): void {
-    // Filters change faster than answers come back: only the latest request counts.
-    const requestNumber = ++this.summaryRequests;
-    this.summaryLoading.set(true);
-    this.summaryError.set(null);
+  loadTemplate(): void {
+    const templateId = this.templateId();
+    if (templateId === null) return;
+    this.templateState.run(this.templatesClient.get_mail_template(templateId), (template) =>
+      this.template.set(template),
+    );
+  }
+
+  loadSummary(): void {
+    const filter = this.filter();
+    const template = this.template();
+    if (!filter || !template) return;
     const request = new MailRecipientsSummaryRequest({
       recipient_filter: filter,
-      template_id: templateId,
+      template_id: template.id,
     });
-    this.campaignsClient.get_mail_recipients_summary(request).subscribe({
-      next: (summary) => {
-        if (requestNumber !== this.summaryRequests) return;
-        this.summary.set(summary);
-        this.summaryLoading.set(false);
-      },
-      error: (error) => {
-        if (requestNumber !== this.summaryRequests) return;
-        this.summary.set(null);
-        this.summaryLoading.set(false);
-        this.summaryError.set(apiErrorMessage(error));
-      },
-    });
+    this.summaryState.run(this.campaignsClient.get_mail_recipients_summary(request), (summary) =>
+      this.summary.set(summary),
+    );
   }
 
   /** The saved template, rendered for the attendee picked in the preview. */
@@ -360,7 +344,7 @@ export class MailSendComponent {
           body
             ? this.templatesClient.preview_mail_template(body).pipe(
                 catchError((error) => {
-                  this.error(error);
+                  this.messages.error(error);
                   return of(null);
                 }),
               )
@@ -369,9 +353,5 @@ export class MailSendComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((preview) => this.preview.set(preview));
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
   }
 }

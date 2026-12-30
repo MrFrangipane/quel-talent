@@ -59,13 +59,10 @@
 </div>
 
 <p-dialog
+  appDialog="window"
   header="Information"
-  [modal]="true"
-  [draggable]="false"
-  [resizable]="false"
   [visible]="tooltipText() !== null"
   (visibleChange)="!$event && tooltipText.set(null)"
-  [style]="{ width: 'min(90vw, 32rem)' }"
 >
   <p class="white-space-pre-line m-0">{{ tooltipText() }}</p>
   <ng-template #footer>

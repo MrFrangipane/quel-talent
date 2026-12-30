@@ -1,11 +1,9 @@
 <p-dialog
+  appDialog="sm"
   header="Modifier la tâche"
-  [modal]="true"
   [visible]="!!task()"
   (visibleChange)="!$event && task.set(null)"
-  appBackCloses
   [unsavedChanges]="changed()"
-  styleClass="phone-fullscreen phone-fullscreen--md"
 >
   <form id="task-form" class="flex flex-column gap-3" (ngSubmit)="save()">
     <label class="flex flex-column gap-1">
@@ -76,24 +74,12 @@
     </label>
   </form>
   <ng-template #footer>
-    <div class="flex w-full gap-2">
-      <p-button
-        label="Supprimer"
-        icon="pi pi-trash"
-        severity="danger"
-        [text]="true"
-        [disabled]="saving()"
-        (onClick)="remove()"
-      />
-      <button
-        pButton
-        type="submit"
-        form="task-form"
-        class="ml-auto"
-        [disabled]="!valid()"
-        [loading]="saving()"
-        label="Enregistrer"
-      ></button>
-    </div>
+    <app-dialog-footer
+      form="task-form"
+      deleteLabel="Supprimer"
+      (delete)="remove()"
+      [saving]="saving()"
+      [disabled]="!valid()"
+    />
   </ng-template>
 </p-dialog>

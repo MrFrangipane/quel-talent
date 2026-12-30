@@ -1,30 +1,29 @@
-@if (loading() && !rows().length) {
-  <div class="flex justify-content-center"><p-progress-spinner /></div>
-}
+<app-load-state [state]="state" shape="figures-table" (retry)="load()">
+  <ng-template>
+    @if (rows().length) {
+      <app-departments-summary
+        class="block mb-3"
+        [rows]="rows()"
+        [generalEarned]="generalEarned()"
+        (showGeneralIncome)="showGeneralIncome()"
+        (exportCsv)="exportCsv()"
+      />
+    }
 
-@if (rows().length) {
-  <app-departments-summary
-    class="block mb-3"
-    [rows]="rows()"
-    [generalEarned]="generalEarned()"
-    (showGeneralIncome)="showGeneralIncome()"
-    (exportCsv)="exportCsv()"
-  />
-}
+    @if (activeRows().length) {
+      <app-departments-charts [rows]="activeRows()" />
+    }
 
-@if (activeRows().length) {
-  <app-departments-charts [rows]="activeRows()" />
-}
-
-<app-departments-table
-  [rows]="rows()"
-  [loading]="loading()"
-  [editionId]="edition().id"
-  [savingId]="savingAllocatedId()"
-  (showItems)="showItems($event)"
-  (edit)="editing.set($event)"
-  (allocate)="saveAllocated($event.row, $event.allocated)"
-/>
+    <app-departments-table
+      [rows]="rows()"
+      [editionId]="edition().id"
+      [savingId]="savingAllocatedId()"
+      (showItems)="showItems($event)"
+      (edit)="editing.set($event)"
+      (allocate)="saveAllocated($event.row, $event.allocated)"
+    />
+  </ng-template>
+</app-load-state>
 
 <app-department-edit-dialog
   [editionId]="edition().id"

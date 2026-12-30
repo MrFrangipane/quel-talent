@@ -1,10 +1,9 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { Observable } from 'rxjs';
 
 import { ExpenseProofsClient, FileResponse, IncomeProofsClient } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
 import { downloadFile } from '../../core/utils/files';
 
 /** « Ouvrir l'original »: the proof file as uploaded, in a new tab (best quality, browser zoom). */
@@ -27,7 +26,7 @@ import { downloadFile } from '../../core/utils/files';
 export class ProofOriginalButtonComponent {
   private readonly expenseClient = inject(ExpenseProofsClient);
   private readonly incomeClient = inject(IncomeProofsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly proofId = input.required<number>();
   readonly kind = input<'expense' | 'income'>('expense');
@@ -59,7 +58,7 @@ export class ProofOriginalButtonComponent {
       error: (error) => {
         this.opening.set(false);
         tab?.close();
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

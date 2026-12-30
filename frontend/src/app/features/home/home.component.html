@@ -24,16 +24,19 @@
           <app-home-overview
             [missions]="missions()"
             [tasks]="tasks()"
-            [todoLoading]="todoLoading()"
+            [todoStates]="todoStates"
+            (retry)="load()"
             (tick)="tick($event)"
           />
         }
         @case ('todo') {
-          @if (todoLoading()) {
-            <p-progress-spinner />
-          } @else if (tasks() || missions()) {
-            <app-my-todo [tasks]="tasks()" [missions]="missions()" (tick)="tick($event)" />
-          }
+          <app-load-state [state]="todoStates" [partial]="true" shape="list" (retry)="load()">
+            <ng-template>
+              @if (tasks() || missions()) {
+                <app-my-todo [tasks]="tasks()" [missions]="missions()" (tick)="tick($event)" />
+              }
+            </ng-template>
+          </app-load-state>
         }
         @case ('expenses') {
           <app-my-expenses />

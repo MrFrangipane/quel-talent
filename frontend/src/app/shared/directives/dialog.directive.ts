@@ -1,8 +1,17 @@
-import { Directive, inject, input, OnDestroy } from '@angular/core';
+import { Directive, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 
 import { LayoutService } from '../../core/layout.service';
+import { confirmDiscard } from '../../core/utils/confirm';
+import { IS_TOUCH_DEVICE } from './no-touch-autofocus.directive';
+
+/**
+ * `window`: a short form, a window on phones too. The others fill the screen there; from tablet
+ * up, `sm` is 26rem wide, `md` 40, `lg` 60 and `xl` 80. `proof`: a form, with its document beside
+ * it when there is room.
+ */
+export type DialogSize = 'window' | 'sm' | 'md' | 'lg' | 'xl' | 'proof';
 
 /** History state key: how many back-closable dialogs are open at that history entry. */
 const DEPTH_KEY = 'backClosesDepth';
@@ -12,20 +21,22 @@ function currentDepth(): number {
 }
 
 /**
- * For the dialogs that fill the screen on phones (`phone-fullscreen`): they look like a page, so
- * the back gesture must close them, not leave the page behind them (and lose what was typed).
+ * What every dialog shares: its size, and how it closes. On phones most fill the screen and look
+ * like a page, so the back gesture must close them, not leave the page behind them (and lose what
+ * was typed).
  *
  * - Phones: opening the dialog adds a history entry (same URL, the router ignores it); back
  *   removes it and closes the dialog; closing it otherwise (X, Escape, save) removes the entry.
  *   Nested dialogs (a viewer over an editor) close one per back.
- * - Every screen: with `[unsavedChanges]="true"`, closing (back, X, Escape, mask) asks first.
+ * - Every screen: with `[unsavedChanges]="true"`, closing (back, X, Escape, « Annuler ») asks first.
  */
-@Directive({ selector: 'p-dialog[appBackCloses]' })
-export class BackClosesDialogDirective implements OnDestroy {
+@Directive({ selector: 'p-dialog[appDialog]' })
+export class DialogDirective implements OnInit, OnDestroy {
   private readonly dialog = inject(Dialog);
   private readonly layout = inject(LayoutService);
   private readonly confirmation = inject(ConfirmationService);
 
+  readonly size = input.required<DialogSize>({ alias: 'appDialog' });
   /** The dialog holds edits that closing would drop. */
   readonly unsavedChanges = input(false);
 
@@ -35,15 +46,23 @@ export class BackClosesDialogDirective implements OnDestroy {
   private readonly onPopState = () => this.popped();
 
   constructor() {
+    this.dialog.modal = true;
+    this.dialog.draggable = false;
+    this.dialog.resizable = false;
+    if (IS_TOUCH_DEVICE) this.dialog.focusOnShow = false;
     // The X button, Escape and a click on the mask all go through close(): asking there covers
     // them all. The host's (visibleChange) still closes it, so a save closes it without asking.
     this.closeDialog = this.dialog.close.bind(this.dialog);
     this.dialog.close = (event: Event) => {
       event.preventDefault();
-      this.confirmDiscard(() => this.closeDialog(event));
+      this.discard(() => this.closeDialog(event));
     };
     this.dialog.onShow.subscribe(() => this.opened());
     this.dialog.onHide.subscribe(() => this.closed());
+  }
+
+  ngOnInit(): void {
+    this.dialog.styleClass = `app-dialog app-dialog--${this.size()}`;
   }
 
   ngOnDestroy(): void {
@@ -62,10 +81,12 @@ export class BackClosesDialogDirective implements OnDestroy {
   /** Back (or forward) moved through the history: was this dialog's entry left? */
   private popped(): void {
     if (!this.depth || currentDepth() >= this.depth) return;
+    // Not closable while it works: back does nothing.
+    if (!this.dialog.closable) return this.pushEntry();
     if (this.unsavedChanges()) {
       // The entry is already gone: put it back while asking, so "keep editing" stays consistent.
       this.pushEntry();
-      this.confirmDiscard(() => this.closeDialog(new Event('popstate')));
+      this.discard(() => this.closeDialog(new Event('popstate')));
       return;
     }
     this.release();
@@ -89,20 +110,12 @@ export class BackClosesDialogDirective implements OnDestroy {
     window.removeEventListener('popstate', this.onPopState);
   }
 
-  private confirmDiscard(proceed: () => void): void {
+  /** Drops the unsaved changes, after asking when there are some. */
+  discard(proceed: () => void): void {
     if (!this.unsavedChanges()) {
       proceed();
       return;
     }
-    this.confirmation.confirm({
-      header: 'Modifications non enregistrées',
-      message: 'Abandonner les modifications ?',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Abandonner',
-      rejectLabel: 'Continuer la modification',
-      acceptButtonProps: { severity: 'danger' },
-      rejectButtonProps: { severity: 'secondary', outlined: true },
-      accept: proceed,
-    });
+    confirmDiscard(this.confirmation, proceed);
   }
 }

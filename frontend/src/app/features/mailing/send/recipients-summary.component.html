@@ -8,8 +8,9 @@
     <p-message severity="error" styleClass="w-full">
       <div class="flex flex-column gap-1">
         <span class="font-semibold">
-          Le modèle ne peut pas être rendu pour {{ data.rendering_failures.length }}
-          destinataire(s). Corrigez le modèle ou les filtres avant d'envoyer.
+          Le modèle ne peut pas être rendu pour
+          {{ plural(data.rendering_failures.length, 'destinataire') }}. Corrigez le modèle ou les
+          filtres avant d'envoyer.
         </span>
         <ul class="m-0 pl-3">
           @for (failure of data.rendering_failures; track failure.contact_key) {
@@ -37,21 +38,32 @@
     <p-message severity="secondary" styleClass="w-full">
       <div class="flex flex-column gap-1">
         @if (data.excluded_already_received) {
-          <span>{{ data.excluded_already_received }} déjà reçu(s), exclu(s).</span>
+          <span
+            >{{ plural(data.excluded_already_received, 'personne') }} l'ayant déjà reçu (non compris
+            dans l'envoi).</span
+          >
         }
         @if (data.excluded_unsubscribed) {
-          <span>{{ data.excluded_unsubscribed }} désinscrit(s), exclu(s).</span>
+          <span
+            >{{
+              plural(data.excluded_unsubscribed, 'personne désinscrite', 'personnes désinscrites')
+            }}
+            (non compris dans l'envoi).</span
+          >
         }
         @if (data.excluded_declined) {
-          <span>{{ data.excluded_declined }} ne vien(nen)t pas, exclu(s).</span>
+          <span
+            >{{ plural(data.excluded_declined, 'personne') }} ne pouvant pas venir (non compris dans
+            l'envoi).</span
+          >
         }
       </div>
     </p-message>
   }
   @if (data.shared_email_count) {
     <p-message severity="info" styleClass="w-full">
-      {{ data.shared_email_count }} adresse(s) servent à plusieurs personnes (billets pris ensemble)
-      : chacune recevra son propre email.
+      {{ plural(data.shared_email_count, 'adresse') }} pour plusieurs personnes (billets pris
+      ensemble) : chacune recevra son propre email.
     </p-message>
   }
 
@@ -62,6 +74,7 @@
     [virtualScroll]="data.recipients.length > 200"
     [virtualScrollItemSize]="37"
     styleClass="text-sm"
+    [stripedRows]="true"
   >
     <ng-template #header>
       <tr>
@@ -93,9 +106,7 @@
     </ng-template>
     <ng-template #emptymessage>
       <tr>
-        <td colspan="4" class="font-italic text-color-secondary">
-          Personne ne correspond à ces filtres.
-        </td>
+        <td colspan="4" class="empty-message">Personne ne correspond à ces filtres.</td>
       </tr>
     </ng-template>
   </p-table>

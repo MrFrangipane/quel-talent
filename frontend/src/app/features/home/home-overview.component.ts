@@ -1,9 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 import {
   ExpenseProofResponse,
@@ -14,7 +12,8 @@ import {
 } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { StateBadgeComponent } from '../../shared/components/state-badge.component';
 import { TaskRowComponent } from '../tasks/task-row.component';
 import { MyMissionCardComponent } from './my-mission-card.component';
@@ -32,7 +31,7 @@ const SHOWN_PROOFS = 3;
     CurrencyPipe,
     RouterLink,
     ButtonModule,
-    ProgressSpinnerModule,
+    LoadStateComponent,
     MyMissionCardComponent,
     StateBadgeComponent,
     TaskRowComponent,
@@ -60,23 +59,24 @@ export class HomeOverviewComponent implements OnInit {
   readonly store = inject(ReferenceDataStore);
   private readonly authService = inject(AuthService);
   private readonly proofsClient = inject(ExpenseProofsClient);
-  private readonly messageService = inject(MessageService);
 
   readonly missions = input.required<MyMissionsResponse | null>();
   readonly tasks = input.required<MyTasksResponse | null>();
-  /** One of these is still on its way. */
-  readonly todoLoading = input(false);
+  readonly todoStates = input.required<LoadState[]>();
+  /** Loads what is to be done again. */
+  readonly retry = output<void>();
   readonly tick = output<TaskTick>();
   readonly now = new Date();
   readonly nothing = NOTHING;
 
   readonly canSubmit = computed(() => this.authService.can(Permission.Submit_expenses));
   private readonly proofs = signal<ExpenseProofResponse[]>([]);
-  private readonly proofsLoading = signal(false);
+  readonly proofsState = new LoadState();
 
-  readonly loading = computed(
-    () => this.todoLoading() || this.proofsLoading() || !this.store.loaded(),
-  );
+  readonly states = computed(() => [
+    ...this.todoStates(),
+    ...(this.canSubmit() ? [this.proofsState] : []),
+  ]);
   readonly latestProofs = computed(() =>
     this.proofs()
       .filter((proof) => !proof.is_deleted)
@@ -93,17 +93,17 @@ export class HomeOverviewComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    if (!this.canSubmit()) return;
-    this.proofsLoading.set(true);
-    this.proofsClient.get_my_expense_proofs().subscribe({
-      next: (proofs) => {
-        this.proofs.set(proofs);
-        this.proofsLoading.set(false);
-      },
-      error: (error) => {
-        this.proofsLoading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
-    });
+    if (this.canSubmit()) this.loadProofs();
+  }
+
+  private loadProofs(): void {
+    this.proofsState.run(this.proofsClient.get_my_expense_proofs(), (proofs) =>
+      this.proofs.set(proofs),
+    );
+  }
+
+  reload(): void {
+    this.retry.emit();
+    if (this.canSubmit()) this.loadProofs();
   }
 }

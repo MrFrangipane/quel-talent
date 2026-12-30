@@ -36,7 +36,6 @@
         }
         <p-button
           label="Enregistrer"
-          icon="pi pi-save"
           [loading]="saving()"
           [disabled]="!canSave()"
           (onClick)="save()"
@@ -44,153 +43,158 @@
       </div>
     </div>
 
-    <div class="grid">
-      <div class="col-12 md:col-3 flex flex-column gap-1">
-        <label for="template-name" class="text-sm font-semibold">Nom</label>
-        <input
-          pInputText
-          id="template-name"
-          [ngModel]="name()"
-          (ngModelChange)="name.set($event)"
-          maxlength="255"
-          placeholder="Ex. Équipes 2026"
-        />
-      </div>
-      <div class="col-12 md:col-6 flex flex-column gap-1">
-        <label for="template-subject" class="text-sm font-semibold">Objet</label>
-        <input
-          pInputText
-          id="template-subject"
-          #subjectInput
-          [ngModel]="subject()"
-          (focus)="target.set('subject')"
-          (ngModelChange)="subject.set($event)"
-          maxlength="500"
-          [placeholder]="subjectExample"
-        />
-      </div>
-      <div class="col-12 md:col-3 flex flex-column gap-1">
-        <label for="template-scope" class="text-sm font-semibold">Aperçu des fiches</label>
-        <p-select
-          inputId="template-scope"
-          [options]="scopes"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="previewScope()"
-          (ngModelChange)="previewScope.set($event)"
-          pTooltip="L'email montré dans Contenu à qui remplit une fiche. Un seul modèle par type de fiche."
-          tooltipPosition="bottom"
-          appendTo="body"
-          fluid
-        />
-      </div>
-    </div>
-
-    <div class="flex flex-column gap-1">
-      <span class="text-sm text-color-secondary">
-        Variables : un clic l'insère dans
-        <span class="font-semibold text-color">{{ targetLabel() }}</span>
-        (le dernier champ utilisé).
-      </span>
-      <app-variable-chips [editionId]="edition()?.id" (insert)="insert($event)" />
-    </div>
-
-    @if (isNew()) {
-      <div class="flex flex-wrap align-items-center gap-2">
-        <span class="text-sm text-color-secondary">Partir de :</span>
-        @for (starter of starters; track starter.label) {
-          <p-button
-            [label]="starter.label"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            (onClick)="startFrom(starter)"
-          />
-        }
-      </div>
-    }
-
-    @if (saveErrors().length) {
-      <p-message severity="error" styleClass="w-full">
-        <ul class="m-0 pl-3">
-          @for (error of saveErrors(); track $index) {
-            <li class="white-space-pre-wrap">{{ error }}</li>
-          }
-        </ul>
-      </p-message>
-    }
-
-    <div class="grid">
-      <div class="col-12 lg:col-6 flex flex-column gap-2">
-        <span class="text-sm font-semibold">Email (MJML)</span>
-        <div class="flex flex-wrap align-items-center gap-1">
-          <span class="text-sm text-color-secondary mr-1">Ajouter à la fin :</span>
-          @for (block of blocks; track block.label) {
-            <p-button
-              [label]="block.label"
-              [icon]="block.icon"
-              size="small"
-              severity="secondary"
-              [outlined]="true"
-              styleClass="py-1 px-2 text-xs"
-              (onClick)="addBlock(block.code)"
+    <app-load-state class="flex flex-column gap-3" [state]="state" shape="block" (retry)="load()">
+      <ng-template>
+        <div class="grid">
+          <div class="col-12 md:col-3 flex flex-column gap-1">
+            <label for="template-name" class="text-sm font-semibold">Nom</label>
+            <input
+              pInputText
+              id="template-name"
+              [ngModel]="name()"
+              (ngModelChange)="name.set($event)"
+              maxlength="255"
+              placeholder="Ex. Équipes 2026"
             />
-          }
-          @if (edition(); as edition) {
-            <p-button
-              label="Médiathèque"
-              icon="pi pi-images"
-              size="small"
-              severity="secondary"
-              [outlined]="true"
-              styleClass="py-1 px-2 text-xs"
-              (onClick)="libraryVisible.set(true)"
+          </div>
+          <div class="col-12 md:col-6 flex flex-column gap-1">
+            <label for="template-subject" class="text-sm font-semibold">Objet</label>
+            <input
+              pInputText
+              id="template-subject"
+              #subjectInput
+              [ngModel]="subject()"
+              (focus)="target.set('subject')"
+              (ngModelChange)="subject.set($event)"
+              maxlength="500"
+              [placeholder]="subjectExample"
             />
-            <app-media-library-dialog
-              mode="any"
-              [editionId]="edition.id"
-              [(visible)]="libraryVisible"
-              (picked)="addMedia($event)"
+          </div>
+          <div class="col-12 md:col-3 flex flex-column gap-1">
+            <label for="template-scope" class="text-sm font-semibold">Aperçu des fiches</label>
+            <p-select
+              inputId="template-scope"
+              [options]="scopes"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="previewScope()"
+              (ngModelChange)="previewScope.set($event)"
+              pTooltip="L'email montré dans Contenu à qui remplit une fiche. Un seul modèle par type de fiche."
+              tooltipPosition="bottom"
+              appendTo="body"
+              fluid
             />
-          }
+          </div>
         </div>
-        <textarea
-          #bodyInput
-          (focus)="target.set('body')"
-          pTextarea
-          [ngModel]="body()"
-          (ngModelChange)="body.set($event)"
-          spellcheck="false"
-          class="w-full font-mono text-sm body-input"
-          aria-label="Contenu MJML de l'email"
-        ></textarea>
-        @if (preview()?.errors?.length) {
+
+        <div class="flex flex-column gap-1">
+          <span class="text-sm text-color-secondary">
+            Variables : un clic l'insère dans
+            <span class="font-semibold text-color">{{ targetLabel() }}</span>
+            (le dernier champ utilisé).
+          </span>
+          <app-variable-chips [editionId]="edition()?.id" (insert)="insert($event)" />
+        </div>
+
+        @if (isNew()) {
+          <div class="flex flex-wrap align-items-center gap-2">
+            <span class="text-sm text-color-secondary">Partir de :</span>
+            @for (starter of starters; track starter.label) {
+              <p-button
+                [label]="starter.label"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="startFrom(starter)"
+              />
+            }
+          </div>
+        }
+
+        @if (saveErrors().length) {
           <p-message severity="error" styleClass="w-full">
             <ul class="m-0 pl-3">
-              @for (error of preview()!.errors; track $index) {
+              @for (error of saveErrors(); track $index) {
                 <li class="white-space-pre-wrap">{{ error }}</li>
               }
             </ul>
           </p-message>
         }
-        <span class="text-xs text-color-secondary">
-          La police et les couleurs par défaut (Configuration › Emails), celles de l'édition et le
-          pied de page de désinscription sont ajoutés automatiquement. Valeur de remplacement :
-          <code>{{ fallbackExample }}</code>, condition : <code>{{ conditionExample }}</code>, noir
-          ou blanc lisible sur une couleur : <code>{{ readableExample }}</code>.
-          <a href="https://documentation.mjml.io/#components" target="_blank" rel="noopener"
-            >Toutes les balises MJML</a
-          >
-        </span>
-      </div>
-      <div class="col-12 lg:col-6 flex flex-column gap-2">
-        <span class="text-sm font-semibold">Aperçu</span>
-        <app-template-preview
-          [preview]="preview()"
-          [showErrors]="false"
-          [(contactKey)]="contactKey"
-        />
-      </div>
-    </div>
+
+        <div class="grid">
+          <div class="col-12 lg:col-6 flex flex-column gap-2">
+            <span class="text-sm font-semibold">Email (MJML)</span>
+            <div class="flex flex-wrap align-items-center gap-1">
+              <span class="text-sm text-color-secondary mr-1">Ajouter à la fin :</span>
+              @for (block of blocks; track block.label) {
+                <p-button
+                  [label]="block.label"
+                  [icon]="block.icon"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  styleClass="py-1 px-2 text-xs"
+                  (onClick)="addBlock(block.code)"
+                />
+              }
+              @if (edition(); as edition) {
+                <p-button
+                  label="Médiathèque"
+                  icon="pi pi-images"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  styleClass="py-1 px-2 text-xs"
+                  (onClick)="libraryVisible.set(true)"
+                />
+                <app-media-library-dialog
+                  mode="any"
+                  [editionId]="edition.id"
+                  [(visible)]="libraryVisible"
+                  (picked)="addMedia($event)"
+                />
+              }
+            </div>
+            <textarea
+              #bodyInput
+              (focus)="target.set('body')"
+              pTextarea
+              [ngModel]="body()"
+              (ngModelChange)="body.set($event)"
+              spellcheck="false"
+              class="w-full font-mono text-sm body-input"
+              aria-label="Contenu MJML de l'email"
+            ></textarea>
+            @if (preview()?.errors?.length) {
+              <p-message severity="error" styleClass="w-full">
+                <ul class="m-0 pl-3">
+                  @for (error of preview()!.errors; track $index) {
+                    <li class="white-space-pre-wrap">{{ error }}</li>
+                  }
+                </ul>
+              </p-message>
+            }
+            <span class="text-xs text-color-secondary">
+              La police et les couleurs par défaut (Configuration › Emails), celles de l'édition et
+              le pied de page de désinscription sont ajoutés automatiquement. Valeur de remplacement
+              :
+              <code>{{ fallbackExample }}</code>, condition : <code>{{ conditionExample }}</code>,
+              noir ou blanc lisible sur une couleur : <code>{{ readableExample }}</code>.
+              <a href="https://documentation.mjml.io/#components" target="_blank" rel="noopener"
+                >Toutes les balises MJML</a
+              >
+            </span>
+          </div>
+          <div class="col-12 lg:col-6 flex flex-column gap-2">
+            <span class="text-sm font-semibold">Aperçu</span>
+            <app-template-preview
+              [preview]="preview()"
+              [showErrors]="false"
+              [(contactKey)]="contactKey"
+            />
+          </div>
+        </div>
+      </ng-template>
+    </app-load-state>
   </div>
 </app-page-frame>

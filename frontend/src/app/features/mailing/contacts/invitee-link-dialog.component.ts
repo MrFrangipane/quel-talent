@@ -10,8 +10,6 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 
@@ -21,8 +19,10 @@ import {
   InviteesClient,
   UninvitedHolderResponse,
 } from '../../../core/api/api-client';
-import { apiErrorMessage } from '../../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
+import { Messages } from '../../../core/messages.service';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../../core/utils/form-snapshot';
 
 interface TicketOption {
   attendeeId: string;
@@ -32,15 +32,14 @@ interface TicketOption {
 /** Says which ticket holder an invitee is, when they bought under another email or name. */
 @Component({
   selector: 'app-invitee-link-dialog',
-  imports: [FormsModule, BackClosesDialogDirective, ButtonModule, DialogModule, SelectModule],
+  imports: [DialogFooterComponent, FormsModule, DialogDirective, DialogModule, SelectModule],
   template: `
     <p-dialog
+      appDialog="md"
+      [unsavedChanges]="snapshot.changed()"
       header="Lier à un billet"
-      [modal]="true"
       [visible]="!!invitee()"
       (visibleChange)="!$event && invitee.set(null)"
-      appBackCloses
-      styleClass="phone-fullscreen"
       [focusOnShow]="false"
     >
       @if (invitee(); as invitee) {
@@ -63,23 +62,17 @@ interface TicketOption {
             styleClass="w-full"
             emptyMessage="Aucun billet disponible"
           />
-          <div class="flex justify-content-end gap-2">
-            <p-button
-              label="Annuler"
-              severity="secondary"
-              [text]="true"
-              (onClick)="invitee.set(null)"
-            />
-            <p-button label="Enregistrer" [loading]="saving()" (onClick)="save()" />
-          </div>
         </div>
       }
+      <ng-template #footer>
+        <app-dialog-footer [saving]="saving()" (save)="save()" />
+      </ng-template>
     </p-dialog>
   `,
 })
 export class InviteeLinkDialogComponent {
   private readonly client = inject(InviteesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly invitee = model<InviteeResponse | null>(null);
   /** Ticket holders nobody is linked to: the candidates besides the invitee's own tickets. */
@@ -106,13 +99,16 @@ export class InviteeLinkDialogComponent {
     return [...own, ...others];
   });
 
+  readonly snapshot = new FormSnapshot(() => this.attendeeId());
+
   constructor() {
     effect(() => {
       const invitee = this.invitee();
       if (!invitee) return;
-      untracked(() =>
-        this.attendeeId.set(invitee.linked_by_hand ? (invitee.person_attendee_id ?? null) : null),
-      );
+      untracked(() => {
+        this.attendeeId.set(invitee.linked_by_hand ? (invitee.person_attendee_id ?? null) : null);
+        this.snapshot.take();
+      });
     });
   }
 
@@ -133,7 +129,7 @@ export class InviteeLinkDialogComponent {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

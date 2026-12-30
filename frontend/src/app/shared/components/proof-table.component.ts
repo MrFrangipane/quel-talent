@@ -10,26 +10,25 @@ import {
   untracked,
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 
 import { ExpenseProofResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from './load-state.component';
 import { ProofCompactCellsComponent } from './proof-compact-cells.component';
 import { ProofFullCellsComponent } from './proof-full-cells.component';
 import { balanceDue, ProofRow, proofSearchText } from './proof-rows';
+import { SearchFieldComponent } from './search-field.component';
 
 /** Expense proofs list (legacy `app-proof-table`), `user` or `accountant` mode. */
 @Component({
   selector: 'app-proof-table',
   imports: [
+    SearchFieldComponent,
     CurrencyPipe,
     ButtonModule,
-    IconFieldModule,
-    InputIconModule,
-    InputTextModule,
+    LoadStateComponent,
     TableModule,
     ProofCompactCellsComponent,
     ProofFullCellsComponent,
@@ -48,7 +47,7 @@ export class ProofTableComponent {
 
   readonly proofs = input.required<ExpenseProofResponse[]>();
   readonly mode = input<'user' | 'accountant'>('user');
-  readonly loading = input(false);
+  readonly state = input.required<LoadState>();
   /** One cell per proof, no action buttons: a narrow list where clicking a row opens it
    *  (beside a panel, or on phones where the full columns would scroll sideways). */
   readonly compact = input(false);
@@ -87,6 +86,12 @@ export class ProofTableComponent {
   });
 
   readonly balance = computed(() => balanceDue(this.proofs()));
+
+  /** The names shown come from the reference data: it may be what failed. */
+  reload(): void {
+    this.store.load();
+    this.refresh.emit();
+  }
 
   onSort(event: { field?: string; order?: number }): void {
     if (event.field) this.sortField.set(event.field);

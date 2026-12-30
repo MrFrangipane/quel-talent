@@ -10,12 +10,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AutoCompleteModule } from 'primeng/autocomplete';
-import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
-import { plural } from '../mailing-model';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { plural } from '../../../core/utils/plural';
+import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../../core/utils/form-snapshot';
 
 /** What the group is asked for: people already invited, or ticket holders about to be. */
 export type GroupRequest =
@@ -31,10 +32,10 @@ export type GroupRequest =
 @Component({
   selector: 'app-invitee-group-dialog',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
+    DialogDirective,
     AutoCompleteModule,
-    ButtonModule,
     CheckboxModule,
     DialogModule,
   ],
@@ -77,12 +78,15 @@ export class InviteeGroupDialogComponent {
     return !!group && group !== this.current();
   });
 
+  readonly snapshot = new FormSnapshot(() => [this.text(), this.none()]);
+
   constructor() {
     effect(() => {
       if (!this.request()) return;
       untracked(() => {
         this.text.set(this.current() ?? '');
         this.none.set(false);
+        this.snapshot.take();
       });
     });
   }

@@ -1,10 +1,8 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { SkeletonModule } from 'primeng/skeleton';
 import { forkJoin } from 'rxjs';
 
 import {
@@ -18,14 +16,18 @@ import {
   TeamsClient,
   Permission,
 } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { MediaLibraryDialogComponent } from '../media/media-library-dialog.component';
 import { ColorFieldComponent } from './color-field.component';
 import { ContentFieldsDialogComponent } from './content-fields-dialog.component';
 import { emptyLabels, fieldsOf, isHexColor, Sheet, sheetName, withHash } from './content-model';
 import { SheetDialogComponent } from './sheet-dialog.component';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../core/utils/form-snapshot';
 
 const NEW_TEAM_COLOR = '#ec4899';
 
@@ -33,16 +35,17 @@ const NEW_TEAM_COLOR = '#ec4899';
 @Component({
   selector: 'app-content-widget',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
+    DialogDirective,
     ButtonModule,
     ColorFieldComponent,
     ContentFieldsDialogComponent,
     DialogModule,
     InputTextModule,
+    LoadStateComponent,
     MediaLibraryDialogComponent,
     SheetDialogComponent,
-    SkeletonModule,
   ],
   templateUrl: './content-widget.component.html',
   styles: `
@@ -96,7 +99,7 @@ export class ContentWidgetComponent {
   readonly Permission = Permission;
   private readonly contentClient = inject(ContentClient);
   private readonly teamsClient = inject(TeamsClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly edition = input.required<EditionResponse>();
   private readonly editionId = computed(() => this.edition().id);
@@ -104,7 +107,7 @@ export class ContentWidgetComponent {
   readonly editionContent = signal<EditionContentResponse | null>(null);
   readonly teams = signal<TeamResponse[]>([]);
   readonly fields = signal<ContentFieldResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly fieldsVisible = signal(false);
   readonly libraryVisible = signal(false);
 
@@ -133,20 +136,27 @@ export class ContentWidgetComponent {
   readonly newTeamVisible = signal(false);
   readonly newName = signal('');
   readonly newColor = signal(NEW_TEAM_COLOR);
+  readonly newTeam = new FormSnapshot(() => [this.newName(), this.newColor()]);
   readonly creating = signal(false);
   readonly canCreate = computed(() => !!this.newName().trim() && isHexColor(this.newColor()));
 
   constructor() {
     // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
-      const editionId = this.editionId();
-      untracked(() => this.load(editionId));
+      this.editionId();
+      untracked(() => {
+        this.editionContent.set(null);
+        this.opened.set(null);
+        this.state.reset();
+        this.load();
+      });
     });
   }
 
   openNewTeam(): void {
     this.newName.set('');
     this.newColor.set(NEW_TEAM_COLOR);
+    this.newTeam.take();
     this.newTeamVisible.set(true);
   }
 
@@ -166,7 +176,7 @@ export class ContentWidgetComponent {
       },
       error: (error) => {
         this.creating.set(false);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
@@ -193,30 +203,17 @@ export class ContentWidgetComponent {
     };
   }
 
-  private load(editionId: number): void {
-    this.editionContent.set(null);
-    this.opened.set(null);
-    this.loading.set(true);
-    forkJoin({
+  load(): void {
+    const editionId = this.editionId();
+    const request = forkJoin({
       content: this.contentClient.get_edition_content(editionId),
       teams: this.teamsClient.get_teams(editionId),
       fields: this.contentClient.get_content_fields(editionId),
-    }).subscribe({
-      next: ({ content, teams, fields }) => {
-        if (this.editionId() !== editionId) return;
-        this.teams.set(teams);
-        this.fields.set(fields);
-        this.editionContent.set(content);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error(error);
-      },
     });
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+    this.state.run(request, ({ content, teams, fields }) => {
+      this.teams.set(teams);
+      this.fields.set(fields);
+      this.editionContent.set(content);
+    });
   }
 }

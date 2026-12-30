@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -19,11 +19,11 @@ import {
   EditionResponse,
   PlanningClient,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
+import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { IconSelectComponent } from '../../shared/components/icon-select.component';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import {
   dayShortcuts,
   MAX_SERIES,
@@ -32,6 +32,7 @@ import {
   parseTime,
   seriesShifts,
 } from './planning-model';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 interface MissionForm {
   title: string;
@@ -65,9 +66,9 @@ const EMPTY_FORM: MissionForm = {
 @Component({
   selector: 'app-mission-dialog',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogDirective,
     ButtonModule,
     CheckboxModule,
     DatePickerModule,
@@ -81,7 +82,7 @@ const EMPTY_FORM: MissionForm = {
 })
 export class MissionDialogComponent {
   private readonly client = inject(PlanningClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly visible = model.required<boolean>();
@@ -241,17 +242,13 @@ export class MissionDialogComponent {
     const mission = this.mission();
     if (!mission) return;
     const people = mission.assignments.length;
-    this.confirmationService.confirm({
+    confirmDelete(this.confirmationService, {
       header: 'Supprimer la mission',
       message:
         `Supprimer « ${mission.title} » ? ` +
         (people
           ? `${people} personne${people > 1 ? 's y sont affectées' : ' y est affectée'}.`
           : "Personne n'y est affecté."),
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.saving.set(true);
         this.client
@@ -269,6 +266,6 @@ export class MissionDialogComponent {
 
   private failed(error: unknown): void {
     this.saving.set(false);
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+    this.messages.error(error);
   }
 }

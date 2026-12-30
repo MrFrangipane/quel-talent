@@ -1,13 +1,12 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ChartData } from 'chart.js';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
 import { DialogModule } from 'primeng/dialog';
 import { FieldsetModule } from 'primeng/fieldset';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin } from 'rxjs';
 
 import {
@@ -17,36 +16,41 @@ import {
   TicketSalesResponse,
 } from '../../../core/api/api-client';
 import { LayoutService } from '../../../core/layout.service';
-import { apiErrorMessage } from '../../../core/utils/api-error';
-import { NoTouchAutofocusDirective } from '../../../shared/directives/no-touch-autofocus.directive';
-import { BackClosesDialogDirective } from '../../../shared/directives/back-closes-dialog.directive';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 
 @Component({
   selector: 'app-sales-widget',
   imports: [
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogDirective,
     CurrencyPipe,
     ButtonModule,
     ChartModule,
     DialogModule,
     FieldsetModule,
-    ProgressSpinnerModule,
     TableModule,
+    TooltipModule,
+    LoadStateComponent,
   ],
   templateUrl: './sales-widget.component.html',
 })
 export class SalesWidgetComponent {
   readonly layout = inject(LayoutService);
   private readonly client = inject(HelloAssoClient);
-  private readonly messageService = inject(MessageService);
 
   readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
   readonly sales = signal<TicketSalesResponse | null>(null);
   readonly options = signal<OptionSalesResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly optionsVisible = signal(false);
 
+  readonly legend = computed(() => {
+    const sales = this.sales();
+    if (!sales || !this.state.loaded()) return 'Places vendues';
+    return `Places vendues ${sales.tickets_sold} / ${this.edition().attendance_limit}`;
+  });
   readonly chartData = computed<ChartData>(() => {
     const sales = this.sales();
     const color = getComputedStyle(document.documentElement).getPropertyValue('--p-primary-color');
@@ -65,23 +69,25 @@ export class SalesWidgetComponent {
   });
 
   constructor() {
+    // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
-      const editionId = this.edition().id;
-      this.loading.set(true);
-      forkJoin({
-        sales: this.client.get_ticket_sales(editionId),
-        options: this.client.get_option_sales(editionId),
-      }).subscribe({
-        next: ({ sales, options }) => {
-          this.sales.set(sales);
-          this.options.set(options);
-          this.loading.set(false);
-        },
-        error: (error) => {
-          this.loading.set(false);
-          this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-        },
+      this.editionId();
+      untracked(() => {
+        this.state.reset();
+        this.load();
       });
+    });
+  }
+
+  load(): void {
+    const editionId = this.editionId();
+    const request = forkJoin({
+      sales: this.client.get_ticket_sales(editionId),
+      options: this.client.get_option_sales(editionId),
+    });
+    this.state.run(request, ({ sales, options }) => {
+      this.sales.set(sales);
+      this.options.set(options);
     });
   }
 }

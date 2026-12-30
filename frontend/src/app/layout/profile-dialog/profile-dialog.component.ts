@@ -1,27 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { FloatLabelModule } from 'primeng/floatlabel';
 
 import { AuthClient, UpdateMyProfileRequest } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
+import { IS_TOUCH_DEVICE } from '../../shared/directives/no-touch-autofocus.directive';
 
 /** Asks new users for their first and last name (used on expense reports). */
 @Component({
   selector: 'app-profile-dialog',
-  imports: [
-    NoTouchAutofocusDirective,
-    FormsModule,
-    ButtonModule,
-    DialogModule,
-    InputTextModule,
-    FloatLabelModule,
-  ],
+  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, FloatLabelModule],
   template: `
     <p-dialog
       header="Bienvenue !"
@@ -29,7 +21,8 @@ import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-auto
       [modal]="true"
       [closable]="false"
       [draggable]="false"
-      [style]="{ width: '24rem' }"
+      styleClass="app-dialog app-dialog--window"
+      [focusOnShow]="focusOnShow"
     >
       <p class="mt-0">Merci de renseigner votre prénom et votre nom.</p>
       <div class="flex flex-column gap-4 mt-4">
@@ -53,9 +46,11 @@ import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-auto
   `,
 })
 export class ProfileDialogComponent {
+  /** Focusing a field would pop the keyboard up. */
+  readonly focusOnShow = !IS_TOUCH_DEVICE;
   private readonly authService = inject(AuthService);
   private readonly authClient = inject(AuthClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly visible = computed(() => this.authService.needsProfile());
   readonly saving = signal(false);
@@ -75,7 +70,7 @@ export class ProfileDialogComponent {
         },
         error: (error) => {
           this.saving.set(false);
-          this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+          this.messages.error(error);
         },
       });
   }

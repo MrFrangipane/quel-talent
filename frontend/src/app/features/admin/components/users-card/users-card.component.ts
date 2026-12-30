@@ -1,6 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -15,10 +14,13 @@ import {
   UserResponse,
   UsersClient,
 } from '../../../../core/api/api-client';
+import { Messages } from '../../../../core/messages.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
-import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { LoadState } from '../../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../../shared/components/load-state.component';
 import { EditDialogComponent } from '../shared/edit-dialog.component';
+import { FormSnapshot } from '../../../../core/utils/form-snapshot';
 
 interface UserForm {
   name: string;
@@ -39,7 +41,7 @@ const ROLE_HINTS: Record<Role, string> = {
   [Role.Staff]: 'Ses dépenses ; voit les évènements et le total des budgets',
   [Role.Organizer]:
     'Éditions, participants, équipes, questionnaires, contenu et responsables de pôle',
-  [Role.Communication]: 'Invités, envois et modèles d’emails, contenu et équipes',
+  [Role.Communication]: "Invités, envois et modèles d'emails, contenu et équipes",
   [Role.Accountant]: 'Dépenses, recettes, budgets et ventes ; et tout ce que fait un organisateur',
   [Role.Admin]: 'Tout, dont les utilisateurs et la configuration',
 };
@@ -52,6 +54,7 @@ const ROLE_HINTS: Record<Role, string> = {
     CardModule,
     CheckboxModule,
     InputTextModule,
+    LoadStateComponent,
     TableModule,
     TagModule,
     ToggleSwitchModule,
@@ -63,18 +66,19 @@ export class UsersCardComponent implements OnInit {
   private readonly client = inject(UsersClient);
   private readonly store = inject(ReferenceDataStore);
   private readonly authService = inject(AuthService);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly roles = [Role.Staff, Role.Organizer, Role.Communication, Role.Accountant, Role.Admin];
   readonly roleLabels = ROLE_LABELS;
   readonly roleHints = ROLE_HINTS;
   readonly items = signal<UserResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly sendingTestEmail = signal(false);
   readonly dialogVisible = signal(false);
   readonly editing = signal<UserResponse | null>(null);
   readonly saving = signal(false);
   readonly form = signal<UserForm>({ name: '', surname: '', roles: [], isActive: true });
+  readonly snapshot = new FormSnapshot(() => this.form());
   readonly isSelf = computed(() => this.editing()?.id === this.authService.currentUser()?.id);
 
   roleLabel(role: string): string {
@@ -87,16 +91,8 @@ export class UsersCardComponent implements OnInit {
 
   // ── Data ──
   load(): void {
-    this.loading.set(true);
-    this.client.get_users().subscribe({
-      next: (users) => {
-        this.items.set(users);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.toast('error', apiErrorMessage(error, 'Impossible de charger les utilisateurs'));
-      },
+    this.state.run(this.client.get_users(), (users) => this.items.set(users), {
+      fallback: 'Impossible de charger les utilisateurs',
     });
   }
 
@@ -108,6 +104,7 @@ export class UsersCardComponent implements OnInit {
       roles: [...user.roles],
       isActive: user.is_active,
     });
+    this.snapshot.take();
     this.dialogVisible.set(true);
   }
 
@@ -143,7 +140,6 @@ export class UsersCardComponent implements OnInit {
         next: (updated) => {
           this.saving.set(false);
           this.dialogVisible.set(false);
-          this.toast('success', 'Utilisateur mis à jour');
           this.items.update((items) =>
             items.map((item) => (item.id === updated.id ? updated : item)),
           );
@@ -151,26 +147,23 @@ export class UsersCardComponent implements OnInit {
         },
         error: (error) => {
           this.saving.set(false);
-          this.toast('error', apiErrorMessage(error, "Impossible de mettre à jour l'utilisateur"));
+          this.messages.error(error, { fallback: "Impossible de mettre à jour l'utilisateur" });
         },
       });
   }
 
   sendTestEmail(): void {
+    this.messages.clear();
     this.sendingTestEmail.set(true);
     this.client.send_test_email().subscribe({
       next: (response) => {
         this.sendingTestEmail.set(false);
-        this.toast('success', `Email de test envoyé à ${response.recipients.join(', ')}`);
+        this.messages.success('Email de test envoyé', `À ${response.recipients.join(', ')}`);
       },
       error: (error) => {
         this.sendingTestEmail.set(false);
-        this.toast('error', apiErrorMessage(error, "Impossible d'envoyer l'email de test"));
+        this.messages.error(error, { fallback: "Impossible d'envoyer l'email de test" });
       },
     });
-  }
-
-  private toast(severity: 'success' | 'error', summary: string): void {
-    this.messageService.add({ severity, summary, life: 3000 });
   }
 }

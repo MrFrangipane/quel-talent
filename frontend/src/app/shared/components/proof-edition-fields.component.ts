@@ -26,7 +26,7 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
         <ng-template #selectedItem let-item>{{ item.emoji }} {{ item.name }}</ng-template>
         <ng-template #item let-item>{{ item.emoji }} {{ item.name }}</ng-template>
       </p-select>
-      <label [for]="idPrefix() + '-event'">Evènement</label>
+      <label [for]="idPrefix() + '-event'">Évènement</label>
     </p-iftalabel>
     <p-iftalabel>
       <p-select

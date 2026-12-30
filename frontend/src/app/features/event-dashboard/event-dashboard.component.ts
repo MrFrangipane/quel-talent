@@ -20,6 +20,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { CurrentEditionStore } from '../../core/current-edition.store';
 import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { WIDGET_ALIASES, WIDGETS } from './dashboard-widgets';
 import { ContentWidgetComponent } from '../content/content-widget.component';
@@ -36,6 +37,7 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
   selector: 'app-event-dashboard',
   imports: [
     ButtonModule,
+    LoadStateComponent,
     PageFrameComponent,
     ContentWidgetComponent,
     DepartmentsWidgetComponent,

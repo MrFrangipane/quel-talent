@@ -14,9 +14,9 @@ import {
   EventTemplatesClient,
 } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
+import { confirmDelete } from '../../core/utils/confirm';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { CardTexts, EditableCard } from '../admin/components/shared/editable-card';
 import { countLabel } from './add-template-dialog.component';
 import { MissionTemplateLinesComponent } from './mission-template-lines.component';
@@ -28,6 +28,7 @@ import {
 } from './mission-template-model';
 import { TaskTemplateLinesComponent } from './task-template-lines.component';
 import { TaskLineForm, toTaskLine, toTaskLineRequests } from './task-template-model';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 interface TemplateForm {
   name: string;
@@ -39,13 +40,14 @@ interface TemplateForm {
 @Component({
   selector: 'app-event-templates-card',
   imports: [
+    DialogFooterComponent,
     FormsModule,
-    BackClosesDialogDirective,
-    NoTouchAutofocusDirective,
+    DialogDirective,
     ButtonModule,
     CardModule,
     DialogModule,
     InputTextModule,
+    LoadStateComponent,
     TableModule,
     MissionTemplateLinesComponent,
     TaskTemplateLinesComponent,
@@ -56,10 +58,8 @@ export class EventTemplatesCardComponent extends EditableCard<EventTemplateRespo
   private readonly client = inject(EventTemplatesClient);
   private readonly confirmationService = inject(ConfirmationService);
 
-  private readonly initial = signal('');
   /** Changes each time the dialog opens: the editors of the lines start afresh. */
   readonly opening = signal(0);
-  readonly changed = computed(() => JSON.stringify(this.form()) !== this.initial());
   readonly valid = computed(
     () => !!this.form().name.trim() && !this.form().missions.some((line) => missionLineError(line)),
   );
@@ -76,8 +76,6 @@ export class EventTemplatesCardComponent extends EditableCard<EventTemplateRespo
   protected texts(): CardTexts {
     return {
       loadFailed: 'Impossible de charger les listes',
-      created: 'Liste créée',
-      updated: 'Liste mise à jour',
       saveFailed: "Impossible d'enregistrer la liste",
     };
   }
@@ -123,25 +121,17 @@ export class EventTemplatesCardComponent extends EditableCard<EventTemplateRespo
   }
 
   private onOpened(): void {
-    this.initial.set(JSON.stringify(this.form()));
     this.opening.update((count) => count + 1);
   }
 
   confirmDelete(item: EventTemplateResponse): void {
-    this.confirmationService.confirm({
+    confirmDelete(this.confirmationService, {
       header: 'Supprimer la liste',
       message: `Supprimer « ${item.name} » ? Ce qui a déjà été ajouté à des évènements reste.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () =>
         this.client.delete_event_template(item.id).subscribe({
-          next: () => {
-            this.toast('success', 'Liste supprimée');
-            this.load();
-          },
-          error: (error) => this.toast('error', apiErrorMessage(error)),
+          next: () => this.load(),
+          error: (error) => this.messages.error(error),
         }),
     });
   }

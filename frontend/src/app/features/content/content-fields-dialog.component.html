@@ -1,16 +1,12 @@
 <p-dialog
+  appDialog="md"
   header="Champs des fiches"
-  [modal]="true"
-  [draggable]="false"
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
-  appBackCloses
   [unsavedChanges]="dirty()"
-  styleClass="phone-fullscreen"
-  [style]="{ width: '46rem' }"
   [focusOnShow]="false"
 >
-  <form class="flex flex-column gap-4" (ngSubmit)="save()">
+  <form id="content-fields-form" class="flex flex-column gap-4" (ngSubmit)="save()">
     <span class="text-sm text-color-secondary">
       Toutes les fiches ont déjà un nom, des couleurs, une bannière, un logo et une description.
       Renommer un champ ne change pas sa variable : les modèles continuent de marcher.
@@ -81,9 +77,8 @@
         </div>
       </section>
     }
-    <div class="flex justify-content-end gap-2">
-      <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
-      <p-button type="submit" label="Enregistrer" [disabled]="!complete()" [loading]="saving()" />
-    </div>
   </form>
+  <ng-template #footer>
+    <app-dialog-footer form="content-fields-form" [saving]="saving()" [disabled]="!complete()" />
+  </ng-template>
 </p-dialog>

@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Component, computed, inject, output, signal, viewChild } from '@angular/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
@@ -10,6 +10,8 @@ import { ProgressBarModule } from 'primeng/progressbar';
 
 import { environment } from '../../../../../environments/environment';
 import { ILegacyImportResponse } from '../../../../core/api/api-client';
+import { Messages } from '../../../../core/messages.service';
+import { askConfirmation } from '../../../../core/utils/confirm';
 import { CurrentEditionStore } from '../../../../core/current-edition.store';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { LegacyImportReportComponent } from './legacy-import-report.component';
@@ -45,7 +47,7 @@ export class LegacyImportCardComponent {
   private readonly store = inject(ReferenceDataStore);
   private readonly currentEdition = inject(CurrentEditionStore);
   private readonly confirmationService = inject(ConfirmationService);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   /** Emitted once the backup replaced the data, for the other cards to reload it. */
   readonly imported = output<void>();
@@ -68,15 +70,13 @@ export class LegacyImportCardComponent {
   confirmImport(): void {
     const file = this.file();
     if (!file) return;
-    this.confirmationService.confirm({
+    askConfirmation(this.confirmationService, {
       header: 'Remplacer les données ?',
       message:
         `Toutes les données comptables et évènementielles actuelles seront remplacées par celles de ` +
         `« ${file.name} ». Cette opération est irréversible.`,
-      icon: 'pi pi-exclamation-triangle',
+      danger: true,
       acceptLabel: 'Remplacer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () => this.upload(file),
     });
   }
@@ -105,12 +105,7 @@ export class LegacyImportCardComponent {
         },
         error: (error: unknown) => {
           this.step.set('idle');
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Import impossible',
-            detail: importErrorMessage(error),
-            sticky: true,
-          });
+          this.messages.error('Import impossible', { detail: importErrorMessage(error) });
         },
       });
   }
@@ -122,9 +117,9 @@ export class LegacyImportCardComponent {
     this.fileUpload()?.clear();
     // Legacy ids are kept: the stored selection would now point to another (or no) edition.
     this.currentEdition.clear();
-    this.store.refresh().subscribe();
+    this.store.refresh();
     this.imported.emit();
-    this.messageService.add({ severity: 'success', summary: 'Sauvegarde importée', life: 4000 });
+    this.messages.success('Sauvegarde importée');
   }
 }
 

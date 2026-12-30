@@ -2,69 +2,83 @@
   <div class="flex justify-content-end mb-3">
     <p-button label="Nouvel état" icon="pi pi-plus" size="small" (onClick)="openNew()" />
   </div>
-  <p-table [value]="items()" [loading]="loading()" [stripedRows]="true">
-    <ng-template #header>
-      <tr>
-        <th style="width: 4rem"></th>
-        <th>Nom</th>
-        <th>Description</th>
-        <th>Règles</th>
-        <th style="width: 4rem"></th>
-      </tr>
+  <app-load-state [state]="state" shape="table" (retry)="load()">
+    <ng-template>
+      <p-table [value]="items()" [stripedRows]="true" [scrollable]="true" styleClass="text-sm">
+        <ng-template #header>
+          <tr>
+            <th style="width: 4rem"></th>
+            <th>Nom</th>
+            <th>Description</th>
+            <th>Règles</th>
+            <th pFrozenColumn alignFrozen="right" style="width: 4rem"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-item>
+          <tr>
+            <td>
+              <p-button
+                [icon]="item.icon"
+                [ariaLabel]="item.name"
+                [severity]="severity(item.color)"
+                [rounded]="true"
+                size="small"
+                [disabled]="true"
+              />
+            </td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.description }}</td>
+            <td>
+              <div class="flex flex-wrap gap-1">
+                @if (item.is_default) {
+                  <p-tag value="défaut" />
+                }
+                @if (item.allow_manual_assignation) {
+                  <p-tag value="manuel" severity="info" />
+                }
+                @if (item.require_comment) {
+                  <p-tag value="commentaire" severity="warn" />
+                }
+                @if (item.valid_for_budget) {
+                  <p-tag value="budget" severity="success" />
+                }
+                @if (item.valid_for_report) {
+                  <p-tag value="note de frais" severity="success" />
+                }
+                @if (item.mark_as_paid) {
+                  <p-tag value="payé" severity="contrast" />
+                }
+                @if (item.editable_by_owner) {
+                  <p-tag value="modifiable" severity="secondary" />
+                }
+              </div>
+            </td>
+            <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
+              <p-button
+                [ariaLabel]="'Modifier ' + item.name"
+                icon="pi pi-pencil"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="openEdit(item)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="5" class="empty-message">Aucun état pour l'instant.</td>
+          </tr>
+        </ng-template>
+      </p-table>
     </ng-template>
-    <ng-template #body let-item>
-      <tr>
-        <td>
-          <p-button
-            [icon]="item.icon"
-            [severity]="severity(item.color)"
-            [rounded]="true"
-            size="small"
-            [disabled]="true"
-          />
-        </td>
-        <td>{{ item.name }}</td>
-        <td>{{ item.description }}</td>
-        <td>
-          <div class="flex flex-wrap gap-1">
-            @if (item.is_default) {
-              <p-tag value="défaut" />
-            }
-            @if (item.allow_manual_assignation) {
-              <p-tag value="manuel" severity="info" />
-            }
-            @if (item.require_comment) {
-              <p-tag value="commentaire" severity="warn" />
-            }
-            @if (item.valid_for_budget) {
-              <p-tag value="budget" severity="success" />
-            }
-            @if (item.valid_for_report) {
-              <p-tag value="note de frais" severity="success" />
-            }
-            @if (item.mark_as_paid) {
-              <p-tag value="payé" severity="contrast" />
-            }
-            @if (item.editable_by_owner) {
-              <p-tag value="modifiable" severity="secondary" />
-            }
-          </div>
-        </td>
-        <td><p-button icon="pi pi-pencil" [text]="true" (onClick)="openEdit(item)" /></td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="5">Aucun état</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  </app-load-state>
 </p-card>
 
 <app-edit-dialog
   [header]="dialogHeader()"
   [(visible)]="dialogVisible"
-  width="30rem"
+  [unsavedChanges]="snapshot.changed()"
   [saving]="saving()"
   [valid]="!!form().name.trim()"
   (save)="save()"

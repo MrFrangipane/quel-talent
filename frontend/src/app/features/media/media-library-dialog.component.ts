@@ -9,20 +9,23 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { catchError, concatMap, EMPTY, finalize, from, tap } from 'rxjs';
 
 import { MediaClient, MediaFileResponse } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
+import { confirmDelete } from '../../core/utils/confirm';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { mediaReference } from './media-reference';
-import { BackClosesDialogDirective } from '../../shared/directives/back-closes-dialog.directive';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 
 /** Images and PDFs of an edition, for its emails: add, copy the address, delete, or choose one. */
 @Component({
   selector: 'app-media-library-dialog',
-  imports: [BackClosesDialogDirective, ButtonModule, DialogModule],
+  imports: [DialogDirective, ButtonModule, DialogModule, LoadStateComponent],
   templateUrl: './media-library-dialog.component.html',
   styles: `
     .files {
@@ -63,7 +66,7 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
 })
 export class MediaLibraryDialogComponent {
   private readonly client = inject(MediaClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly IMAGES = '.png,.jpg,.jpeg,.webp,.gif';
@@ -78,13 +81,17 @@ export class MediaLibraryDialogComponent {
   readonly shown = computed(() =>
     this.mode() === 'image' ? this.files().filter((file) => file.is_image) : this.files(),
   );
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly uploading = signal(false);
 
   constructor() {
     effect(() => {
-      const editionId = this.editionId();
-      if (this.visible()) untracked(() => this.load(editionId));
+      this.editionId();
+      if (!this.visible()) return;
+      untracked(() => {
+        this.state.reset();
+        this.load();
+      });
     });
   }
 
@@ -111,7 +118,7 @@ export class MediaLibraryDialogComponent {
               if (this.editionId() === editionId) this.files.update((files) => [added, ...files]);
             }),
             catchError((error) => {
-              this.error(error, file.name);
+              this.messages.error(error, { detail: file.name });
               return EMPTY;
             }),
           ),
@@ -129,51 +136,27 @@ export class MediaLibraryDialogComponent {
   /** In a template, the variable: an address would tie it to this server. */
   copy(file: MediaFileResponse): void {
     const forTemplate = this.mode() === 'any';
-    navigator.clipboard.writeText(forTemplate ? mediaReference(file) : file.url).then(
-      () =>
-        this.messageService.add({
-          severity: 'success',
-          summary: forTemplate ? 'Variable copiée' : 'Adresse copiée',
-        }),
-      () => this.messageService.add({ severity: 'error', summary: 'Impossible de copier' }),
+    this.messages.copy(
+      forTemplate ? mediaReference(file) : file.url,
+      forTemplate ? 'Variable copiée' : 'Adresse copiée',
     );
   }
 
   remove(file: MediaFileResponse): void {
-    this.confirmationService.confirm({
-      header: 'Supprimer un fichier',
+    confirmDelete(this.confirmationService, {
+      header: 'Supprimer le fichier',
       message:
         `Supprimer ${file.filename} ? Les emails déjà envoyés ou en attente qui le montrent ` +
         "ne l'afficheront plus. Cette action est définitive.",
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
       accept: () =>
         this.client.delete_media_file(file.id).subscribe({
           next: () => this.files.update((files) => files.filter(({ id }) => id !== file.id)),
-          error: (error) => this.error(error),
+          error: (error) => this.messages.error(error),
         }),
     });
   }
 
-  private load(editionId: number): void {
-    this.files.set([]);
-    this.loading.set(true);
-    this.client.get_media_files(editionId).subscribe({
-      next: (files) => {
-        if (this.editionId() !== editionId) return;
-        this.files.set(files);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error(error);
-      },
-    });
-  }
-
-  private error(error: unknown, detail?: string): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error), detail });
+  load(): void {
+    this.state.run(this.client.get_media_files(this.editionId()), (files) => this.files.set(files));
   }
 }

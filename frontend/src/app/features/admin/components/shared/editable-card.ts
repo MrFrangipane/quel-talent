@@ -1,14 +1,13 @@
 import { Directive, inject, linkedSignal, OnInit, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { Observable } from 'rxjs';
 
-import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { Messages } from '../../../../core/messages.service';
+import { FormSnapshot } from '../../../../core/utils/form-snapshot';
+import { LoadState } from '../../../../core/utils/load-state';
 
-/** Messages of a card, e.g. « Pôle créé ». */
+/** Messages of a card, when a request fails. */
 export interface CardTexts {
   loadFailed: string;
-  created: string;
-  updated: string;
   saveFailed: string;
 }
 
@@ -18,15 +17,16 @@ export interface CardTexts {
  */
 @Directive()
 export abstract class EditableCard<TItem, TForm extends object> implements OnInit {
-  private readonly messageService = inject(MessageService);
+  protected readonly messages = inject(Messages);
 
   readonly items = signal<TItem[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly saving = signal(false);
   readonly dialogVisible = signal(false);
   /** The item open in the dialog; null when creating one. */
   readonly editing = signal<TItem | null>(null);
   readonly form = linkedSignal<TForm>(() => this.emptyForm());
+  readonly snapshot = new FormSnapshot(() => this.form());
 
   protected abstract texts(): CardTexts;
   protected abstract emptyForm(): TForm;
@@ -44,29 +44,27 @@ export abstract class EditableCard<TItem, TForm extends object> implements OnIni
   }
 
   load(): void {
-    this.loading.set(true);
-    this.fetch().subscribe({
-      next: (items) => {
+    this.state.run(
+      this.fetch(),
+      (items) => {
         this.items.set(items);
         this.onLoaded(items);
-        this.loading.set(false);
       },
-      error: (error) => {
-        this.loading.set(false);
-        this.toast('error', apiErrorMessage(error, this.texts().loadFailed));
-      },
-    });
+      { fallback: this.texts().loadFailed },
+    );
   }
 
   openNew(): void {
     this.editing.set(null);
     this.form.set(this.emptyForm());
+    this.snapshot.take();
     this.dialogVisible.set(true);
   }
 
   openEdit(item: TItem): void {
     this.editing.set(item);
     this.form.set(this.toForm(item));
+    this.snapshot.take();
     this.dialogVisible.set(true);
   }
 
@@ -81,18 +79,13 @@ export abstract class EditableCard<TItem, TForm extends object> implements OnIni
       next: (item) => {
         this.saving.set(false);
         this.dialogVisible.set(false);
-        this.toast('success', editing ? this.texts().updated : this.texts().created);
         this.onSaved(item);
         this.load();
       },
       error: (error) => {
         this.saving.set(false);
-        this.toast('error', apiErrorMessage(error, this.texts().saveFailed));
+        this.messages.error(error, { fallback: this.texts().saveFailed });
       },
     });
-  }
-
-  protected toast(severity: 'success' | 'error', summary: string): void {
-    this.messageService.add({ severity, summary, life: 3000 });
   }
 }

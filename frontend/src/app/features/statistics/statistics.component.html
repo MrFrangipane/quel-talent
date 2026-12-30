@@ -23,107 +23,98 @@
     }
   </div>
 
-  @if (error(); as message) {
-    <p-message severity="error" styleClass="mb-3">
-      <div class="flex flex-wrap align-items-center gap-3">
-        <span>{{ message }}</span>
-        <p-button label="Réessayer" icon="pi pi-refresh" size="small" (onClick)="refresh()" />
-      </div>
-    </p-message>
-  } @else if (loading()) {
-    <div class="kpi-grid mb-4">
-      @for (index of [1, 2, 3, 4]; track index) {
-        <p-skeleton height="6rem" />
-      }
-    </div>
-    <p-skeleton height="16rem" styleClass="mb-4" />
-    <p-skeleton height="12rem" />
-  } @else if (!items().length) {
-    <div class="panel empty">
-      <i class="pi pi-chart-bar"></i>
-      <p class="m-0 font-semibold">
-        Aucune édition
-        @if (mode() !== 'Par saison' && season()) {
-          sur la saison {{ season()!.label }}
-        }
-      </p>
-      @if (mode() !== 'Par saison' && seasons().length > 1) {
-        <p class="m-0 text-muted">Choisissez une autre saison.</p>
-      }
-    </div>
-  } @else {
-    <!-- Headline numbers, compared with the season before. -->
-    <app-kpi-tiles
-      class="mb-2"
-      [totals]="totals()"
-      [previous]="previousTotals()"
-      [previousLabel]="previousSeason()?.label"
-    />
-    @if (previousTotals() && seasonInProgress()) {
-      <p class="note mt-0 mb-4">
-        Saison en cours : elle est comparée à la saison {{ previousSeason()?.label }} complète.
-      </p>
-    } @else {
-      <div class="mb-4"></div>
-    }
-
-    <!-- How the balance built up through the season. -->
-    @if (timeChart(); as chart) {
-      <section class="panel mb-4">
-        <header class="section-header">
-          <div>
-            <h2>Balance cumulée</h2>
-            <p class="note m-0">Chaque marche est une édition</p>
-          </div>
-        </header>
-        <div class="time-chart">
-          <p-chart
-            type="line"
-            [data]="chart.data"
-            [options]="chart.options"
-            height="100%"
-            ariaLabel="Balance cumulée au fil de la saison"
-          />
+  <app-load-state [state]="[seasonsState, state]" shape="dashboard" (retry)="load()">
+    <ng-template>
+      @if (!items().length) {
+        <div class="panel empty">
+          <i class="pi pi-chart-bar"></i>
+          <p class="m-0 font-semibold">
+            Aucune édition
+            @if (mode() !== 'Par saison' && season()) {
+              sur la saison {{ season()!.label }}
+            }
+          </p>
+          @if (mode() !== 'Par saison' && seasons().length > 1) {
+            <p class="m-0 text-muted">Choisissez une autre saison.</p>
+          }
         </div>
-      </section>
-    }
-
-    <!-- Every item on one shared axis, so they compare to each other. -->
-    <section class="panel mb-4">
-      <header class="section-header">
-        <h2>
-          Balance par
-          {{ mode() === 'Par édition' ? 'édition' : mode() === 'Par projet' ? 'projet' : 'saison' }}
-        </h2>
-        <p-selectbutton
-          [options]="sorts"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="sort()"
-          (ngModelChange)="setSort($event)"
-          [allowEmpty]="false"
-          size="small"
-          ariaLabel="Trier par"
+      } @else {
+        <!-- Headline numbers, compared with the season before. -->
+        <app-kpi-tiles
+          class="mb-2"
+          [totals]="totals()"
+          [previous]="previousTotals()"
+          [previousLabel]="previousSeason()?.label"
         />
-      </header>
-      <div [style.height]="barChart().height">
-        <p-chart
-          type="bar"
-          [data]="barChart().data"
-          [options]="barChart().options"
-          [plugins]="barValueLabels"
-          height="100%"
-          ariaLabel="Balance par élément, détaillée dans le tableau ci-dessous"
-        />
-      </div>
-    </section>
+        @if (previousTotals() && seasonInProgress()) {
+          <p class="note mt-0 mb-4">
+            Saison en cours : elle est comparée à la saison {{ previousSeason()?.label }} complète.
+          </p>
+        } @else {
+          <div class="mb-4"></div>
+        }
 
-    <!-- Exact figures. -->
-    <section class="panel">
-      <header class="section-header">
-        <h2>Détail</h2>
-      </header>
-      <app-statistics-table [items]="sortedItems()" [mode]="mode()" />
-    </section>
-  }
+        <!-- How the balance built up through the season. -->
+        @if (timeChart(); as chart) {
+          <section class="panel mb-4">
+            <header class="section-header">
+              <div>
+                <h2>Balance cumulée</h2>
+                <p class="note m-0">Chaque marche est une édition</p>
+              </div>
+            </header>
+            <div class="time-chart">
+              <p-chart
+                type="line"
+                [data]="chart.data"
+                [options]="chart.options"
+                height="100%"
+                ariaLabel="Balance cumulée au fil de la saison"
+              />
+            </div>
+          </section>
+        }
+
+        <!-- Every item on one shared axis, so they compare to each other. -->
+        <section class="panel mb-4">
+          <header class="section-header">
+            <h2>
+              Balance par
+              {{
+                mode() === 'Par édition' ? 'édition' : mode() === 'Par projet' ? 'projet' : 'saison'
+              }}
+            </h2>
+            <p-selectbutton
+              [options]="sorts"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="sort()"
+              (ngModelChange)="setSort($event)"
+              [allowEmpty]="false"
+              size="small"
+              ariaLabel="Trier par"
+            />
+          </header>
+          <div [style.height]="barChart().height">
+            <p-chart
+              type="bar"
+              [data]="barChart().data"
+              [options]="barChart().options"
+              [plugins]="barValueLabels"
+              height="100%"
+              ariaLabel="Balance par élément, détaillée dans le tableau ci-dessous"
+            />
+          </div>
+        </section>
+
+        <!-- Exact figures. -->
+        <section class="panel">
+          <header class="section-header">
+            <h2>Détail</h2>
+          </header>
+          <app-statistics-table [items]="sortedItems()" [mode]="mode()" />
+        </section>
+      }
+    </ng-template>
+  </app-load-state>
 </app-page-frame>

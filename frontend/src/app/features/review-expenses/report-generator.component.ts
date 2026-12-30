@@ -1,6 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
@@ -11,18 +10,17 @@ import {
   GeneratedExpenseReportResponse,
   GenerateExpenseReportRequest,
 } from '../../core/api/api-client';
-import { showAlert } from '../../core/utils/alert';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
 import { openFile } from '../../core/utils/files';
 import { ReportEmailButtonComponent } from '../../shared/components/report-email-button.component';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { ReviewQueue } from './review-queue';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 
 /** « Générer la note de frais » for the filtered member and edition, and its result. */
 @Component({
   selector: 'app-report-generator',
   imports: [
-    NoTouchAutofocusDirective,
+    DialogDirective,
     CurrencyPipe,
     ButtonModule,
     DialogModule,
@@ -35,8 +33,7 @@ import { ReviewQueue } from './review-queue';
 export class ReportGeneratorComponent {
   readonly queue = inject(ReviewQueue);
   private readonly reportsClient = inject(ExpenseReportsClient);
-  private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
+  private readonly messages = inject(Messages);
 
   readonly generating = signal(false);
   readonly dialogVisible = signal(false);
@@ -59,6 +56,7 @@ export class ReportGeneratorComponent {
     const member = this.queue.member();
     const edition = this.queue.edition();
     if (!member || !edition) return;
+    this.messages.clear();
     this.generating.set(true);
     this.report.set(null);
     this.dialogVisible.set(true);
@@ -75,7 +73,7 @@ export class ReportGeneratorComponent {
         error: (error) => {
           this.generating.set(false);
           this.dialogVisible.set(false);
-          showAlert(this.confirmationService, 'Une erreur est survenue', apiErrorMessage(error));
+          this.messages.error(error);
         },
       });
   }
@@ -85,12 +83,13 @@ export class ReportGeneratorComponent {
   }
 
   openPdf(reportId: number): void {
-    this.reportsClient.get_expense_report_pdf(reportId).subscribe((file) => openFile(file));
+    this.reportsClient.get_expense_report_pdf(reportId).subscribe({
+      next: (file) => openFile(file),
+      error: (error) => this.messages.error(error, { fallback: "Impossible d'ouvrir le PDF" }),
+    });
   }
 
   copy(text: string): void {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => this.messageService.add({ severity: 'success', summary: 'Copié !' }));
+    this.messages.copy(text, 'Copié');
   }
 }

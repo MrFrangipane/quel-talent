@@ -1,5 +1,4 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { concatMap, Observable, of, tap } from 'rxjs';
 
 import {
@@ -11,13 +10,12 @@ import {
 } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentEditionStore } from '../../core/current-edition.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
 
 /** The expenses to review: loading, filters, the reviewed one and its neighbours. */
 @Injectable()
 export class ReviewQueue {
   private readonly proofsClient = inject(ExpenseProofsClient);
-  private readonly messageService = inject(MessageService);
   private readonly current = inject(CurrentEditionStore);
   private readonly auth = inject(AuthService);
 
@@ -30,7 +28,7 @@ export class ReviewQueue {
   readonly showInternal = signal(false);
 
   readonly allProofs = signal<ExpenseProofResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   /** The reviewed proof lives in the URL (`?proof=12`): deep links, and back closes it on phones. */
   readonly selectedId = signal<number | null>(null);
   readonly selected = computed(() => {
@@ -68,17 +66,9 @@ export class ReviewQueue {
   }
 
   load(): void {
-    this.loading.set(true);
-    this.proofsClient.get_expense_proofs(undefined, undefined).subscribe({
-      next: (proofs) => {
-        this.allProofs.set(proofs);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
-      },
-    });
+    this.state.run(this.proofsClient.get_expense_proofs(undefined, undefined), (proofs) =>
+      this.allProofs.set(proofs),
+    );
   }
 
   /** Applies a decision, saving the corrections made to the details first, if any. */

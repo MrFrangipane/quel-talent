@@ -43,6 +43,7 @@ export class TemplatePreviewComponent {
   ];
   readonly view = signal<'html' | 'text'>('html');
   readonly contacts = signal<ContactOption[]>([]);
+  readonly contactsFailed = signal(false);
 
   constructor() {
     this.references.load();
@@ -50,10 +51,12 @@ export class TemplatePreviewComponent {
       const edition = this.current.edition();
       this.contactKey.set(null);
       this.contacts.set([]);
+      this.contactsFailed.set(false);
       if (!edition) return;
-      this.inviteesClient
-        .get_invitees(edition.id)
-        .subscribe((response) => this.contacts.set(contactOptions(response)));
+      this.inviteesClient.get_invitees(edition.id).subscribe({
+        next: (response) => this.contacts.set(contactOptions(response)),
+        error: () => this.contactsFailed.set(true),
+      });
     });
   }
 

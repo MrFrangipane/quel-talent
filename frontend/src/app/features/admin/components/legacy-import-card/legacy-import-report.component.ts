@@ -3,6 +3,7 @@ import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 
 import { ILegacyImportResponse } from '../../../../core/api/api-client';
+import { plural } from '../../../../core/utils/plural';
 
 const TABLE_LABELS: Record<string, string> = {
   events: 'Évènements',
@@ -27,8 +28,9 @@ const TABLE_LABELS: Record<string, string> = {
   host: { class: 'flex flex-column gap-3' },
   template: `
     <p-message severity="success" icon="pi pi-check">
-      Sauvegarde importée : {{ report().files_restored }} fichiers restaurés,
-      {{ report().users_created }} utilisateur(s) créé(s).
+      Sauvegarde importée :
+      {{ plural(report().files_restored, 'fichier restauré', 'fichiers restaurés') }},
+      {{ plural(report().users_created, 'utilisateur créé', 'utilisateurs créés') }}.
     </p-message>
     @for (warning of report().warnings; track warning) {
       <p-message severity="warn" icon="pi pi-info-circle">{{ warning }}</p-message>
@@ -54,6 +56,7 @@ const TABLE_LABELS: Record<string, string> = {
   `,
 })
 export class LegacyImportReportComponent {
+  readonly plural = plural;
   readonly report = input.required<ILegacyImportResponse>();
   readonly rows = computed(() =>
     Object.entries(this.report().rows).map(([table, count]) => ({

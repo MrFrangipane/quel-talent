@@ -1,5 +1,4 @@
 import { Component, inject, input, output, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { Observable } from 'rxjs';
 
@@ -10,7 +9,7 @@ import {
   InviteeNotHoldersRequest,
   InviteesClient,
 } from '../../core/api/api-client';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { Messages } from '../../core/messages.service';
 
 /** How many questions are shown before "Tout voir". */
 const SHORT_LIST = 3;
@@ -66,7 +65,7 @@ const SHORT_LIST = 3;
 })
 export class PeopleChecksComponent {
   private readonly client = inject(InviteesClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
 
   readonly checks = input.required<InviteeCheckResponse[]>();
   readonly answered = output<void>();
@@ -122,7 +121,7 @@ export class PeopleChecksComponent {
       },
       error: (error) => {
         this.saving.set(false);
-        this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
+        this.messages.error(error);
       },
     });
   }

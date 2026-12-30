@@ -1,8 +1,6 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 import {
   MyMissionsResponse,
@@ -13,9 +11,11 @@ import {
   TaskDoneRequest,
   TasksClient,
 } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { LoadState } from '../../core/utils/load-state';
+import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
 import { MyExpensesComponent } from '../my-expenses/my-expenses.component';
 import { UndoTickComponent } from '../tasks/undo-tick.component';
@@ -37,7 +37,7 @@ interface HomeTab {
   imports: [
     RouterLink,
     ButtonModule,
-    ProgressSpinnerModule,
+    LoadStateComponent,
     PageFrameComponent,
     HomeOverviewComponent,
     MyExpensesComponent,
@@ -51,24 +51,19 @@ export class HomeComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly client = inject(PlanningClient);
   private readonly tasksClient = inject(TasksClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   readonly store = inject(ReferenceDataStore);
 
   /** Query parameter. */
   readonly tab = input<string>();
 
   readonly missions = signal<MyMissionsResponse | null>(null);
-  readonly missionsLoading = signal(false);
+  private readonly missionsState = new LoadState();
   /** Shared by the overview and the tab: both can tick. */
   readonly tasks = signal<MyTasksResponse | null>(null);
-  readonly tasksLoading = signal(false);
-  /** Only the first time: a list that is loaded again stays on screen. */
-  readonly todoLoading = computed(
-    () =>
-      (this.missionsLoading() && !this.missions()) ||
-      (this.tasksLoading() && !this.tasks()) ||
-      !this.store.loaded(),
-  );
+  private readonly tasksState = new LoadState();
+  /** What the list of things to do is made of. */
+  readonly todoStates = [this.store.state, this.tasksState, this.missionsState];
   readonly justDone = signal<MyTaskResponse | null>(null);
 
   readonly tabs = computed<HomeTab[]>(() => {
@@ -88,38 +83,21 @@ export class HomeComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  /** Also what « Réessayer » does: what arrived already is only refreshed. */
+  load(): void {
     this.store.load();
     if (!this.authService.can(Permission.Read_events)) return;
-    this.loadMissions();
+    this.missionsState.run(this.client.get_my_missions(), (missions) =>
+      this.missions.set(missions),
+    );
     this.loadTasks();
   }
 
-  private loadMissions(): void {
-    this.missionsLoading.set(true);
-    this.client.get_my_missions().subscribe({
-      next: (missions) => {
-        this.missions.set(missions);
-        this.missionsLoading.set(false);
-      },
-      error: (error) => {
-        this.missionsLoading.set(false);
-        this.error(error);
-      },
-    });
-  }
-
   private loadTasks(): void {
-    this.tasksLoading.set(true);
-    this.tasksClient.get_my_tasks().subscribe({
-      next: (tasks) => {
-        this.tasks.set(tasks);
-        this.tasksLoading.set(false);
-      },
-      error: (error) => {
-        this.tasksLoading.set(false);
-        this.error(error);
-      },
-    });
+    this.tasksState.run(this.tasksClient.get_my_tasks(), (tasks) => this.tasks.set(tasks));
   }
 
   tick({ task, isDone }: TaskTick): void {
@@ -131,7 +109,7 @@ export class HomeComponent implements OnInit {
         if (isDone) this.justDone.set(updated);
       },
       error: (error) => {
-        this.error(error);
+        this.messages.error(error);
         // Lines are tracked by object: a new one unticks the box that could not be saved.
         this.changeTasks((item) => new MyTaskResponse({ ...item }));
         this.loadTasks(); // it may have been given to someone else
@@ -143,9 +121,5 @@ export class HomeComponent implements OnInit {
     this.tasks.update(
       (mine) => mine && new MyTasksResponse({ ...mine, tasks: mine.tasks.map(change) }),
     );
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
   }
 }

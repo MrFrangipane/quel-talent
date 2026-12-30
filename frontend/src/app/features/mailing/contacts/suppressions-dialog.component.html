@@ -1,10 +1,8 @@
 <p-dialog
+  appDialog="md"
   header="Désinscrits"
-  [modal]="true"
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
-  appBackCloses
-  styleClass="phone-fullscreen phone-fullscreen--lg"
   [focusOnShow]="false"
 >
   <div class="flex flex-column gap-3">
@@ -32,52 +30,56 @@
         [loading]="saving()"
       />
     </form>
-    <p-table
-      [value]="suppressions()"
-      [loading]="loading()"
-      [scrollable]="true"
-      scrollHeight="24rem"
-      styleClass="text-sm"
-    >
-      <ng-template #header>
-        <tr>
-          <th>Email</th>
-          <th>Origine</th>
-          <th></th>
-        </tr>
+    <app-load-state [state]="state" shape="table" (retry)="load()">
+      <ng-template>
+        <p-table
+          [value]="suppressions()"
+          [scrollable]="true"
+          scrollHeight="24rem"
+          styleClass="text-sm"
+          [stripedRows]="true"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Email</th>
+              <th>Origine</th>
+              <th></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-suppression>
+            <tr>
+              <td style="word-break: break-all">
+                {{ suppression.email }}
+                <div class="text-xs text-color-secondary">
+                  {{ createdAt(suppression) | date: 'dd/MM/yyyy' }}
+                </div>
+              </td>
+              <td>
+                <p-tag
+                  [value]="reasonLabel(suppression)"
+                  severity="secondary"
+                  styleClass="white-space-nowrap"
+                />
+              </td>
+              <td class="text-right">
+                <p-button
+                  icon="pi pi-undo"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Réabonner"
+                  (onClick)="remove(suppression)"
+                />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="3" class="empty-message">Aucune adresse désinscrite pour l'instant.</td>
+            </tr>
+          </ng-template>
+        </p-table>
       </ng-template>
-      <ng-template #body let-suppression>
-        <tr>
-          <td style="word-break: break-all">
-            {{ suppression.email }}
-            <div class="text-xs text-color-secondary">
-              {{ createdAt(suppression) | date: 'dd/MM/yyyy' }}
-            </div>
-          </td>
-          <td>
-            <p-tag
-              [value]="reasonLabel(suppression)"
-              severity="secondary"
-              styleClass="white-space-nowrap"
-            />
-          </td>
-          <td class="text-right">
-            <p-button
-              icon="pi pi-undo"
-              severity="secondary"
-              [text]="true"
-              [rounded]="true"
-              ariaLabel="Réabonner"
-              (onClick)="remove(suppression)"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="3" class="font-italic text-color-secondary">Personne.</td>
-        </tr>
-      </ng-template>
-    </p-table>
+    </app-load-state>
   </div>
 </p-dialog>

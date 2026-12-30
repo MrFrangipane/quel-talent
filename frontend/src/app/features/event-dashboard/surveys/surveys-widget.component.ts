@@ -1,8 +1,7 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
-import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ConfirmationService, MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { Menu, MenuModule } from 'primeng/menu';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 
@@ -14,9 +13,12 @@ import {
   SurveysClient,
   Permission,
 } from '../../../core/api/api-client';
+import { Messages } from '../../../core/messages.service';
 import { AuthService } from '../../../core/auth/auth.service';
-import { apiErrorMessage } from '../../../core/utils/api-error';
+import { confirmDelete } from '../../../core/utils/confirm';
 import { downloadFile } from '../../../core/utils/files';
+import { LoadState } from '../../../core/utils/load-state';
+import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { SurveyAnswersDialogComponent } from './survey-answers-dialog.component';
 import { SurveyEditorDialogComponent } from './survey-editor-dialog.component';
 
@@ -25,8 +27,8 @@ import { SurveyEditorDialogComponent } from './survey-editor-dialog.component';
   imports: [
     ButtonModule,
     MenuModule,
-    ProgressSpinnerModule,
     TooltipModule,
+    LoadStateComponent,
     SurveyAnswersDialogComponent,
     SurveyEditorDialogComponent,
   ],
@@ -36,12 +38,13 @@ export class SurveysWidgetComponent {
   readonly authService = inject(AuthService);
   readonly Permission = Permission;
   private readonly client = inject(SurveysClient);
-  private readonly messageService = inject(MessageService);
+  private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
   readonly surveys = signal<SurveyResponse[]>([]);
-  readonly loading = signal(false);
+  readonly state = new LoadState();
   readonly busySlug = signal<string | null>(null);
   readonly menuItems = signal<MenuItem[]>([]);
 
@@ -51,9 +54,13 @@ export class SurveysWidgetComponent {
   readonly answersSurvey = signal<SurveyResponse | null>(null);
 
   constructor() {
+    // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
-      this.edition();
-      this.load();
+      this.editionId();
+      untracked(() => {
+        this.state.reset();
+        this.load();
+      });
     });
   }
 
@@ -91,17 +98,9 @@ export class SurveysWidgetComponent {
   }
 
   load(): void {
-    this.loading.set(true);
-    this.client.get_surveys(this.edition().id, true).subscribe({
-      next: (surveys) => {
-        this.surveys.set(surveys);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error(error);
-      },
-    });
+    this.state.run(this.client.get_surveys(this.editionId(), true), (surveys) =>
+      this.surveys.set(surveys),
+    );
   }
 
   openCreate(): void {
@@ -125,13 +124,9 @@ export class SurveysWidgetComponent {
   }
 
   remove(survey: SurveyResponse): void {
-    this.confirmationService.confirm({
+    confirmDelete(this.confirmationService, {
       header: 'Supprimer le questionnaire',
-      message: `Marquer le questionnaire ${survey.slug} comme supprimé ? Il pourra être restauré.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
+      message: `Supprimer le questionnaire ${survey.slug} ? Il pourra être restauré.`,
       accept: () => this.run(survey, this.client.mark_survey_deleted(survey.slug)),
     });
   }
@@ -145,9 +140,7 @@ export class SurveysWidgetComponent {
   }
 
   copyLink(survey: SurveyResponse): void {
-    navigator.clipboard
-      .writeText(this.publicUrl(survey))
-      .then(() => this.messageService.add({ severity: 'success', summary: 'Lien copié' }));
+    this.messages.copy(this.publicUrl(survey), 'Lien copié');
   }
 
   downloadCsv(survey: SurveyResponse, missing = false): void {
@@ -162,7 +155,7 @@ export class SurveysWidgetComponent {
       },
       error: (error) => {
         this.busySlug.set(null);
-        this.error(error);
+        this.messages.error(error);
       },
     });
   }
@@ -178,12 +171,8 @@ export class SurveysWidgetComponent {
       },
       error: (error) => {
         this.busySlug.set(null);
-        this.error(error);
+        this.messages.error(error);
       },
     });
-  }
-
-  private error(error: unknown): void {
-    this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) });
   }
 }

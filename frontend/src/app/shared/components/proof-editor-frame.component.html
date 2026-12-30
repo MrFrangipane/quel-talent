@@ -44,14 +44,10 @@
 </div>
 
 <p-dialog
+  appDialog="xl"
   header="Justificatif"
-  [modal]="true"
   [visible]="fullscreen()"
   (visibleChange)="fullscreen.set($event)"
-  [maximizable]="false"
-  [draggable]="false"
-  appBackCloses
-  styleClass="phone-fullscreen phone-fullscreen--xxl"
   appendTo="body"
 >
   @if (fullscreen()) {
