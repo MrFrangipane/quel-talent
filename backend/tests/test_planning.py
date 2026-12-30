@@ -38,6 +38,23 @@ def test_a_night_belongs_to_the_evening_before(start, end, starts_at, ends_at):
     assert mission.ends_at == datetime.datetime.fromisoformat(ends_at)
 
 
+@pytest.mark.parametrize(
+    ("start", "end", "over_at"),
+    [
+        ("20:30", "21:30", "2026-10-30T21:30"),
+        ("23:30", "00:30", "2026-10-31T00:30"),
+        ("20:30", None, "2026-10-31T05:00"),  # no end: until the end of the night
+        (None, None, "2026-10-31T05:00"),
+    ],
+)
+def test_when_a_mission_is_over(start, end, over_at):
+    moment = datetime.datetime.fromisoformat(over_at)
+    just_before = moment - datetime.timedelta(minutes=1)
+    for mission in (_mission(start, end), _mission(start, end, day=None) if start is None else None):
+        if mission:  # without a day, that of the edition
+            assert mission.is_over(DAY, moment) and not mission.is_over(DAY, just_before)
+
+
 def test_a_series_covers_the_whole_period():
     def times(start: str, end: str, minutes: int) -> list[str]:
         shifts = _mission(start, end).split(datetime.timedelta(minutes=minutes))

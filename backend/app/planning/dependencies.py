@@ -15,6 +15,7 @@ from app.identity.domain.repositories.user_repository import UserRepository
 from app.planning.domain.repositories.event_template_repository import EventTemplateRepository
 from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
+from app.planning.domain.repositories.todo_repository import TodoRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 from app.planning.infrastructure.gateways.app_planning_directory import AppPlanningDirectory
 from app.planning.infrastructure.persistence.sqlalchemy_event_template_repository import (
@@ -25,6 +26,7 @@ from app.planning.infrastructure.persistence.sqlalchemy_planning_repository impo
     SqlAlchemyVolunteerRepository,
 )
 from app.planning.infrastructure.persistence.sqlalchemy_task_repository import SqlAlchemyTaskRepository
+from app.planning.infrastructure.persistence.sqlalchemy_todo_repository import SqlAlchemyTodoRepository
 from app.shared.dependencies import get_db_session
 
 
@@ -40,6 +42,10 @@ async def get_mission_repo(session: Annotated[AsyncSession, Depends(get_db_sessi
 
 async def get_task_repo(session: Annotated[AsyncSession, Depends(get_db_session)]) -> TaskRepository:
     return SqlAlchemyTaskRepository(session)
+
+
+async def get_todo_repo(session: Annotated[AsyncSession, Depends(get_db_session)]) -> TodoRepository:
+    return SqlAlchemyTodoRepository(session)
 
 
 async def get_event_template_repo(

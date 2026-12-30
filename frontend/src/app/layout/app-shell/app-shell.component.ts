@@ -15,12 +15,12 @@ import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
-import { MenuModule } from 'primeng/menu';
+import { Menu, MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
 import { filter, map } from 'rxjs';
 
 import { APP_VERSION } from '../../../environments/version';
-import { EditionResponse } from '../../core/api/api-client';
+import { EditionResponse, PlanningClient } from '../../core/api/api-client';
 import {
   ASSOCIATION_SLUG,
   associationPath,
@@ -76,6 +76,7 @@ export class AppShellComponent {
   readonly current = inject(CurrentEditionStore);
   readonly header = inject(PageHeaderService);
   private readonly router = inject(Router);
+  private readonly planningClient = inject(PlanningClient);
 
   readonly drawerVisible = signal(false);
 
@@ -121,11 +122,43 @@ export class AppShellComponent {
     (this.authService.currentUser()?.associations ?? [])
       .filter((item) => item.slug !== ASSOCIATION_SLUG)
       .map((item) => ({
-        label: item.name,
-        icon: 'pi pi-arrow-right-arrow-left',
+        label: this.withTodo(item.name, this.todoCounts().get(item.slug)),
+        // Inline: the menu is out of the reach of this component's styles.
+        icon: 'flex-shrink-0',
+        iconStyle: {
+          width: '1.5rem',
+          height: '1.5rem',
+          background: `url("${item.logo_url}") center / contain no-repeat`,
+        },
         command: () => leaveTo(associationPath(item.slug)),
       })),
   );
+
+  /** How much is to do in each association, by slug. */
+  private readonly todoCounts = signal(new Map<string, number>());
+
+  constructor() {
+    this.loadTodoCounts();
+  }
+
+  private withTodo(name: string, count = 0): string {
+    return count ? `${name} · ${count} à faire` : name;
+  }
+
+  toggleUserMenu(menu: Menu, event: Event): void {
+    if (!menu.visible) this.loadTodoCounts();
+    menu.toggle(event);
+  }
+
+  /** The names are enough to change association: a failure shows nothing, and the next opening tries again. */
+  private loadTodoCounts(): void {
+    if (!this.otherAssociations().length) return;
+    this.planningClient.get_my_todo_counts().subscribe({
+      next: (counts) =>
+        this.todoCounts.set(new Map(counts.map(({ slug, count }) => [slug, count]))),
+      error: () => undefined,
+    });
+  }
 
   readonly userMenu = computed<MenuItem[]>(() => [
     ...(this.otherAssociations().length

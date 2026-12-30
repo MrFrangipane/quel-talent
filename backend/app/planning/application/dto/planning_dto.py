@@ -121,6 +121,13 @@ class MyMissionsResponse(BaseModel):
     missions: list[MyMissionResponse]
 
 
+class TodoCountResponse(BaseModel):
+    """What the current user has to do in one of their associations."""
+
+    slug: str
+    count: int
+
+
 class PlanningResponse(BaseModel):
     """The missions in order, and what the current user may change."""
 

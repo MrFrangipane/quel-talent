@@ -538,3 +538,71 @@ async def test_test_emails_carry_the_name_of_the_association(client, admin, emai
     assert mail.recipients == [ADMIN]
     assert mail.subject == "Les Copains - Email de test"
     assert "Les Copains" in mail.html and f"/a/{SLUG}" in mail.html
+
+
+# ── What is waiting in each association ───────────────────
+
+
+async def test_the_counts_say_how_much_is_to_do_in_each_association(client, admin, member, setup_data):
+    async def counts(headers) -> dict[str, int]:
+        response = await client.get("/api/v1/my-todo-counts", headers=headers)
+        assert response.status_code == 200, response.text
+        return {item["slug"]: item["count"] for item in response.json()}
+
+    async def give(headers, edition_id: int, kind: str, **fields) -> int:
+        """A task or a mission of the member."""
+        url = f"/api/v1/editions/{edition_id}/{kind}"
+        created = await client.post(url, headers=headers, json={"title": "Caisse", **fields})
+        assert created.status_code == 201, created.text
+        id_ = created.json()["id"]
+        me = {"user_id": member_id}
+        if kind == "tasks":
+            given = await client.put(f"/api/v1/tasks/{id_}/assignee", headers=headers, json={"assignee": me})
+        else:
+            given = await client.post(f"/api/v1/missions/{id_}/assignments", headers=headers, json=me)
+        assert given.is_success, given.text
+        return id_
+
+    member_id = (await client.get("/api/v1/auth/me", headers=member)).json()["id"]
+    today = datetime.now()
+    coming, past = [f"{today + timedelta(days=days):%Y-%m-%d}" for days in (30, -30)]
+    other = await _create(client, admin)
+    other_admin = await _first_admin(client, admin, other, NEWCOMER)
+    event = await client.post("/api/v1/events", headers=other_admin, json={"name": "Bal", "emoji": "✨"})
+    edition = await client.post(
+        f"/api/v1/events/{event.json()['id']}/editions",
+        headers=other_admin,
+        json={"name": "1", "date": coming},
+    )
+    other_edition = edition.json()["id"]
+
+    # In both associations, but without a role in the other one yet: nothing about it.
+    there = {**member, "X-Association": "autre"}
+    assert (await client.post(f"/api/v1/join/{other['join_secret']}", headers=there)).status_code == 200
+    assert await counts(member) == {SLUG: 0}
+    url = f"/api/v1/users/{member_id}"
+    body = {"name": "Mona", "surname": "Membre", "roles": ["staff"]}
+    assert (await client.put(url, headers=other_admin, json=body)).status_code == 200
+    assert await counts(member) == {SLUG: 0, "autre": 0}
+
+    await give(admin, setup_data["edition_id"], "tasks")
+    for day in (coming, past):  # what is past is no longer to do
+        await give(other_admin, other_edition, "missions", day=day)
+    late = await give(other_admin, other_edition, "tasks", due=past)  # but a late task still is
+    # The same from anywhere, and only what is theirs.
+    for headers in (member, there, {"Authorization": member["Authorization"]}):
+        assert await counts(headers) == {SLUG: 1, "autre": 2}
+    assert await counts(other_admin) == {"autre": 0}
+
+    done = await client.put(f"/api/v1/tasks/{late}/done", headers=there, json={"is_done": True})
+    assert done.status_code == 200, done.text
+    assert await counts(member) == {SLUG: 1, "autre": 1}
+
+    deleted = await client.post(f"/api/v1/editions/{other_edition}/mark-deleted", headers=other_admin)
+    assert deleted.is_success
+    assert await counts(member) == {SLUG: 1, "autre": 0}
+
+    # Their access was taken away: nothing about it any more.
+    taken = await client.put(url, headers=other_admin, json={**body, "is_active": False})
+    assert taken.status_code == 200, taken.text
+    assert await counts(member) == {SLUG: 1}

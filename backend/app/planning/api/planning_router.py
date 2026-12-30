@@ -3,9 +3,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from app.identity.dependencies import require_permission
+from app.identity.dependencies import get_current_user, get_user_repo, require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
+from app.identity.domain.repositories.user_repository import UserRepository
 from app.planning.application.commands.add_template_items import AddTemplateItemsCommand
 from app.planning.application.commands.edit_missions import (
     AssignCommand,
@@ -26,6 +27,7 @@ from app.planning.application.dto.planning_dto import (
     MissionSeriesRequest,
     MyMissionsResponse,
     PlanningResponse,
+    TodoCountResponse,
     VolunteerPoolResponse,
     VolunteerRequest,
     VolunteerResponse,
@@ -35,14 +37,17 @@ from app.planning.application.queries.get_planning import (
     GetPlanningQuery,
     GetVolunteersQuery,
 )
+from app.planning.application.queries.get_todo_counts import GetTodoCountsQuery
 from app.planning.dependencies import (
     get_mission_repo,
     get_planning_directory,
     get_task_repo,
+    get_todo_repo,
     get_volunteer_repo,
 )
 from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
+from app.planning.domain.repositories.todo_repository import TodoRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 
 planning_router = APIRouter()
@@ -68,6 +73,17 @@ def _manages(user: User) -> bool:
 @planning_router.get("/my-missions", response_model=MyMissionsResponse, operation_id="get_my_missions")
 async def get_my_missions(user: Reader, missions: Missions, volunteers: Volunteers, directory: Directory):
     return await GetMyMissionsQuery(missions, volunteers, directory).execute(user.id)
+
+
+@planning_router.get(
+    "/my-todo-counts", response_model=list[TodoCountResponse], operation_id="get_my_todo_counts"
+)
+async def get_my_todo_counts(
+    user: Annotated[User, Depends(get_current_user)],  # about all their associations, not one
+    todo: Annotated[TodoRepository, Depends(get_todo_repo)],
+    users: Annotated[UserRepository, Depends(get_user_repo)],
+):
+    return await GetTodoCountsQuery(todo, users).execute(user.id)
 
 
 @planning_router.get(

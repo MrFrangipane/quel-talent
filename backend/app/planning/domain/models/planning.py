@@ -70,6 +70,12 @@ class Mission:
         ends_at = datetime.datetime.combine(starts_at.date(), self.end)
         return ends_at if ends_at > starts_at else ends_at + datetime.timedelta(days=1)
 
+    def is_over(self, edition_date: datetime.date, now: datetime.datetime) -> bool:
+        """`now` in French time. What is not said is taken wide, as on the home page (`missionSpan`): without
+        an end, until the end of the night; without a day, that of the edition."""
+        next_day = (self.day or edition_date) + datetime.timedelta(days=1)
+        return now >= (self.ends_at or datetime.datetime.combine(next_day, NIGHT_ENDS_AT))
+
     @property
     def order(self) -> tuple:
         """Without a day first, then by day; in a day, without a time first, then by time. Otherwise as they

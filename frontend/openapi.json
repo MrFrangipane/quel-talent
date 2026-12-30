@@ -5651,6 +5651,36 @@
         ]
       }
     },
+    "/api/v1/my-todo-counts": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get My Todo Counts",
+        "operationId": "get_my_todo_counts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TodoCountResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get My Todo Counts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/editions/{edition_id}/planning": {
       "get": {
         "tags": [
@@ -13925,6 +13955,25 @@
           "options"
         ],
         "title": "TicketedEventResponse"
+      },
+      "TodoCountResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "count"
+        ],
+        "title": "TodoCountResponse",
+        "description": "What the current user has to do in one of their associations."
       },
       "TokenResponse": {
         "properties": {

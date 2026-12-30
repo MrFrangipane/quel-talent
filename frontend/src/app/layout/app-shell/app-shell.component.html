@@ -55,7 +55,12 @@
       }
     }
 
-    <button type="button" class="topbar__user" [title]="userLabel()" (click)="menu.toggle($event)">
+    <button
+      type="button"
+      class="topbar__user"
+      [title]="userLabel()"
+      (click)="toggleUserMenu(menu, $event)"
+    >
       <p-avatar [label]="userInitials()" shape="circle" styleClass="topbar__avatar" />
       <i class="pi pi-angle-down"></i>
     </button>

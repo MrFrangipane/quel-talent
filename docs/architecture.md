@@ -69,7 +69,8 @@ in `infrastructure/gateways/` asks the other context. Three deliberate exception
   emails are made of the same sheets and fields.
 - Two small ones in `application`: `content` reads the events' repositories, and `mailing` uses the email rules of
   `ticketing`.
-- `reporting` and `legacy_import` read or write the other contexts' tables directly.
+- `reporting` and `legacy_import` read or write the other contexts' tables directly, and `planning` reads the editions'
+  to count what is to do in every association (`SqlAlchemyTodoRepository`).
 
 **Public questionnaires** need no account: participants identify themselves with their HelloAsso order number. These
 routes are rate-limited per client, and the server drops answers to questions the participant could not see.
@@ -94,7 +95,8 @@ delivery worker takes turns between associations, and a refused key only pauses 
 
 **In the frontend**, the association is in the address: `/a/<slug>/planning`. The router works inside `/a/<slug>`
 (`APP_BASE_HREF`), so routes and links never mention it. `core/association/association-path.ts` reads it once: changing
-association loads the app again, so no store can keep the previous one's data. Pages of no association (login, public
+association loads the app again, so no store can keep the previous one's data. Pages show one association at a time;
+of the others, the user menu only says how much is to do (`GET /my-todo-counts`: numbers, never content). Pages of no association (login, public
 questionnaire, join link, superuser page) have their own routes, `globalRoutes`.
 
 ## Users and roles

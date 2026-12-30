@@ -7802,6 +7802,65 @@ export class PlanningClient {
     }
 
     /**
+     * Get My Todo Counts
+     * @return Successful Response
+     */
+    get_my_todo_counts(): Observable<TodoCountResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/my-todo-counts";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_my_todo_counts(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_my_todo_counts(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TodoCountResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TodoCountResponse[]>;
+        }));
+    }
+
+    protected processGet_my_todo_counts(response: HttpResponseBase): Observable<TodoCountResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(TodoCountResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Get Planning
      * @return Successful Response
      */
@@ -22209,6 +22268,60 @@ export interface ITicketedEventResponse {
     end_date: string;
     banner_url: string | undefined;
     options: TicketOptionResponse[];
+
+    [key: string]: any;
+}
+
+/** What the current user has to do in one of their associations. */
+export class TodoCountResponse implements ITodoCountResponse {
+    slug!: string;
+    count!: number;
+
+    [key: string]: any;
+
+    constructor(data?: ITodoCountResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.count = _data["count"];
+        }
+    }
+
+    static fromJS(data: any): TodoCountResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TodoCountResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["count"] = this.count;
+        return data;
+    }
+}
+
+/** What the current user has to do in one of their associations. */
+export interface ITodoCountResponse {
+    slug: string;
+    count: number;
 
     [key: string]: any;
 }

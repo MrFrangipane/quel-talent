@@ -37,6 +37,7 @@ EXPECTED_ACCESS = {
         "get_me",
         "update_me",
         "join_association",
+        "get_my_todo_counts",
     },
     Permission.SUBMIT_EXPENSES: {
         "submit_expense_proof",
