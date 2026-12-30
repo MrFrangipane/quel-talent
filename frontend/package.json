@@ -10,7 +10,8 @@
     "watch": "ng build --watch --configuration development",
     "generate-api": "nswag run apiClient.nswag /runtime:Net100",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "ng test --no-watch"
   },
   "dependencies": {
     "@angular/cdk": "^21.2.14",
@@ -38,9 +39,11 @@
     "angular-eslint": "^21.4.0",
     "emoji-picker-element-data": "^1.9.0",
     "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
     "nswag": "^14.8.0",
     "prettier": "^3.6.2",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.79.0"
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^4.1.12"
   }
 }

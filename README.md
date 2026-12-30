@@ -68,7 +68,7 @@ accounts above, which are public: never use it on a server. Never commit `.env` 
 
 ```bash
 cd backend && uv run pytest && uv run ruff check app tests alembic && uv run ruff format --check app tests alembic
-cd frontend && npm run lint && npm run build
+cd frontend && npm run lint && npm test && npm run build
 ```
 
 GitHub runs them before every release, plus the migrations on PostgreSQL (`.github/workflows/checks.yml`).

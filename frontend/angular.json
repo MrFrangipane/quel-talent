@@ -60,6 +60,10 @@
             "development": { "buildTarget": "quel-talent:build:development" }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "buildTarget": "quel-talent:build:development" }
         }
       }
     }
