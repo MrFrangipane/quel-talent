@@ -1,0 +1,241 @@
+<div class="flex flex-column gap-3">
+  <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+    <span class="text-color-secondary text-sm">
+      @if (canManage) {
+        Collez une image (Ctrl+V) ou déposez des fichiers. Ce qui est posé sur un rectangle bouge
+        avec lui.
+      } @else {
+        Ce qui inspire cette édition.
+      }
+    </span>
+    @if (canManage) {
+      <div class="flex flex-wrap gap-2">
+        <p-button
+          label="Supprimer"
+          icon="pi pi-trash"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="!deletable().length"
+          [loading]="deleting()"
+          (onClick)="askDelete()"
+        />
+        <input
+          #field
+          type="file"
+          class="hidden"
+          accept=".png,.jpg,.jpeg,.webp,.gif"
+          multiple
+          aria-label="Images à ajouter"
+          (change)="choose(field)"
+        />
+        <p-button
+          label="Rectangle"
+          icon="pi pi-stop"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!state.loaded()"
+          (onClick)="addRectangle()"
+        />
+        <p-button
+          label="Texte"
+          icon="pi pi-align-left"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!state.loaded()"
+          (onClick)="addText()"
+        />
+        <p-button
+          label="Ajouter des images"
+          icon="pi pi-plus"
+          [disabled]="!state.loaded()"
+          (onClick)="field.click()"
+        />
+      </div>
+    }
+  </div>
+
+  <app-load-state [state]="state" shape="block" (retry)="load()">
+    <ng-template>
+      <!-- The keys only do what the « Supprimer » button does. -->
+      <div
+        #board
+        class="board"
+        [class.board--dropping]="dropping()"
+        tabindex="0"
+        role="group"
+        aria-label="Moodboard"
+        (pointerdown)="focusBoard()"
+        (pointermove)="onPointer($event)"
+        (pointerleave)="onPointerLeave()"
+        (keydown.enter)="onEnter($event)"
+        (keydown.delete)="askDelete()"
+        (keydown.backspace)="askDelete()"
+        (dragover)="dragOver($event)"
+        (dragleave)="dropping.set(false)"
+        (drop)="drop($event)"
+      >
+        <div
+          appPanZoom
+          #view="panZoom"
+          class="view"
+          [class.view--readonly]="!canManage"
+          (tapped)="selected.set([])"
+        >
+          <div #canvas class="canvas">
+            @for (item of shown(); track item.key) {
+              <div
+                [class]="'item ' + item.kind"
+                [class.selected]="selected().includes(item.key)"
+                [class.dragged]="dragged().has(item.key)"
+                [class.pending]="item.kind === Kind.Image && item.id === null"
+                [attr.data-key]="item.key"
+                [style.left.px]="item.frame.x"
+                [style.top.px]="item.frame.y"
+                [style.width.px]="item.frame.width"
+                [style.height.px]="item.kind === Kind.Text ? null : item.frame.height"
+                [style.--color]="item.kind === Kind.Rectangle ? item.color : null"
+                (pointerdown)="startMove($event, item)"
+              >
+                @if (item.kind === Kind.Image) {
+                  <img
+                    [src]="url(item)"
+                    alt="Image du moodboard"
+                    draggable="false"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  @if (item.id === null) {
+                    <i class="pi pi-spin pi-spinner" aria-label="Envoi en cours"></i>
+                  }
+                } @else if (item.kind === Kind.Text) {
+                  <!-- The words give the height, also while they are written. -->
+                  <div
+                    class="words"
+                    [class.words--edited]="editing() === item.key"
+                    [style.font-size.px]="fontSizes[item.size]"
+                    [textContent]="editing() === item.key ? draft() + '\u200b' : item.text"
+                    (dblclick)="edit(item)"
+                  ></div>
+                  @if (editing() === item.key) {
+                    <textarea
+                      #editor
+                      maxlength="2000"
+                      placeholder="Texte"
+                      aria-label="Texte du moodboard"
+                      [style.font-size.px]="fontSizes[item.size]"
+                      [value]="item.text"
+                      (input)="draft.set(editor.value)"
+                      (pointerdown)="$event.stopPropagation()"
+                      (keydown)="$event.stopPropagation()"
+                      (keydown.escape)="focusBoard()"
+                      (blur)="stopEditing()"
+                    ></textarea>
+                  }
+                }
+                @if (selected().includes(item.key)) {
+                  @for (handle of handles[item.kind]; track handle) {
+                    <span
+                      class="handle"
+                      [class.handle--rising]="handle.x * handle.y < 0"
+                      [class.handle--side]="!handle.y"
+                      [class.handle--end]="!handle.x"
+                      [class.handle--off]="!isResizable(item)"
+                      [style.left.%]="50 + 50 * handle.x"
+                      [style.top.%]="50 + 50 * handle.y"
+                      (pointerdown)="startResize($event, item, handle)"
+                    ></span>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </div>
+        @if (!items().length) {
+          <p class="empty-message empty">
+            Rien pour l'instant.
+            @if (canManage) {
+              Copiez une image, puis collez-la ici.
+            }
+          </p>
+        }
+        @if (selectedRectangles().length || selectedTexts().length) {
+          <div class="tools">
+            @if (selectedRectangles().length) {
+              @for (choice of colors; track choice.value) {
+                <button
+                  type="button"
+                  class="color"
+                  [style.--color]="choice.value"
+                  [class.color--chosen]="color() === choice.value"
+                  [attr.aria-label]="'Couleur : ' + choice.label"
+                  [attr.aria-pressed]="color() === choice.value"
+                  [pTooltip]="choice.label"
+                  tooltipPosition="bottom"
+                  (click)="setColor(choice.value)"
+                ></button>
+              }
+            }
+            @if (selectedTexts().length) {
+              <p-selectbutton
+                [options]="textSizes"
+                optionLabel="label"
+                optionValue="value"
+                size="small"
+                ariaLabel="Taille du texte"
+                [allowEmpty]="false"
+                [ngModel]="textSize()"
+                (ngModelChange)="setTextSize($event)"
+              />
+            }
+            @if (selectedTexts().length === 1) {
+              <p-button
+                icon="pi pi-pencil"
+                ariaLabel="Modifier le texte"
+                pTooltip="Modifier"
+                tooltipPosition="bottom"
+                size="small"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="edit(selectedTexts()[0])"
+              />
+            }
+          </div>
+        }
+        <div class="zoom">
+          <p-button
+            icon="pi pi-minus"
+            ariaLabel="Dézoomer"
+            pTooltip="Dézoomer"
+            tooltipPosition="top"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            [rounded]="true"
+            (onClick)="view.zoomOut()"
+          />
+          <span class="percent">{{ percent() }} %</span>
+          <p-button
+            icon="pi pi-plus"
+            ariaLabel="Zoomer"
+            pTooltip="Zoomer"
+            tooltipPosition="top"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            [rounded]="true"
+            (onClick)="view.zoomIn()"
+          />
+          <p-button
+            label="Tout voir"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            [disabled]="!items().length"
+            (onClick)="showAll()"
+          />
+        </div>
+      </div>
+    </ng-template>
+  </app-load-state>
+</div>

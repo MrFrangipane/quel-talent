@@ -24,6 +24,8 @@ class Permission(StrEnum):
     MANAGE_EDITIONS = "manage_editions"  # name, date, capacity, HelloAsso link, deletion
     READ_SALES = "read_sales"
     WRITE_CONTENT = "write_content"  # texts, images and media library
+    # Moodboard (everyone who reads the events sees it)
+    MANAGE_MOODBOARD = "manage_moodboard"  # add, change and delete what is on it
     # Planning (everyone who reads the events reads it; chiefs edit the missions of their department)
     MANAGE_PLANNING = "manage_planning"  # every mission, and the volunteers
     # Ticket holders
@@ -52,6 +54,7 @@ _ORGANIZER = frozenset(
         Permission.MANAGE_EDITIONS,
         Permission.MANAGE_PLANNING,
         Permission.WRITE_CONTENT,
+        Permission.MANAGE_MOODBOARD,
         Permission.READ_ATTENDEES,
         Permission.MANAGE_TEAMS,
         Permission.READ_SURVEYS,
@@ -80,6 +83,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             # The emails show the sheets of the edition and of its teams.
             Permission.WRITE_CONTENT,
             Permission.MANAGE_TEAMS,
+            Permission.MANAGE_MOODBOARD,
         }
     ),
     Role.ACCOUNTANT: _ORGANIZER

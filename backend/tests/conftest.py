@@ -32,6 +32,8 @@ from app.mailing.domain.services.mail_sender import (  # noqa: E402
 from app.main import app  # noqa: E402
 from app.media.dependencies import get_media_storage  # noqa: E402
 from app.media.infrastructure.files.local_media_storage import LocalMediaStorage  # noqa: E402
+from app.moodboard.dependencies import get_moodboard_image_storage  # noqa: E402
+from app.moodboard.infrastructure.files.local_image_storage import LocalImageStorage  # noqa: E402
 from app.organizations.dependencies import get_logo_storage, get_ticketing_catalog  # noqa: E402
 from app.organizations.infrastructure.files.local_logo_storage import LocalLogoStorage  # noqa: E402
 from app.organizations.infrastructure.persistence.sqlalchemy_organization_orm import (  # noqa: E402
@@ -142,6 +144,7 @@ async def client(app_session_factory, email_sender, rate_limiter, tmp_path):
     app.dependency_overrides[get_email_sender] = lambda: email_sender
     app.dependency_overrides[get_document_storage] = lambda: storage
     app.dependency_overrides[get_media_storage] = lambda: LocalMediaStorage(tmp_path / "uploads")
+    app.dependency_overrides[get_moodboard_image_storage] = lambda: LocalImageStorage(tmp_path / "uploads")
     app.dependency_overrides[get_logo_storage] = lambda: LocalLogoStorage(tmp_path / "uploads")
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:

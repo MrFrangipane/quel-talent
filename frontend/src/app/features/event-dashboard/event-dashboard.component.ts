@@ -27,6 +27,7 @@ import { WIDGETS } from './dashboard-widgets';
 import { ContentWidgetComponent } from '../content/content-widget.component';
 import { DepartmentsWidgetComponent } from './departments/departments-widget.component';
 import { MailingWidgetComponent } from '../mailing/mailing-widget.component';
+import { MoodboardWidgetComponent } from '../moodboard/moodboard-widget.component';
 import { PeopleWidgetComponent } from '../people/people-widget.component';
 import { PlanningWidgetComponent } from '../planning/planning-widget.component';
 import { TasksWidgetComponent } from '../tasks/tasks-widget.component';
@@ -45,6 +46,7 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
     DepartmentsWidgetComponent,
     HelloAssoWidgetComponent,
     MailingWidgetComponent,
+    MoodboardWidgetComponent,
     PeopleWidgetComponent,
     PlanningWidgetComponent,
     SalesWidgetComponent,

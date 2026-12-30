@@ -26,6 +26,7 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `legacy_import` | One-off import from the legacy app |
 | `mailing` | Email campaigns to the attendees of an edition, sent through Brevo |
 | `media` | Images and PDFs of an edition, shown by its emails |
+| `moodboard` | The moodboard of an edition: images, rectangles, texts |
 | `shared` | Database session, errors, email, templates, HelloAsso client |
 
 ## Layers
@@ -118,8 +119,8 @@ members' names and emails, to appoint an administrator.
 | Role | In the app | For |
 |---|---|---|
 | `staff` | Membre | Their own expenses; sees the events, the budget totals and who the chiefs are |
-| `organizer` | Organisateur | Edition settings, planning, ticket holders, teams, surveys and their answers, content, department chiefs |
-| `communication` | Communication | Invitees, campaigns and email templates, with the content and teams the emails show |
+| `organizer` | Organisateur | Edition settings, planning, ticket holders, teams, surveys and their answers, content, moodboard, department chiefs |
+| `communication` | Communication | Invitees, campaigns and email templates, with the content and teams the emails show, moodboard |
 | `accountant` | Comptable | Expenses, incomes, budgets, sales, and all an organizer does |
 | `admin` | Admin | Everything in the organization, its users and configuration included |
 
@@ -172,6 +173,26 @@ have no account. A volunteer belongs to the organization, and may be linked to o
   print rules that hide the app around a page are in `styles.scss`.
 - **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only
   inform: nothing is refused because of them.
+
+## Moodboard
+
+A canvas without limits in *Gérer un évènement*, with pasted images, rectangles and texts (`features/moodboard/`).
+Everyone with `read_events` sees it, `manage_moodboard` changes it. One row per item (`moodboard_items`, whose `kind`
+says which columns are filled): two people changing different items never overwrite each other, and for the same one the
+last change stays. Changes made by others show when the page is loaded again.
+
+- **Canvas.** Our own, without a library. `appPanZoom` (`shared/directives/pan-zoom.directive.ts`) handles the gestures
+  and knows nothing about the moodboard: it pans, zooms with the wheel or two fingers, and tells an item how far it is
+  dragged (`follow()`). The widget selects, moves and resizes. During a gesture only CSS variables change, so that
+  hundreds of images stay smooth.
+- **Rectangles carry what is on them**: the smaller items whose center is inside, and what those carry. Nothing about it
+  is stored, it only depends on where things are (`movedWith()`).
+- **Stacking** is not stored either: rectangles, the largest below, then images, then texts.
+- **Images** are not in the media library, which is for emails. They are kept in WebP under `uploads/moodboard/`, in two
+  sizes: small ones, and large ones only for what is on screen when zoomed in. Without that, hundreds of large images
+  freeze the page.
+- **Addresses** (`/api/v1/public/moodboard-images/<token>/<size>`) need no account, as an `<img>` cannot send the login
+  token: the random token protects them.
 
 ## Home page
 

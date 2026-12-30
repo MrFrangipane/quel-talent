@@ -11825,6 +11825,553 @@ export class MediaClient {
 }
 
 @Injectable()
+export class MoodboardClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Get Moodboard
+     * @return Successful Response
+     */
+    get_moodboard(edition_id: number): Observable<MoodboardItemResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/moodboard";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_moodboard(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_moodboard(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MoodboardItemResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MoodboardItemResponse[]>;
+        }));
+    }
+
+    protected processGet_moodboard(response: HttpResponseBase): Observable<MoodboardItemResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MoodboardItemResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Add Moodboard Image
+     * @param file (optional) 
+     * @param x (optional) 
+     * @param y (optional) 
+     * @param width (optional) 
+     * @param height (optional) 
+     * @return Successful Response
+     */
+    add_moodboard_image(edition_id: number, file?: FileParameter | undefined, x?: number | undefined, y?: number | undefined, width?: number | undefined, height?: number | undefined): Observable<MoodboardItemResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/moodboard/images";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+        if (x === null || x === undefined)
+            throw new globalThis.Error("The parameter 'x' cannot be null.");
+        else
+            content_.append("x", x.toString());
+        if (y === null || y === undefined)
+            throw new globalThis.Error("The parameter 'y' cannot be null.");
+        else
+            content_.append("y", y.toString());
+        if (width === null || width === undefined)
+            throw new globalThis.Error("The parameter 'width' cannot be null.");
+        else
+            content_.append("width", width.toString());
+        if (height === null || height === undefined)
+            throw new globalThis.Error("The parameter 'height' cannot be null.");
+        else
+            content_.append("height", height.toString());
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAdd_moodboard_image(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAdd_moodboard_image(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MoodboardItemResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MoodboardItemResponse>;
+        }));
+    }
+
+    protected processAdd_moodboard_image(response: HttpResponseBase): Observable<MoodboardItemResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = MoodboardItemResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Add Moodboard Rectangle
+     * @return Successful Response
+     */
+    add_moodboard_rectangle(edition_id: number, body: NewMoodboardRectangleRequest): Observable<MoodboardItemResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/moodboard/rectangles";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAdd_moodboard_rectangle(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAdd_moodboard_rectangle(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MoodboardItemResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MoodboardItemResponse>;
+        }));
+    }
+
+    protected processAdd_moodboard_rectangle(response: HttpResponseBase): Observable<MoodboardItemResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = MoodboardItemResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Add Moodboard Text
+     * @return Successful Response
+     */
+    add_moodboard_text(edition_id: number, body: NewMoodboardTextRequest): Observable<MoodboardItemResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/moodboard/texts";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAdd_moodboard_text(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAdd_moodboard_text(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MoodboardItemResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MoodboardItemResponse>;
+        }));
+    }
+
+    protected processAdd_moodboard_text(response: HttpResponseBase): Observable<MoodboardItemResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = MoodboardItemResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Save Moodboard Color
+     * @return Successful Response
+     */
+    save_moodboard_color(item_id: number, body: MoodboardColorRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/moodboard-items/{item_id}/color";
+        if (item_id === undefined || item_id === null)
+            throw new globalThis.Error("The parameter 'item_id' must be defined.");
+        url_ = url_.replace("{item_id}", encodeURIComponent("" + item_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSave_moodboard_color(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSave_moodboard_color(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processSave_moodboard_color(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Save Moodboard Text
+     * @return Successful Response
+     */
+    save_moodboard_text(item_id: number, body: MoodboardTextRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/moodboard-items/{item_id}/text";
+        if (item_id === undefined || item_id === null)
+            throw new globalThis.Error("The parameter 'item_id' must be defined.");
+        url_ = url_.replace("{item_id}", encodeURIComponent("" + item_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSave_moodboard_text(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSave_moodboard_text(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processSave_moodboard_text(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Move Moodboard Items
+     * @return Successful Response
+     */
+    move_moodboard_items(edition_id: number, body: MoodboardFramesRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/moodboard/frames";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processMove_moodboard_items(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processMove_moodboard_items(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processMove_moodboard_items(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Delete Moodboard Item
+     * @return Successful Response
+     */
+    delete_moodboard_item(item_id: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/moodboard-items/{item_id}";
+        if (item_id === undefined || item_id === null)
+            throw new globalThis.Error("The parameter 'item_id' must be defined.");
+        url_ = url_.replace("{item_id}", encodeURIComponent("" + item_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDelete_moodboard_item(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDelete_moodboard_item(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDelete_moodboard_item(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
 export class HealthClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -14635,6 +15182,66 @@ export enum FieldType {
     Long_text = "long_text",
     Image = "image",
     Link = "link",
+}
+
+export class FrameRequest implements IFrameRequest {
+    x!: number;
+    y!: number;
+    width!: number;
+    height!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IFrameRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.x = _data["x"];
+            this.y = _data["y"];
+            this.width = _data["width"];
+            this.height = _data["height"];
+        }
+    }
+
+    static fromJS(data: any): FrameRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new FrameRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["x"] = this.x;
+        data["y"] = this.y;
+        data["width"] = this.width;
+        data["height"] = this.height;
+        return data;
+    }
+}
+
+export interface IFrameRequest {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+
+    [key: string]: any;
 }
 
 export class GenerateExpenseReportRequest implements IGenerateExpenseReportRequest {
@@ -18794,6 +19401,327 @@ export interface IMissionTemplateLineDto {
     [key: string]: any;
 }
 
+export class MoodboardColorRequest implements IMoodboardColorRequest {
+    color!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMoodboardColorRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.color = _data["color"];
+        }
+    }
+
+    static fromJS(data: any): MoodboardColorRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MoodboardColorRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["color"] = this.color;
+        return data;
+    }
+}
+
+export interface IMoodboardColorRequest {
+    color: string;
+
+    [key: string]: any;
+}
+
+export class MoodboardFrameRequest implements IMoodboardFrameRequest {
+    x!: number;
+    y!: number;
+    width!: number;
+    height!: number;
+    id!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IMoodboardFrameRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.x = _data["x"];
+            this.y = _data["y"];
+            this.width = _data["width"];
+            this.height = _data["height"];
+            this.id = _data["id"];
+        }
+    }
+
+    static fromJS(data: any): MoodboardFrameRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MoodboardFrameRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["x"] = this.x;
+        data["y"] = this.y;
+        data["width"] = this.width;
+        data["height"] = this.height;
+        data["id"] = this.id;
+        return data;
+    }
+}
+
+export interface IMoodboardFrameRequest {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    id: number;
+
+    [key: string]: any;
+}
+
+/** Items that were moved, together. */
+export class MoodboardFramesRequest implements IMoodboardFramesRequest {
+    items!: MoodboardFrameRequest[];
+
+    [key: string]: any;
+
+    constructor(data?: IMoodboardFramesRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.items = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["items"])) {
+                this.items = [] as any;
+                for (let item of _data["items"])
+                    this.items!.push(MoodboardFrameRequest.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): MoodboardFramesRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MoodboardFramesRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.items)) {
+            data["items"] = [];
+            for (let item of this.items)
+                data["items"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+/** Items that were moved, together. */
+export interface IMoodboardFramesRequest {
+    items: MoodboardFrameRequest[];
+
+    [key: string]: any;
+}
+
+export enum MoodboardItemKind {
+    Image = "image",
+    Rectangle = "rectangle",
+    Text = "text",
+}
+
+/** Only the fields of its kind are filled. */
+export class MoodboardItemResponse implements IMoodboardItemResponse {
+    id!: number;
+    x!: number;
+    y!: number;
+    width!: number;
+    height!: number;
+    kind!: MoodboardItemKind;
+    small_url?: string | undefined;
+    large_url?: string | undefined;
+    color?: string | undefined;
+    text?: string | undefined;
+    text_size?: TextSize | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IMoodboardItemResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.x = _data["x"];
+            this.y = _data["y"];
+            this.width = _data["width"];
+            this.height = _data["height"];
+            this.kind = _data["kind"];
+            this.small_url = _data["small_url"];
+            this.large_url = _data["large_url"];
+            this.color = _data["color"];
+            this.text = _data["text"];
+            this.text_size = _data["text_size"];
+        }
+    }
+
+    static fromJS(data: any): MoodboardItemResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MoodboardItemResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["x"] = this.x;
+        data["y"] = this.y;
+        data["width"] = this.width;
+        data["height"] = this.height;
+        data["kind"] = this.kind;
+        data["small_url"] = this.small_url;
+        data["large_url"] = this.large_url;
+        data["color"] = this.color;
+        data["text"] = this.text;
+        data["text_size"] = this.text_size;
+        return data;
+    }
+}
+
+/** Only the fields of its kind are filled. */
+export interface IMoodboardItemResponse {
+    id: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    kind: MoodboardItemKind;
+    small_url?: string | undefined;
+    large_url?: string | undefined;
+    color?: string | undefined;
+    text?: string | undefined;
+    text_size?: TextSize | undefined;
+
+    [key: string]: any;
+}
+
+export class MoodboardTextRequest implements IMoodboardTextRequest {
+    text!: string;
+    text_size!: TextSize;
+
+    [key: string]: any;
+
+    constructor(data?: IMoodboardTextRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.text = _data["text"];
+            this.text_size = _data["text_size"];
+        }
+    }
+
+    static fromJS(data: any): MoodboardTextRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MoodboardTextRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["text"] = this.text;
+        data["text_size"] = this.text_size;
+        return data;
+    }
+}
+
+export interface IMoodboardTextRequest {
+    text: string;
+    text_size: TextSize;
+
+    [key: string]: any;
+}
+
 export class MyMissionResponse implements IMyMissionResponse {
     id!: number;
     title!: string;
@@ -19199,6 +20127,120 @@ export interface IMyTasksResponse {
     [key: string]: any;
 }
 
+export class NewMoodboardRectangleRequest implements INewMoodboardRectangleRequest {
+    color!: string;
+    frame!: FrameRequest;
+
+    [key: string]: any;
+
+    constructor(data?: INewMoodboardRectangleRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.frame = new FrameRequest();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.color = _data["color"];
+            this.frame = _data["frame"] ? FrameRequest.fromJS(_data["frame"]) : new FrameRequest();
+        }
+    }
+
+    static fromJS(data: any): NewMoodboardRectangleRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new NewMoodboardRectangleRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["color"] = this.color;
+        data["frame"] = this.frame ? this.frame.toJSON() : undefined as any;
+        return data;
+    }
+}
+
+export interface INewMoodboardRectangleRequest {
+    color: string;
+    frame: FrameRequest;
+
+    [key: string]: any;
+}
+
+export class NewMoodboardTextRequest implements INewMoodboardTextRequest {
+    text!: string;
+    text_size!: TextSize;
+    frame!: FrameRequest;
+
+    [key: string]: any;
+
+    constructor(data?: INewMoodboardTextRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.frame = new FrameRequest();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.text = _data["text"];
+            this.text_size = _data["text_size"];
+            this.frame = _data["frame"] ? FrameRequest.fromJS(_data["frame"]) : new FrameRequest();
+        }
+    }
+
+    static fromJS(data: any): NewMoodboardTextRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new NewMoodboardTextRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["text"] = this.text;
+        data["text_size"] = this.text_size;
+        data["frame"] = this.frame ? this.frame.toJSON() : undefined as any;
+        return data;
+    }
+}
+
+export interface INewMoodboardTextRequest {
+    text: string;
+    text_size: TextSize;
+    frame: FrameRequest;
+
+    [key: string]: any;
+}
+
 export class OptionSalesResponse implements IOptionSalesResponse {
     option_id!: number;
     title!: string;
@@ -19509,6 +20551,7 @@ export enum Permission {
     Manage_editions = "manage_editions",
     Read_sales = "read_sales",
     Write_content = "write_content",
+    Manage_moodboard = "manage_moodboard",
     Manage_planning = "manage_planning",
     Read_attendees = "read_attendees",
     Export_attendees = "export_attendees",
@@ -22043,6 +23086,12 @@ export interface ITestEmailResponse {
     recipients: string[];
 
     [key: string]: any;
+}
+
+export enum TextSize {
+    Small = "small",
+    Medium = "medium",
+    Large = "large",
 }
 
 export class TicketOptionResponse implements ITicketOptionResponse {

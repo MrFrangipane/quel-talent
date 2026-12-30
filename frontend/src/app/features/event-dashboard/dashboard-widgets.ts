@@ -41,6 +41,12 @@ export const WIDGETS: WidgetDefinition[] = [
     permission: Permission.Read_events,
   },
   {
+    id: 'moodboard',
+    name: 'Moodboard',
+    icon: 'pi pi-images',
+    permission: Permission.Read_events,
+  },
+  {
     id: 'content',
     name: 'Contenu',
     icon: 'pi pi-id-card',

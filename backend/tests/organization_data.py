@@ -9,6 +9,8 @@ DEFINITION = {
     "pages": [{"key": "p", "questions": [{"key": "diet", "label": "Régime", "type": "text"}]}],
 }
 
+MOODBOARD_FRAME = {"x": 0, "y": 0, "width": 40, "height": 30}
+
 
 async def _post(client: AsyncClient, url: str, headers: dict, **content) -> dict:
     response = await client.post(f"/api/v1{url}", headers=headers, **content)
@@ -107,6 +109,13 @@ async def fill(client: AsyncClient, headers: dict, colleague: dict, mark: str) -
     )
 
     media = await post(f"{base}/media", files=files)
+    moodboard_item = await post(f"{base}/moodboard/images", data=MOODBOARD_FRAME, files=files)
+    moodboard_rectangle = await post(
+        f"{base}/moodboard/rectangles", json={"frame": MOODBOARD_FRAME, "color": "#ec4899"}
+    )
+    moodboard_text = await post(
+        f"{base}/moodboard/texts", json={"frame": MOODBOARD_FRAME, "text": f"{mark}", "text_size": "small"}
+    )
     mail_template = await post(
         "/mail-templates", json={"name": f"{mark} infos", "subject": f"{mark}", "body_mjml": mjml(mark)}
     )
@@ -141,6 +150,9 @@ async def fill(client: AsyncClient, headers: dict, colleague: dict, mark: str) -
         "task": task["id"],
         "event_template": event_template["id"],
         "media": media["id"],
+        "moodboard_item": moodboard_item["id"],
+        "moodboard_rectangle": moodboard_rectangle["id"],
+        "moodboard_text": moodboard_text["id"],
         "media_url": media["url"],
         "mail_template": mail_template["id"],
         "campaign": campaign["id"],

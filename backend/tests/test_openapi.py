@@ -19,6 +19,7 @@ EXPECTED_ACCESS = {
         "google_mock_consent",
         "get_unsubscribe",
         "unsubscribe",
+        "get_moodboard_image",  # shown by <img>; its address cannot be guessed
         "get_public_media",  # shown in emails; its address cannot be guessed
         "get_public_survey",
         "lookup_survey_order",
@@ -99,6 +100,7 @@ EXPECTED_ACCESS = {
         "get_tasks",
         "get_my_tasks",
         "get_event_templates",
+        "get_moodboard",
         # Then only for the departments one leads, unless one manages the planning: see test_planning.py.
         "create_mission",
         "create_mission_series",
@@ -143,6 +145,15 @@ EXPECTED_ACCESS = {
         "get_media_files",
         "upload_media_file",
         "delete_media_file",
+    },
+    Permission.MANAGE_MOODBOARD: {
+        "add_moodboard_image",
+        "add_moodboard_rectangle",
+        "add_moodboard_text",
+        "save_moodboard_color",
+        "save_moodboard_text",
+        "move_moodboard_items",
+        "delete_moodboard_item",
     },
     Permission.READ_ATTENDEES: {
         "get_attendees",
@@ -274,6 +285,7 @@ EXPECTED_ROLES = {
     Permission.MANAGE_PLANNING: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
     Permission.READ_SALES: {Role.ACCOUNTANT, Role.ADMIN},
     Permission.WRITE_CONTENT: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
+    Permission.MANAGE_MOODBOARD: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
     Permission.READ_ATTENDEES: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},
     Permission.EXPORT_ATTENDEES: {Role.ACCOUNTANT, Role.ADMIN},
     Permission.MANAGE_TEAMS: {Role.ORGANIZER, Role.COMMUNICATION, Role.ACCOUNTANT, Role.ADMIN},

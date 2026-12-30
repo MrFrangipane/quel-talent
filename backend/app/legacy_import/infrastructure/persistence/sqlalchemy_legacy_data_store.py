@@ -13,6 +13,7 @@ from app.legacy_import.domain.models.legacy_import import TargetRows
 from app.legacy_import.domain.services.ports import LegacyDataStore
 from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
 from app.media.infrastructure.persistence import sqlalchemy_media_orm  # noqa: F401
+from app.moodboard.infrastructure.persistence import sqlalchemy_moodboard_orm  # noqa: F401
 from app.planning.infrastructure.persistence import sqlalchemy_planning_orm  # noqa: F401
 from app.shared.domain.errors import BusinessRuleViolation
 from app.shared.persistence.organization_scope import current_organization_id, every_organization
@@ -46,6 +47,7 @@ CLEARED_TABLES = (
     "mail_campaigns",
     "invitees",
     "media_files",
+    "moodboard_items",
     "content_fields",
     "edition_contents",
     "mission_assignments",

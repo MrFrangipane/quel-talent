@@ -1,0 +1,210 @@
+.board {
+  position: relative;
+  overflow: hidden;
+  height: max(22rem, calc(100dvh - 15rem));
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+  outline: none;
+}
+
+.board:focus-visible,
+.board--dropping {
+  border-color: var(--p-primary-color);
+  box-shadow: 0 0 0 1px var(--p-primary-color);
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none; // the directive does the panning and the pinching
+  // The dots move with the canvas, but never get so close that they turn into a grey area.
+  --dots: calc(20px * max(var(--scale), 0.5));
+  background: radial-gradient(circle, var(--p-content-border-color) 1px, transparent 1.5px) var(--x)
+    var(--y) / var(--dots) var(--dots);
+}
+
+.canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transform: translate(var(--x), var(--y)) scale(var(--scale));
+  transition: transform var(--duration);
+}
+
+.item {
+  position: absolute;
+  box-sizing: border-box;
+  cursor: move;
+}
+
+.selected {
+  outline: calc(2px / var(--scale)) solid var(--p-primary-color);
+}
+
+.dragged {
+  translate: var(--dx) var(--dy);
+}
+
+// For those who only look, dragging an item moves the view: on a phone, they fill the screen.
+.view--readonly .item {
+  pointer-events: none;
+}
+
+.image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.pending img {
+  opacity: 0.5;
+}
+
+.pending .pi {
+  position: absolute;
+  top: calc(50% - 1rem);
+  left: calc(50% - 1rem);
+  font-size: 2rem;
+}
+
+.rectangle {
+  border: max(2px, 1px / var(--scale)) solid var(--color); // still seen from afar
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color) 18%, var(--p-content-background));
+}
+
+.words,
+textarea {
+  padding: 0.2em;
+  line-height: 1.25;
+  font-family: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.words {
+  color: var(--p-text-color);
+}
+
+.words--edited {
+  visibility: hidden;
+}
+
+textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  outline: none;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  color: var(--p-text-color);
+  user-select: text;
+  cursor: text;
+}
+
+.handle {
+  position: absolute;
+  // The same on screen at any zoom.
+  width: calc(12px / var(--scale));
+  height: calc(12px / var(--scale));
+  box-sizing: border-box;
+  border: calc(2px / var(--scale)) solid var(--p-primary-color);
+  border-radius: 50%;
+  background: var(--p-content-background);
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+}
+
+// Easier to catch than it looks, with a finger above all.
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: calc(-8px / var(--scale));
+}
+
+.handle--rising {
+  cursor: nesw-resize;
+}
+
+.handle--side {
+  cursor: ew-resize;
+}
+
+.handle--end {
+  cursor: ns-resize;
+}
+
+// Hidden, not removed: a finger that is resizing would lose it.
+.handle--off {
+  visibility: hidden;
+}
+
+.tools {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+}
+
+.color {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 2px solid var(--p-content-background);
+  border-radius: 50%;
+  background: var(--color);
+  cursor: pointer;
+}
+
+.color--chosen,
+.color:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.zoom {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  padding: 0.125rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 2rem;
+  background: var(--p-content-background);
+}
+
+.percent {
+  min-width: 3rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}

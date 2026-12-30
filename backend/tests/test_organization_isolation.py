@@ -14,7 +14,7 @@ from app.identity.infrastructure.persistence.sqlalchemy_user_orm import Membersh
 from app.shared.persistence.organization_scope import enter_organization, owned_tables
 from app.shared.persistence.sqlalchemy_database import Base
 from tests.conftest import ADMIN, ALL_ROLES, MEMBER, NEWCOMER, TREASURER, login, mjml, png_bytes
-from tests.organization_data import DEFINITION, fill
+from tests.organization_data import DEFINITION, MOODBOARD_FRAME, fill
 from tests.test_openapi import EXPECTED_ACCESS, PUBLIC
 
 Ids = dict[str, Any]
@@ -258,6 +258,34 @@ ABOUT_ONE_THING: dict[str, Call] = {
     "get_media_files": ("GET", "/editions/{edition}/media", None),
     "upload_media_file": ("FORM", "/editions/{edition}/media", lambda i: {}),
     "delete_media_file": ("DELETE", "/media/{media}", None),
+    "get_moodboard": ("GET", "/editions/{edition}/moodboard", None),
+    "add_moodboard_image": ("FORM", "/editions/{edition}/moodboard/images", lambda i: MOODBOARD_FRAME),
+    "add_moodboard_rectangle": (
+        "POST",
+        "/editions/{edition}/moodboard/rectangles",
+        lambda i: {"frame": MOODBOARD_FRAME, "color": "#ec4899"},
+    ),
+    "add_moodboard_text": (
+        "POST",
+        "/editions/{edition}/moodboard/texts",
+        lambda i: {"frame": MOODBOARD_FRAME, "text": "X", "text_size": "small"},
+    ),
+    "save_moodboard_color": (
+        "PUT",
+        "/moodboard-items/{moodboard_rectangle}/color",
+        lambda i: {"color": "#000000"},
+    ),
+    "save_moodboard_text": (
+        "PUT",
+        "/moodboard-items/{moodboard_text}/text",
+        lambda i: {"text": "X", "text_size": "large"},
+    ),
+    "move_moodboard_items": (
+        "PUT",
+        "/editions/{edition}/moodboard/frames",
+        lambda i: {"items": [{"id": i["moodboard_item"], **MOODBOARD_FRAME}]},
+    ),
+    "delete_moodboard_item": ("DELETE", "/moodboard-items/{moodboard_item}", None),
     "mark_expense_proof_deleted": ("POST", "/expense-proofs/{expense}/mark-deleted", None),
     "restore_expense_proof": ("POST", "/expense-proofs/{expense}/restore", None),
     "mark_income_proof_deleted": ("POST", "/income-proofs/{income}/mark-deleted", None),
@@ -361,6 +389,7 @@ NOTHING = {
     ),
     **dict.fromkeys(("report", "team", "invitee", "volunteer", "mission", "task", "event_template"), 99999),
     **dict.fromkeys(("media", "mail_template", "campaign", "delivery"), 99999),
+    **dict.fromkeys(("moodboard_item", "moodboard_rectangle", "moodboard_text"), 99999),
     "user": "00000000-0000-0000-0000-000000000000",
     "attendee": "nobody",
     "survey": "nothing",

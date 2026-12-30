@@ -1,0 +1,108 @@
+from app.moodboard.application.dto.moodboard_dto import (
+    MoodboardFramesRequest,
+    MoodboardItemResponse,
+    to_item_response,
+)
+from app.moodboard.domain.models.moodboard_item import (
+    Frame,
+    ImageContent,
+    MoodboardItem,
+    RectangleContent,
+    TextContent,
+    new_image_token,
+)
+from app.moodboard.domain.repositories.moodboard_repository import MoodboardRepository
+from app.moodboard.domain.services.edition_directory import EditionDirectory
+from app.moodboard.domain.services.images import ImagePreparer, ImageStorage
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
+from app.shared.domain.services.unit_of_work import UnitOfWork
+
+
+class AddMoodboardImageCommand:
+    def __init__(
+        self,
+        repo: MoodboardRepository,
+        editions: EditionDirectory,
+        preparer: ImagePreparer,
+        storage: ImageStorage,
+        max_size: int,
+    ):
+        self._repo = repo
+        self._editions = editions
+        self._preparer = preparer
+        self._storage = storage
+        self._max_size = max_size
+
+    async def execute(self, edition_id: int, frame: Frame, content: bytes) -> MoodboardItemResponse:
+        if not await self._editions.edition_exists(edition_id):
+            raise NotFound("Edition not found")
+        if not content:
+            raise BusinessRuleViolation("Le fichier est vide")
+        if len(content) > self._max_size:
+            raise BusinessRuleViolation(
+                f"Fichier trop volumineux (maximum {self._max_size // (1024 * 1024)} Mo)"
+            )
+        image = await self._preparer.prepare(content)
+        token = new_image_token()
+        await self._storage.store(token, image)
+        item = MoodboardItem(edition_id=edition_id, frame=frame, content=ImageContent(token=token))
+        return to_item_response(await self._repo.add_item(item))
+
+
+class AddMoodboardItemCommand:
+    """A rectangle or a text."""
+
+    def __init__(self, repo: MoodboardRepository, editions: EditionDirectory):
+        self._repo = repo
+        self._editions = editions
+
+    async def execute(
+        self, edition_id: int, frame: Frame, content: RectangleContent | TextContent
+    ) -> MoodboardItemResponse:
+        if not await self._editions.edition_exists(edition_id):
+            raise NotFound("Edition not found")
+        item = MoodboardItem(edition_id=edition_id, frame=frame, content=content)
+        return to_item_response(await self._repo.add_item(item))
+
+
+class ChangeMoodboardItemCommand:
+    """The color of a rectangle, or the words of a text."""
+
+    def __init__(self, repo: MoodboardRepository):
+        self._repo = repo
+
+    async def execute(self, item_id: int, content: RectangleContent | TextContent) -> None:
+        item = await self._repo.find_item_by_id(item_id)
+        if item is None or type(item.content) is not type(content):
+            raise NotFound("Moodboard item not found")
+        await self._repo.save_content(item_id, content)
+
+
+class MoveMoodboardItemsCommand:
+    """All or none: what was moved together stays together."""
+
+    def __init__(self, repo: MoodboardRepository):
+        self._repo = repo
+
+    async def execute(self, edition_id: int, body: MoodboardFramesRequest) -> None:
+        frames = {item.id: item.to_domain() for item in body.items}
+        known = {item.id for item in await self._repo.get_items(edition_id)}
+        if not frames.keys() <= known:
+            raise NotFound("Moodboard item not found")
+        await self._repo.save_frames(frames)
+
+
+class DeleteMoodboardItemCommand:
+    def __init__(self, repo: MoodboardRepository, storage: ImageStorage, unit_of_work: UnitOfWork):
+        self._repo = repo
+        self._storage = storage
+        self._unit_of_work = unit_of_work
+
+    async def execute(self, item_id: int) -> None:
+        item = await self._repo.find_item_by_id(item_id)
+        if item is None:
+            raise NotFound("Moodboard item not found")
+        await self._repo.delete_item(item_id)
+        await self._unit_of_work.commit()  # a removed file cannot be put back
+        if isinstance(item.content, ImageContent):
+            await self._storage.delete(item.content.token)

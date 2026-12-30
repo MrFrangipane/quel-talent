@@ -8536,6 +8536,450 @@
         }
       }
     },
+    "/api/v1/editions/{edition_id}/moodboard": {
+      "get": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Get Moodboard",
+        "operationId": "get_moodboard",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MoodboardItemResponse"
+                  },
+                  "title": "Response Get Moodboard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/editions/{edition_id}/moodboard/images": {
+      "post": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Add Moodboard Image",
+        "operationId": "add_moodboard_image",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "application/octet-stream",
+                    "title": "File"
+                  },
+                  "x": {
+                    "type": "number",
+                    "title": "X"
+                  },
+                  "y": {
+                    "type": "number",
+                    "title": "Y"
+                  },
+                  "width": {
+                    "type": "number",
+                    "title": "Width"
+                  },
+                  "height": {
+                    "type": "number",
+                    "title": "Height"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "file",
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ],
+                "title": "Body_add_moodboard_image"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodboardItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/editions/{edition_id}/moodboard/rectangles": {
+      "post": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Add Moodboard Rectangle",
+        "operationId": "add_moodboard_rectangle",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMoodboardRectangleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodboardItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/editions/{edition_id}/moodboard/texts": {
+      "post": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Add Moodboard Text",
+        "operationId": "add_moodboard_text",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMoodboardTextRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodboardItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moodboard-items/{item_id}/color": {
+      "put": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Save Moodboard Color",
+        "operationId": "save_moodboard_color",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodboardColorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moodboard-items/{item_id}/text": {
+      "put": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Save Moodboard Text",
+        "operationId": "save_moodboard_text",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodboardTextRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/editions/{edition_id}/moodboard/frames": {
+      "put": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Move Moodboard Items",
+        "operationId": "move_moodboard_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodboardFramesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moodboard-items/{item_id}": {
+      "delete": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Delete Moodboard Item",
+        "operationId": "delete_moodboard_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -9951,6 +10395,34 @@
           "link"
         ],
         "title": "FieldType"
+      },
+      "FrameRequest": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "FrameRequest"
       },
       "GenerateExpenseReportRequest": {
         "properties": {
@@ -12190,6 +12662,159 @@
         ],
         "title": "MissionTemplateLineDto"
       },
+      "MoodboardColorRequest": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "color"
+        ],
+        "title": "MoodboardColorRequest"
+      },
+      "MoodboardFrameRequest": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height",
+          "id"
+        ],
+        "title": "MoodboardFrameRequest"
+      },
+      "MoodboardFramesRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MoodboardFrameRequest"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MoodboardFramesRequest",
+        "description": "Items that were moved, together."
+      },
+      "MoodboardItemKind": {
+        "type": "string",
+        "enum": [
+          "image",
+          "rectangle",
+          "text"
+        ],
+        "title": "MoodboardItemKind"
+      },
+      "MoodboardItemResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MoodboardItemKind"
+          },
+          "small_url": {
+            "title": "Small Url",
+            "type": "string",
+            "nullable": true
+          },
+          "large_url": {
+            "title": "Large Url",
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "title": "Color",
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "title": "Text",
+            "type": "string",
+            "nullable": true
+          },
+          "text_size": {
+            "$ref": "#/components/schemas/TextSize",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "kind"
+        ],
+        "title": "MoodboardItemResponse",
+        "description": "Only the fields of its kind are filled."
+      },
+      "MoodboardTextRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "text_size": {
+            "$ref": "#/components/schemas/TextSize"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "text_size"
+        ],
+        "title": "MoodboardTextRequest"
+      },
       "MyMissionResponse": {
         "properties": {
           "id": {
@@ -12419,6 +13044,44 @@
         "title": "MyTasksResponse",
         "description": "The tasks the current user is in charge of, in every edition, by due date."
       },
+      "NewMoodboardRectangleRequest": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "frame": {
+            "$ref": "#/components/schemas/FrameRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "color",
+          "frame"
+        ],
+        "title": "NewMoodboardRectangleRequest"
+      },
+      "NewMoodboardTextRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "text_size": {
+            "$ref": "#/components/schemas/TextSize"
+          },
+          "frame": {
+            "$ref": "#/components/schemas/FrameRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "text_size",
+          "frame"
+        ],
+        "title": "NewMoodboardTextRequest"
+      },
       "OptionSalesResponse": {
         "properties": {
           "option_id": {
@@ -12556,6 +13219,7 @@
           "manage_editions",
           "read_sales",
           "write_content",
+          "manage_moodboard",
           "manage_planning",
           "read_attendees",
           "export_attendees",
@@ -13839,6 +14503,15 @@
           "recipients"
         ],
         "title": "TestEmailResponse"
+      },
+      "TextSize": {
+        "type": "string",
+        "enum": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "title": "TextSize"
       },
       "TicketOptionResponse": {
         "properties": {

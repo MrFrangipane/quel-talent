@@ -13,6 +13,7 @@ from app.finance.infrastructure.persistence import sqlalchemy_finance_orm  # noq
 from app.identity.infrastructure.persistence import sqlalchemy_user_orm  # noqa: F401
 from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
 from app.media.infrastructure.persistence import sqlalchemy_media_orm  # noqa: F401
+from app.moodboard.infrastructure.persistence import sqlalchemy_moodboard_orm  # noqa: F401
 
 # Import EVERY ORM module so Base.metadata is complete.
 from app.organizations.infrastructure.persistence import sqlalchemy_organization_orm  # noqa: F401
