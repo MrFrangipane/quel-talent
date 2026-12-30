@@ -3,7 +3,7 @@ from app.mailing.domain.models.recipient import example_recipient
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer
-from app.mailing.domain.services.mail_sender import MailIdentity, MailSender, MailSendingError, OutgoingMail
+from app.mailing.domain.services.mail_sender import MailAccount, MailSendingError, OutgoingMail
 from app.mailing.domain.services.unsubscribe_links import EXAMPLE_TOKEN, UnsubscribeLinks
 from app.shared.domain.errors import BusinessRuleViolation, EmailDeliveryFailed, NotFound
 
@@ -16,15 +16,13 @@ class SendTestMailCommand:
         audience: MailAudience,
         templates: MailTemplateRepository,
         renderer: MailRenderer,
-        sender: MailSender,
-        identity: MailIdentity,
+        account: MailAccount,
         links: UnsubscribeLinks,
     ):
         self._audience = audience
         self._templates = templates
         self._renderer = renderer
-        self._sender = sender
-        self._identity = identity
+        self._account = account
         self._links = links
 
     async def execute(self, body: SendTestMailRequest, admin_email: str) -> SendTestMailResponse:
@@ -50,10 +48,10 @@ class SendTestMailCommand:
         )
         subject = f"[TEST] {mail.subject}"
         try:
-            await self._sender.send(
+            await self._account.sender.send(
                 OutgoingMail(
-                    from_email=self._identity.email,
-                    from_name=self._identity.name,
+                    from_email=self._account.identity.email,
+                    from_name=self._account.identity.name,
                     to=admin_email,
                     subject=subject,
                     html=mail.html,

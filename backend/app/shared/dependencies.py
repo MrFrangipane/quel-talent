@@ -1,5 +1,4 @@
 from collections.abc import AsyncGenerator
-from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
@@ -9,15 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.shared.domain.services.email_sender import EmailSender
 from app.shared.domain.services.rate_limiter import RateLimiter
+from app.shared.domain.services.secret_cipher import SecretCipher
 from app.shared.domain.services.template_renderer import TemplateRenderer
-from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.shared.domain.services.unit_of_work import UnitOfWork
 from app.shared.infrastructure.email.console_email_sender import ConsoleEmailSender
 from app.shared.infrastructure.email.smtp_email_sender import SmtpEmailSender
-from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog
-from app.shared.infrastructure.helloasso.helloasso_catalog import HelloAssoCatalog
-from app.shared.infrastructure.helloasso.helloasso_client import HelloAssoClient
 from app.shared.infrastructure.rate_limiting.in_memory_rate_limiter import InMemoryRateLimiter
+from app.shared.infrastructure.security.fernet_secret_cipher import FernetSecretCipher
 from app.shared.infrastructure.templates.jinja_template_renderer import JinjaTemplateRenderer
 from app.shared.persistence.sqlalchemy_database import async_session_factory
 from app.shared.persistence.sqlalchemy_unit_of_work import SqlAlchemyUnitOfWork
@@ -59,20 +56,11 @@ def get_template_renderer() -> TemplateRenderer:
     return _template_renderer
 
 
-@lru_cache
-def get_ticketing_catalog() -> TicketingCatalog:
-    """Real HelloAsso API when configured, otherwise deterministic demo data for local development."""
-    if settings.uses_helloasso:
-        return HelloAssoCatalog(
-            client=HelloAssoClient(
-                domain=settings.helloasso_domain,
-                client_id=settings.helloasso_client_id,
-                client_secret=settings.helloasso_client_secret,
-                organization=settings.helloasso_organization,
-            ),
-            cache_seconds=settings.helloasso_cache_seconds,
-        )
-    return DemoHelloAssoCatalog()
+_secret_cipher: SecretCipher = FernetSecretCipher(settings.usable_encryption_key)
+
+
+def get_secret_cipher() -> SecretCipher:
+    return _secret_cipher
 
 
 _rate_limiter: RateLimiter = InMemoryRateLimiter()

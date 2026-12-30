@@ -38,18 +38,9 @@ import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { MailFrameComponent } from '../mailing/mail-frame.component';
-import { ColorFieldComponent } from './color-field.component';
-import {
-  contrast,
-  CORE_COLORS,
-  CORE_IMAGES,
-  CoreKey,
-  emptyLabels,
-  isHexColor,
-  MIN_TEXT_CONTRAST,
-  Sheet,
-  withHash,
-} from './content-model';
+import { ColorFieldComponent } from '../../shared/components/color-field.component';
+import { CORE_COLORS, CORE_IMAGES, CoreKey, emptyLabels, Sheet } from './content-model';
+import { contrast, isHexColor, MIN_TEXT_CONTRAST, withHash } from '../../core/utils/colors';
 import { ImageFieldComponent } from './image-field.component';
 import { RichTextFieldComponent } from './rich-text-field.component';
 import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';

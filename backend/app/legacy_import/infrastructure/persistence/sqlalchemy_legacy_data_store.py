@@ -1,3 +1,5 @@
+from typing import Any
+
 from sqlalchemy import Table, delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,10 +14,13 @@ from app.legacy_import.domain.services.ports import LegacyDataStore
 from app.mailing.infrastructure.persistence import sqlalchemy_mailing_orm  # noqa: F401
 from app.media.infrastructure.persistence import sqlalchemy_media_orm  # noqa: F401
 from app.planning.infrastructure.persistence import sqlalchemy_planning_orm  # noqa: F401
+from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.persistence.association_scope import current_association_id, every_association
 from app.shared.persistence.sqlalchemy_database import Base
 from app.surveys.infrastructure.persistence import sqlalchemy_survey_orm  # noqa: F401
 from app.ticketing.infrastructure.persistence import sqlalchemy_attendee_orm  # noqa: F401
 
+# Only the rows of the association that receives the data.
 # Parents first. Deleted in reverse order. `users` and `proof_states` are not replaced.
 REPLACED_TABLES = (
     "departments",
@@ -57,25 +62,66 @@ class SqlAlchemyLegacyDataStore(LegacyDataStore):
         result = await self._session.execute(select(ProofStateORM.name, ProofStateORM.id))
         return {name: state_id for name, state_id in result.all()}
 
-    async def replace_all(self, rows: TargetRows) -> None:
+    async def replace_all(self, rows: TargetRows) -> set[str]:
         unknown = set(rows) - set(REPLACED_TABLES)
         if unknown:
             raise ValueError(f"Not replaceable by the legacy import: {sorted(unknown)}")
-        for name in (*CLEARED_TABLES, *reversed(REPLACED_TABLES)):
-            await self._session.execute(delete(self._table(name)))
-        for name in REPLACED_TABLES:
-            if rows.get(name):
-                await self._session.execute(self._table(name).insert(), rows[name])
-        if self._session.bind.dialect.name == "postgresql":
+        association_id = current_association_id(self._session)
+        # Whole tables are written, which the session's own filter does not cover: each statement says whose
+        # rows it is about.
+        with every_association(self._session):
+            for name in (*CLEARED_TABLES, *reversed(REPLACED_TABLES)):
+                table = self._table(name)
+                await self._session.execute(delete(table).where(table.c.association_id == association_id))
+            await self._check_survey_slugs(rows.get("surveys", []))
+            shifts = {name: await self._shift(name, rows[name]) for name in REPLACED_TABLES if rows.get(name)}
             for name in REPLACED_TABLES:
-                # Rows were inserted with explicit ids: move each sequence past them.
-                await self._session.execute(
-                    text(
-                        f"SELECT setval(pg_get_serial_sequence('{name}', 'id'), "
-                        f"COALESCE((SELECT MAX(id) FROM {name}), 0) + 1, false)"
+                if rows.get(name):
+                    await self._session.execute(
+                        self._table(name).insert(),
+                        [
+                            {**self._shifted(name, row, shifts), "association_id": association_id}
+                            for row in rows[name]
+                        ],
                     )
-                )
-        await self._session.flush()
+            if self._session.bind.dialect.name == "postgresql":
+                for name in REPLACED_TABLES:
+                    # Rows were inserted with explicit ids: move each sequence past them.
+                    await self._session.execute(
+                        text(
+                            f"SELECT setval(pg_get_serial_sequence('{name}', 'id'), "
+                            f"COALESCE((SELECT MAX(id) FROM {name}), 0) + 1, false)"
+                        )
+                    )
+        return {name for name, shift in shifts.items() if shift}
+
+    async def _check_survey_slugs(self, surveys: list[dict[str, Any]]) -> None:
+        table = self._table("surveys")
+        slugs = [survey["slug"] for survey in surveys]
+        taken = (await self._session.scalars(select(table.c.slug).where(table.c.slug.in_(slugs)))).all()
+        if taken:
+            raise BusinessRuleViolation(
+                f"Une autre association a déjà un questionnaire à l'adresse « {taken[0]} »"
+            )
+
+    async def _shift(self, name: str, rows: list[dict[str, Any]]) -> int:
+        """What to add to the ids of a table so that they are free: 0 when they already are. Only the rows of
+        the other associations are left at this point."""
+        ids = {row["id"] for row in rows if "id" in row}
+        table = self._table(name)
+        others = set((await self._session.scalars(select(table.c.id))).all())
+        return max(others) if ids & others else 0
+
+    def _shifted(self, name: str, row: dict[str, Any], shifts: dict[str, int]) -> dict[str, Any]:
+        """The row with its new id, pointing to the new ids of the others."""
+        moved = dict(row)
+        if "id" in moved:
+            moved["id"] += shifts[name]
+        for foreign_key in self._table(name).foreign_keys:
+            column, target = foreign_key.parent.name, foreign_key.column.table.name
+            if moved.get(column) is not None and target in shifts:
+                moved[column] += shifts[target]
+        return moved
 
     @staticmethod
     def _table(name: str) -> Table:

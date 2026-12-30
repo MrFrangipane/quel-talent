@@ -3,10 +3,13 @@ from collections.abc import Callable, Coroutine
 from functools import cache
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.associations.dependencies import get_association_repo
+from app.associations.domain.models.association import Association
+from app.associations.domain.repositories.association_repository import AssociationRepository
 from app.config import settings
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
@@ -18,8 +21,11 @@ from app.identity.infrastructure.auth.jwt_token_service import JwtTokenService
 from app.identity.infrastructure.auth.mock_identity_provider import MockIdentityProvider
 from app.identity.infrastructure.persistence.sqlalchemy_user_repository import SqlAlchemyUserRepository
 from app.shared.dependencies import get_db_session
+from app.shared.persistence.association_scope import enter_association
 
 _logger = logging.getLogger(__name__)
+
+ASSOCIATION_HEADER = "X-Association"  # its slug
 
 # ── Adapter selection (at import time) ────────────────────────
 
@@ -57,50 +63,73 @@ async def get_user_repo(session: Annotated[AsyncSession, Depends(get_db_session)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-async def get_optional_user(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-    repo: Annotated[UserRepository, Depends(get_user_repo)],
-    token_service: Annotated[TokenService, Depends(get_token_service)],
-) -> User | None:
-    """The authenticated user, or None for anonymous requests (public survey endpoints)."""
-    if credentials is None:
-        return None
-    user_id = token_service.decode_token(credentials.credentials)
-    if user_id is None:
-        return None
-    user = await repo.find_user_by_id(user_id)
-    return user if user and user.is_active else None
-
-
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
     token_service: Annotated[TokenService, Depends(get_token_service)],
 ) -> User:
-    unauthorized = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Not authenticated",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    if credentials is None:
-        raise unauthorized
-    user_id = token_service.decode_token(credentials.credentials)
-    if user_id is None:
-        raise unauthorized
-    user = await repo.find_user_by_id(user_id)
-    if user is None or not user.is_active:
-        raise unauthorized
+    """The account, whatever the association: it has no role. Most routes need `require_permission`."""
+    user_id = token_service.decode_token(credentials.credentials) if credentials else None
+    user = await repo.find_user_by_id(user_id) if user_id else None
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
+
+
+async def get_current_association(
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],  # first: outsiders learn nothing
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    associations: Annotated[AssociationRepository, Depends(get_association_repo)],
+) -> Association:
+    """The association the page is about, which the frontend sends in a header. The user must be a member of
+    it. From here on, the database session only sees its data."""
+    # Read by hand: declared as a parameter, every method of the generated API client would ask for it.
+    slug = request.headers.get(ASSOCIATION_HEADER)
+    if not slug:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f"{ASSOCIATION_HEADER} header missing"
+        )
+    association = await associations.find_association_by_slug(slug)
+    if association is not None and association.is_active:
+        enter_association(session, association.id)
+        member = await SqlAlchemyUserRepository(session).find_member(current_user.id)
+        if member is not None and member.is_active:
+            return association
+    # The same answer whether it exists or not.
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN, detail="Vous n'avez pas accès à cette association"
+    )
+
+
+async def get_current_member(
+    current_user: Annotated[User, Depends(get_current_user)],
+    _: Annotated[Association, Depends(get_current_association)],
+    repo: Annotated[UserRepository, Depends(get_user_repo)],
+) -> User:
+    """The user, with their roles in the association of the request."""
+    return await repo.find_member(current_user.id)
 
 
 @cache  # one guard per permission: FastAPI runs a dependency once per request
 def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, Any, User]]:
-    """Guard factory: the user needs a role that gives `permission`."""
+    """Guard factory: the user needs a role that gives `permission` in the association of the request."""
 
-    async def guard(current_user: Annotated[User, Depends(get_current_user)]) -> User:
-        if not current_user.can(permission):
+    async def guard(member: Annotated[User, Depends(get_current_member)]) -> User:
+        if not member.can(permission):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
-        return current_user
+        return member
 
     guard.permission = permission  # read by tests/test_openapi.py
     return guard
+
+
+async def require_superuser(current_user: Annotated[User, Depends(get_current_user)]) -> User:
+    """For what concerns the whole server. Gives access to no association's data."""
+    if not current_user.is_superuser:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    return current_user

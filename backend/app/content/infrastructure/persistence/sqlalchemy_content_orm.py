@@ -1,10 +1,11 @@
 from sqlalchemy import JSON, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.shared.persistence.association_scope import AssociationOwned
 from app.shared.persistence.sqlalchemy_database import Base
 
 
-class EditionContentORM(Base):
+class EditionContentORM(AssociationOwned, Base):
     __tablename__ = "edition_contents"
 
     edition_id: Mapped[int] = mapped_column(
@@ -21,7 +22,7 @@ class EditionContentORM(Base):
     field_values: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, server_default="{}")
 
 
-class ContentFieldORM(Base):
+class ContentFieldORM(AssociationOwned, Base):
     __tablename__ = "content_fields"
     __table_args__ = (
         UniqueConstraint("edition_id", "scope", "key", name="uq_content_fields_edition_scope_key"),

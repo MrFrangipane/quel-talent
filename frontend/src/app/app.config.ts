@@ -1,4 +1,4 @@
-import { registerLocaleData } from '@angular/common';
+import { APP_BASE_HREF, registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeFr from '@angular/common/locales/fr';
 import {
@@ -11,14 +11,16 @@ import {
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import { catchError, of } from 'rxjs';
+import { catchError, of, tap } from 'rxjs';
 
 import { environment } from '../environments/environment';
-import { routes } from './app.routes';
+import { associationRoutes, globalRoutes } from './app.routes';
 import { QuelTalentPreset } from './app.theme';
 import { FRENCH_TRANSLATION } from './primeng-fr';
 import {
   API_BASE_URL,
+  AssociationClient,
+  AssociationsClient,
   AttendeesClient,
   AuthClient,
   DepartmentBudgetsClient,
@@ -31,6 +33,7 @@ import {
   HelloAssoClient,
   IncomeProofsClient,
   IncomeTypesClient,
+  JoinClient,
   ContentClient,
   InviteesClient,
   MailCampaignsClient,
@@ -49,6 +52,12 @@ import {
   TasksClient,
   VolunteersClient,
 } from './core/api/api-client';
+import {
+  ASSOCIATION_SLUG,
+  lastAssociation,
+  ROUTER_BASE,
+} from './core/association/association-path';
+import { BrandingService } from './core/association/branding.service';
 import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideScrollRestoration } from './core/scroll-restoration';
@@ -59,7 +68,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(
-      routes,
+      ASSOCIATION_SLUG ? associationRoutes : globalRoutes,
       withComponentInputBinding(),
       // Records the scroll positions; provideScrollRestoration() decides where to scroll.
       withInMemoryScrolling({ scrollPositionRestoration: 'disabled' }),
@@ -70,10 +79,15 @@ export const appConfig: ApplicationConfig = {
       theme: { preset: QuelTalentPreset, options: { darkModeSelector: '.app-dark' } },
       translation: FRENCH_TRANSLATION,
     }),
+    // Every route and link is relative to the association of the address. Assets are not: they
+    // follow <base href="/"> of index.html.
+    { provide: APP_BASE_HREF, useValue: ROUTER_BASE },
     { provide: LOCALE_ID, useValue: 'fr-FR' },
     { provide: API_BASE_URL, useValue: environment.apiUrl },
     MessageService,
     ConfirmationService,
+    AssociationClient,
+    AssociationsClient,
     AttendeesClient,
     AuthClient,
     DepartmentBudgetsClient,
@@ -86,6 +100,7 @@ export const appConfig: ApplicationConfig = {
     HelloAssoClient,
     IncomeProofsClient,
     IncomeTypesClient,
+    JoinClient,
     ContentClient,
     InviteesClient,
     MailCampaignsClient,
@@ -110,8 +125,15 @@ export const appConfig: ApplicationConfig = {
 /** Restore the session (if a token is stored) before the first navigation. */
 function initAuth() {
   const authService = inject(AuthService);
+  const branding = inject(BrandingService);
   if (!authService.getToken()) return of(null);
   return authService.loadCurrentUser().pipe(
+    tap(() => {
+      const association = authService.association();
+      if (!association) return;
+      branding.apply(association);
+      lastAssociation.write(association.slug);
+    }),
     catchError(() => {
       authService.clearSession();
       return of(null);

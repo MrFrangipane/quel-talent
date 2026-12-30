@@ -9,7 +9,7 @@ from app.maintenance.dependencies import get_backup_bundler, get_database_dumper
 from app.maintenance.infrastructure.database_dumpers import SqliteDatabaseDumper
 from app.maintenance.infrastructure.jwt_download_link_signer import JwtDownloadLinkSigner
 from app.maintenance.infrastructure.zip_backup_bundler import ZipBackupBundler
-from tests.conftest import TREASURER, login
+from tests.conftest import TREASURER, grant
 
 
 def _use_sources(tmp_path) -> None:
@@ -49,9 +49,10 @@ async def test_backup_link_downloads_database_and_files(client, admin, tmp_path)
         assert connection.execute("SELECT name FROM events").fetchall() == [("Tomorolland",)]
 
 
-async def test_backup_link_is_reserved_to_admins(client, admin):
-    treasurer = await login(client, TREASURER)
-    assert (await client.post("/api/v1/admin/backup/link", headers=treasurer)).status_code == 403
+async def test_backup_link_is_reserved_to_superusers(client, admin):
+    """A backup holds every association's data: being the admin of one is not enough."""
+    other_admin = await grant(client, admin, TREASURER, ["admin"])
+    assert (await client.post("/api/v1/admin/backup/link", headers=other_admin)).status_code == 403
 
 
 async def test_backup_download_rejects_bad_or_expired_tokens(client, admin, tmp_path):

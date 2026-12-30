@@ -1,7 +1,7 @@
 <p-card header="Utilisateurs">
   <div class="flex justify-content-between align-items-center mb-3">
     <small class="text-color-secondary">
-      Les nouveaux comptes n'ont aucun rôle tant qu'un administrateur ne leur en donne pas.
+      Les nouveaux membres n'ont aucun rôle tant qu'un administrateur ne leur en donne pas.
     </small>
     <p-button
       label="Email de test"
@@ -125,6 +125,6 @@
       (ngModelChange)="updateForm('isActive', $event)"
       [disabled]="isSelf()"
     />
-    <label for="user-active">Compte actif</label>
+    <label for="user-active">Accès à cette association</label>
   </div>
 </app-edit-dialog>

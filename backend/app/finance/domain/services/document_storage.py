@@ -23,10 +23,6 @@ class DocumentStorage(ABC):
         """Image shown instead of a missing page."""
 
     @abstractmethod
-    async def read_logo(self) -> bytes | None:
-        """Association logo used in generated documents."""
-
-    @abstractmethod
     async def store_report(self, filename: str, content: bytes) -> None:
         """Archive a generated expense report PDF."""
 

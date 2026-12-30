@@ -1,11 +1,12 @@
+from collections.abc import Iterable
 from enum import StrEnum
 
 from app.identity.domain.models.role import Role
 
 
 class Permission(StrEnum):
-    """What a user may do. Routes and pages check permissions, never roles: what each role may do is
-    decided in `ROLE_PERMISSIONS` alone."""
+    """What a user may do in an association. Routes and pages check permissions, never roles: what each
+    role may do is decided in `ROLE_PERMISSIONS` alone."""
 
     # Expenses and incomes
     SUBMIT_EXPENSES = "submit_expenses"
@@ -40,7 +41,7 @@ class Permission(StrEnum):
     READ_USERS = "read_users"  # with their emails and roles; names alone need READ_EVENTS
     MANAGE_USERS = "manage_users"  # roles included: whoever has it can get every other permission
     MANAGE_CONFIGURATION = "manage_configuration"  # departments, types, states, content fields
-    MANAGE_DATA = "manage_data"  # backup, legacy import
+    MANAGE_ASSOCIATION = "manage_association"  # join link, name and logo, HelloAsso and Brevo accounts
 
 
 _ORGANIZER = frozenset(
@@ -93,3 +94,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     },
     Role.ADMIN: frozenset(Permission),  # everything
 }
+
+
+def permissions_of(roles: Iterable[Role]) -> frozenset[Permission]:
+    """What someone with all these roles may do."""
+    return frozenset[Permission]().union(*(ROLE_PERMISSIONS[role] for role in roles))

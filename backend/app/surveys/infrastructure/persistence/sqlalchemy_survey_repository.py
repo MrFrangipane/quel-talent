@@ -1,6 +1,8 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.associations.infrastructure.persistence.sqlalchemy_association_orm import AssociationORM
+from app.shared.persistence.association_scope import enter_association, every_association
 from app.surveys.domain.models.survey import Survey, SurveyAnswer
 from app.surveys.domain.repositories.survey_repository import SurveyRepository
 from app.surveys.domain.services.definition_codec import definition_from_dict, definition_to_dict
@@ -28,6 +30,22 @@ class SqlAlchemySurveyRepository(SurveyRepository):
         if row is None or (row.is_deleted and not include_deleted):
             return None
         return self._to_domain(row)
+
+    async def is_slug_taken(self, slug: str) -> bool:
+        with every_association(self._session):
+            return await self._session.scalar(select(SurveyORM.id).where(SurveyORM.slug == slug)) is not None
+
+    async def open_public_survey(self, slug: str) -> Survey | None:
+        with every_association(self._session):
+            association_id = await self._session.scalar(
+                select(SurveyORM.association_id)
+                .join(AssociationORM, AssociationORM.id == SurveyORM.association_id)
+                .where(SurveyORM.slug == slug, AssociationORM.is_active.is_(True))
+            )
+        if association_id is None:
+            return None
+        enter_association(self._session, association_id)
+        return await self.find_survey_by_slug(slug)
 
     async def save_survey(self, survey: Survey) -> Survey:
         orm = await self._session.get(SurveyORM, survey.id) if survey.id else None

@@ -4,7 +4,7 @@ from app.identity import dependencies as identity
 from app.identity.domain.models.permission import ROLE_PERMISSIONS, Permission
 from app.identity.domain.models.role import Role
 from app.main import app
-from app.maintenance.dependencies import require_admin_download_link
+from app.maintenance.dependencies import require_superuser_download_link
 
 PUBLIC = "public"
 
@@ -25,15 +25,18 @@ EXPECTED_ACCESS = {
         "load_survey_answers",
         "save_survey_answers",
         "get_health",
+        "get_public_logo",
+        "get_join_preview",
     },
     # Followed by the browser itself: authenticated by its signed link token.
-    "require_admin_download_link": {
+    "require_superuser_download_link": {
         "download_backup",
     },
-    # Any account, even without a role.
+    # Any account, even in no association.
     "get_current_user": {
         "get_me",
         "update_me",
+        "join_association",
     },
     Permission.SUBMIT_EXPENSES: {
         "submit_expense_proof",
@@ -232,7 +235,23 @@ EXPECTED_ACCESS = {
         "update_proof_state",
         "save_content_fields",
     },
-    Permission.MANAGE_DATA: {
+    Permission.MANAGE_ASSOCIATION: {
+        "get_join_link",
+        "replace_join_link",
+        "get_service_accounts",
+        "save_service_accounts",
+        "get_branding",
+        "save_association_color",
+        "save_association_logo",
+        "remove_association_logo",
+    },
+    # The whole server, and no association's data.
+    "require_superuser": {
+        "get_associations",
+        "create_association",
+        "update_association",
+        "get_association_members",
+        "appoint_association_admin",
         "import_legacy_backup",
         "create_backup_link",
     },
@@ -265,7 +284,7 @@ EXPECTED_ROLES = {
     Permission.READ_USERS: {Role.ORGANIZER, Role.ACCOUNTANT, Role.ADMIN},
     Permission.MANAGE_USERS: {Role.ADMIN},
     Permission.MANAGE_CONFIGURATION: {Role.ADMIN},
-    Permission.MANAGE_DATA: {Role.ADMIN},
+    Permission.MANAGE_ASSOCIATION: {Role.ADMIN},
 }
 
 
@@ -287,8 +306,10 @@ def _dependency_calls(dependant) -> set:
 def _access(route: RouteContext) -> str:
     calls = _dependency_calls(route.dependant)
     guards = [call.permission for call in calls if hasattr(call, "permission")]
-    if require_admin_download_link in calls:
-        guards.append("require_admin_download_link")
+    if require_superuser_download_link in calls:
+        guards.append("require_superuser_download_link")
+    if identity.require_superuser in calls:
+        guards.append("require_superuser")
     if guards:
         return " + ".join(sorted(guards))
     return "get_current_user" if identity.get_current_user in calls else PUBLIC

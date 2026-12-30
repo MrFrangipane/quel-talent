@@ -1,9 +1,15 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 
 import { EventResponse, EditionResponse } from './api/api-client';
+import { ASSOCIATION_SLUG } from './association/association-path';
 import { ReferenceDataStore } from './reference-data.store';
 
-const STORAGE_KEY = 'current_edition';
+/** Each association has its own editions. */
+const STORAGE_KEY = currentEditionKey(ASSOCIATION_SLUG);
+
+export function currentEditionKey(slug: string | null): string {
+  return `current_edition:${slug}`;
+}
 
 interface StoredSelection {
   eventId: number | null;
@@ -65,12 +71,6 @@ export class CurrentEditionStore {
   selectEditionById(editionId: number): void {
     this.eventId.set(null);
     this.editionId.set(editionId);
-  }
-
-  /** Forgets the selection, e.g. once a legacy import replaced the events it pointed to. */
-  clear(): void {
-    this.eventId.set(null);
-    this.editionId.set(null);
   }
 
   openPicker(): void {

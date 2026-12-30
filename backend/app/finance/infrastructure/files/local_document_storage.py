@@ -114,10 +114,6 @@ class LocalDocumentStorage(DocumentStorage):
     async def missing_page_placeholder(self) -> bytes:
         return (self._resources / "images" / "missing-photo.png").read_bytes()
 
-    async def read_logo(self) -> bytes | None:
-        path = self._resources / "images" / "logo.png"
-        return path.read_bytes() if path.is_file() else None
-
     # ── Reports ───────────────────────────────────────────
     async def store_report(self, filename: str, content: bytes) -> None:
         folder = self._root / REPORTS_FOLDER

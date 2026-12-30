@@ -6,7 +6,6 @@ from fastapi import Depends, HTTPException, Query, status
 
 from app.config import settings
 from app.identity.dependencies import get_user_repo
-from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.maintenance.domain.services.ports import BackupBundler, DatabaseDumper, DownloadLinkSigner
@@ -31,17 +30,17 @@ def get_download_link_signer() -> DownloadLinkSigner:
     return JwtDownloadLinkSigner(settings.secret_key, DOWNLOAD_LINK_LIFETIME)
 
 
-async def require_admin_download_link(
+async def require_superuser_download_link(
     token: Annotated[str, Query(description="Token from `create_backup_link`")],
     signer: Annotated[DownloadLinkSigner, Depends(get_download_link_signer)],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
 ) -> User:
     """Auth for links followed by the browser itself (no Authorization header): the signed token,
-    and its user must still be active and allowed to."""
+    and its user must still be a superuser."""
     user_id = signer.verify(token)
     user = await repo.find_user_by_id(user_id) if user_id else None
-    if user is None or not user.is_active:
+    if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Lien de téléchargement expiré")
-    if not user.can(Permission.MANAGE_DATA):
+    if not user.is_superuser:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     return user

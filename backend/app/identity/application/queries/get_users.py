@@ -7,7 +7,7 @@ class GetUsersQuery:
         self._repo = repo
 
     async def execute(self) -> list[UserResponse]:
-        return [to_user_response(user) for user in await self._repo.get_all_users()]
+        return [to_user_response(user) for user in await self._repo.get_members()]
 
 
 class GetUserNamesQuery:
@@ -16,6 +16,5 @@ class GetUserNamesQuery:
 
     async def execute(self) -> list[UserNameResponse]:
         return [
-            UserNameResponse(id=user.id, full_name=user.full_name)
-            for user in await self._repo.get_all_users()
+            UserNameResponse(id=user.id, full_name=user.full_name) for user in await self._repo.get_members()
         ]

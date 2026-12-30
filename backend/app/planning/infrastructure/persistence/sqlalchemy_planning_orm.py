@@ -16,12 +16,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.shared.persistence.association_scope import AssociationOwned
 from app.shared.persistence.sqlalchemy_database import Base
 
 
-class VolunteerORM(Base):
+class VolunteerORM(AssociationOwned, Base):
     __tablename__ = "volunteers"
-    __table_args__ = (UniqueConstraint("user_id", name="uq_volunteers_user"),)
+    __table_args__ = (UniqueConstraint("association_id", "user_id", name="uq_volunteers_association_user"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -30,7 +31,7 @@ class VolunteerORM(Base):
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
 
 
-class MissionORM(Base):
+class MissionORM(AssociationOwned, Base):
     __tablename__ = "missions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -45,7 +46,7 @@ class MissionORM(Base):
     note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
 
 
-class MissionAssignmentORM(Base):
+class MissionAssignmentORM(AssociationOwned, Base):
     __tablename__ = "mission_assignments"
     __table_args__ = (
         UniqueConstraint("mission_id", "volunteer_id", name="uq_mission_assignments_mission_volunteer"),
@@ -57,7 +58,7 @@ class MissionAssignmentORM(Base):
     note: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
 
 
-class TaskORM(Base):
+class TaskORM(AssociationOwned, Base):
     __tablename__ = "tasks"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -71,14 +72,14 @@ class TaskORM(Base):
     done_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"), nullable=True)
 
 
-class EventTemplateORM(Base):
+class EventTemplateORM(AssociationOwned, Base):
     __tablename__ = "event_templates"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
 
 
-class EventTemplateTaskORM(Base):
+class EventTemplateTaskORM(AssociationOwned, Base):
     __tablename__ = "event_template_tasks"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -93,7 +94,7 @@ class EventTemplateTaskORM(Base):
     note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
 
 
-class EventTemplateMissionORM(Base):
+class EventTemplateMissionORM(AssociationOwned, Base):
     __tablename__ = "event_template_missions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

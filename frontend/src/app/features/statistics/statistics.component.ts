@@ -1,3 +1,4 @@
+import { LocationStrategy } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -51,6 +52,7 @@ export class StatisticsComponent implements OnInit {
   private readonly store = inject(ReferenceDataStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(LocationStrategy);
 
   protected readonly barValueLabels = [barValueLabels];
 
@@ -214,8 +216,10 @@ export class StatisticsComponent implements OnInit {
     const tree = this.router.createUrlTree(['/event-dashboard'], {
       queryParams: { edition_id: editionId },
     });
-    if (newTab) window.open(this.router.serializeUrl(tree), '_blank');
-    else this.router.navigateByUrl(tree);
+    if (newTab) {
+      const url = this.location.prepareExternalUrl(this.router.serializeUrl(tree));
+      window.open(url, '_blank');
+    } else this.router.navigateByUrl(tree);
   }
 
   private updateUrl(): void {

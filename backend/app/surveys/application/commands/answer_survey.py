@@ -32,7 +32,7 @@ class _PublicSurveyUseCase:
         self, client_key: str, slug: str, order_id: int
     ) -> tuple[Survey, list[TicketHolder]]:
         self._rate_limiter.check(client_key)
-        survey = await self._repo.find_survey_by_slug(slug)
+        survey = await self._repo.open_public_survey(slug)
         if survey is None:
             raise _order_not_found()
         holders = await self._audience.list_holders(survey.edition_id, order_id)

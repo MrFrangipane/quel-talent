@@ -1,3 +1,4 @@
+from app.associations.application.dto.branding_dto import PublicAssociationResponse
 from app.shared.domain.errors import BusinessRuleViolation
 from app.surveys.application.dto.surveys_dto import (
     PublicSurveyResponse,
@@ -36,8 +37,9 @@ def to_survey_response(survey: Survey, answers_count: int) -> SurveyResponse:
     )
 
 
-def to_public_survey_response(survey: Survey) -> PublicSurveyResponse:
+def to_public_survey_response(survey: Survey, association: PublicAssociationResponse) -> PublicSurveyResponse:
     return PublicSurveyResponse(
+        association=association,
         slug=survey.slug,
         title=survey.title,
         definition=to_definition_dto(survey.definition),

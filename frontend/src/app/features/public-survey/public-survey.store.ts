@@ -9,6 +9,7 @@ import {
   SurveyAttendeeChoice,
   SurveyPage,
 } from '../../core/api/api-client';
+import { BrandingService } from '../../core/association/branding.service';
 import { Messages } from '../../core/messages.service';
 import { LoadState } from '../../core/utils/load-state';
 import { SurveySession, SurveyStep } from './survey-session';
@@ -19,6 +20,7 @@ import { Answers, isConditionMet, withRankDefaults } from './survey-visibility';
 export class PublicSurveyStore {
   private readonly client = inject(PublicSurveysClient);
   private readonly messages = inject(Messages);
+  private readonly branding = inject(BrandingService);
   private slug = '';
   private session = new SurveySession('');
 
@@ -56,6 +58,7 @@ export class PublicSurveyStore {
     this.state.run(
       this.client.get_public_survey(this.slug),
       (survey) => {
+        this.branding.apply(survey.association);
         this.survey.set(survey);
         this.restore();
       },

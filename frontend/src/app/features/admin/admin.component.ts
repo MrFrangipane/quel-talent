@@ -6,9 +6,10 @@ import { Permission } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { ADMIN_TABS } from './admin-tabs';
 import { EventsCardComponent } from './components/events-card/events-card.component';
-import { BackupExportCardComponent } from './components/backup-export-card/backup-export-card.component';
+import { BrandingCardComponent } from './components/branding-card.component';
 import { IconItemsCardComponent } from './components/icon-items-card/icon-items-card.component';
-import { LegacyImportCardComponent } from './components/legacy-import-card/legacy-import-card.component';
+import { JoinLinkCardComponent } from './components/join-link-card.component';
+import { ServiceAccountsCardComponent } from './components/service-accounts-card/service-accounts-card.component';
 import { EditionsCardComponent } from './components/editions-card/editions-card.component';
 import { ProofStatesCardComponent } from './components/proof-states-card/proof-states-card.component';
 import { UsersCardComponent } from './components/users-card/users-card.component';
@@ -23,9 +24,10 @@ import { TemplatesCardComponent } from '../mailing/templates/templates-card.comp
   imports: [
     TabsModule,
     EventsCardComponent,
-    BackupExportCardComponent,
     IconItemsCardComponent,
-    LegacyImportCardComponent,
+    BrandingCardComponent,
+    JoinLinkCardComponent,
+    ServiceAccountsCardComponent,
     MailStyleCardComponent,
     EditionsCardComponent,
     ProofStatesCardComponent,
@@ -71,9 +73,6 @@ export class AdminComponent {
   /** Those the user has access to, and only their cards: the API would refuse the others' data. */
   readonly tabs = computed(() => ADMIN_TABS.filter((tab) => this.authService.can(tab.permission)));
   private readonly firstTab = computed(() => this.tabs()[0]?.value ?? '');
-
-  /** Bumped after a legacy import, to reload every card. */
-  readonly dataVersion = signal(0);
 
   /** In the URL (?tab=…): a reload, a shared link or back from another page reopens it. */
   readonly tab = signal(this.requestedTab());

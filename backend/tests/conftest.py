@@ -5,30 +5,43 @@ from pathlib import Path
 os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite://"
 os.environ["MAILING_WORKER_ENABLED"] = "false"  # tests run the queue themselves
-for _name in ("AUTH0_DOMAIN", "HELLOASSO_CLIENT_ID", "SMTP_HOST", "BREVO_API_KEY"):
+for _name in ("AUTH0_DOMAIN", "SMTP_HOST"):
     os.environ[_name] = ""
-os.environ["ORGANIZATION_EMAIL_ADDRESS"] = "tresorerie@quel-talent.local"  # not the one of a local .env
+os.environ["ENCRYPTION_KEY"] = "test-encryption-key"
 
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from PIL import Image  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
+from app.associations.dependencies import get_logo_storage, get_ticketing_catalog  # noqa: E402
+from app.associations.infrastructure.files.local_logo_storage import LocalLogoStorage  # noqa: E402
+from app.associations.infrastructure.persistence.sqlalchemy_association_orm import (  # noqa: E402
+    AssociationORM,
+    ServiceAccountsORM,
+)
 from app.config import settings  # noqa: E402
 from app.finance.dependencies import get_document_storage  # noqa: E402
 from app.finance.infrastructure.files.local_document_storage import LocalDocumentStorage  # noqa: E402
 from app.finance.infrastructure.persistence.sqlalchemy_finance_orm import IncomeTypeORM, ProofStateORM  # noqa: E402
 from app.identity.dependencies import get_identity_provider  # noqa: E402
 from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD, MockIdentityProvider  # noqa: E402
+from app.identity.infrastructure.persistence.sqlalchemy_user_orm import MembershipORM, UserORM  # noqa: E402
+from app.mailing.domain.services.mail_sender import (  # noqa: E402
+    MailAccount,
+    MailAccounts,
+    MailIdentity,
+    MailSender,
+)
 from app.main import app  # noqa: E402
 from app.media.dependencies import get_media_storage  # noqa: E402
 from app.media.infrastructure.files.local_media_storage import LocalMediaStorage  # noqa: E402
 from app.shared.dependencies import (  # noqa: E402
     get_db_session,
     get_email_sender,
-    get_rate_limiter,  # noqa: E402
-    get_ticketing_catalog,
+    get_rate_limiter,
 )
 from app.shared.infrastructure.email.console_email_sender import ConsoleEmailSender  # noqa: E402
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog  # noqa: E402
@@ -72,6 +85,13 @@ MEMBER = "membre@quel-talent.local"
 ORGANIZER = "organisateur@quel-talent.local"
 COMMUNICATION = "communication@quel-talent.local"
 NEWCOMER = "nouveau@quel-talent.local"
+TREASURY = "tresorerie@quel-talent.local"  # receives the expense reports
+
+# The association of every test, which its requests name in this header. See `other_association` for another.
+SLUG = "festival"
+JOIN_SECRET = "join-festival"
+ASSOCIATION = {"X-Association": SLUG}
+ALL_ROLES = ["staff", "organizer", "communication", "accountant", "admin"]
 
 
 @pytest.fixture
@@ -82,9 +102,13 @@ async def session_factory():
     enforce_sqlite_foreign_keys(engine)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    # For the tests' own queries. Those of the app start without an association: see `client`.
+    factory = async_sessionmaker(engine, expire_on_commit=False, info={"association_id": 1})
     async with factory() as session, session.begin():
+        session.add(AssociationORM(id=1, name="Quel Talent !", slug=SLUG, join_secret=JOIN_SECRET))
+        await session.flush()
         session.add_all(_reference_data())
+        session.add(ServiceAccountsORM(treasurer_email=TREASURY))
     yield factory
     await engine.dispose()
 
@@ -100,9 +124,15 @@ def rate_limiter() -> InMemoryRateLimiter:
 
 
 @pytest.fixture
-async def client(session_factory, email_sender, rate_limiter, tmp_path):
+def app_session_factory(session_factory):
+    """The sessions of the app itself: they work for no association until a request says which."""
+    return async_sessionmaker(session_factory.kw["bind"], expire_on_commit=False)
+
+
+@pytest.fixture
+async def client(app_session_factory, email_sender, rate_limiter, tmp_path):
     async def _session():
-        async with session_factory() as session, session.begin():
+        async with app_session_factory() as session, session.begin():
             yield session
 
     storage = LocalDocumentStorage(tmp_path / "uploads", Path(settings.resources_path))
@@ -112,6 +142,7 @@ async def client(session_factory, email_sender, rate_limiter, tmp_path):
     app.dependency_overrides[get_email_sender] = lambda: email_sender
     app.dependency_overrides[get_document_storage] = lambda: storage
     app.dependency_overrides[get_media_storage] = lambda: LocalMediaStorage(tmp_path / "uploads")
+    app.dependency_overrides[get_logo_storage] = lambda: LocalLogoStorage(tmp_path / "uploads")
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         yield http
@@ -121,19 +152,31 @@ async def client(session_factory, email_sender, rate_limiter, tmp_path):
 async def login(client: AsyncClient, email: str) -> dict[str, str]:
     response = await client.post("/api/v1/auth/login", json={"email": email, "password": DEV_PASSWORD})
     assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+    return {"Authorization": f"Bearer {response.json()['access_token']}", **ASSOCIATION}
+
+
+async def join(client: AsyncClient, email: str) -> dict[str, str]:
+    """A member without any role."""
+    headers = await login(client, email)
+    response = await client.post(f"/api/v1/join/{JOIN_SECRET}", headers=headers)
+    assert response.status_code == 200, response.text
+    return headers
 
 
 @pytest.fixture
-async def admin(client) -> dict[str, str]:
-    """The first user to log in: every role."""
-    return await login(client, ADMIN)
+async def admin(client, session_factory) -> dict[str, str]:
+    """The first user to log in, so a superuser, with every role in the association."""
+    headers = await login(client, ADMIN)
+    async with session_factory() as session, session.begin():
+        user_id = await session.scalar(select(UserORM.id).where(UserORM.email == ADMIN))
+        session.add(MembershipORM(user_id=user_id, association_id=1, roles=ALL_ROLES))
+    return headers
 
 
 async def grant(
     client: AsyncClient, admin_headers: dict[str, str], email: str, roles: list[str]
 ) -> dict[str, str]:
-    headers = await login(client, email)
+    headers = await join(client, email)
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
     response = await client.put(
         f"/api/v1/users/{me['id']}",
@@ -208,6 +251,16 @@ async def setup_data(client, admin) -> dict[str, int]:
         "tech_id": tech["id"],
         "expense_type_id": food["id"],
     }
+
+
+class FixedMailAccounts(MailAccounts):
+    """The same account for every association."""
+
+    def __init__(self, sender: MailSender, identity: MailIdentity):
+        self._account = MailAccount(sender, identity)
+
+    async def get_account(self, association_id: int) -> MailAccount:
+        return self._account
 
 
 def section(text: str) -> str:

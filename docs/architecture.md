@@ -12,7 +12,8 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 
 | `backend/app/…` | Owns |
 |---|---|
-| `identity` | Users, roles, login |
+| `associations` | Associations, their join link, accounts (HelloAsso, Brevo), name, logo and color |
+| `identity` | Users, their memberships and roles, login |
 | `events` | Events and their editions |
 | `content` | What an edition says about itself, and the fields it adds to its sheets and its teams' |
 | `departments` | Departments (« pôles ») and their budget per edition |
@@ -73,12 +74,39 @@ in `infrastructure/gateways/` asks the other context. Three deliberate exception
 **Public questionnaires** need no account: participants identify themselves with their HelloAsso order number. These
 routes are rate-limited per client, and the server drops answers to questions the participant could not see.
 
+## Associations
+
+Everything that belongs to an association has an `association_id`, and code hardly ever mentions it
+(`shared/persistence/association_scope.py`):
+
+- **The table** inherits `AssociationOwned`, even when its parent row already says whose it is.
+- **Reading, updating, deleting**: the session adds the filter by itself, lookups by id included. Creating fills
+  `association_id` in. A row of another association does not exist: routes answer exactly as for an unknown id.
+- **The current association** is entered by the guard of the route. Without a user, it comes from the survey, the link or
+  the email being handled (`enter_association`). With none entered, a query on an owned table is an error, not
+  everyone's data; what really covers the server says so with `every_association`.
+- **Names** are unique per association. Survey addresses and media tokens are public, so they stay unique everywhere.
+
+`tests/test_association_isolation.py` calls every route as another association, and fails for a route it does not cover.
+
+**Accounts.** The HelloAsso and Brevo secrets are encrypted with `ENCRYPTION_KEY` and never sent to the browser. The
+delivery worker takes turns between associations, and a refused key only pauses its own.
+
+**In the frontend**, the association is in the address: `/a/<slug>/planning`. The router works inside `/a/<slug>`
+(`APP_BASE_HREF`), so routes and links never mention it. `core/association/association-path.ts` reads it once: changing
+association loads the app again, so no store can keep the previous one's data. Pages of no association (login, public
+questionnaire, join link, superuser page) have their own routes, `globalRoutes`.
+
 ## Users and roles
 
-Auth0 checks the login (or a mock provider in development), then the backend issues its own token. Users and their
-roles are in the app's database, and a user can have several roles. The first user
-to log in gets all of them, later ones get none until an administrator grants one. Administrators cannot remove
-their own `admin` role or deactivate themselves.
+Auth0 checks the login (or a mock provider in development), then the backend issues its own token. A user is a member
+of any number of associations, with their own roles in each (several are possible). Opening the join link of an
+association makes someone a member without a role, until an administrator grants one. Administrators cannot remove their
+own `admin` role or deactivate themselves.
+
+A **superuser** (the first user to log in, then `make-superuser`) manages the associations, the backups and the legacy
+import. It is not a role: they see the data of an association only as one of its members. Of the others they see the
+members' names and emails, to appoint an administrator.
 
 | Role | In the app | For |
 |---|---|---|
@@ -86,7 +114,7 @@ their own `admin` role or deactivate themselves.
 | `organizer` | Organisateur | Edition settings, planning, ticket holders, teams, surveys and their answers, content, department chiefs |
 | `communication` | Communication | Invitees, campaigns and email templates, with the content and teams the emails show |
 | `accountant` | Comptable | Expenses, incomes, budgets, sales, and all an organizer does |
-| `admin` | Admin | Everything, users and configuration included |
+| `admin` | Admin | Everything in the association, its users and configuration included |
 
 Only `staff` (and `admin`) can submit expenses, so give it along with the others. Members get the names of the other
 users (`/users/names`), never their emails or roles.
@@ -99,8 +127,8 @@ of access is always deliberate.
 
 ## One request
 
-1. The router's guard (for example `require_permission(Permission.REVIEW_EXPENSES)`) checks the token, then the user's
-   permissions.
+1. The `X-Association` header says which association the request is about. The router's guard (for example
+   `require_permission(Permission.REVIEW_EXPENSES)`) checks the token, then the user's permissions in it.
 2. The use case works in a single transaction, saved when the request ends and cancelled on any error.
 3. An email cannot be taken back, so generating an expense report saves first (`UnitOfWork`), then sends.
 
@@ -190,14 +218,14 @@ queue one email at a time:
    An email stuck for 5 minutes (a process that stopped mid-send) is queued again: if Brevo had already
    accepted it, that person gets it twice, which is better than never.
 
-Without `BREVO_API_KEY`, emails are only written to the log, and the *Mailing* pages say so.
+Without a Brevo account in the association, emails are only written to the log, and the *Mailing* pages say so.
 `MAILING_WORKER_ENABLED=false` turns the task off (the tests do).
 
 ## Frontend
 
 | `frontend/src/app/…` | Contains |
 |---|---|
-| `core/` | API client, login, guards, and stores shared by the pages (current edition, reference data) |
+| `core/` | API client, current association, login, guards, and stores shared by the pages (current edition, reference data) |
 | `layout/` | Menu and page shell |
 | `features/` | One folder per page, loaded on demand (`app.routes.ts`) |
 | `shared/` | Components used by several pages |
@@ -213,10 +241,10 @@ backend: see [API client](../README.md#api-client).
 ## Adding a feature
 
 1. `domain`: the model and its repository interface.
-2. `infrastructure/persistence`: the table and the repository. Import a new table module in `alembic/env.py`,
+2. `infrastructure/persistence`: the table (`AssociationOwned`) and the repository. Import a new table module in `alembic/env.py`,
    then run `uv run migrate-create "message"` and review the result.
 3. `application`: one command or query per action.
 4. `api`: the route, with an `operation_id` (it names the method of the generated client) and a permission. Include a
-   new router in `main.py`, and add the route to `EXPECTED_ACCESS` in `tests/test_openapi.py`.
+   new router in `main.py`, and add the route to `EXPECTED_ACCESS` in `tests/test_openapi.py` and to `tests/test_association_isolation.py`.
 5. A test in `backend/tests/`, going through the API.
 6. Regenerate the API client, then build the page in `features/`.

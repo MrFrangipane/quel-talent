@@ -1,26 +1,32 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { map, Observable, switchMap, tap, throwError } from 'rxjs';
 
 import {
   AuthClient,
   CodeLoginRequest,
   LoginRequest,
+  MeResponse,
+  MyAssociationResponse,
   Permission,
   TokenResponse,
-  UserResponse,
 } from '../api/api-client';
+import { ASSOCIATION_SLUG, leaveTo } from '../association/association-path';
 import { HOME_PERMISSIONS } from './home-permissions';
 
 const TOKEN_KEY = 'access_token';
 const OAUTH_STATE_KEY = 'oauth_state';
+/** The page to open once logged in. For the tab: it is still there after Google's pages. */
+const AFTER_LOGIN_KEY = 'after_login';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly authClient = inject(AuthClient);
-  private readonly router = inject(Router);
 
-  readonly currentUser = signal<UserResponse | null>(null);
+  readonly currentUser = signal<MeResponse | null>(null);
+  /** The one of the address; null for someone who may not open it, and out of any association. */
+  readonly association = computed<MyAssociationResponse | null>(
+    () => this.currentUser()?.associations.find((item) => item.slug === ASSOCIATION_SLUG) ?? null,
+  );
   readonly needsProfile = computed(() => {
     const user = this.currentUser();
     return !!user && (!user.name || !user.surname);
@@ -30,7 +36,7 @@ export class AuthService {
     return localStorage.getItem(TOKEN_KEY);
   }
 
-  login(email: string, password: string): Observable<UserResponse> {
+  login(email: string, password: string): Observable<MeResponse> {
     return this.startSession(this.authClient.login(new LoginRequest({ email, password })));
   }
 
@@ -45,7 +51,7 @@ export class AuthService {
   }
 
   /** Called on /login/callback with the query parameters the identity provider sent back. */
-  completeGoogleLogin(code: string, state: string): Observable<UserResponse> {
+  completeGoogleLogin(code: string, state: string): Observable<MeResponse> {
     const expectedState = sessionStorage.getItem(OAUTH_STATE_KEY);
     sessionStorage.removeItem(OAUTH_STATE_KEY);
     if (!expectedState || state !== expectedState) {
@@ -55,14 +61,14 @@ export class AuthService {
     return this.startSession(this.authClient.login_with_code(new CodeLoginRequest({ code })));
   }
 
-  private startSession(token$: Observable<TokenResponse>): Observable<UserResponse> {
+  private startSession(token$: Observable<TokenResponse>): Observable<MeResponse> {
     return token$.pipe(
       tap((token) => localStorage.setItem(TOKEN_KEY, token.access_token)),
       switchMap(() => this.loadCurrentUser()),
     );
   }
 
-  loadCurrentUser(): Observable<UserResponse> {
+  loadCurrentUser(): Observable<MeResponse> {
     return this.authClient.get_me().pipe(tap((user) => this.currentUser.set(user)));
   }
 
@@ -74,7 +80,20 @@ export class AuthService {
   logout(): void {
     this.clearSession();
     // Replaces the page left: back from the login page must not reopen a signed-in page.
-    this.router.navigate(['/login'], { replaceUrl: true });
+    leaveTo('/login', { replace: true });
+  }
+
+  /** To the login page, then back to `path` (by default, the page being opened). */
+  askLogin(path = window.location.pathname + window.location.search): void {
+    sessionStorage.setItem(AFTER_LOGIN_KEY, path);
+    this.logout();
+  }
+
+  /** Where to go once logged in: what was asked before, or `/`, which finds the association. */
+  continueAfterLogin(): void {
+    const path = sessionStorage.getItem(AFTER_LOGIN_KEY) ?? '/';
+    sessionStorage.removeItem(AFTER_LOGIN_KEY);
+    leaveTo(path, { replace: true });
   }
 
   isAuthenticated(): boolean {
@@ -88,17 +107,17 @@ export class AuthService {
     }
   }
 
-  /** What the user may do, as decided by the backend from their roles. */
+  /** What the user may do in this association, as decided by the backend from their roles there. */
   can(permission: Permission): boolean {
-    return this.currentUser()?.permissions.includes(permission) ?? false;
+    return this.association()?.permissions.includes(permission) ?? false;
   }
 
   canAny(permissions: Permission[]): boolean {
     return permissions.some((permission) => this.can(permission));
   }
 
+  /** The first page of the association the user has access to. */
   getDefaultRoute(): string {
-    if (!this.isAuthenticated()) return '/login';
     if (this.canAny(HOME_PERMISSIONS)) return '/home';
     if (this.can(Permission.Review_expenses)) return '/review-expenses';
     if (this.can(Permission.Manage_configuration)) return '/admin';

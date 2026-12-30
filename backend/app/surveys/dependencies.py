@@ -3,9 +3,10 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.associations.dependencies import get_ticketing_catalog
 from app.events.dependencies import get_edition_repo
 from app.events.domain.repositories.event_repository import EditionRepository
-from app.shared.dependencies import get_db_session, get_ticketing_catalog
+from app.shared.dependencies import get_db_session
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.surveys.domain.repositories.survey_repository import SurveyRepository
 from app.surveys.domain.services.survey_audience import SurveyAudience

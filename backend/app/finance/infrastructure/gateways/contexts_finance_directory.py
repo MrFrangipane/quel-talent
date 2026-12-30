@@ -23,7 +23,7 @@ class ContextsFinanceDirectory(FinanceDirectory):
         self._department_repo = department_repo
 
     async def find_member(self, user_id: uuid.UUID) -> Member | None:
-        user = await self._user_repo.find_user_by_id(user_id)
+        user = await self._user_repo.find_member(user_id)
         if user is None:
             return None
         return Member(id=user.id, email=user.email, name=user.name, surname=user.surname)

@@ -21,7 +21,7 @@ import { MailCampaignsClient, MailSenderResponse } from '../../core/api/api-clie
       } @else {
         <span
           class="inline-flex align-items-center gap-2 text-sm text-orange-600"
-          pTooltip="Aucun service d'envoi configuré (BREVO_API_KEY) : les emails sont seulement écrits dans le journal du serveur."
+          pTooltip="Votre association n'a pas de clé Brevo (Configuration › Association) : les emails sont seulement écrits dans le journal du serveur."
           tooltipPosition="top"
         >
           <i class="pi pi-exclamation-triangle"></i>

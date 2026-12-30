@@ -1,3 +1,4 @@
+from app.associations.application.queries.get_public_association import GetPublicAssociationQuery
 from app.mailing.application.dto.mailing_dto import (
     MailSuppressionRequest,
     MailSuppressionResponse,
@@ -19,20 +20,29 @@ class _Unsubscribe:
         campaigns: MailCampaignRepository,
         suppressions: MailSuppressionRepository,
         rate_limiter: RateLimiter,
+        association: GetPublicAssociationQuery,
     ):
         self._campaigns = campaigns
         self._suppressions = suppressions
         self._rate_limiter = rate_limiter
+        self._association = association
 
     async def _email_of(self, client_key: str, token: str) -> str:
         """Refuses an unknown link. Limited per client: tokens cannot be guessed, but they must not be
         tried in bulk either."""
         self._rate_limiter.check(client_key)
-        delivery = await self._campaigns.find_delivery_by_unsubscribe_token(token)
+        delivery = await self._campaigns.open_unsubscribe_link(token)
         if delivery is None:
             self._rate_limiter.record_failure(client_key, "unsubscribe token")
             raise NotFound("Ce lien n'est pas valide")
         return normalize_email(delivery.email)
+
+    async def _response(self, email: str, unsubscribed: bool) -> UnsubscribeResponse:
+        return UnsubscribeResponse(
+            association=await self._association.execute(),
+            email_masked=mask_email(email),
+            unsubscribed=unsubscribed,
+        )
 
 
 class GetUnsubscribeQuery(_Unsubscribe):
@@ -41,7 +51,7 @@ class GetUnsubscribeQuery(_Unsubscribe):
     async def execute(self, client_key: str, token: str) -> UnsubscribeResponse:
         email = await self._email_of(client_key, token)
         already = bool(await self._suppressions.find_suppressed({email}))
-        return UnsubscribeResponse(email_masked=mask_email(email), unsubscribed=already)
+        return await self._response(email, unsubscribed=already)
 
 
 class UnsubscribeCommand(_Unsubscribe):
@@ -50,7 +60,7 @@ class UnsubscribeCommand(_Unsubscribe):
     async def execute(self, client_key: str, token: str) -> UnsubscribeResponse:
         email = await self._email_of(client_key, token)
         await self._suppressions.add_suppression(MailSuppression(email, SuppressionReason.UNSUBSCRIBED))
-        return UnsubscribeResponse(email_masked=mask_email(email), unsubscribed=True)
+        return await self._response(email, unsubscribed=True)
 
 
 class GetMailSuppressionsQuery:

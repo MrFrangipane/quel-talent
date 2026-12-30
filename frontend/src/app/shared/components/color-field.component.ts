@@ -4,7 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { ColorPickerModule } from 'primeng/colorpicker';
 import { InputTextModule } from 'primeng/inputtext';
 
-import { isHexColor, withHash } from './content-model';
+import { isHexColor, withHash } from '../../core/utils/colors';
 
 /** A color, picked or typed (#rrggbb), or none. */
 @Component({

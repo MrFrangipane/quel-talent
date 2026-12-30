@@ -3,8 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from app.identity.dependencies import require_permission
-from app.identity.domain.models.permission import Permission
+from app.identity.dependencies import require_superuser
 from app.identity.domain.models.user import User
 from app.maintenance.application.commands.create_backup_link import CreateBackupLinkCommand
 from app.maintenance.application.dto.backup_link_dto import (
@@ -17,7 +16,7 @@ from app.maintenance.dependencies import (
     get_backup_bundler,
     get_database_dumper,
     get_download_link_signer,
-    require_admin_download_link,
+    require_superuser_download_link,
 )
 from app.maintenance.domain.services.ports import BackupBundler, DatabaseDumper, DownloadLinkSigner
 
@@ -26,11 +25,11 @@ router = APIRouter()
 
 @router.post("/admin/backup/link", response_model=BackupLinkResponse, operation_id="create_backup_link")
 async def create_backup_link(
-    current_user: Annotated[User, Depends(require_permission(Permission.MANAGE_DATA))],
+    current_user: Annotated[User, Depends(require_superuser)],
     signer: Annotated[DownloadLinkSigner, Depends(get_download_link_signer)],
 ):
-    """A download link for a full backup, valid for two minutes: the browser follows it itself, so
-    the file goes straight to disk instead of through the page's memory."""
+    """A download link for a full backup, of every association, valid for two minutes: the browser follows
+    it itself, so the file goes straight to disk instead of through the page's memory."""
     return to_backup_link_response(await CreateBackupLinkCommand(signer).execute(current_user.id))
 
 
@@ -41,7 +40,7 @@ async def create_backup_link(
     operation_id="download_backup",
 )
 async def download_backup(
-    _: Annotated[User, Depends(require_admin_download_link)],
+    _: Annotated[User, Depends(require_superuser_download_link)],
     dumper: Annotated[DatabaseDumper, Depends(get_database_dumper)],
     bundler: Annotated[BackupBundler, Depends(get_backup_bundler)],
 ):

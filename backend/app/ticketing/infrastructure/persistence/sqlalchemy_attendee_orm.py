@@ -14,10 +14,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.shared.persistence.association_scope import AssociationOwned
 from app.shared.persistence.sqlalchemy_database import Base
 
 
-class TeamORM(Base):
+class TeamORM(AssociationOwned, Base):
     __tablename__ = "attendee_teams"
     __table_args__ = (UniqueConstraint("edition_id", "name", name="uq_attendee_teams_edition_name"),)
 
@@ -34,7 +35,7 @@ class TeamORM(Base):
     field_values: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, server_default="{}")
 
 
-class AttendeeAssignmentORM(Base):
+class AttendeeAssignmentORM(AssociationOwned, Base):
     __tablename__ = "attendees"
     __table_args__ = (UniqueConstraint("attendee_id", "edition_id", name="uq_attendees_attendee_edition"),)
 
@@ -45,7 +46,7 @@ class AttendeeAssignmentORM(Base):
     team_id: Mapped[int | None] = mapped_column(ForeignKey("attendee_teams.id"), nullable=True)
 
 
-class InviteeORM(Base):
+class InviteeORM(AssociationOwned, Base):
     __tablename__ = "invitees"
     __table_args__ = (UniqueConstraint("edition_id", "email", name="uq_invitees_edition_email"),)
 

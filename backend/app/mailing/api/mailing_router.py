@@ -2,6 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
+from app.associations.application.queries.get_public_association import GetPublicAssociationQuery
+from app.associations.dependencies import get_public_association
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
 from app.identity.dependencies import require_permission
@@ -73,12 +75,11 @@ from app.mailing.application.queries.preview_template import PreviewContentQuery
 from app.mailing.dependencies import (
     get_campaign_planner,
     get_content_preview_template,
+    get_mail_account,
     get_mail_audience,
     get_mail_campaign_repo,
-    get_mail_identity,
     get_mail_media,
     get_mail_renderer,
-    get_mail_sender,
     get_mail_style_repo,
     get_mail_suppression_repo,
     get_mail_template_repo,
@@ -91,7 +92,7 @@ from app.mailing.domain.repositories.template_repository import MailTemplateRepo
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_media import MailMedia
 from app.mailing.domain.services.mail_renderer import MailRenderer
-from app.mailing.domain.services.mail_sender import MailIdentity, MailSender
+from app.mailing.domain.services.mail_sender import MailAccount
 from app.shared.dependencies import get_client_key, get_rate_limiter
 from app.shared.domain.services.rate_limiter import RateLimiter
 
@@ -110,8 +111,7 @@ SuppressionRepo = Annotated[MailSuppressionRepository, Depends(get_mail_suppress
 Contents = Annotated[ContentRepository, Depends(get_content_repo)]
 Media = Annotated[MailMedia, Depends(get_mail_media)]
 Styles = Annotated[MailStyleRepository, Depends(get_mail_style_repo)]
-Sender = Annotated[MailSender, Depends(get_mail_sender)]
-Identity = Annotated[MailIdentity, Depends(get_mail_identity)]
+Account = Annotated[MailAccount, Depends(get_mail_account)]
 
 
 # ── Templates ─────────────────────────────────────────────
@@ -232,9 +232,12 @@ async def get_mail_recipients_summary(
 
 
 @campaigns_router.get("/mail-sender", response_model=MailSenderResponse, operation_id="get_mail_sender")
-async def get_mail_sender_info(_: MailingManager, sender: Sender, identity: Identity):
+async def get_mail_sender_info(_: MailingManager, account: Account):
     return MailSenderResponse(
-        name=sender.name, delivers=sender.delivers, from_email=identity.email, from_name=identity.name
+        name=account.sender.name,
+        delivers=account.sender.delivers,
+        from_email=account.identity.email,
+        from_name=account.identity.name,
     )
 
 
@@ -247,10 +250,9 @@ async def send_test_mail(
     audience: Audience,
     templates: TemplateRepo,
     renderer: Renderer,
-    sender: Sender,
-    identity: Identity,
+    account: Account,
 ):
-    command = SendTestMailCommand(audience, templates, renderer, sender, identity, get_unsubscribe_links())
+    command = SendTestMailCommand(audience, templates, renderer, account, get_unsubscribe_links())
     return await command.execute(body, user.email)
 
 
@@ -393,6 +395,7 @@ async def remove_mail_suppression(email: str, _: MailingManager, suppressions: S
 
 
 # ── Unsubscribe (public, no account) ──────────────────────
+PublicAssociation = Annotated[GetPublicAssociationQuery, Depends(get_public_association)]
 RateLimit = Annotated[RateLimiter, Depends(get_rate_limiter)]
 ClientKey = Annotated[str, Depends(get_client_key)]
 
@@ -401,16 +404,26 @@ ClientKey = Annotated[str, Depends(get_client_key)]
     "/public/unsubscribe/{token}", response_model=UnsubscribeResponse, operation_id="get_unsubscribe"
 )
 async def get_unsubscribe(
-    token: str, client: ClientKey, repo: CampaignRepo, suppressions: SuppressionRepo, rate_limiter: RateLimit
+    token: str,
+    client: ClientKey,
+    repo: CampaignRepo,
+    suppressions: SuppressionRepo,
+    rate_limiter: RateLimit,
+    association: PublicAssociation,
 ):
-    return await GetUnsubscribeQuery(repo, suppressions, rate_limiter).execute(client, token)
+    return await GetUnsubscribeQuery(repo, suppressions, rate_limiter, association).execute(client, token)
 
 
 @public_unsubscribe_router.post(
     "/public/unsubscribe/{token}", response_model=UnsubscribeResponse, operation_id="unsubscribe"
 )
 async def unsubscribe(
-    token: str, client: ClientKey, repo: CampaignRepo, suppressions: SuppressionRepo, rate_limiter: RateLimit
+    token: str,
+    client: ClientKey,
+    repo: CampaignRepo,
+    suppressions: SuppressionRepo,
+    rate_limiter: RateLimit,
+    association: PublicAssociation,
 ):
     """The page's button, and mail clients' one-click (`List-Unsubscribe=One-Click` form body, ignored)."""
-    return await UnsubscribeCommand(repo, suppressions, rate_limiter).execute(client, token)
+    return await UnsubscribeCommand(repo, suppressions, rate_limiter, association).execute(client, token)

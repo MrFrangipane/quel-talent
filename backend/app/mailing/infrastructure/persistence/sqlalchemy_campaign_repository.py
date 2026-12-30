@@ -21,6 +21,7 @@ from app.mailing.domain.repositories.campaign_repository import (
     MailCampaignRepository,
 )
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
+from app.shared.persistence.association_scope import enter_association, every_association
 
 
 class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
@@ -207,7 +208,14 @@ class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
             for series_id, contact_key, attendee_id, status in result.all()
         ]
 
-    async def find_delivery_by_unsubscribe_token(self, token: str) -> Delivery | None:
+    async def open_unsubscribe_link(self, token: str) -> Delivery | None:
+        with every_association(self._session):
+            association_id = await self._session.scalar(
+                select(MailDeliveryORM.association_id).where(MailDeliveryORM.unsubscribe_token == token)
+            )
+        if association_id is None:
+            return None
+        enter_association(self._session, association_id)
         query = (
             select(MailDeliveryORM)
             .options(defer(MailDeliveryORM.html), defer(MailDeliveryORM.text))

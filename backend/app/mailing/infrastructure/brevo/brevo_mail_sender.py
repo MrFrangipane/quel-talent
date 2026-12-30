@@ -1,6 +1,14 @@
 import httpx
 
-from app.mailing.domain.services.mail_sender import MailSender, MailSendingError, OutgoingMail
+from app.mailing.domain.services.mail_sender import (
+    MailAccountError,
+    MailSender,
+    MailSendingError,
+    OutgoingMail,
+)
+
+# Wrong or disabled key, no credit left, account suspended, too many emails: nothing to do with the email.
+_ACCOUNT_ERRORS = {401, 402, 403, 429}
 
 
 class BrevoMailSender(MailSender):
@@ -29,4 +37,14 @@ class BrevoMailSender(MailSender):
         except httpx.HTTPError as error:
             raise MailSendingError(f"Brevo unreachable: {error}") from error
         if response.is_error:
-            raise MailSendingError(f"Brevo refused the email ({response.status_code}): {response.text[:500]}")
+            error_type = MailAccountError if _is_account_error(response) else MailSendingError
+            raise error_type(f"Brevo refused the email ({response.status_code}): {response.text[:500]}")
+
+
+def _is_account_error(response: httpx.Response) -> bool:
+    if response.status_code in _ACCOUNT_ERRORS:
+        return True
+    try:
+        return response.json().get("code") == "not_enough_credits"  # sent with status 400
+    except (ValueError, AttributeError):
+        return False

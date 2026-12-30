@@ -218,7 +218,7 @@ export class AuthClient {
      * Get Me
      * @return Successful Response
      */
-    get_me(): Observable<UserResponse> {
+    get_me(): Observable<MeResponse> {
         let url_ = this.baseUrl + "/api/v1/auth/me";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -237,14 +237,14 @@ export class AuthClient {
                 try {
                     return this.processGet_me(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<UserResponse>;
+                    return _observableThrow(e) as any as Observable<MeResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<UserResponse>;
+                return _observableThrow(response_) as any as Observable<MeResponse>;
         }));
     }
 
-    protected processGet_me(response: HttpResponseBase): Observable<UserResponse> {
+    protected processGet_me(response: HttpResponseBase): Observable<MeResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -255,7 +255,7 @@ export class AuthClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = UserResponse.fromJS(resultData200);
+            result200 = MeResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status !== 200 && status !== 204) {
@@ -270,7 +270,7 @@ export class AuthClient {
      * Update Me
      * @return Successful Response
      */
-    update_me(body: UpdateMyProfileRequest): Observable<UserResponse> {
+    update_me(body: UpdateMyProfileRequest): Observable<MeResponse> {
         let url_ = this.baseUrl + "/api/v1/auth/me";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -293,14 +293,14 @@ export class AuthClient {
                 try {
                     return this.processUpdate_me(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<UserResponse>;
+                    return _observableThrow(e) as any as Observable<MeResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<UserResponse>;
+                return _observableThrow(response_) as any as Observable<MeResponse>;
         }));
     }
 
-    protected processUpdate_me(response: HttpResponseBase): Observable<UserResponse> {
+    protected processUpdate_me(response: HttpResponseBase): Observable<MeResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -311,7 +311,7 @@ export class AuthClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = UserResponse.fromJS(resultData200);
+            result200 = MeResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -568,6 +568,937 @@ export class UsersClient {
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result200 = TestEmailResponse.fromJS(resultData200);
             return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
+export class AssociationsClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Get Associations
+     * @return Successful Response
+     */
+    get_associations(): Observable<AssociationResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/admin/associations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_associations(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_associations(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AssociationResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AssociationResponse[]>;
+        }));
+    }
+
+    protected processGet_associations(response: HttpResponseBase): Observable<AssociationResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(AssociationResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Create Association
+     * @return Successful Response
+     */
+    create_association(body: CreateAssociationRequest): Observable<AssociationResponse> {
+        let url_ = this.baseUrl + "/api/v1/admin/associations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreate_association(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreate_association(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AssociationResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AssociationResponse>;
+        }));
+    }
+
+    protected processCreate_association(response: HttpResponseBase): Observable<AssociationResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = AssociationResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Update Association
+     * @return Successful Response
+     */
+    update_association(association_id: number, body: UpdateAssociationRequest): Observable<AssociationResponse> {
+        let url_ = this.baseUrl + "/api/v1/admin/associations/{association_id}";
+        if (association_id === undefined || association_id === null)
+            throw new globalThis.Error("The parameter 'association_id' must be defined.");
+        url_ = url_.replace("{association_id}", encodeURIComponent("" + association_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdate_association(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdate_association(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AssociationResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AssociationResponse>;
+        }));
+    }
+
+    protected processUpdate_association(response: HttpResponseBase): Observable<AssociationResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AssociationResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Members
+     * @return Successful Response
+     */
+    get_association_members(association_id: number): Observable<AssociationMemberResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/admin/associations/{association_id}/members";
+        if (association_id === undefined || association_id === null)
+            throw new globalThis.Error("The parameter 'association_id' must be defined.");
+        url_ = url_.replace("{association_id}", encodeURIComponent("" + association_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_association_members(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_association_members(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AssociationMemberResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AssociationMemberResponse[]>;
+        }));
+    }
+
+    protected processGet_association_members(response: HttpResponseBase): Observable<AssociationMemberResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(AssociationMemberResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Appoint Admin
+     * @return Successful Response
+     */
+    appoint_association_admin(association_id: number, user_id: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/admin/associations/{association_id}/admins/{user_id}";
+        if (association_id === undefined || association_id === null)
+            throw new globalThis.Error("The parameter 'association_id' must be defined.");
+        url_ = url_.replace("{association_id}", encodeURIComponent("" + association_id));
+        if (user_id === undefined || user_id === null)
+            throw new globalThis.Error("The parameter 'user_id' must be defined.");
+        url_ = url_.replace("{user_id}", encodeURIComponent("" + user_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAppoint_association_admin(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAppoint_association_admin(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processAppoint_association_admin(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
+export class AssociationClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Get Join Link
+     * @return Successful Response
+     */
+    get_join_link(): Observable<JoinLinkResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/join-link";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_join_link(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_join_link(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JoinLinkResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JoinLinkResponse>;
+        }));
+    }
+
+    protected processGet_join_link(response: HttpResponseBase): Observable<JoinLinkResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = JoinLinkResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Replace Join Link
+     * @return Successful Response
+     */
+    replace_join_link(): Observable<JoinLinkResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/join-link/replace";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReplace_join_link(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReplace_join_link(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JoinLinkResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JoinLinkResponse>;
+        }));
+    }
+
+    protected processReplace_join_link(response: HttpResponseBase): Observable<JoinLinkResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = JoinLinkResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Service Accounts
+     * @return Successful Response
+     */
+    get_service_accounts(): Observable<ServiceAccountsResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/service-accounts";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_service_accounts(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_service_accounts(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ServiceAccountsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ServiceAccountsResponse>;
+        }));
+    }
+
+    protected processGet_service_accounts(response: HttpResponseBase): Observable<ServiceAccountsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ServiceAccountsResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Save Service Accounts
+     * @return Successful Response
+     */
+    save_service_accounts(body: ServiceAccountsRequest): Observable<ServiceAccountsResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/service-accounts";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSave_service_accounts(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSave_service_accounts(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ServiceAccountsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ServiceAccountsResponse>;
+        }));
+    }
+
+    protected processSave_service_accounts(response: HttpResponseBase): Observable<ServiceAccountsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ServiceAccountsResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Branding
+     * @return Successful Response
+     */
+    get_branding(): Observable<BrandingResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/branding";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_branding(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_branding(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<BrandingResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<BrandingResponse>;
+        }));
+    }
+
+    protected processGet_branding(response: HttpResponseBase): Observable<BrandingResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = BrandingResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Save Color
+     * @return Successful Response
+     */
+    save_association_color(body: ColorRequest): Observable<BrandingResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/branding/color";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSave_association_color(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSave_association_color(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<BrandingResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<BrandingResponse>;
+        }));
+    }
+
+    protected processSave_association_color(response: HttpResponseBase): Observable<BrandingResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = BrandingResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Save Logo
+     * @param file (optional) 
+     * @return Successful Response
+     */
+    save_association_logo(file?: FileParameter | undefined): Observable<BrandingResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/branding/logo";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSave_association_logo(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSave_association_logo(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<BrandingResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<BrandingResponse>;
+        }));
+    }
+
+    protected processSave_association_logo(response: HttpResponseBase): Observable<BrandingResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = BrandingResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Remove Logo
+     * @return Successful Response
+     */
+    remove_association_logo(): Observable<BrandingResponse> {
+        let url_ = this.baseUrl + "/api/v1/association/branding/logo";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRemove_association_logo(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRemove_association_logo(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<BrandingResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<BrandingResponse>;
+        }));
+    }
+
+    protected processRemove_association_logo(response: HttpResponseBase): Observable<BrandingResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = BrandingResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
+export class JoinClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Get Join Preview
+     * @return Successful Response
+     */
+    get_join_preview(secret: string): Observable<PublicAssociationResponse> {
+        let url_ = this.baseUrl + "/api/v1/join/{secret}";
+        if (secret === undefined || secret === null)
+            throw new globalThis.Error("The parameter 'secret' must be defined.");
+        url_ = url_.replace("{secret}", encodeURIComponent("" + secret));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_join_preview(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_join_preview(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PublicAssociationResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PublicAssociationResponse>;
+        }));
+    }
+
+    protected processGet_join_preview(response: HttpResponseBase): Observable<PublicAssociationResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = PublicAssociationResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Join Association
+     * @return Successful Response
+     */
+    join_association(secret: string): Observable<JoinedAssociationResponse> {
+        let url_ = this.baseUrl + "/api/v1/join/{secret}";
+        if (secret === undefined || secret === null)
+            throw new globalThis.Error("The parameter 'secret' must be defined.");
+        url_ = url_.replace("{secret}", encodeURIComponent("" + secret));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processJoin_association(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processJoin_association(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JoinedAssociationResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JoinedAssociationResponse>;
+        }));
+    }
+
+    protected processJoin_association(response: HttpResponseBase): Observable<JoinedAssociationResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = JoinedAssociationResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -8377,8 +9308,11 @@ export class LegacyImportClient {
      * @param file (optional) Backup zip of the legacy app
      * @return Successful Response
      */
-    import_legacy_backup(file?: FileParameter | undefined): Observable<LegacyImportResponse> {
-        let url_ = this.baseUrl + "/api/v1/admin/legacy-import";
+    import_legacy_backup(association_id: number, file?: FileParameter | undefined): Observable<LegacyImportResponse> {
+        let url_ = this.baseUrl + "/api/v1/admin/associations/{association_id}/legacy-import";
+        if (association_id === undefined || association_id === null)
+            throw new globalThis.Error("The parameter 'association_id' must be defined.");
+        url_ = url_.replace("{association_id}", encodeURIComponent("" + association_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = new FormData();
@@ -11149,6 +12083,134 @@ export interface IAssignmentResponse {
     [key: string]: any;
 }
 
+/** All a superuser sees of the members. */
+export class AssociationMemberResponse implements IAssociationMemberResponse {
+    id!: string;
+    name!: string;
+    email!: string;
+    is_admin!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IAssociationMemberResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.email = _data["email"];
+            this.is_admin = _data["is_admin"];
+        }
+    }
+
+    static fromJS(data: any): AssociationMemberResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new AssociationMemberResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["email"] = this.email;
+        data["is_admin"] = this.is_admin;
+        return data;
+    }
+}
+
+/** All a superuser sees of the members. */
+export interface IAssociationMemberResponse {
+    id: string;
+    name: string;
+    email: string;
+    is_admin: boolean;
+
+    [key: string]: any;
+}
+
+/** For superusers. */
+export class AssociationResponse implements IAssociationResponse {
+    id!: number;
+    name!: string;
+    slug!: string;
+    is_active!: boolean;
+    join_secret!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IAssociationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.slug = _data["slug"];
+            this.is_active = _data["is_active"];
+            this.join_secret = _data["join_secret"];
+        }
+    }
+
+    static fromJS(data: any): AssociationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new AssociationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["slug"] = this.slug;
+        data["is_active"] = this.is_active;
+        data["join_secret"] = this.join_secret;
+        return data;
+    }
+}
+
+/** For superusers. */
+export interface IAssociationResponse {
+    id: number;
+    name: string;
+    slug: string;
+    is_active: boolean;
+    join_secret: string;
+
+    [key: string]: any;
+}
+
 export class AttendeeAnswersRequest implements IAttendeeAnswersRequest {
     order_id!: number;
     attendee_id!: string;
@@ -11500,6 +12562,68 @@ export interface IBackupLinkResponse {
     [key: string]: any;
 }
 
+/** How the pages and emails of an association look. */
+export class BrandingResponse implements IBrandingResponse {
+    name!: string;
+    color!: string;
+    logo_url!: string;
+    has_own_logo!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IBrandingResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.color = _data["color"];
+            this.logo_url = _data["logo_url"];
+            this.has_own_logo = _data["has_own_logo"];
+        }
+    }
+
+    static fromJS(data: any): BrandingResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new BrandingResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["color"] = this.color;
+        data["logo_url"] = this.logo_url;
+        data["has_own_logo"] = this.has_own_logo;
+        return data;
+    }
+}
+
+/** How the pages and emails of an association look. */
+export interface IBrandingResponse {
+    name: string;
+    color: string;
+    logo_url: string;
+    has_own_logo: boolean;
+
+    [key: string]: any;
+}
+
 export class BudgetItemResponse implements IBudgetItemResponse {
     date!: string;
     member_label!: string;
@@ -11706,6 +12830,54 @@ export interface ICodeLoginRequest {
     [key: string]: any;
 }
 
+export class ColorRequest implements IColorRequest {
+    color!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IColorRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.color = _data["color"];
+        }
+    }
+
+    static fromJS(data: any): ColorRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new ColorRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["color"] = this.color;
+        return data;
+    }
+}
+
+export interface IColorRequest {
+    color: string;
+
+    [key: string]: any;
+}
+
 /** Where a contact stands. The first six are an invitee's (see ticketing's `InviteeState`). */
 export enum ContactState {
     Ticket_declined = "ticket_declined",
@@ -11903,6 +13075,58 @@ export interface IContentFieldsRequest {
 export enum ContentScope {
     Edition = "edition",
     Team = "team",
+}
+
+export class CreateAssociationRequest implements ICreateAssociationRequest {
+    name!: string;
+    slug!: string;
+
+    [key: string]: any;
+
+    constructor(data?: ICreateAssociationRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.slug = _data["slug"];
+        }
+    }
+
+    static fromJS(data: any): CreateAssociationRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateAssociationRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["slug"] = this.slug;
+        return data;
+    }
+}
+
+export interface ICreateAssociationRequest {
+    name: string;
+    slug: string;
+
+    [key: string]: any;
 }
 
 export class CreateEditionRequest implements ICreateEditionRequest {
@@ -14821,6 +16045,102 @@ export interface IInviteesResponse {
     [key: string]: any;
 }
 
+export class JoinLinkResponse implements IJoinLinkResponse {
+    secret!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IJoinLinkResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.secret = _data["secret"];
+        }
+    }
+
+    static fromJS(data: any): JoinLinkResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new JoinLinkResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["secret"] = this.secret;
+        return data;
+    }
+}
+
+export interface IJoinLinkResponse {
+    secret: string;
+
+    [key: string]: any;
+}
+
+export class JoinedAssociationResponse implements IJoinedAssociationResponse {
+    slug!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IJoinedAssociationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+        }
+    }
+
+    static fromJS(data: any): JoinedAssociationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new JoinedAssociationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        return data;
+    }
+}
+
+export interface IJoinedAssociationResponse {
+    slug: string;
+
+    [key: string]: any;
+}
+
 export class LegacyImportResponse implements ILegacyImportResponse {
     legacy_commit!: string;
     legacy_revision!: string;
@@ -16937,6 +18257,89 @@ export interface IMailVariableResponse {
     [key: string]: any;
 }
 
+export class MeResponse implements IMeResponse {
+    id!: string;
+    email!: string;
+    name!: string;
+    surname!: string;
+    display_name!: string;
+    is_superuser!: boolean;
+    associations!: MyAssociationResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IMeResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.associations = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.email = _data["email"];
+            this.name = _data["name"];
+            this.surname = _data["surname"];
+            this.display_name = _data["display_name"];
+            this.is_superuser = _data["is_superuser"];
+            if (Array.isArray(_data["associations"])) {
+                this.associations = [] as any;
+                for (let item of _data["associations"])
+                    this.associations!.push(MyAssociationResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): MeResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MeResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["email"] = this.email;
+        data["name"] = this.name;
+        data["surname"] = this.surname;
+        data["display_name"] = this.display_name;
+        data["is_superuser"] = this.is_superuser;
+        if (Array.isArray(this.associations)) {
+            data["associations"] = [];
+            for (let item of this.associations)
+                data["associations"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+export interface IMeResponse {
+    id: string;
+    email: string;
+    name: string;
+    surname: string;
+    display_name: string;
+    is_superuser: boolean;
+    associations: MyAssociationResponse[];
+
+    [key: string]: any;
+}
+
 export class MediaFileResponse implements IMediaFileResponse {
     id!: number;
     edition_id!: number;
@@ -17460,6 +18863,94 @@ export interface IMissionTemplateLineDto {
     [key: string]: any;
 }
 
+export class MyAssociationResponse implements IMyAssociationResponse {
+    slug!: string;
+    name!: string;
+    color!: string;
+    logo_url!: string;
+    roles!: Role[];
+    permissions!: Permission[];
+
+    [key: string]: any;
+
+    constructor(data?: IMyAssociationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.roles = [];
+            this.permissions = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            this.color = _data["color"];
+            this.logo_url = _data["logo_url"];
+            if (Array.isArray(_data["roles"])) {
+                this.roles = [] as any;
+                for (let item of _data["roles"])
+                    this.roles!.push(item);
+            }
+            if (Array.isArray(_data["permissions"])) {
+                this.permissions = [] as any;
+                for (let item of _data["permissions"])
+                    this.permissions!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): MyAssociationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyAssociationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        data["color"] = this.color;
+        data["logo_url"] = this.logo_url;
+        if (Array.isArray(this.roles)) {
+            data["roles"] = [];
+            for (let item of this.roles)
+                data["roles"].push(item);
+        }
+        if (Array.isArray(this.permissions)) {
+            data["permissions"] = [];
+            for (let item of this.permissions)
+                data["permissions"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IMyAssociationResponse {
+    slug: string;
+    name: string;
+    color: string;
+    logo_url: string;
+    roles: Role[];
+    permissions: Permission[];
+
+    [key: string]: any;
+}
+
 export class MyMissionResponse implements IMyMissionResponse {
     id!: number;
     title!: string;
@@ -17944,7 +19435,7 @@ export interface IOrderLookupResponse {
     [key: string]: any;
 }
 
-/** What a user may do. Routes and pages check permissions, never roles: what each role may do is decided in `ROLE_PERMISSIONS` alone. */
+/** What a user may do in an association. Routes and pages check permissions, never roles: what each role may do is decided in `ROLE_PERMISSIONS` alone. */
 export enum Permission {
     Submit_expenses = "submit_expenses",
     Access_own_expenses = "access_own_expenses",
@@ -17971,7 +19462,7 @@ export enum Permission {
     Read_users = "read_users",
     Manage_users = "manage_users",
     Manage_configuration = "manage_configuration",
-    Manage_data = "manage_data",
+    Manage_association = "manage_association",
 }
 
 export class PlanningMemberResponse implements IPlanningMemberResponse {
@@ -18296,7 +19787,66 @@ export interface IProofStateResponse {
     [key: string]: any;
 }
 
+/** What the pages without an account show of the association they are about. */
+export class PublicAssociationResponse implements IPublicAssociationResponse {
+    name!: string;
+    color!: string;
+    logo_url!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IPublicAssociationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.color = _data["color"];
+            this.logo_url = _data["logo_url"];
+        }
+    }
+
+    static fromJS(data: any): PublicAssociationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new PublicAssociationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["color"] = this.color;
+        data["logo_url"] = this.logo_url;
+        return data;
+    }
+}
+
+/** What the pages without an account show of the association they are about. */
+export interface IPublicAssociationResponse {
+    name: string;
+    color: string;
+    logo_url: string;
+
+    [key: string]: any;
+}
+
 export class PublicSurveyResponse implements IPublicSurveyResponse {
+    association!: PublicAssociationResponse;
     slug!: string;
     title!: string;
     definition!: SurveyDefinition;
@@ -18312,6 +19862,7 @@ export class PublicSurveyResponse implements IPublicSurveyResponse {
             }
         }
         if (!data) {
+            this.association = new PublicAssociationResponse();
             this.definition = new SurveyDefinition();
         }
     }
@@ -18322,6 +19873,7 @@ export class PublicSurveyResponse implements IPublicSurveyResponse {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
+            this.association = _data["association"] ? PublicAssociationResponse.fromJS(_data["association"]) : new PublicAssociationResponse();
             this.slug = _data["slug"];
             this.title = _data["title"];
             this.definition = _data["definition"] ? SurveyDefinition.fromJS(_data["definition"]) : new SurveyDefinition();
@@ -18342,6 +19894,7 @@ export class PublicSurveyResponse implements IPublicSurveyResponse {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
+        data["association"] = this.association ? this.association.toJSON() : undefined as any;
         data["slug"] = this.slug;
         data["title"] = this.title;
         data["definition"] = this.definition ? this.definition.toJSON() : undefined as any;
@@ -18351,6 +19904,7 @@ export class PublicSurveyResponse implements IPublicSurveyResponse {
 }
 
 export interface IPublicSurveyResponse {
+    association: PublicAssociationResponse;
     slug: string;
     title: string;
     definition: SurveyDefinition;
@@ -18786,6 +20340,13 @@ export interface ISeasonResponse {
     [key: string]: any;
 }
 
+/** All that is ever shown of a saved secret. */
+export enum SecretState {
+    Missing = "missing",
+    Saved = "saved",
+    Unreadable = "unreadable",
+}
+
 export class SendTestMailRequest implements ISendTestMailRequest {
     template_id!: number;
     edition_id!: number;
@@ -18890,6 +20451,159 @@ export class SendTestMailResponse implements ISendTestMailResponse {
 export interface ISendTestMailResponse {
     sent_to: string;
     subject: string;
+
+    [key: string]: any;
+}
+
+export class ServiceAccountsRequest implements IServiceAccountsRequest {
+    treasurer_email?: string;
+    helloasso_organization?: string;
+    helloasso_client_id?: string;
+    helloasso_client_secret?: string | undefined;
+    brevo_api_key?: string | undefined;
+    mail_from_email?: string;
+    mail_from_name?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IServiceAccountsRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.treasurer_email = "";
+            this.helloasso_organization = "";
+            this.helloasso_client_id = "";
+            this.mail_from_email = "";
+            this.mail_from_name = "";
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.treasurer_email = _data["treasurer_email"] !== undefined ? _data["treasurer_email"] : "";
+            this.helloasso_organization = _data["helloasso_organization"] !== undefined ? _data["helloasso_organization"] : "";
+            this.helloasso_client_id = _data["helloasso_client_id"] !== undefined ? _data["helloasso_client_id"] : "";
+            this.helloasso_client_secret = _data["helloasso_client_secret"];
+            this.brevo_api_key = _data["brevo_api_key"];
+            this.mail_from_email = _data["mail_from_email"] !== undefined ? _data["mail_from_email"] : "";
+            this.mail_from_name = _data["mail_from_name"] !== undefined ? _data["mail_from_name"] : "";
+        }
+    }
+
+    static fromJS(data: any): ServiceAccountsRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new ServiceAccountsRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["treasurer_email"] = this.treasurer_email;
+        data["helloasso_organization"] = this.helloasso_organization;
+        data["helloasso_client_id"] = this.helloasso_client_id;
+        data["helloasso_client_secret"] = this.helloasso_client_secret;
+        data["brevo_api_key"] = this.brevo_api_key;
+        data["mail_from_email"] = this.mail_from_email;
+        data["mail_from_name"] = this.mail_from_name;
+        return data;
+    }
+}
+
+export interface IServiceAccountsRequest {
+    treasurer_email?: string;
+    helloasso_organization?: string;
+    helloasso_client_id?: string;
+    helloasso_client_secret?: string | undefined;
+    brevo_api_key?: string | undefined;
+    mail_from_email?: string;
+    mail_from_name?: string;
+
+    [key: string]: any;
+}
+
+/** Never the secrets themselves. */
+export class ServiceAccountsResponse implements IServiceAccountsResponse {
+    treasurer_email!: string;
+    helloasso_organization!: string;
+    helloasso_client_id!: string;
+    helloasso_client_secret!: SecretState;
+    brevo_api_key!: SecretState;
+    mail_from_email!: string;
+    mail_from_name!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IServiceAccountsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.treasurer_email = _data["treasurer_email"];
+            this.helloasso_organization = _data["helloasso_organization"];
+            this.helloasso_client_id = _data["helloasso_client_id"];
+            this.helloasso_client_secret = _data["helloasso_client_secret"];
+            this.brevo_api_key = _data["brevo_api_key"];
+            this.mail_from_email = _data["mail_from_email"];
+            this.mail_from_name = _data["mail_from_name"];
+        }
+    }
+
+    static fromJS(data: any): ServiceAccountsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ServiceAccountsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["treasurer_email"] = this.treasurer_email;
+        data["helloasso_organization"] = this.helloasso_organization;
+        data["helloasso_client_id"] = this.helloasso_client_id;
+        data["helloasso_client_secret"] = this.helloasso_client_secret;
+        data["brevo_api_key"] = this.brevo_api_key;
+        data["mail_from_email"] = this.mail_from_email;
+        data["mail_from_name"] = this.mail_from_name;
+        return data;
+    }
+}
+
+/** Never the secrets themselves. */
+export interface IServiceAccountsResponse {
+    treasurer_email: string;
+    helloasso_organization: string;
+    helloasso_client_id: string;
+    helloasso_client_secret: SecretState;
+    brevo_api_key: SecretState;
+    mail_from_email: string;
+    mail_from_name: string;
 
     [key: string]: any;
 }
@@ -20729,6 +22443,7 @@ export interface IUninvitedHolderResponse {
 }
 
 export class UnsubscribeResponse implements IUnsubscribeResponse {
+    association!: PublicAssociationResponse;
     email_masked!: string;
     unsubscribed!: boolean;
 
@@ -20741,6 +22456,9 @@ export class UnsubscribeResponse implements IUnsubscribeResponse {
                     (this as any)[property] = (data as any)[property];
             }
         }
+        if (!data) {
+            this.association = new PublicAssociationResponse();
+        }
     }
 
     init(_data?: any) {
@@ -20749,6 +22467,7 @@ export class UnsubscribeResponse implements IUnsubscribeResponse {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
+            this.association = _data["association"] ? PublicAssociationResponse.fromJS(_data["association"]) : new PublicAssociationResponse();
             this.email_masked = _data["email_masked"];
             this.unsubscribed = _data["unsubscribed"];
         }
@@ -20767,6 +22486,7 @@ export class UnsubscribeResponse implements IUnsubscribeResponse {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
+        data["association"] = this.association ? this.association.toJSON() : undefined as any;
         data["email_masked"] = this.email_masked;
         data["unsubscribed"] = this.unsubscribed;
         return data;
@@ -20774,8 +22494,61 @@ export class UnsubscribeResponse implements IUnsubscribeResponse {
 }
 
 export interface IUnsubscribeResponse {
+    association: PublicAssociationResponse;
     email_masked: string;
     unsubscribed: boolean;
+
+    [key: string]: any;
+}
+
+export class UpdateAssociationRequest implements IUpdateAssociationRequest {
+    name!: string;
+    is_active!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IUpdateAssociationRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.is_active = _data["is_active"];
+        }
+    }
+
+    static fromJS(data: any): UpdateAssociationRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateAssociationRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["is_active"] = this.is_active;
+        return data;
+    }
+}
+
+export interface IUpdateAssociationRequest {
+    name: string;
+    is_active: boolean;
 
     [key: string]: any;
 }
@@ -21249,6 +23022,7 @@ export interface IUserNameResponse {
     [key: string]: any;
 }
 
+/** A member of the association. */
 export class UserResponse implements IUserResponse {
     id!: string;
     email!: string;
@@ -21332,6 +23106,7 @@ export class UserResponse implements IUserResponse {
     }
 }
 
+/** A member of the association. */
 export interface IUserResponse {
     id: string;
     email: string;

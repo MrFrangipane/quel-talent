@@ -8,6 +8,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
+from app.associations.api.associations_router import (
+    association_router,
+    associations_router,
+    join_router,
+    public_logos_router,
+)
 from app.config import settings
 from app.content.api.content_router import content_router
 from app.departments.api.departments_router import department_budgets_router, departments_router
@@ -86,6 +92,10 @@ app.add_middleware(
 # ── Routers (one tag each → one generated <Tag>Client) ─────────
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(users_router, prefix="/api/v1", tags=["Users"])
+app.include_router(associations_router, prefix="/api/v1", tags=["Associations"])
+app.include_router(association_router, prefix="/api/v1", tags=["Association"])
+app.include_router(join_router, prefix="/api/v1", tags=["Join"])
+app.include_router(public_logos_router, prefix="/api/v1", tags=["PublicLogos"])
 app.include_router(events_router, prefix="/api/v1", tags=["Events"])
 app.include_router(editions_router, prefix="/api/v1", tags=["Editions"])
 app.include_router(departments_router, prefix="/api/v1", tags=["Departments"])

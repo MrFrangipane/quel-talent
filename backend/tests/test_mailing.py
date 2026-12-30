@@ -8,6 +8,8 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
+from app.associations.domain.models.association import Association
+from app.associations.domain.models.service_accounts import Secret, SecretState, ServiceAccounts
 from app.config import settings
 from app.content.domain.models.content import ContentField, ContentScope, FieldType
 from app.content.infrastructure.persistence.sqlalchemy_content_repository import SqlAlchemyContentRepository
@@ -16,7 +18,7 @@ from app.events.infrastructure.persistence.sqlalchemy_event_repository import (
     SqlAlchemyEventRepository,
 )
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
-from app.mailing.dependencies import get_mail_sender
+from app.mailing.dependencies import get_mail_account
 from app.mailing.domain.models.content_sheet import NO_TEAM, ContentSheet, MissingValue
 from app.mailing.domain.models.mail_style import MailFont, MailStyle
 from app.mailing.domain.models.recipient import (
@@ -30,10 +32,17 @@ from app.mailing.domain.models.recipient import (
 from app.mailing.domain.models.recipient_filter import AudienceKind, RecipientFilter, StaffFilter
 from app.mailing.domain.services.html_to_text import html_to_text
 from app.mailing.domain.services.mail_renderer import MailRenderingError
-from app.mailing.domain.services.mail_sender import MailIdentity, MailSendingError, OutgoingMail
+from app.mailing.domain.services.mail_sender import (
+    MailAccount,
+    MailAccountError,
+    MailIdentity,
+    MailSendingError,
+    OutgoingMail,
+)
 from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.brevo.brevo_mail_sender import BrevoMailSender
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
+from app.mailing.infrastructure.gateways.association_mail_accounts import MailAccountFactory
 from app.mailing.infrastructure.gateways.library_mail_media import LibraryMailMedia
 from app.mailing.infrastructure.gateways.ticketing_mail_audience import TicketingMailAudience
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
@@ -51,9 +60,11 @@ from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository imp
     SqlAlchemyTeamRepository,
 )
 from app.ticketing.infrastructure.persistence.sqlalchemy_invitee_repository import SqlAlchemyInviteeRepository
-from tests.conftest import ADMIN, email, mjml, section
+from tests.conftest import ADMIN, FixedMailAccounts, email, mjml, section
 
 ALLOWED = {"first_name", "team", "options"}
+IDENTITY = MailIdentity("asso@example.org", "Asso")
+ASSO = Association(name="Asso", slug="asso")
 MAIL = OutgoingMail("asso@example.org", "Asso", "ada@example.org", "Bonjour", "<p>Hi</p>", "Hi")
 
 
@@ -321,7 +332,25 @@ def test_html_to_text_keeps_structure_and_links():
 
 
 def test_without_brevo_key_emails_are_only_logged():
-    assert isinstance(get_mail_sender(), ConsoleMailSender)  # conftest empties BREVO_API_KEY
+    account = MailAccountFactory("https://brevo.test", "server@x.org").build(ASSO, ServiceAccounts())
+    assert isinstance(account.sender, ConsoleMailSender)
+    assert account.identity == MailIdentity("server@x.org", "Asso")
+
+
+def test_an_association_sends_with_its_own_account():
+    accounts = ServiceAccounts(
+        brevo_api_key=Secret.of("key"), mail_from_email="asso@x.org", mail_from_name="Le bureau"
+    )
+    account = MailAccountFactory("https://brevo.test", "server@x.org").build(ASSO, accounts)
+    assert isinstance(account.sender, BrevoMailSender)
+    assert account.identity == MailIdentity("asso@x.org", "Le bureau")
+
+
+async def test_an_unreadable_key_never_counts_emails_as_sent():
+    accounts = ServiceAccounts(brevo_api_key=Secret(state=SecretState.UNREADABLE))
+    account = MailAccountFactory("https://brevo.test", "server@x.org").build(ASSO, accounts)
+    with pytest.raises(MailAccountError, match="saisir à nouveau"):
+        await account.sender.send(MAIL)
 
 
 async def test_console_sender_keeps_the_emails():
@@ -925,7 +954,7 @@ async def test_only_admins_preview(client, member, setup_data):
 @pytest.fixture
 def mail_sender():
     sender = ConsoleMailSender()
-    app.dependency_overrides[get_mail_sender] = lambda: sender
+    app.dependency_overrides[get_mail_account] = lambda: MailAccount(sender, IDENTITY)
     return sender
 
 
@@ -1013,14 +1042,14 @@ async def test_summary_of_unknown_template_or_edition(client, admin, setup_data)
     assert (await _summary(client, admin, {**ctx, "edition_id": 999})).status_code == 404
 
 
-async def test_admins_see_which_service_sends_the_emails(client, admin, mail_sender):
+async def test_admins_see_which_service_sends_the_emails(client, admin):
     response = await client.get("/api/v1/mail-sender", headers=admin)
     assert response.status_code == 200, response.text
     assert response.json() == {
         "name": "Console",
         "delivers": False,
-        "from_email": settings.mailing_from_email,
-        "from_name": settings.mailing_from_name or settings.app_name,
+        "from_email": settings.smtp_send_address,  # until they enter their own
+        "from_name": "Quel Talent !",  # the association's
     }
 
 
@@ -1039,7 +1068,7 @@ async def test_test_mail_goes_only_to_the_admin(client, admin, setup_data, mail_
     assert response.json() == {"sent_to": ADMIN, "subject": "[TEST] Festival 2026 : ton équipe"}
     [mail] = mail_sender.sent
     assert mail.to == ADMIN and "tu es chez les Rouge" in mail.text
-    assert mail.from_email == settings.mailing_from_email
+    assert mail.from_email == IDENTITY.email
 
 
 async def test_test_mail_refused_by_the_service_is_a_502(client, admin, setup_data):
@@ -1047,7 +1076,7 @@ async def test_test_mail_refused_by_the_service_is_a_502(client, admin, setup_da
         async def send(self, mail):
             raise MailSendingError("sender not verified")
 
-    app.dependency_overrides[get_mail_sender] = RefusingSender
+    app.dependency_overrides[get_mail_account] = lambda: MailAccount(RefusingSender(), IDENTITY)
     ctx = await _campaign_setup(client, admin, setup_data)
     response = await client.post(
         "/api/v1/mail-campaigns/test",
@@ -1237,8 +1266,6 @@ async def test_only_admins_reach_campaigns(client, admin, member, setup_data):
 
 # ── Background sending ────────────────────────────────────
 
-IDENTITY = MailIdentity("asso@example.org", "Asso")
-
 
 class FlakySender(ConsoleMailSender):
     """Refuses the first `failures` emails it is given."""
@@ -1254,11 +1281,10 @@ class FlakySender(ConsoleMailSender):
         await super().send(mail)
 
 
-def _processor(session_factory, sender, max_attempts: int = 3) -> ProcessDeliveryQueueCommand:
+def _processor(app_session_factory, sender, max_attempts: int = 3) -> ProcessDeliveryQueueCommand:
     return ProcessDeliveryQueueCommand(
-        SqlAlchemyDeliveryQueue(session_factory),
-        sender,
-        IDENTITY,
+        SqlAlchemyDeliveryQueue(app_session_factory),
+        FixedMailAccounts(sender, IDENTITY),
         max_attempts,
         UnsubscribeLinks("https://qt.example.org"),
     )
@@ -1278,12 +1304,14 @@ async def _detail(client, admin, campaign_id: int) -> dict:
     return (await client.get(f"/api/v1/mail-campaigns/{campaign_id}", headers=admin)).json()
 
 
-async def test_queue_sends_every_email_then_closes_the_campaign(client, admin, setup_data, session_factory):
+async def test_queue_sends_every_email_then_closes_the_campaign(
+    client, admin, setup_data, app_session_factory
+):
     ctx = await _queued_campaign(client, admin, setup_data)
     sender = ConsoleMailSender()
 
-    assert await _processor(session_factory, sender).execute(max_items=10) == 5
-    assert await _processor(session_factory, sender).execute(max_items=10) == 0
+    assert await _processor(app_session_factory, sender).execute(max_items=10) == 5
+    assert await _processor(app_session_factory, sender).execute(max_items=10) == 0
 
     assert sorted(m.to for m in sender.sent) == [
         "alice@example.org",
@@ -1301,73 +1329,74 @@ async def test_queue_sends_every_email_then_closes_the_campaign(client, admin, s
 
 
 async def test_queue_sends_at_most_max_items_and_marks_the_campaign_sending(
-    client, admin, setup_data, session_factory
+    client, admin, setup_data, app_session_factory
 ):
     ctx = await _queued_campaign(client, admin, setup_data)
-    assert await _processor(session_factory, ConsoleMailSender()).execute(max_items=2) == 2
+    assert await _processor(app_session_factory, ConsoleMailSender()).execute(max_items=2) == 2
     detail = await _detail(client, admin, ctx["campaign"]["id"])
     assert detail["status"] == "sending" and (detail["counts"]["sent"], detail["counts"]["queued"]) == (2, 3)
 
 
-async def test_refused_email_is_retried_then_fails(client, admin, setup_data, session_factory):
+async def test_refused_email_is_retried_then_fails(client, admin, setup_data, app_session_factory):
     ctx = await _queued_campaign(client, admin, setup_data)
     sender = FlakySender(failures=1)
-    await _processor(session_factory, sender, max_attempts=2).execute(max_items=10)
+    await _processor(app_session_factory, sender, max_attempts=2).execute(max_items=10)
     detail = await _detail(client, admin, ctx["campaign"]["id"])
     assert detail["counts"]["sent"] == 5 and len(sender.sent) == 5
     assert sorted(d["attempts"] for d in detail["deliveries"]) == [1, 1, 1, 1, 2]
 
     always = FlakySender(failures=100)
     other = await client.post("/api/v1/mail-campaigns", headers=admin, json=_campaign(ctx, 5, "request-0002"))
-    await _processor(session_factory, always, max_attempts=2).execute(max_items=20)
+    await _processor(app_session_factory, always, max_attempts=2).execute(max_items=20)
     failed = await _detail(client, admin, other.json()["id"])
     assert failed["status"] == "done" and failed["counts"]["failed"] == 5
     assert all(d["attempts"] == 2 and "busy" in d["error"] for d in failed["deliveries"])
 
     # the admin retries once Brevo works again
     await client.post(f"/api/v1/mail-campaigns/{other.json()['id']}/retry", headers=admin)
-    await _processor(session_factory, ConsoleMailSender(), max_attempts=2).execute(max_items=20)
+    await _processor(app_session_factory, ConsoleMailSender(), max_attempts=2).execute(max_items=20)
     retried = await _detail(client, admin, other.json()["id"])
     assert retried["status"] == "done" and retried["counts"]["sent"] == 5
 
 
-async def test_unexpected_sender_error_is_recorded(client, admin, setup_data, session_factory):
+async def test_unexpected_sender_error_is_recorded(client, admin, setup_data, app_session_factory):
     class BrokenSender(ConsoleMailSender):
         async def send(self, mail):
             raise RuntimeError("bug")
 
     ctx = await _queued_campaign(client, admin, setup_data)
-    await _processor(session_factory, BrokenSender(), max_attempts=1).execute(max_items=10)
+    await _processor(app_session_factory, BrokenSender(), max_attempts=1).execute(max_items=10)
     detail = await _detail(client, admin, ctx["campaign"]["id"])
     assert detail["counts"]["failed"] == 5 and "RuntimeError('bug')" in detail["deliveries"][0]["error"]
 
 
-async def test_cancelled_campaign_is_not_sent(client, admin, setup_data, session_factory):
+async def test_cancelled_campaign_is_not_sent(client, admin, setup_data, app_session_factory):
     ctx = await _queued_campaign(client, admin, setup_data)
     await client.post(f"/api/v1/mail-campaigns/{ctx['campaign']['id']}/cancel", headers=admin)
     sender = ConsoleMailSender()
-    assert await _processor(session_factory, sender).execute(max_items=10) == 0
+    assert await _processor(app_session_factory, sender).execute(max_items=10) == 0
     assert sender.sent == []
     assert (await _detail(client, admin, ctx["campaign"]["id"]))["status"] == "cancelled"
 
 
 async def test_email_refused_after_its_campaign_was_cancelled_is_not_requeued(
-    client, admin, setup_data, session_factory
+    client, admin, setup_data, app_session_factory
 ):
     ctx = await _queued_campaign(client, admin, setup_data)
-    queue = SqlAlchemyDeliveryQueue(session_factory)
+    queue = SqlAlchemyDeliveryQueue(app_session_factory)
     claimed = await queue.claim_next()
     await client.post(f"/api/v1/mail-campaigns/{ctx['campaign']['id']}/cancel", headers=admin)
-    await queue.mark_failed(claimed.id, "busy", retry=True)
+    await queue.mark_failed(claimed.delivery.id, "busy", retry=True)
     counts = (await _detail(client, admin, ctx["campaign"]["id"]))["counts"]
     assert (counts["failed"], counts["cancelled"], counts["queued"]) == (1, 4, 0)
 
 
-async def test_two_claims_never_get_the_same_email(client, admin, setup_data, session_factory):
+async def test_two_claims_never_get_the_same_email(client, admin, setup_data, app_session_factory):
     await _queued_campaign(client, admin, setup_data)
-    first, second = SqlAlchemyDeliveryQueue(session_factory), SqlAlchemyDeliveryQueue(session_factory)
+    first, second = SqlAlchemyDeliveryQueue(app_session_factory), SqlAlchemyDeliveryQueue(app_session_factory)
     claimed = [await first.claim_next(), await second.claim_next(), await first.claim_next()]
-    assert len({d.id for d in claimed}) == 3 and all(d.attempts == 1 and d.html for d in claimed)
+    assert len({c.delivery.id for c in claimed}) == 3
+    assert all(c.delivery.attempts == 1 and c.delivery.html for c in claimed)
 
 
 async def _claim_at(session_factory, minutes_ago: int, attempts: int = 1) -> None:
@@ -1384,29 +1413,35 @@ async def _claim_at(session_factory, minutes_ago: int, attempts: int = 1) -> Non
         )
 
 
-async def test_email_of_a_stopped_process_is_sent_again(client, admin, setup_data, session_factory):
+async def test_email_of_a_stopped_process_is_sent_again(
+    client, admin, setup_data, session_factory, app_session_factory
+):
     ctx = await _queued_campaign(client, admin, setup_data)
     await _claim_at(session_factory, minutes_ago=10)
     sender = ConsoleMailSender()
-    assert await _processor(session_factory, sender).execute(max_items=10) == 5
+    assert await _processor(app_session_factory, sender).execute(max_items=10) == 5
     detail = await _detail(client, admin, ctx["campaign"]["id"])
     assert detail["status"] == "done" and detail["counts"]["sent"] == 5
 
 
-async def test_email_being_sent_by_another_process_is_left_alone(client, admin, setup_data, session_factory):
+async def test_email_being_sent_by_another_process_is_left_alone(
+    client, admin, setup_data, session_factory, app_session_factory
+):
     ctx = await _queued_campaign(client, admin, setup_data)
     await _claim_at(session_factory, minutes_ago=1)
-    assert await _processor(session_factory, ConsoleMailSender()).execute(max_items=10) == 4
+    assert await _processor(app_session_factory, ConsoleMailSender()).execute(max_items=10) == 4
     detail = await _detail(client, admin, ctx["campaign"]["id"])
     assert (
         detail["status"] == "sending" and detail["counts"]["sending"] == 1
     )  # not done while it is in flight
 
 
-async def test_stopped_email_on_its_last_attempt_fails(client, admin, setup_data, session_factory):
+async def test_stopped_email_on_its_last_attempt_fails(
+    client, admin, setup_data, session_factory, app_session_factory
+):
     ctx = await _queued_campaign(client, admin, setup_data)
     await _claim_at(session_factory, minutes_ago=10, attempts=3)
-    await _processor(session_factory, ConsoleMailSender(), max_attempts=3).execute(max_items=10)
+    await _processor(app_session_factory, ConsoleMailSender(), max_attempts=3).execute(max_items=10)
     detail = await _detail(client, admin, ctx["campaign"]["id"])
     assert (detail["counts"]["sent"], detail["counts"]["failed"]) == (4, 1)
     assert [d["error"] for d in detail["deliveries"] if d["status"] == "failed"] == ["Envoi interrompu"]

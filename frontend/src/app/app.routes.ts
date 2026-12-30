@@ -7,10 +7,12 @@ import { permissionGuard } from './core/guards/permission.guard';
 import { HOME_PERMISSIONS } from './core/auth/home-permissions';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { superuserGuard } from './core/guards/superuser.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
 
-export const routes: Routes = [
+/** Those of no association: with an account or not. */
+export const globalRoutes: Routes = [
   {
     path: 'login/callback',
     loadComponent: () =>
@@ -35,6 +37,31 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/unsubscribe/unsubscribe.component').then((m) => m.UnsubscribeComponent),
   },
+  {
+    // Shared by the admins of an association: opens without an account, then asks for one.
+    path: 'join/:secret',
+    loadComponent: () => import('./features/join/join.component').then((m) => m.JoinComponent),
+  },
+  {
+    path: 'associations',
+    canActivate: [authGuard, superuserGuard],
+    loadComponent: () =>
+      import('./features/superuser/superuser.component').then((m) => m.SuperuserComponent),
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/choose-association/choose-association.component').then(
+        (m) => m.ChooseAssociationComponent,
+      ),
+  },
+  { path: '**', redirectTo: '' },
+];
+
+/** Those of one association: their addresses start with `/a/<slug>`. */
+export const associationRoutes: Routes = [
   {
     path: '',
     component: AppShellComponent,

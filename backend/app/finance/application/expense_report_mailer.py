@@ -8,20 +8,22 @@ _logger = logging.getLogger(__name__)
 
 
 class ExpenseReportMailer:
-    """The email that carries an expense report's PDF to the organization and the member."""
+    """The email that carries an expense report's PDF to the treasurer and the member."""
 
     def __init__(
         self,
         email_sender: EmailSender,
         template_renderer: TemplateRenderer,
-        organization_email: str,
+        association_name: str,
+        treasurer_email: str,
         home_url: str,
         logo_url: str,
         subject_prefix: str = "",
     ):
         self._email_sender = email_sender
         self._template_renderer = template_renderer
-        self._organization_email = organization_email
+        self._association_name = association_name
+        self._treasurer_email = treasurer_email
         self._home_url = home_url
         self._logo_url = logo_url
         self._subject_prefix = subject_prefix
@@ -36,11 +38,12 @@ class ExpenseReportMailer:
                 "edition_name": label.edition_name,
                 "total_amount": report.total_amount,
                 "home_url": self._home_url,
+                "association_name": self._association_name,
                 "logo_url": self._logo_url,
             },
         )
         # A member imported from the legacy app may have no email until their first login.
-        recipients = [email for email in (self._organization_email, member.email) if email]
+        recipients = [email for email in (self._treasurer_email, member.email) if email]
         return EmailMessage(
             subject=(
                 f"{self._subject_prefix}Note de Frais {report.id} - {member.display_name} - "

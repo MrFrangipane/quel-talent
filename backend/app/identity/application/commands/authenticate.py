@@ -1,13 +1,10 @@
 import logging
 
 from app.identity.application.dto.identity_dto import TokenResponse
-from app.identity.application.legacy_roles import copy_legacy_roles
-from app.identity.domain.models.role import Role
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.identity.domain.services.identity_provider import IdentityProvider, IdpUserInfo
 from app.identity.domain.services.token_service import TokenService
-from app.shared.domain.errors import PermissionDenied
 
 _logger = logging.getLogger(__name__)
 
@@ -40,20 +37,15 @@ class AuthenticateCommand:
                 email=info.email,
                 name=info.name,
                 surname=info.surname,
-                # The very first user bootstraps the application; others wait for an admin to grant roles.
-                roles=set(Role) if is_first_user else set(),
+                # The very first user creates the associations; the others join one with its link.
+                is_superuser=is_first_user,
             )
             _logger.info("Provisioning user %s (first user: %s)", user.id, is_first_user)
-            await copy_legacy_roles(self._identity_provider, user)
         else:
             user.email = info.email
             if not user.name and not user.surname:
                 # Users imported from a legacy backup may lack their names until their first login.
                 user.name, user.surname = info.name, info.surname
 
-        if not user.is_active:
-            raise PermissionDenied("Compte désactivé")
-
-        user = await self._repo.save_user(user)
-        token = self._token_service.create_access_token(user.id, sorted(user.roles))
-        return TokenResponse(access_token=token)
+        await self._repo.save_user(user)
+        return TokenResponse(access_token=self._token_service.create_access_token(user.id))

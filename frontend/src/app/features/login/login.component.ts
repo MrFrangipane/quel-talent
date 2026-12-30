@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
@@ -29,7 +28,6 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 })
 export class LoginComponent {
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
 
   readonly isProduction = environment.production;
@@ -63,9 +61,8 @@ export class LoginComponent {
     this.errorMessage.set('');
     this.authService.login(email.trim(), password).subscribe({
       next: () => {
-        this.loading.set(false);
-        // Replaces the login page: back must not land on it once signed in.
-        this.router.navigateByUrl(this.authService.getDefaultRoute(), { replaceUrl: true });
+        // The browser is leaving the page: keep the spinner.
+        this.authService.continueAfterLogin();
       },
       error: (error) => {
         this.loading.set(false);

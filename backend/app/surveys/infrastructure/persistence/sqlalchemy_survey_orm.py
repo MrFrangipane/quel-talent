@@ -3,13 +3,15 @@ from datetime import datetime
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.shared.persistence.association_scope import AssociationOwned
 from app.shared.persistence.sqlalchemy_database import Base
 
 
-class SurveyORM(Base):
+class SurveyORM(AssociationOwned, Base):
     __tablename__ = "surveys"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # Unique among every association: it is the address of a public page, which does not say whose it is.
     slug: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     definition: Mapped[dict] = mapped_column(JSON, nullable=False)
@@ -22,7 +24,7 @@ class SurveyORM(Base):
     )
 
 
-class SurveyAnswerORM(Base):
+class SurveyAnswerORM(AssociationOwned, Base):
     __tablename__ = "survey_responses"
     __table_args__ = (
         UniqueConstraint("survey_id", "attendee_id", name="uq_survey_responses_survey_attendee"),

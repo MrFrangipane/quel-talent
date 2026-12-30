@@ -18,7 +18,7 @@ from app.main import app
 from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
     SqlAlchemyAttendeeAssignmentRepository,
 )
-from tests.conftest import ADMIN, TREASURER, login, png_bytes
+from tests.conftest import ADMIN, TREASURER, grant, join, png_bytes
 
 LEGACY_SUB = "google-oauth2|1234"  # a legacy member who never logged into the new app
 TREASURER_SUB = "mock|tresorier"  # the mock IdP subject of TREASURER
@@ -114,7 +114,7 @@ def upload_root(client, tmp_path, identity_provider):
 
 async def _import(client, headers, content: bytes):
     return await client.post(
-        "/api/v1/admin/legacy-import",
+        "/api/v1/admin/associations/1/legacy-import",
         headers=headers,
         files={"file": ("backup.zip", content, "application/zip")},
     )
@@ -123,7 +123,7 @@ async def _import(client, headers, content: bytes):
 async def test_import_replaces_data_with_the_legacy_backup(
     client, admin, setup_data, upload_root, session_factory
 ):
-    await login(client, TREASURER)  # exists before the import: reused, not duplicated
+    await join(client, TREASURER)  # exists before the import: reused, not duplicated
 
     response = await _import(client, admin, legacy_backup())
 
@@ -268,8 +268,9 @@ async def test_imported_user_without_profile_gets_it_at_first_login(
     ] == [("gaby@gmail.test", "Gaby", "Google")]
 
 
-async def test_only_admins_import(client, admin, member, upload_root):
-    assert (await _import(client, member, legacy_backup())).status_code == 403
+async def test_only_superusers_import(client, admin, upload_root):
+    other_admin = await grant(client, admin, TREASURER, ["admin"])
+    assert (await _import(client, other_admin, legacy_backup())).status_code == 403
 
 
 @pytest.mark.parametrize(

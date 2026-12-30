@@ -10,7 +10,16 @@ class SurveyRepository(ABC):
 
     @abstractmethod
     async def find_survey_by_slug(self, slug: str, include_deleted: bool = False) -> Survey | None:
-        """Return a survey by its unique slug."""
+        """Return a survey of the association by its slug."""
+
+    @abstractmethod
+    async def is_slug_taken(self, slug: str) -> bool:
+        """Whether any association has a survey, even deleted, at this address."""
+
+    @abstractmethod
+    async def open_public_survey(self, slug: str) -> Survey | None:
+        """The survey of a public link, whatever its association: the rest of the request then works for that
+        one. None when it is deleted, or when its association is inactive."""
 
     @abstractmethod
     async def save_survey(self, survey: Survey) -> Survey:

@@ -1,6 +1,6 @@
 # Quel Talent !
 
-Management app for the association: expense and income proofs, expense reports (PDF + email),
+Management app for associations, each with its own people and data: expense and income proofs, expense reports (PDF + email),
 event budgets, HelloAsso ticket sales, attendee teams, public questionnaires and email campaigns to attendees.
 
 | Part | Stack |
@@ -39,23 +39,25 @@ Without Auth0 settings the backend uses a mock login. Every mock account has the
 
 | Email | Notes |
 |---|---|
-| `admin@quel-talent.local` | Log in first: the first user to log in gets every role. |
-| `tresorier@`, `organisateur@`, `communication@`, `membre@` and `nouveau@quel-talent.local` | No role until an admin grants one (Configuration → Utilisateurs). |
+| `admin@quel-talent.local` | Log in first: the first user to log in becomes superuser. |
+| `tresorier@`, `organisateur@`, `communication@`, `membre@` and `nouveau@quel-talent.local` | Nothing until they open an association's link and one of its admins gives them a role. |
 
-Without HelloAsso settings, ticketing uses demo events `demo-week-end` and `demo-soiree` (orders 1001–1005).
+A new database has no association: create one in *Gérer les associations*, open its link to join it, then appoint yourself
+admin there (see [Add an association](docs/deploy.md#add-an-association)).
+
+Without a HelloAsso account (*Configuration → Association*), ticketing uses demo events `demo-week-end` and `demo-soiree` (orders 1001–1005).
 Associate one of them with an edition in *Gérer un évènement → HelloAsso*. Without SMTP settings, emails
 are written to the backend log.
 
-Email campaigns (*Mailing*, for the communication role) are sent through Brevo. Without `BREVO_API_KEY` they are only written to
-the backend log, and the *Mailing* pages say so. With a key in your `.env`, the attendees really receive them.
+Email campaigns (*Mailing*, for the communication role) are sent through the Brevo account of the association. Without
+one they are only written to the backend log, and the *Mailing* pages say so. With one, the attendees really receive them.
 
-A new database has no event, department or expense type: create them in *Configuration* before submitting an
-expense (see [First login](docs/deploy.md#first-login)).
+A new association has no event or department: create them in *Configuration* before submitting an expense.
 
 ## Run locally (Docker, all-in-one)
 
 ```bash
-cp .env.example .env      # fill in POSTGRES_PASSWORD and SECRET_KEY, and Auth0 or ALLOW_MOCK_LOGIN=true
+cp .env.example .env      # fill in POSTGRES_PASSWORD, SECRET_KEY and ENCRYPTION_KEY, and Auth0 or ALLOW_MOCK_LOGIN=true
 docker compose up --build -d
 ```
 
@@ -89,6 +91,7 @@ cd ../frontend && npm run generate-api
 | `uv run migrate-create "message"` | Autogenerate the next sequential migration (`000N_…`); review it before applying. |
 | `uv run backup out.zip` | Zip a database dump (pg_dump or the SQLite file) and the uploads folder. |
 | `uv run delete-attendees <edition_id>` | Forget staff flags, team assignments and the invite list of an edition. |
+| `uv run make-superuser <email>` | Let someone who already logged in manage the associations and the backups. |
 
 ## Production
 

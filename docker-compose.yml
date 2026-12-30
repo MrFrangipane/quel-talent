@@ -21,6 +21,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-quel_talent}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-quel_talent}
       SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
       ALLOWED_ORIGINS: '["http://localhost","http://localhost:80","http://frontend"]'
       ENVIRONMENT_LABEL: ${ENVIRONMENT_LABEL:-}
       EXPOSE_DOCS: ${EXPOSE_DOCS:-false}
@@ -32,18 +33,11 @@ services:
       AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:-}
       AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-}
       AUTH0_REALM: ${AUTH0_REALM:-Username-Password-Authentication}
-      HELLOASSO_CLIENT_ID: ${HELLOASSO_CLIENT_ID:-}
-      HELLOASSO_CLIENT_SECRET: ${HELLOASSO_CLIENT_SECRET:-}
-      HELLOASSO_ORGANIZATION: ${HELLOASSO_ORGANIZATION:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_SEND_ADDRESS: ${SMTP_SEND_ADDRESS:-}
-      ORGANIZATION_EMAIL_ADDRESS: ${ORGANIZATION_EMAIL_ADDRESS:-}
-      BREVO_API_KEY: ${BREVO_API_KEY:-}
-      MAILING_FROM_EMAIL: ${MAILING_FROM_EMAIL:-noreply@quel-talent.local}
-      MAILING_FROM_NAME: ${MAILING_FROM_NAME:-}
     volumes:
       - uploads:/app/uploads
     depends_on:

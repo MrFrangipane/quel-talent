@@ -4,6 +4,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from app.associations.application.dto.branding_dto import PublicAssociationResponse
 from app.content.application.dto.content_dto import Color, EditionContentRequest
 from app.content.domain.models.content import ContentScope
 from app.mailing.domain.models.campaign import (
@@ -317,6 +318,7 @@ class MailContactsResponse(BaseModel):
 
 # ── Unsubscribe ───────────────────────────────────────────
 class UnsubscribeResponse(BaseModel):
+    association: PublicAssociationResponse
     email_masked: str  # a***@example.org
     unsubscribed: bool  # already, for the page before confirming; true after confirming
 

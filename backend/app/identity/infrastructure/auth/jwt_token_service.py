@@ -13,11 +13,9 @@ class JwtTokenService(TokenService):
         self._secret_key = secret_key
         self._expire_minutes = expire_minutes
 
-    def create_access_token(self, user_id: uuid.UUID, roles: list[str]) -> str:
+    def create_access_token(self, user_id: uuid.UUID) -> str:
         expire = datetime.now(UTC) + timedelta(minutes=self._expire_minutes)
-        return jwt.encode(
-            {"sub": str(user_id), "roles": roles, "exp": expire}, self._secret_key, algorithm=_ALGORITHM
-        )
+        return jwt.encode({"sub": str(user_id), "exp": expire}, self._secret_key, algorithm=_ALGORITHM)
 
     def decode_token(self, token: str) -> uuid.UUID | None:
         try:

@@ -1,7 +1,7 @@
 import { effect, inject, Injectable, signal, TemplateRef } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 
-const APP_NAME = 'Quel Talent !';
+import { BrandingService } from './association/branding.service';
 
 /**
  * What the shell's top bar shows for the current page: its title (set by `app-page-frame`), or a
@@ -10,6 +10,7 @@ const APP_NAME = 'Quel Talent !';
 @Injectable({ providedIn: 'root' })
 export class PageHeaderService {
   private readonly documentTitle = inject(Title);
+  private readonly branding = inject(BrandingService);
 
   readonly title = signal('');
   /** A detail screen's own top bar: replaces the shell's one (navigation, event) while set. */
@@ -18,7 +19,8 @@ export class PageHeaderService {
   constructor() {
     effect(() => {
       const title = this.title();
-      this.documentTitle.setTitle(title ? `${title} · ${APP_NAME}` : APP_NAME);
+      const name = this.branding.name();
+      this.documentTitle.setTitle(title ? `${title} · ${name}` : name);
     });
   }
 }

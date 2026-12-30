@@ -17,7 +17,7 @@ class CreateSurveyCommand:
         self._audience = audience
 
     async def execute(self, body: CreateSurveyRequest) -> SurveyResponse:
-        if await self._repo.find_survey_by_slug(body.slug, include_deleted=True):
+        if await self._repo.is_slug_taken(body.slug):
             raise AlreadyExists("Un questionnaire utilise déjà cet identifiant")
         await _check_edition(self._audience, body.edition_id)
         survey = await self._repo.save_survey(

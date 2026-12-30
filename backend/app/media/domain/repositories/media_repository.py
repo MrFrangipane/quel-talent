@@ -18,7 +18,7 @@ class MediaRepository(ABC):
 
     @abstractmethod
     async def find_file_by_token(self, token: str) -> MediaFile | None:
-        """Return a file by the token of its address."""
+        """Return a file by the token of its public address, whatever its association."""
 
     @abstractmethod
     async def add_file(self, file: MediaFile) -> MediaFile:

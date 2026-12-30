@@ -60,6 +60,11 @@ def backup() -> None:
 def delete_attendees() -> None:
     """Forget staff flags, team assignments and the invite list of an edition:
     `uv run delete-attendees <edition_id>`."""
+    from sqlalchemy import select
+
+    from app.associations.infrastructure.persistence import sqlalchemy_association_orm  # noqa: F401
+    from app.events.infrastructure.persistence.sqlalchemy_event_orm import EditionORM
+    from app.shared.persistence.association_scope import enter_association, every_association
     from app.shared.persistence.sqlalchemy_database import async_session_factory
     from app.ticketing.application.commands.assign_attendees import DeleteAttendeeAssignmentsCommand
     from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
@@ -76,6 +81,13 @@ def delete_attendees() -> None:
     async def run() -> tuple[int, int]:
         edition_id = int(sys.argv[1])
         async with async_session_factory() as session, session.begin():
+            with every_association(session):
+                association_id = await session.scalar(
+                    select(EditionORM.association_id).where(EditionORM.id == edition_id)
+                )
+            if association_id is None:
+                raise SystemExit(f"No edition {edition_id}")
+            enter_association(session, association_id)
             assignments = await DeleteAttendeeAssignmentsCommand(
                 SqlAlchemyAttendeeAssignmentRepository(session)
             ).execute(edition_id)
@@ -84,6 +96,30 @@ def delete_attendees() -> None:
 
     assignments, invitees = asyncio.run(run())
     _logger.info("%s attendee assignments and %s invitees deleted", assignments, invitees)
+
+
+def make_superuser() -> None:
+    """Let someone who already logged in create associations and take backups:
+    `uv run make-superuser someone@example.org`. The first user of a new server already can."""
+    from sqlalchemy import func, select
+
+    from app.identity.infrastructure.persistence.sqlalchemy_user_orm import UserORM
+    from app.shared.persistence.sqlalchemy_database import async_session_factory
+
+    logging.basicConfig(level=logging.INFO)
+    if len(sys.argv) < 2:
+        raise SystemExit("usage: make-superuser <email>")
+    email = sys.argv[1].strip().lower()
+
+    async def run() -> None:
+        async with async_session_factory() as session, session.begin():
+            users = (await session.scalars(select(UserORM).where(func.lower(UserORM.email) == email))).all()
+            if len(users) != 1:  # a password and a Google account can share an email
+                raise SystemExit(f"{len(users)} accounts with this email: exactly one is needed")
+            users[0].is_superuser = True
+
+    asyncio.run(run())
+    _logger.info("%s is now a superuser", email)
 
 
 def export_openapi() -> None:

@@ -3,6 +3,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from app.associations.application.dto.branding_dto import PublicAssociationResponse
+
 QuestionTypeLiteral = Literal["boolean", "checkboxes", "radio", "rank", "select", "text", "textarea"]
 OperatorLiteral = Literal["equals", "not_equals", "contains", "is_true", "is_false"]
 
@@ -90,6 +92,7 @@ class SurveyResponse(BaseModel):
 
 
 class PublicSurveyResponse(BaseModel):
+    association: PublicAssociationResponse
     slug: str
     title: str
     definition: SurveyDefinition

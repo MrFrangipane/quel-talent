@@ -1,11 +1,12 @@
-from app.identity.dependencies import get_identity_provider
 from app.identity.domain.models.permission import Permission
-from app.identity.domain.models.role import Role
 from app.identity.domain.models.user import User
-from app.identity.domain.services.identity_provider import IdpRole
-from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD, MockIdentityProvider
-from app.main import app
-from tests.conftest import ADMIN, MEMBER, NEWCOMER, login
+from tests.conftest import ADMIN, JOIN_SECRET, MEMBER, NEWCOMER, SLUG, join, login
+
+
+async def _membership(client, headers) -> dict | None:
+    """What the user is told of the association of the tests, None when they may not open it."""
+    me = (await client.get("/api/v1/auth/me", headers=headers)).json()
+    return next((association for association in me["associations"] if association["slug"] == SLUG), None)
 
 
 async def test_login_rejects_wrong_password(client):
@@ -13,12 +14,15 @@ async def test_login_rejects_wrong_password(client):
     assert response.status_code == 401
 
 
-async def test_first_user_becomes_admin_and_next_users_wait_for_roles(client, admin):
-    me = (await client.get("/api/v1/auth/me", headers=admin)).json()
-    assert set(me["roles"]) == set(Role)
+async def test_first_user_is_a_superuser_and_next_users_wait_for_roles(client):
+    first = await login(client, ADMIN)
+    me = (await client.get("/api/v1/auth/me", headers=first)).json()
+    assert me["is_superuser"] is True and me["associations"] == []
+    assert (await client.get("/api/v1/events", headers=first)).status_code == 403  # sees no data
 
-    newcomer = await login(client, NEWCOMER)
-    assert (await client.get("/api/v1/auth/me", headers=newcomer)).json()["roles"] == []
+    newcomer = await join(client, NEWCOMER)
+    assert (await client.get("/api/v1/auth/me", headers=newcomer)).json()["is_superuser"] is False
+    assert (await _membership(client, newcomer))["roles"] == []
     assert (await client.get("/api/v1/events", headers=newcomer)).status_code == 403
 
 
@@ -53,15 +57,16 @@ async def test_deactivated_user_is_refused(client, admin, member):
     target = next(u for u in users if "membre" in u["email"])
     body = {"name": "Mona", "surname": "Membre", "roles": ["staff"], "is_active": False}
     assert (await client.put(f"/api/v1/users/{target['id']}", headers=admin, json=body)).status_code == 200
-    assert (await client.get("/api/v1/auth/me", headers=member)).status_code == 401
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": target["email"], "password": DEV_PASSWORD}
-    )
-    assert response.status_code == 403
+    # They keep their account, for their other associations, but this one is closed to them.
+    member = await login(client, MEMBER)
+    assert await _membership(client, member) is None
+    assert (await client.get("/api/v1/events", headers=member)).status_code == 403
+    # The link does not let them in again.
+    assert (await client.post(f"/api/v1/join/{JOIN_SECRET}", headers=member)).status_code == 403
 
 
 async def test_test_email_goes_to_users_with_roles(client, admin, member, email_sender):
-    await login(client, NEWCOMER)  # no role: no email
+    await join(client, NEWCOMER)  # no role: no email
     response = await client.post("/api/v1/users/test-email", headers=admin)
     assert response.status_code == 200
     assert sorted(response.json()["recipients"]) == sorted([ADMIN, "membre@quel-talent.local"])
@@ -85,7 +90,7 @@ async def test_google_sign_in_with_mock_provider(client, admin):
     headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
     assert me["email"] == "gaby@gmail.test"
-    assert me["roles"] == []  # not the first user: waits for an admin
+    assert me["is_superuser"] is False and me["associations"] == []  # must join one first
 
 
 async def test_google_sign_in_rejects_bad_code_and_foreign_redirect(client):
@@ -97,29 +102,11 @@ async def test_google_sign_in_rejects_bad_code_and_foreign_redirect(client):
     assert response.status_code == 400
 
 
-async def test_legacy_idp_roles_are_copied_once_at_first_login(client, admin):
-    provider = MockIdentityProvider()
-    legacy = [IdpRole("rol_1", "Staff"), IdpRole("rol_2", "Accountant"), IdpRole("rol_3", "Bar")]
-    provider.legacy_roles["mock|membre"] = list(legacy)
-    app.dependency_overrides[get_identity_provider] = lambda: provider
-
-    member = await login(client, MEMBER)
-    me = (await client.get("/api/v1/auth/me", headers=member)).json()
-    assert set(me["roles"]) == {"staff", "accountant"}  # unknown "Bar" ignored
-    assert provider.legacy_roles["mock|membre"] == legacy  # the IdP is left untouched
-
-    # From then on roles live in the database: a revoked role does not come back from the IdP.
-    body = {"name": "Mona", "surname": "Membre", "roles": ["staff"], "is_active": True}
-    assert (await client.put(f"/api/v1/users/{me['id']}", headers=admin, json=body)).status_code == 200
-    member = await login(client, MEMBER)
-    assert (await client.get("/api/v1/auth/me", headers=member)).json()["roles"] == ["staff"]
-
-
 async def test_the_api_tells_users_what_they_may_do(client, admin, member, treasurer):
     async def permissions(headers) -> set[str]:
-        return set((await client.get("/api/v1/auth/me", headers=headers)).json()["permissions"])
+        return set((await _membership(client, headers))["permissions"])
 
-    assert await permissions(await login(client, "nouveau@quel-talent.local")) == set()
+    assert await permissions(await join(client, NEWCOMER)) == set()
     assert "submit_expenses" in await permissions(member)
     assert "review_expenses" not in await permissions(member)
     assert {"submit_expenses", "review_expenses"} <= await permissions(treasurer)  # those of both roles
@@ -128,7 +115,7 @@ async def test_the_api_tells_users_what_they_may_do(client, admin, member, treas
 
 
 async def test_members_only_see_the_names_of_the_others(client, admin, member):
-    await login(client, NEWCOMER)  # has no name yet: its email must not show instead
+    await join(client, NEWCOMER)  # has no name yet: its email must not show instead
 
     assert (await client.get("/api/v1/users", headers=member)).status_code == 403
     names = (await client.get("/api/v1/users/names", headers=member)).json()

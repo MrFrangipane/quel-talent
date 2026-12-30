@@ -44,7 +44,7 @@ const ROLE_HINTS: Record<Role, string> = {
     'Éditions, participants, équipes, questionnaires, contenu et responsables de pôle',
   [Role.Communication]: "Invités, envois et modèles d'emails, contenu et équipes",
   [Role.Accountant]: 'Dépenses, recettes, budgets et ventes ; et tout ce que fait un organisateur',
-  [Role.Admin]: 'Tout, dont les utilisateurs et la configuration',
+  [Role.Admin]: 'Tout dans cette association, dont ses utilisateurs et sa configuration',
 };
 
 @Component({

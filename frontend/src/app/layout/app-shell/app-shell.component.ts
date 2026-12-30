@@ -21,6 +21,12 @@ import { filter, map } from 'rxjs';
 
 import { APP_VERSION } from '../../../environments/version';
 import { EditionResponse } from '../../core/api/api-client';
+import {
+  ASSOCIATION_SLUG,
+  associationPath,
+  leaveTo,
+} from '../../core/association/association-path';
+import { BrandingService } from '../../core/association/branding.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentEditionStore } from '../../core/current-edition.store';
 import { MAIN_TOAST } from '../../core/messages.service';
@@ -65,6 +71,7 @@ export class AppShellComponent {
   readonly mainToast = MAIN_TOAST;
 
   readonly authService = inject(AuthService);
+  readonly branding = inject(BrandingService);
   readonly layout = inject(LayoutService);
   readonly current = inject(CurrentEditionStore);
   readonly header = inject(PageHeaderService);
@@ -109,10 +116,33 @@ export class AppShellComponent {
     ).toUpperCase();
   });
 
+  /** The others the user is a member of: opening one loads the app again, with its data only. */
+  private readonly otherAssociations = computed<MenuItem[]>(() =>
+    (this.authService.currentUser()?.associations ?? [])
+      .filter((item) => item.slug !== ASSOCIATION_SLUG)
+      .map((item) => ({
+        label: item.name,
+        icon: 'pi pi-arrow-right-arrow-left',
+        command: () => leaveTo(associationPath(item.slug)),
+      })),
+  );
+
   readonly userMenu = computed<MenuItem[]>(() => [
+    ...(this.otherAssociations().length
+      ? [{ label: "Changer d'association", items: this.otherAssociations() }]
+      : []),
     {
       label: this.userLabel(),
       items: [
+        ...(this.authService.currentUser()?.is_superuser
+          ? [
+              {
+                label: 'Gérer les associations',
+                icon: 'pi pi-building',
+                command: () => leaveTo('/associations'),
+              },
+            ]
+          : []),
         { label: 'Déconnexion', icon: 'pi pi-sign-out', command: () => this.authService.logout() },
         { separator: true },
         // Lets users tell which release they run (e.g. when reporting a problem).

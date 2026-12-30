@@ -1,13 +1,18 @@
+from collections.abc import AsyncIterator, Collection
+from contextlib import asynccontextmanager
 from datetime import timedelta
+from typing import Any
 
-from sqlalchemy import and_, exists, select, update
+from sqlalchemy import and_, case, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.mailing.domain.models.campaign import CampaignStatus, Delivery, DeliveryStatus
-from app.mailing.domain.repositories.delivery_queue import DeliveryQueue
+from app.associations.infrastructure.persistence.sqlalchemy_association_orm import AssociationORM
+from app.mailing.domain.models.campaign import CampaignStatus, DeliveryStatus
+from app.mailing.domain.repositories.delivery_queue import ClaimedDelivery, DeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository import delivery_from_orm
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
 from app.shared.domain.clock import utc_now
+from app.shared.persistence.association_scope import every_association
 
 _CANDIDATES = 5  # queued emails tried per claim, in case other processes take the first ones
 _OPEN_CAMPAIGN = MailCampaignORM.status.in_([CampaignStatus.QUEUED.value, CampaignStatus.SENDING.value])
@@ -21,12 +26,18 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]):
         self._session_factory = session_factory
 
+    @asynccontextmanager
+    async def _transaction(self) -> AsyncIterator[AsyncSession]:
+        async with self._session_factory() as session, session.begin():
+            with every_association(session):
+                yield session
+
     async def release_stale_claims(self, older_than: timedelta, max_attempts: int) -> int:
         stale = and_(
             MailDeliveryORM.status == DeliveryStatus.SENDING.value,
             MailDeliveryORM.claimed_at < utc_now() - older_than,
         )
-        async with self._session_factory() as session, session.begin():
+        async with self._transaction() as session:
             failed = await session.execute(
                 update(MailDeliveryORM)
                 .where(stale, MailDeliveryORM.attempts >= max_attempts)
@@ -39,13 +50,25 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
             )
         return failed.rowcount + requeued.rowcount
 
-    async def claim_next(self) -> Delivery | None:
-        async with self._session_factory() as session, session.begin():
+    async def claim_next(
+        self, last_association_id: int = 0, paused: Collection[int] = ()
+    ) -> ClaimedDelivery | None:
+        async with self._transaction() as session:
             candidates = await session.execute(
                 select(MailDeliveryORM.id, MailDeliveryORM.campaign_id)
                 .join(MailCampaignORM, MailCampaignORM.id == MailDeliveryORM.campaign_id)
-                .where(MailDeliveryORM.status == DeliveryStatus.QUEUED.value, _OPEN_CAMPAIGN)
-                .order_by(MailDeliveryORM.id)
+                .join(AssociationORM, AssociationORM.id == MailDeliveryORM.association_id)
+                .where(
+                    MailDeliveryORM.status == DeliveryStatus.QUEUED.value,
+                    _OPEN_CAMPAIGN,
+                    AssociationORM.is_active.is_(True),
+                    MailDeliveryORM.association_id.not_in(paused),
+                )
+                .order_by(
+                    case((MailDeliveryORM.association_id > last_association_id, 0), else_=1),
+                    MailDeliveryORM.association_id,
+                    MailDeliveryORM.id,
+                )
                 .limit(_CANDIDATES)
             )
             for delivery_id, campaign_id in candidates.all():
@@ -72,11 +95,11 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
                     .values(status=CampaignStatus.SENDING.value)
                 )
                 orm = await session.get(MailDeliveryORM, delivery_id, populate_existing=True)
-                return delivery_from_orm(orm, with_content=True)
+                return ClaimedDelivery(orm.association_id, delivery_from_orm(orm, with_content=True))
         return None
 
     async def mark_sent(self, delivery_id: int) -> None:
-        async with self._session_factory() as session, session.begin():
+        async with self._transaction() as session:
             await session.execute(
                 update(MailDeliveryORM)
                 .where(MailDeliveryORM.id == delivery_id)
@@ -84,27 +107,35 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
             )
 
     async def mark_failed(self, delivery_id: int, error: str, retry: bool) -> None:
-        async with self._session_factory() as session, session.begin():
-            if retry:
-                cancelled = (
-                    await session.scalar(
-                        select(MailCampaignORM.status)
-                        .join(MailDeliveryORM, MailDeliveryORM.campaign_id == MailCampaignORM.id)
-                        .where(MailDeliveryORM.id == delivery_id)
-                    )
-                    == CampaignStatus.CANCELLED.value
+        async with self._transaction() as session:
+            await self._leave(session, delivery_id, error, retry)
+
+    async def put_back(self, delivery_id: int, error: str) -> None:
+        async with self._transaction() as session:
+            await self._leave(session, delivery_id, error, retry=True, attempts=MailDeliveryORM.attempts - 1)
+
+    @staticmethod
+    async def _leave(session: AsyncSession, delivery_id: int, error: str, retry: bool, **values: Any) -> None:
+        if retry:
+            cancelled = (
+                await session.scalar(
+                    select(MailCampaignORM.status)
+                    .join(MailDeliveryORM, MailDeliveryORM.campaign_id == MailCampaignORM.id)
+                    .where(MailDeliveryORM.id == delivery_id)
                 )
-                retry = not cancelled
-            status = DeliveryStatus.QUEUED if retry else DeliveryStatus.FAILED
-            await session.execute(
-                update(MailDeliveryORM)
-                .where(MailDeliveryORM.id == delivery_id)
-                .values(status=status.value, error=error[:2000], claimed_at=None)
+                == CampaignStatus.CANCELLED.value
             )
+            retry = not cancelled
+        status = DeliveryStatus.QUEUED if retry else DeliveryStatus.FAILED
+        await session.execute(
+            update(MailDeliveryORM)
+            .where(MailDeliveryORM.id == delivery_id)
+            .values(status=status.value, error=error[:2000], claimed_at=None, **values)
+        )
 
     async def complete_finished_campaigns(self) -> int:
         nothing_left = ~exists().where(MailDeliveryORM.campaign_id == MailCampaignORM.id, _IN_PROGRESS)
-        async with self._session_factory() as session, session.begin():
+        async with self._transaction() as session:
             result = await session.execute(
                 update(MailCampaignORM)
                 .where(_OPEN_CAMPAIGN, nothing_left)

@@ -8,10 +8,11 @@ _logger = logging.getLogger(__name__)
 
 
 class ImportLegacyBackupCommand:
-    """Replace the application's data with a backup of the legacy app.
+    """Replace the data of one association with a backup of the legacy app.
 
     Every event, edition, department, budget, type, proof, expense report, team, attendee and
-    survey is deleted, then the backup's rows are inserted with their ids. Users are kept: the legacy
+    survey of the association is deleted, then the backup's rows are inserted, with their ids unless another
+    association has some of them. Users are kept: the legacy
     app's users are matched by IdP subject, and created when missing. Proof states are kept too.
     Upload folders are copied next to the existing ones.
 
@@ -43,7 +44,11 @@ class ImportLegacyBackupCommand:
         rows = map_legacy_tables(
             tables, users.user_ids, await self._store.proof_state_ids_by_name(), report_files
         )
-        await self._store.replace_all(rows)
+        if "expense_reports" in await self._store.replace_all(rows):
+            warnings.append(
+                "Les notes de frais ont reçu de nouveaux numéros, car une autre association a déjà les "
+                "leurs : leurs PDF gardent les anciens"
+            )
 
         missing_reports = len(rows["expense_reports"]) - sum(
             1 for row in rows["expense_reports"] if row["pdf_filename"]

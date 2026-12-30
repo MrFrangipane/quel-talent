@@ -6,6 +6,6 @@ import { AuthService } from '../auth/auth.service';
 export const guestGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   return authService.isAuthenticated() && authService.currentUser()
-    ? inject(Router).parseUrl(authService.getDefaultRoute())
+    ? inject(Router).parseUrl('/')
     : true;
 };

@@ -5,9 +5,10 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from app.config import settings
 
 # Import EVERY ORM module so Base.metadata is complete.
+from app.associations.infrastructure.persistence import sqlalchemy_association_orm  # noqa: F401
+from app.config import settings
 from app.content.infrastructure.persistence import sqlalchemy_content_orm  # noqa: F401
 from app.departments.infrastructure.persistence import sqlalchemy_department_orm  # noqa: F401
 from app.events.infrastructure.persistence import sqlalchemy_event_orm  # noqa: F401

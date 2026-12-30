@@ -4,20 +4,23 @@ import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
 
 import { PublicUnsubscribeClient, UnsubscribeResponse } from '../../core/api/api-client';
+import { BrandingService } from '../../core/association/branding.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
+import { PublicBrandComponent } from '../../shared/components/public-brand.component';
 
 /** The page an email's "Ne plus recevoir ces emails" link opens: no account, one button. */
 @Component({
   selector: 'app-unsubscribe',
-  imports: [ButtonModule, CardModule, LoadStateComponent, MessageModule],
+  imports: [ButtonModule, CardModule, LoadStateComponent, MessageModule, PublicBrandComponent],
   template: `
     <div class="unsubscribe-page">
       <p-card [style]="{ width: '100%', maxWidth: '32rem' }">
         <div class="flex flex-column align-items-center gap-3 text-center">
-          <img src="logo.png" alt="" style="height: 5rem" />
-          <h1 class="text-primary text-2xl font-bold m-0">Quel Talent !</h1>
+          @if (state()) {
+            <app-public-brand />
+          }
 
           <app-load-state
             class="flex flex-column align-items-center gap-3 w-full"
@@ -32,11 +35,12 @@ import { LoadStateComponent } from '../../shared/components/load-state.component
               @if (state(); as state) {
                 @if (state.unsubscribed) {
                   <p-message severity="success" styleClass="w-full">
-                    C'est fait : {{ state.email_masked }} ne recevra plus nos emails.
+                    C'est fait : {{ state.email_masked }} ne recevra plus les emails de «
+                    {{ state.association.name }} ».
                   </p-message>
                 } @else {
                   <p class="m-0">
-                    Ne plus recevoir les emails de Quel Talent ! à
+                    Ne plus recevoir les emails de « {{ state.association.name }} » à
                     <strong>{{ state.email_masked }}</strong> ?
                   </p>
                   <p-button
@@ -65,6 +69,7 @@ import { LoadStateComponent } from '../../shared/components/load-state.component
   `,
 })
 export class UnsubscribeComponent implements OnInit {
+  private readonly branding = inject(BrandingService);
   private readonly client = inject(PublicUnsubscribeClient);
 
   /** Route parameter (component input binding). */
@@ -81,7 +86,10 @@ export class UnsubscribeComponent implements OnInit {
   }
 
   load(): void {
-    this.loadState.run(this.client.get_unsubscribe(this.token()), (state) => this.state.set(state));
+    this.loadState.run(this.client.get_unsubscribe(this.token()), (state) => {
+      this.branding.apply(state.association);
+      this.state.set(state);
+    });
   }
 
   confirm(): void {

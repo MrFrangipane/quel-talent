@@ -144,7 +144,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
+                  "$ref": "#/components/schemas/MeResponse"
                 }
               }
             }
@@ -178,7 +178,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
+                  "$ref": "#/components/schemas/MeResponse"
                 }
               }
             }
@@ -344,6 +344,602 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/admin/associations": {
+      "get": {
+        "tags": [
+          "Associations"
+        ],
+        "summary": "Get Associations",
+        "operationId": "get_associations",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssociationResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Associations"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Associations"
+        ],
+        "summary": "Create Association",
+        "operationId": "create_association",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssociationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/associations/{association_id}": {
+      "put": {
+        "tags": [
+          "Associations"
+        ],
+        "summary": "Update Association",
+        "operationId": "update_association",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "association_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Association Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAssociationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/associations/{association_id}/members": {
+      "get": {
+        "tags": [
+          "Associations"
+        ],
+        "summary": "Get Members",
+        "description": "Names and emails only, to appoint admins.",
+        "operationId": "get_association_members",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "association_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Association Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssociationMemberResponse"
+                  },
+                  "title": "Response Get Association Members"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/associations/{association_id}/admins/{user_id}": {
+      "put": {
+        "tags": [
+          "Associations"
+        ],
+        "summary": "Appoint Admin",
+        "operationId": "appoint_association_admin",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "association_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Association Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/association/join-link": {
+      "get": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Get Join Link",
+        "operationId": "get_join_link",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinLinkResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/association/join-link/replace": {
+      "post": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Replace Join Link",
+        "operationId": "replace_join_link",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinLinkResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/association/service-accounts": {
+      "get": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Get Service Accounts",
+        "operationId": "get_service_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Save Service Accounts",
+        "operationId": "save_service_accounts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceAccountsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/association/branding": {
+      "get": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Get Branding",
+        "operationId": "get_branding",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/association/branding/color": {
+      "put": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Save Color",
+        "operationId": "save_association_color",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/association/branding/logo": {
+      "put": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Save Logo",
+        "operationId": "save_association_logo",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "application/octet-stream",
+                    "title": "File"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "title": "Body_save_association_logo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Association"
+        ],
+        "summary": "Remove Logo",
+        "operationId": "remove_association_logo",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/join/{secret}": {
+      "get": {
+        "tags": [
+          "Join"
+        ],
+        "summary": "Get Join Preview",
+        "operationId": "get_join_preview",
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAssociationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Join"
+        ],
+        "summary": "Join Association",
+        "operationId": "join_association",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinedAssociationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/events": {
@@ -6182,15 +6778,32 @@
         }
       }
     },
-    "/api/v1/admin/legacy-import": {
+    "/api/v1/admin/associations/{association_id}/legacy-import": {
       "post": {
         "tags": [
           "LegacyImport"
         ],
         "summary": "Import Legacy Backup",
-        "description": "Replace every event, proof, report, team and survey with those of a legacy app backup (zip with\n`database.sql` and `uploads.zip`). Users and proof states are kept. All or nothing.",
+        "description": "Replace every event, proof, report, team and survey of the association with those of a legacy\napp backup (zip with `database.sql` and `uploads.zip`). Users, proof states and the other\nassociations are kept. All or nothing.",
         "operationId": "import_legacy_backup",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "association_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Association Id"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -6210,8 +6823,7 @@
                 "title": "Body_import_legacy_backup"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -6234,12 +6846,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/admin/backup/link": {
@@ -6248,7 +6855,7 @@
           "Maintenance"
         ],
         "summary": "Create Backup Link",
-        "description": "A download link for a full backup, valid for two minutes: the browser follows it itself, so\nthe file goes straight to disk instead of through the page's memory.",
+        "description": "A download link for a full backup, of every association, valid for two minutes: the browser follows\nit itself, so the file goes straight to disk instead of through the page's memory.",
         "operationId": "create_backup_link",
         "responses": {
           "200": {
@@ -8025,6 +8632,70 @@
         ],
         "title": "AssignmentResponse"
       },
+      "AssociationMemberResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "is_admin"
+        ],
+        "title": "AssociationMemberResponse",
+        "description": "All a superuser sees of the members."
+      },
+      "AssociationResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "join_secret": {
+            "type": "string",
+            "title": "Join Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "is_active",
+          "join_secret"
+        ],
+        "title": "AssociationResponse",
+        "description": "For superusers."
+      },
       "AttendeeAnswersRequest": {
         "properties": {
           "order_id": {
@@ -8176,6 +8847,35 @@
         ],
         "title": "BackupLinkResponse"
       },
+      "BrandingResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "logo_url": {
+            "type": "string",
+            "title": "Logo Url"
+          },
+          "has_own_logo": {
+            "type": "boolean",
+            "title": "Has Own Logo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "color",
+          "logo_url",
+          "has_own_logo"
+        ],
+        "title": "BrandingResponse",
+        "description": "How the pages and emails of an association look."
+      },
       "BudgetItemResponse": {
         "properties": {
           "date": {
@@ -8288,6 +8988,20 @@
         ],
         "title": "CodeLoginRequest"
       },
+      "ColorRequest": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "pattern": "^(#[0-9a-fA-F]{6})?$",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "color"
+        ],
+        "title": "ColorRequest"
+      },
       "ContactState": {
         "type": "string",
         "enum": [
@@ -8386,6 +9100,29 @@
           "team"
         ],
         "title": "ContentScope"
+      },
+      "CreateAssociationRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "title": "CreateAssociationRequest"
       },
       "CreateEditionRequest": {
         "properties": {
@@ -9850,6 +10587,32 @@
         ],
         "title": "InviteesResponse"
       },
+      "JoinLinkResponse": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "JoinLinkResponse"
+      },
+      "JoinedAssociationResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "title": "JoinedAssociationResponse"
+      },
       "LegacyImportResponse": {
         "properties": {
           "legacy_commit": {
@@ -11024,6 +11787,53 @@
         ],
         "title": "MailVariableResponse"
       },
+      "MeResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "surname": {
+            "type": "string",
+            "title": "Surname"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_superuser": {
+            "type": "boolean",
+            "title": "Is Superuser"
+          },
+          "associations": {
+            "items": {
+              "$ref": "#/components/schemas/MyAssociationResponse"
+            },
+            "type": "array",
+            "title": "Associations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "name",
+          "surname",
+          "display_name",
+          "is_superuser",
+          "associations"
+        ],
+        "title": "MeResponse"
+      },
       "MediaFileResponse": {
         "properties": {
           "id": {
@@ -11414,6 +12224,50 @@
         ],
         "title": "MissionTemplateLineDto"
       },
+      "MyAssociationResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "logo_url": {
+            "type": "string",
+            "title": "Logo Url"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "color",
+          "logo_url",
+          "roles",
+          "permissions"
+        ],
+        "title": "MyAssociationResponse"
+      },
       "MyMissionResponse": {
         "properties": {
           "id": {
@@ -11684,10 +12538,10 @@
           "read_users",
           "manage_users",
           "manage_configuration",
-          "manage_data"
+          "manage_association"
         ],
         "title": "Permission",
-        "description": "What a user may do. Routes and pages check permissions, never roles: what each role may do is\ndecided in `ROLE_PERMISSIONS` alone."
+        "description": "What a user may do in an association. Routes and pages check permissions, never roles: what each\nrole may do is decided in `ROLE_PERMISSIONS` alone."
       },
       "PlanningMemberResponse": {
         "properties": {
@@ -11873,8 +12727,35 @@
         ],
         "title": "ProofStateResponse"
       },
+      "PublicAssociationResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "logo_url": {
+            "type": "string",
+            "title": "Logo Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "color",
+          "logo_url"
+        ],
+        "title": "PublicAssociationResponse",
+        "description": "What the pages without an account show of the association they are about."
+      },
       "PublicSurveyResponse": {
         "properties": {
+          "association": {
+            "$ref": "#/components/schemas/PublicAssociationResponse"
+          },
           "slug": {
             "type": "string",
             "title": "Slug"
@@ -11893,6 +12774,7 @@
         },
         "type": "object",
         "required": [
+          "association",
           "slug",
           "title",
           "definition",
@@ -12105,6 +12987,16 @@
         ],
         "title": "SeasonResponse"
       },
+      "SecretState": {
+        "type": "string",
+        "enum": [
+          "missing",
+          "saved",
+          "unreadable"
+        ],
+        "title": "SecretState",
+        "description": "All that is ever shown of a saved secret."
+      },
       "SendTestMailRequest": {
         "properties": {
           "template_id": {
@@ -12146,6 +13038,99 @@
           "subject"
         ],
         "title": "SendTestMailResponse"
+      },
+      "ServiceAccountsRequest": {
+        "properties": {
+          "treasurer_email": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^\\s*([^@\\s]+@[^@\\s]+\\.[^@\\s]+)?\\s*$",
+            "title": "Treasurer Email",
+            "default": ""
+          },
+          "helloasso_organization": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^\\s*[A-Za-z0-9_-]*\\s*$",
+            "title": "Helloasso Organization",
+            "default": ""
+          },
+          "helloasso_client_id": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Helloasso Client Id",
+            "default": ""
+          },
+          "helloasso_client_secret": {
+            "title": "Helloasso Client Secret",
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "brevo_api_key": {
+            "title": "Brevo Api Key",
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "mail_from_email": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^\\s*([^@\\s]+@[^@\\s]+\\.[^@\\s]+)?\\s*$",
+            "title": "Mail From Email",
+            "default": ""
+          },
+          "mail_from_name": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Mail From Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ServiceAccountsRequest"
+      },
+      "ServiceAccountsResponse": {
+        "properties": {
+          "treasurer_email": {
+            "type": "string",
+            "title": "Treasurer Email"
+          },
+          "helloasso_organization": {
+            "type": "string",
+            "title": "Helloasso Organization"
+          },
+          "helloasso_client_id": {
+            "type": "string",
+            "title": "Helloasso Client Id"
+          },
+          "helloasso_client_secret": {
+            "$ref": "#/components/schemas/SecretState"
+          },
+          "brevo_api_key": {
+            "$ref": "#/components/schemas/SecretState"
+          },
+          "mail_from_email": {
+            "type": "string",
+            "title": "Mail From Email"
+          },
+          "mail_from_name": {
+            "type": "string",
+            "title": "Mail From Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "treasurer_email",
+          "helloasso_organization",
+          "helloasso_client_id",
+          "helloasso_client_secret",
+          "brevo_api_key",
+          "mail_from_email",
+          "mail_from_name"
+        ],
+        "title": "ServiceAccountsResponse",
+        "description": "Never the secrets themselves."
       },
       "StaffFilter": {
         "type": "string",
@@ -13042,6 +14027,9 @@
       },
       "UnsubscribeResponse": {
         "properties": {
+          "association": {
+            "$ref": "#/components/schemas/PublicAssociationResponse"
+          },
           "email_masked": {
             "type": "string",
             "title": "Email Masked"
@@ -13053,10 +14041,31 @@
         },
         "type": "object",
         "required": [
+          "association",
           "email_masked",
           "unsubscribed"
         ],
         "title": "UnsubscribeResponse"
+      },
+      "UpdateAssociationRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "is_active"
+        ],
+        "title": "UpdateAssociationRequest"
       },
       "UpdateEditionRequest": {
         "properties": {
@@ -13357,7 +14366,8 @@
           "permissions",
           "is_active"
         ],
-        "title": "UserResponse"
+        "title": "UserResponse",
+        "description": "A member of the association."
       },
       "ValidationError": {
         "properties": {

@@ -9,6 +9,7 @@ from app.finance.domain.models.expense_report import (
     ExpenseReport,
     ExpenseReportDocument,
     ExpenseReportLine,
+    Letterhead,
     Member,
     proofs_to_reimburse,
     total_amount,
@@ -47,6 +48,7 @@ class GenerateExpenseReportCommand:
         storage: DocumentStorage,
         pdf_renderer: ExpenseReportRenderer,
         mailer: ExpenseReportMailer,
+        letterhead: Letterhead,
         unit_of_work: UnitOfWork,
     ):
         self._proof_repo = proof_repo
@@ -57,6 +59,7 @@ class GenerateExpenseReportCommand:
         self._storage = storage
         self._pdf_renderer = pdf_renderer
         self._mailer = mailer
+        self._letterhead = letterhead
         self._unit_of_work = unit_of_work
 
     async def execute(
@@ -148,5 +151,5 @@ class GenerateExpenseReportCommand:
             event_name=label.event_name,
             edition_name=label.edition_name,
             lines=lines,
-            logo=await self._storage.read_logo(),
+            letterhead=self._letterhead,
         )

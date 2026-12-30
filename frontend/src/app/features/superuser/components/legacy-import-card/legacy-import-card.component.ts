@@ -1,19 +1,20 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
-import { Component, computed, inject, output, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
+import { SelectModule } from 'primeng/select';
 
 import { environment } from '../../../../../environments/environment';
-import { ILegacyImportResponse } from '../../../../core/api/api-client';
+import { AssociationResponse, ILegacyImportResponse } from '../../../../core/api/api-client';
 import { Messages } from '../../../../core/messages.service';
 import { askConfirmation } from '../../../../core/utils/confirm';
-import { CurrentEditionStore } from '../../../../core/current-edition.store';
-import { ReferenceDataStore } from '../../../../core/reference-data.store';
+import { currentEditionKey } from '../../../../core/current-edition.store';
 import { LegacyImportReportComponent } from './legacy-import-report.component';
 
 /** The endpoint is called with HttpClient rather than the generated `LegacyImportClient`, which
@@ -26,8 +27,10 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
   selector: 'app-legacy-import-card',
   imports: [
     DecimalPipe,
+    FormsModule,
     ButtonModule,
     CardModule,
+    SelectModule,
     FileUploadModule,
     MessageModule,
     ProgressBarModule,
@@ -44,13 +47,11 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
 })
 export class LegacyImportCardComponent {
   private readonly http = inject(HttpClient);
-  private readonly store = inject(ReferenceDataStore);
-  private readonly currentEdition = inject(CurrentEditionStore);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messages = inject(Messages);
 
-  /** Emitted once the backup replaced the data, for the other cards to reload it. */
-  readonly imported = output<void>();
+  readonly associations = input.required<AssociationResponse[]>();
+  readonly target = signal<AssociationResponse | null>(null);
 
   readonly maxFileSize = 4 * 1024 * 1024 * 1024; // matches nginx's client_max_body_size
   readonly fileUpload = viewChild<FileUpload>('fileUpload');
@@ -69,19 +70,20 @@ export class LegacyImportCardComponent {
 
   confirmImport(): void {
     const file = this.file();
-    if (!file) return;
+    const target = this.target();
+    if (!file || !target) return;
     askConfirmation(this.confirmationService, {
       header: 'Remplacer les données ?',
       message:
-        `Toutes les données comptables et évènementielles actuelles seront remplacées par celles de ` +
-        `« ${file.name} ». Cette opération est irréversible.`,
+        `Toutes les données comptables et évènementielles actuelles de « ${target.name} » seront ` +
+        `remplacées par celles de « ${file.name} ». Cette opération est irréversible.`,
       danger: true,
       acceptLabel: 'Remplacer',
-      accept: () => this.upload(file),
+      accept: () => this.upload(file, target),
     });
   }
 
-  private upload(file: File): void {
+  private upload(file: File, target: AssociationResponse): void {
     const body = new FormData();
     body.append('file', file, file.name);
     this.result.set(null);
@@ -89,10 +91,11 @@ export class LegacyImportCardComponent {
     this.uploadedMb.set(0);
     this.step.set('uploading');
     this.http
-      .post<LegacyImportResponse>(`${environment.apiUrl}/api/v1/admin/legacy-import`, body, {
-        reportProgress: true,
-        observe: 'events',
-      })
+      .post<LegacyImportResponse>(
+        `${environment.apiUrl}/api/v1/admin/associations/${target.id}/legacy-import`,
+        body,
+        { reportProgress: true, observe: 'events' },
+      )
       .subscribe({
         next: (event) => {
           if (event.type === HttpEventType.UploadProgress) {
@@ -100,7 +103,7 @@ export class LegacyImportCardComponent {
             this.progress.set(event.total ? Math.round((100 * event.loaded) / event.total) : 0);
             if (event.total && event.loaded >= event.total) this.step.set('processing');
           } else if (event instanceof HttpResponse && event.body) {
-            this.done(event.body);
+            this.done(event.body, target);
           }
         },
         error: (error: unknown) => {
@@ -110,15 +113,13 @@ export class LegacyImportCardComponent {
       });
   }
 
-  private done(report: LegacyImportResponse): void {
+  private done(report: LegacyImportResponse, target: AssociationResponse): void {
     this.step.set('done');
     this.result.set(report);
     this.file.set(null);
     this.fileUpload()?.clear();
-    // Legacy ids are kept: the stored selection would now point to another (or no) edition.
-    this.currentEdition.clear();
-    this.store.refresh();
-    this.imported.emit();
+    // The edition chosen there would now be another one, or none.
+    localStorage.removeItem(currentEditionKey(target.slug));
     this.messages.success('Sauvegarde importée');
   }
 }
@@ -126,7 +127,7 @@ export class LegacyImportCardComponent {
 function importErrorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return 'Une erreur est survenue';
   if (typeof error.error?.detail === 'string') return error.error.detail;
-  if (error.status === 403) return 'Réservé aux administrateurs';
+  if (error.status === 403) return 'Réservé aux super-administrateurs';
   if (error.status === 413) return 'Fichier trop volumineux pour le serveur';
   if (error.status === 0) return 'Le serveur ne répond pas (connexion interrompue ?)';
   return `Erreur ${error.status}`;

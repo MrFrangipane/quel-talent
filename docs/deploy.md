@@ -2,6 +2,7 @@
 
 - [Install on a server](#install-on-a-server)
 - [First login](#first-login)
+- [Add an association](#add-an-association)
 - [Update and roll back](#update-and-roll-back)
 - [Release a new version](#release-a-new-version) (maintainers)
 
@@ -22,12 +23,13 @@ You need Docker, a domain name pointing to the server, a reverse proxy for HTTPS
 
    | Setting | Value |
    |---|---|
-   | `POSTGRES_PASSWORD`, `SECRET_KEY` | One `openssl rand -hex 32` for each |
+   | `POSTGRES_PASSWORD`, `SECRET_KEY`, `ENCRYPTION_KEY` | One `openssl rand -hex 32` for each. Keep a copy of `ENCRYPTION_KEY` apart from the backups: it encrypts the HelloAsso and Brevo accounts of the associations |
    | `AUTH0_…` | From the Auth0 application. `AUTH0_REALM` is the name of its user database |
    | `HOME_URL`, `LOGO_URL` | `https://your.domain` and `https://your.domain/logo.png` (used in emails and by the Google login) |
-   | `SMTP_…`, `ORGANIZATION_EMAIL_ADDRESS` | Without `SMTP_HOST`, emails are only written to the log |
-   | `BREVO_API_KEY`, `MAILING_FROM_EMAIL`, `MAILING_FROM_NAME` | Email campaigns. The sender must be verified in Brevo. Without the key, campaign emails are only written to the log |
-   | `HELLOASSO_…` | Empty: demo ticket sales |
+   | `SMTP_…` | Expense reports and test emails, for every association. Without `SMTP_HOST`, emails are only written to the log |
+
+   HelloAsso and Brevo accounts are not settings of the server: each association enters its own (see
+   [Add an association](#add-an-association)).
 
    The backend refuses to start with an example `SECRET_KEY` or without Auth0.
 
@@ -67,14 +69,29 @@ You need Docker, a domain name pointing to the server, a reverse proxy for HTTPS
 
 ## First login
 
-**The first person to log in becomes administrator**, so do it yourself as soon as the app is online. Everyone
-after that waits until an administrator gives them a role in *Configuration → Utilisateurs*.
+**The first person to log in becomes superuser**, so do it yourself as soon as the app is online. A superuser
+manages the associations and the backups, but sees the data of an association only as one of its members. To add another
+superuser, once they have logged in:
 
-A new installation is empty. Before anyone can submit an expense, create in *Configuration*:
+```bash
+docker compose exec backend make-superuser someone@example.org
+```
 
-1. an event and an edition of it (*Évènements*);
-2. at least one department (*Pôles*);
-3. at least one expense type (*Données comptables*).
+## Add an association
+
+1. In *Gérer les associations* (the user menu), create it. Its address, `https://your.domain/a/<address>`, never changes.
+2. Copy its link, open it yourself or send it to the association. Whoever opens it and logs in becomes a member, without
+   any role.
+3. Still in *Gérer les associations*, appoint the first administrator among those who joined.
+
+The administrators do the rest in *Configuration*:
+
+1. *Utilisateurs*: send the link to the others, and give them roles. A link that got out can be replaced.
+2. *Association*: logo, color, treasurer's email, HelloAsso and Brevo accounts. Without a Brevo key, campaign emails are
+   only written to the log. The sender must be verified in Brevo.
+3. *Évènements*: an event and an edition of it, before anyone can submit an expense.
+4. *Pôles*: at least one department.
+5. *Données comptables*: adapt the expense and income types, if the default ones do not suit.
 
 ## Update and roll back
 

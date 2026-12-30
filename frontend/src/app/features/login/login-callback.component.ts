@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
@@ -38,7 +38,6 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 export class LoginCallbackComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
   readonly errorMessage = signal('');
 
@@ -58,8 +57,7 @@ export class LoginCallbackComponent implements OnInit {
     }
 
     this.authService.completeGoogleLogin(code, state).subscribe({
-      next: () =>
-        this.router.navigateByUrl(this.authService.getDefaultRoute(), { replaceUrl: true }),
+      next: () => this.authService.continueAfterLogin(),
       error: (err) => {
         this.authService.clearSession();
         this.errorMessage.set(

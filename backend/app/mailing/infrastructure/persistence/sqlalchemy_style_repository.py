@@ -1,10 +1,11 @@
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.associations.infrastructure.persistence.sqlalchemy_association_orm import AssociationORM
 from app.mailing.domain.models.mail_style import MailFont, MailStyle
 from app.mailing.domain.repositories.style_repository import MailStyleRepository
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailStyleORM
-
-_ONLY_ROW = 1
+from app.shared.persistence.association_scope import current_association_id
 
 
 class SqlAlchemyMailStyleRepository(MailStyleRepository):
@@ -12,9 +13,12 @@ class SqlAlchemyMailStyleRepository(MailStyleRepository):
         self._session = session
 
     async def get_style(self) -> MailStyle:
-        row = await self._session.get(MailStyleORM, _ONLY_ROW)
+        row = await self._session.get(MailStyleORM, current_association_id(self._session))
         if row is None:
-            return MailStyle()
+            color = await self._session.scalar(
+                select(AssociationORM.color).where(AssociationORM.id == current_association_id(self._session))
+            )
+            return MailStyle(color=color) if color else MailStyle()
         return MailStyle(
             font=MailFont(row.font),
             text_size=row.text_size,
@@ -26,7 +30,7 @@ class SqlAlchemyMailStyleRepository(MailStyleRepository):
     async def save_style(self, style: MailStyle) -> None:
         await self._session.merge(
             MailStyleORM(
-                id=_ONLY_ROW,
+                association_id=current_association_id(self._session),
                 font=style.font.value,
                 text_size=style.text_size,
                 color=style.color,

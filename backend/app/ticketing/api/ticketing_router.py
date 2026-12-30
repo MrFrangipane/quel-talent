@@ -5,12 +5,12 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 
+from app.associations.dependencies import get_ticketing_catalog
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
 from app.identity.dependencies import require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
-from app.shared.dependencies import get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.commands.assign_attendees import (
     AssignRandomTeamsCommand,

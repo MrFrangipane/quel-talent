@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 
 class TokenService(ABC):
     @abstractmethod
-    def create_access_token(self, user_id: uuid.UUID, roles: list[str]) -> str:
+    def create_access_token(self, user_id: uuid.UUID) -> str:
         """Issue a signed access token whose subject is the local user id."""
 
     @abstractmethod

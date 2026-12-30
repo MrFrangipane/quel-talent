@@ -43,9 +43,9 @@ class AppPlanningDirectory(PlanningDirectory):
     async def get_members(self) -> list[Member]:
         return [
             Member(user_id=user.id, name=user.full_name)
-            for user in await self._user_repo.get_all_users()
+            for user in await self._user_repo.get_members()
             if user.is_active and user.full_name and user.can(Permission.READ_EVENTS)
         ]
 
     async def get_user_names(self) -> dict[uuid.UUID, str]:
-        return {user.id: user.full_name for user in await self._user_repo.get_all_users()}
+        return {user.id: user.full_name for user in await self._user_repo.get_members()}

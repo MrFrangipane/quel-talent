@@ -71,5 +71,6 @@ class MailCampaignRepository(ABC):
         """Every delivery of the edition's campaigns, without content."""
 
     @abstractmethod
-    async def find_delivery_by_unsubscribe_token(self, token: str) -> Delivery | None:
-        """The email whose unsubscribe link carries this token, without content."""
+    async def open_unsubscribe_link(self, token: str) -> Delivery | None:
+        """The email whose unsubscribe link carries this token, without content, whatever its association:
+        the rest of the request then works for that one."""

@@ -26,8 +26,10 @@ from app.finance.dependencies import (
     get_expense_report_repo,
     get_expense_type_repo,
     get_finance_directory,
+    get_letterhead,
     get_proof_state_repo,
 )
+from app.finance.domain.models.expense_report import Letterhead
 from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
 from app.finance.domain.repositories.proof_repository import ExpenseProofRepository
 from app.finance.domain.repositories.reference_repository import ExpenseTypeRepository, ProofStateRepository
@@ -62,6 +64,7 @@ async def generate_expense_report(
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
     pdf_renderer: Annotated[ExpenseReportRenderer, Depends(get_expense_report_renderer)],
     mailer: Annotated[ExpenseReportMailer, Depends(get_expense_report_mailer)],
+    letterhead: Annotated[Letterhead, Depends(get_letterhead)],
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
 ):
     return await GenerateExpenseReportCommand(
@@ -73,6 +76,7 @@ async def generate_expense_report(
         storage,
         pdf_renderer,
         mailer,
+        letterhead,
         unit_of_work,
     ).execute(actor_of(current_user), body.user_id, body.edition_id)
 

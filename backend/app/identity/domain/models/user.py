@@ -1,18 +1,25 @@
 import uuid
 from dataclasses import dataclass, field
 
-from app.identity.domain.models.permission import ROLE_PERMISSIONS, Permission
+from app.identity.domain.models.permission import Permission, permissions_of
 from app.identity.domain.models.role import Role
 
 
 @dataclass
 class User:
+    """An account. The same person has one account, whatever the associations they are a member of.
+
+    `roles` and `is_active` are those of the user in the association of the request (see `Membership`):
+    outside one, there are no roles."""
+
     idp_sub: str
     email: str
     name: str = ""
     surname: str = ""
     roles: set[Role] = field(default_factory=set)
     is_active: bool = True
+    # Creates the associations and takes backups. Not a role: it gives no permission inside an association.
+    is_superuser: bool = False
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
     @property
@@ -28,7 +35,7 @@ class User:
     @property
     def permissions(self) -> frozenset[Permission]:
         """Those of all the user's roles together."""
-        return frozenset[Permission]().union(*(ROLE_PERMISSIONS[role] for role in self.roles))
+        return permissions_of(self.roles)
 
     def can(self, permission: Permission) -> bool:
         return permission in self.permissions

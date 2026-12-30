@@ -5,13 +5,14 @@ from app.shared.domain.services.template_renderer import TemplateRenderer
 
 
 class SendTestEmailCommand:
-    """Send the test email to every active user holding at least one role."""
+    """Send the test email to every active member holding at least one role."""
 
     def __init__(
         self,
         repo: UserRepository,
         email_sender: EmailSender,
         renderer: TemplateRenderer,
+        association_name: str,
         home_url: str,
         logo_url: str,
         subject_prefix: str = "",
@@ -19,18 +20,20 @@ class SendTestEmailCommand:
         self._repo = repo
         self._email_sender = email_sender
         self._renderer = renderer
+        self._association_name = association_name
         self._home_url = home_url
         self._logo_url = logo_url
         self._subject_prefix = subject_prefix
 
     async def execute(self) -> TestEmailResponse:
         recipients: list[str] = []
-        for user in await self._repo.get_all_users():
+        for user in await self._repo.get_members():
             if not user.roles or not user.is_active:
                 continue
             html = self._renderer.render(
                 "test-mail.html.j2",
                 {
+                    "association_name": self._association_name,
                     "home_url": self._home_url,
                     "logo_url": self._logo_url,
                     "source_email": self._email_sender.send_address,
@@ -39,7 +42,7 @@ class SendTestEmailCommand:
             )
             await self._email_sender.send(
                 EmailMessage(
-                    subject=f"{self._subject_prefix}Quel Talent ! - Email de test",
+                    subject=f"{self._subject_prefix}{self._association_name} - Email de test",
                     html=html,
                     recipients=[user.email],
                 )

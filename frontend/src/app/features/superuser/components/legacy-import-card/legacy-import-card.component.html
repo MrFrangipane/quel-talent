@@ -7,14 +7,27 @@
     <p-message severity="warn" icon="pi pi-exclamation-triangle">
       <div class="line-height-3">
         Les évènements, éditions, pôles, budgets, types de dépense et de recette, justificatifs,
-        notes de frais, équipes, participants et questionnaires actuels seront
+        notes de frais, équipes, participants et questionnaires actuels de l'association seront
         <strong>remplacés</strong> par ceux de la sauvegarde, et l'historique des envois d'emails et
         les listes d'invités sont <strong>supprimés</strong>.<br />
-        Les utilisateurs, les états de justificatif et les modèles d'email sont conservés&nbsp;; les
-        membres de l'ancienne application qui ne se sont pas encore connectés sont créés avec leurs
-        rôles.
+        Les autres associations, les utilisateurs, les états de justificatif et les modèles d'email
+        sont conservés&nbsp;; les membres de l'ancienne application qui ne se sont pas encore
+        connectés sont créés avec leurs rôles.
       </div>
     </p-message>
+
+    <label class="flex flex-column gap-1" style="max-width: 24rem">
+      <span>Association qui reçoit les données</span>
+      <p-select
+        [options]="associations()"
+        optionLabel="name"
+        placeholder="Choisir une association"
+        appendTo="body"
+        [disabled]="busy()"
+        [ngModel]="target()"
+        (ngModelChange)="target.set($event)"
+      />
+    </label>
 
     <div class="flex flex-wrap align-items-center gap-3">
       <p-fileupload
@@ -33,7 +46,7 @@
         label="Importer"
         icon="pi pi-upload"
         severity="danger"
-        [disabled]="!file() || busy()"
+        [disabled]="!file() || !target() || busy()"
         [loading]="busy()"
         (onClick)="confirmImport()"
       />

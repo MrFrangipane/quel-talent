@@ -36,8 +36,10 @@ class LegacyDataStore(ABC):
         """Proof states of the new app (kept by the import), by name."""
 
     @abstractmethod
-    async def replace_all(self, rows: TargetRows) -> None:
-        """Delete every business row (users and proof states excepted) and insert `rows`, ids kept."""
+    async def replace_all(self, rows: TargetRows) -> set[str]:
+        """Delete every business row of the association (users and proof states excepted) and insert `rows`.
+        Their ids are kept, except in the tables where another association already has one of them: returns
+        those tables. Raises `BusinessRuleViolation` when another association uses a survey's address."""
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
+from app.associations.dependencies import get_logo_links
+from app.associations.domain.models.association import Association
+from app.associations.domain.services.logos import LogoLinks
 from app.config import settings
 from app.identity.application.commands.send_test_email import SendTestEmailCommand
 from app.identity.application.commands.update_user import UpdateUserCommand
@@ -13,7 +16,7 @@ from app.identity.application.dto.identity_dto import (
     UserResponse,
 )
 from app.identity.application.queries.get_users import GetUserNamesQuery, GetUsersQuery
-from app.identity.dependencies import get_user_repo, require_permission
+from app.identity.dependencies import get_current_association, get_user_repo, require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
@@ -54,12 +57,20 @@ async def update_user(
 @router.post("/users/test-email", response_model=TestEmailResponse, operation_id="send_test_email")
 async def send_test_email(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_USERS))],
+    association: Annotated[Association, Depends(get_current_association)],
+    logo_links: Annotated[LogoLinks, Depends(get_logo_links)],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
     email_sender: Annotated[EmailSender, Depends(get_email_sender)],
     renderer: Annotated[TemplateRenderer, Depends(get_template_renderer)],
 ):
     return await SendTestEmailCommand(
-        repo, email_sender, renderer, settings.home_url, settings.logo_url, _subject_prefix()
+        repo,
+        email_sender,
+        renderer,
+        association.name,
+        settings.association_url(association.slug),
+        logo_links.url(association.logo_token),
+        _subject_prefix(),
     ).execute()
 
 

@@ -13,14 +13,14 @@ import {
 import { Messages } from '../../../core/messages.service';
 import { LoadState } from '../../../core/utils/load-state';
 import { LoadStateComponent } from '../../../shared/components/load-state.component';
-import { ColorFieldComponent } from '../../content/color-field.component';
+import { ColorFieldComponent } from '../../../shared/components/color-field.component';
 import {
   contrast,
   isHexColor,
   MIN_TEXT_CONTRAST,
   readableOn,
   withHash,
-} from '../../content/content-model';
+} from '../../../core/utils/colors';
 
 const COLORS = [
   { key: 'color', label: 'Couleur principale' },

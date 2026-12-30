@@ -23,6 +23,14 @@
 
   &__logo {
     height: 2.25rem;
+    max-width: 6rem;
+    object-fit: contain;
+  }
+
+  &__name {
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__nav {

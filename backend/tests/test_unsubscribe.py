@@ -9,7 +9,7 @@ from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks
 from app.mailing.infrastructure.console.console_mail_sender import ConsoleMailSender
 from app.mailing.infrastructure.persistence.sqlalchemy_delivery_queue import SqlAlchemyDeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailDeliveryORM
-from tests.conftest import mjml
+from tests.conftest import FixedMailAccounts, mjml
 
 TEMPLATE = {"name": "Infos", "subject": "Infos", "body_mjml": mjml("<p>Salut {{ first_name }}</p>")}
 HOME = settings.home_url.rstrip("/")
@@ -34,7 +34,9 @@ async def _campaign(client, admin, setup_data, session_factory) -> dict[str, Mai
         return {d.full_name: d for d in deliveries}
 
 
-async def test_every_email_carries_its_own_unsubscribe_link(client, admin, setup_data, session_factory):
+async def test_every_email_carries_its_own_unsubscribe_link(
+    client, admin, setup_data, session_factory, app_session_factory
+):
     deliveries = await _campaign(client, admin, setup_data, session_factory)
     tokens = {d.unsubscribe_token for d in deliveries.values()}
     assert len(tokens) == 5 and all(token and len(token) >= 40 for token in tokens)
@@ -43,9 +45,10 @@ async def test_every_email_carries_its_own_unsubscribe_link(client, admin, setup
     assert "Ne plus recevoir ces emails" in emma.html and "Ne plus recevoir ces emails" in emma.text
 
     sender = ConsoleMailSender()
-    queue = SqlAlchemyDeliveryQueue(session_factory)
+    queue = SqlAlchemyDeliveryQueue(app_session_factory)
     links = UnsubscribeLinks(settings.home_url)
-    await ProcessDeliveryQueueCommand(queue, sender, MailIdentity("noreply@x.org", "X"), 3, links).execute(10)
+    accounts = FixedMailAccounts(sender, MailIdentity("noreply@x.org", "X"))
+    await ProcessDeliveryQueueCommand(queue, accounts, 3, links).execute(10)
     sent = {mail.to: mail for mail in sender.sent}
     assert sent["emma@example.org"].headers == {
         "List-Unsubscribe": f"<{HOME}/api/v1/public/unsubscribe/{emma.unsubscribe_token}>",
@@ -72,8 +75,11 @@ async def test_unsubscribing_through_the_link(client, admin, setup_data, session
     deliveries = await _campaign(client, admin, setup_data, session_factory)
     url = f"/api/v1/public/unsubscribe/{deliveries['Emma Moreau'].unsubscribe_token}"
 
-    assert (await client.get(url)).json() == {"email_masked": "e***@example.org", "unsubscribed": False}
-    assert (await client.post(url)).json() == {"email_masked": "e***@example.org", "unsubscribed": True}
+    before = (await client.get(url)).json()
+    assert (before["email_masked"], before["unsubscribed"]) == ("e***@example.org", False)
+    assert before["association"]["name"] == "Quel Talent !"  # whose emails they stop
+    after = (await client.post(url)).json()
+    assert (after["email_masked"], after["unsubscribed"]) == ("e***@example.org", True)
     assert (await client.get(url)).json()["unsubscribed"] is True
     assert (await client.post(url)).status_code == 200  # twice is fine
 

@@ -76,6 +76,15 @@ class ExpenseReportLine:
 
 
 @dataclass(frozen=True)
+class Letterhead:
+    """What tells whose document it is."""
+
+    association_name: str
+    color: str = ""  # "#db2777"; empty: the default one
+    logo: bytes | None = None
+
+
+@dataclass(frozen=True)
 class ExpenseReportDocument:
     """Everything needed to render the PDF of an expense report."""
 
@@ -85,7 +94,7 @@ class ExpenseReportDocument:
     event_name: str
     edition_name: str
     lines: list[ExpenseReportLine]
-    logo: bytes | None = None
+    letterhead: Letterhead
 
     @property
     def total_amount(self) -> Decimal:

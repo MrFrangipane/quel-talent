@@ -5,76 +5,67 @@
         <p-tab [value]="item.value"><i class="{{ item.icon }} mr-2"></i>{{ item.label }}</p-tab>
       }
     </p-tablist>
-    <!-- The cards load their data once: after a legacy import replaced it, each @for keyed by
-         dataVersion recreates them so they fetch it again. -->
     <p-tabpanels>
       <!-- ── USERS ───── -->
       @if (shows('users')) {
         <p-tabpanel value="users">
-          @for (version of [dataVersion()]; track version) {
+          <div class="flex flex-column gap-3 md:gap-4">
+            @if (authService.can(Permission.Manage_association)) {
+              <app-join-link-card />
+            }
             <app-users-card />
-          }
+          </div>
         </p-tabpanel>
       }
       <!-- ── EVENTS ───── -->
       @if (shows('events')) {
         <p-tabpanel value="events">
-          @for (version of [dataVersion()]; track version) {
-            <div class="flex flex-column gap-3 md:gap-4">
-              @if (authService.can(Permission.Create_events)) {
-                <app-events-card />
-              }
-              <app-editions-card />
-            </div>
-          }
+          <div class="flex flex-column gap-3 md:gap-4">
+            @if (authService.can(Permission.Create_events)) {
+              <app-events-card />
+            }
+            <app-editions-card />
+          </div>
         </p-tabpanel>
       }
       <!-- ── DEPARTMENTS ───── -->
       @if (shows('departments')) {
         <p-tabpanel value="departments">
-          @for (version of [dataVersion()]; track version) {
-            <app-icon-items-card kind="department" />
-          }
+          <app-icon-items-card kind="department" />
         </p-tabpanel>
       }
       <!-- ── LISTS TO ADD TO AN EVENT ───── -->
       @if (shows('templates')) {
         <p-tabpanel value="templates">
-          @for (version of [dataVersion()]; track version) {
-            <app-event-templates-card />
-          }
+          <app-event-templates-card />
         </p-tabpanel>
       }
       <!-- ── FINANCE REFERENCE DATA ───── -->
       @if (shows('finance')) {
         <p-tabpanel value="finance">
-          @for (version of [dataVersion()]; track version) {
-            <div class="flex flex-column gap-3 md:gap-4">
-              <app-icon-items-card kind="expense" />
-              <app-icon-items-card kind="income" />
-              <app-proof-states-card />
-            </div>
-          }
+          <div class="flex flex-column gap-3 md:gap-4">
+            <app-icon-items-card kind="expense" />
+            <app-icon-items-card kind="income" />
+            <app-proof-states-card />
+          </div>
         </p-tabpanel>
       }
       <!-- ── EMAILS (shared by every edition; campaigns live in "Gérer un évènement") ───── -->
       @if (shows('emails')) {
         <p-tabpanel value="emails">
-          @for (version of [dataVersion()]; track version) {
-            <div class="flex flex-column gap-3 md:gap-4">
-              <app-templates-card />
-              <app-mail-style-card />
-              <app-suppressions-card />
-            </div>
-          }
+          <div class="flex flex-column gap-3 md:gap-4">
+            <app-templates-card />
+            <app-mail-style-card />
+            <app-suppressions-card />
+          </div>
         </p-tabpanel>
       }
-      <!-- ── MAINTENANCE ───── -->
-      @if (shows('maintenance')) {
-        <p-tabpanel value="maintenance">
+      <!-- ── ASSOCIATION ───── -->
+      @if (shows('association')) {
+        <p-tabpanel value="association">
           <div class="flex flex-column gap-3 md:gap-4">
-            <app-backup-export-card />
-            <app-legacy-import-card (imported)="dataVersion.update((v) => v + 1)" />
+            <app-branding-card />
+            <app-service-accounts-card />
           </div>
         </p-tabpanel>
       }

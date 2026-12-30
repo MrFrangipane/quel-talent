@@ -5,6 +5,8 @@ from urllib.parse import urlencode, urljoin
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
 
+from app.associations.dependencies import get_logo_links
+from app.associations.domain.services.logos import LogoLinks
 from app.config import settings
 from app.identity.application.commands.authenticate import AuthenticateCommand
 from app.identity.application.commands.update_my_profile import UpdateMyProfileCommand
@@ -12,11 +14,11 @@ from app.identity.application.dto.identity_dto import (
     AuthorizeUrlResponse,
     CodeLoginRequest,
     LoginRequest,
+    MeResponse,
     TokenResponse,
     UpdateMyProfileRequest,
-    UserResponse,
-    to_user_response,
 )
+from app.identity.application.queries.get_me import GetMeQuery
 from app.identity.dependencies import (
     get_current_user,
     get_identity_provider,
@@ -143,15 +145,20 @@ async def google_mock_consent(
 </main></body></html>""")
 
 
-@router.get("/me", response_model=UserResponse, operation_id="get_me")
-async def get_me(current_user: Annotated[User, Depends(get_current_user)]):
-    return to_user_response(current_user)
+@router.get("/me", response_model=MeResponse, operation_id="get_me")
+async def get_me(
+    current_user: Annotated[User, Depends(get_current_user)],
+    repo: Annotated[UserRepository, Depends(get_user_repo)],
+    logo_links: Annotated[LogoLinks, Depends(get_logo_links)],
+):
+    return await GetMeQuery(repo, logo_links).execute(current_user)
 
 
-@router.put("/me", response_model=UserResponse, operation_id="update_me")
+@router.put("/me", response_model=MeResponse, operation_id="update_me")
 async def update_me(
     body: UpdateMyProfileRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
+    logo_links: Annotated[LogoLinks, Depends(get_logo_links)],
 ):
-    return await UpdateMyProfileCommand(repo).execute(current_user, body)
+    return await UpdateMyProfileCommand(repo, logo_links).execute(current_user, body)

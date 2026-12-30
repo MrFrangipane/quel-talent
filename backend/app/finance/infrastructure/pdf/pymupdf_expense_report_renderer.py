@@ -32,6 +32,11 @@ def _date(value) -> str:
     return value.strftime("%d/%m/%Y")
 
 
+def _rgb(color: str) -> tuple[float, ...] | None:
+    """`#rrggbb` as PyMuPDF wants it."""
+    return tuple(int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)) if color else None
+
+
 class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
     """Renders the « Note de frais » PDF: a summary table, then one section per proof with its pages.
 
@@ -42,7 +47,7 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
         pdf = pymupdf.open()
         self._summary(pdf, document)
         for line in document.lines:
-            self._proof_section(pdf, line)
+            self._proof_section(pdf, line, _rgb(document.letterhead.color) or DARK_BLUE)
         self._footers(pdf, document)
         return pdf.tobytes(deflate=True, garbage=3)
 
@@ -54,7 +59,7 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
             f"Note de frais n°{document.report_number}",
             fontname=BOLD,
             fontsize=22,
-            color=DARK_BLUE,
+            color=_rgb(document.letterhead.color) or DARK_BLUE,
         )
         page.insert_text(
             (MARGIN, MARGIN + 50),
@@ -68,10 +73,16 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
             fontname=FONT,
             fontsize=10,
         )
-        if document.logo:
+        page.insert_text(
+            (MARGIN, MARGIN + 86),
+            f"Association : {document.letterhead.association_name}",
+            fontname=FONT,
+            fontsize=10,
+        )
+        if document.letterhead.logo:
             page.insert_image(
                 pymupdf.Rect(PAGE_WIDTH - MARGIN - 90, MARGIN, PAGE_WIDTH - MARGIN, MARGIN + 90),
-                stream=document.logo,
+                stream=document.letterhead.logo,
                 keep_proportion=True,
             )
 
@@ -128,7 +139,9 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
         )
 
     # ── One section per proof ─────────────────────────────
-    def _proof_section(self, pdf: pymupdf.Document, line: ExpenseReportLine) -> None:
+    def _proof_section(
+        self, pdf: pymupdf.Document, line: ExpenseReportLine, color: tuple[float, ...]
+    ) -> None:
         page = _new_page(pdf)
         page.draw_line((MARGIN, MARGIN), (PAGE_WIDTH - MARGIN, MARGIN), width=4)
         page.insert_textbox(
@@ -142,7 +155,7 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
             _euros(line.amount),
             fontname=BOLD,
             fontsize=20,
-            color=DARK_BLUE,
+            color=color,
             align=2,
         )
         y = MARGIN + 56

@@ -18,11 +18,12 @@ class ProvisionedUsers:
 
 
 class ProvisionLegacyUsersCommand:
-    """Local users for the IdP subjects the legacy app referenced (proof owners, department chiefs).
+    """Members for the IdP subjects the legacy app referenced (proof owners, department chiefs), in the
+    association that receives its data.
 
-    Existing users (same IdP subject) are reused untouched. Missing ones are created with the profile
-    and legacy roles read from the IdP when it can provide them; otherwise with an empty profile,
-    filled in at their first login. They log in as usual afterwards since the IdP subject matches."""
+    Existing members are left untouched. The others join it with their legacy roles read from the IdP.
+    Missing accounts are created with the profile the IdP gives; otherwise with an empty one, filled in at
+    their first login. They log in as usual afterwards since the IdP subject matches."""
 
     def __init__(self, repo: UserRepository, identity_provider: IdentityProvider):
         self._repo = repo
@@ -34,6 +35,7 @@ class ProvisionLegacyUsersCommand:
         without_profile = 0
         for sub in sorted(subs):
             user = await self._repo.find_user_by_idp_sub(sub)
+            is_new = user is None
             if user is None:
                 profile = await self._identity_provider.get_user_profile(sub)
                 user = User(
@@ -44,9 +46,10 @@ class ProvisionLegacyUsersCommand:
                 )
                 if profile is None:
                     without_profile += 1
-                await copy_legacy_roles(self._identity_provider, user)
-                user = await self._repo.save_user(user)
                 created += 1
                 _logger.info("Provisioned legacy user %s for %s", user.id, sub)
+            if is_new or await self._repo.find_member(user.id) is None:
+                await copy_legacy_roles(self._identity_provider, user)
+                await self._repo.save_member(user)
             user_ids[sub] = user.id
         return ProvisionedUsers(user_ids=user_ids, created=created, without_profile=without_profile)
