@@ -8,13 +8,6 @@ export interface WidgetDefinition {
   permission: Permission;
 }
 
-/** Tabs that were merged into another one, so old links still land somewhere sensible. */
-export const WIDGET_ALIASES: Record<string, string> = {
-  budget: 'departments',
-  invitees: 'people',
-  'teams-assignation': 'people',
-};
-
 export const WIDGETS: WidgetDefinition[] = [
   {
     id: 'departments',

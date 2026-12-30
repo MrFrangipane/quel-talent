@@ -5,7 +5,7 @@ from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer
 from app.mailing.domain.services.mail_sender import MailIdentity, MailSender, MailSendingError, OutgoingMail
 from app.mailing.domain.services.unsubscribe_links import EXAMPLE_TOKEN, UnsubscribeLinks
-from app.shared.domain.errors import BusinessRuleViolation, EmailDeliveryFailed
+from app.shared.domain.errors import BusinessRuleViolation, EmailDeliveryFailed, NotFound
 
 
 class SendTestMailCommand:
@@ -27,11 +27,13 @@ class SendTestMailCommand:
         self._identity = identity
         self._links = links
 
-    async def execute(self, body: SendTestMailRequest, admin_email: str) -> SendTestMailResponse | None:
+    async def execute(self, body: SendTestMailRequest, admin_email: str) -> SendTestMailResponse:
         template = await self._templates.find_template_by_id(body.template_id)
         loaded = await self._audience.load(body.edition_id)
-        if template is None or loaded is None:
-            return None
+        if template is None:
+            raise NotFound("Template not found")
+        if loaded is None:
+            raise NotFound("Edition not found")
         if body.contact_key is not None:
             recipient = loaded.find(body.contact_key)
             if recipient is None:

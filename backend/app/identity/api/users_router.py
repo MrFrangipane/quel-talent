@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 
 from app.config import settings
 from app.identity.application.commands.send_test_email import SendTestEmailCommand
@@ -48,10 +48,7 @@ async def update_user(
     current_user: Annotated[User, Depends(require_permission(Permission.MANAGE_USERS))],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
 ):
-    result = await UpdateUserCommand(repo).execute(current_user, user_id, body)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    return result
+    return await UpdateUserCommand(repo).execute(current_user, user_id, body)
 
 
 @router.post("/users/test-email", response_model=TestEmailResponse, operation_id="send_test_email")

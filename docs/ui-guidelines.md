@@ -57,7 +57,9 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 ## Tables
 
 - `[stripedRows]="true"` and `styleClass="text-sm"`. The budget and statistics tables have their own look.
-- `[rowHover]="true"` only when a click opens the row.
+- `[rowHover]="true"` only when a click opens the row. Its name is then a real link or button, for the keyboard
+  and « Ouvrir dans un nouvel onglet ».
+- On phones, many filters go behind one « Filtrer » button; the search stays in sight (see `people-filters`).
 - Class `num` on the `<th>` and `<td>` of amounts and counts: on the right, digits aligned.
 - Actions come last. If the table can scroll sideways on phones, freeze them: `pFrozenColumn alignFrozen="right"`.
 - On phones, hide what is secondary with `hidden md:table-cell`.

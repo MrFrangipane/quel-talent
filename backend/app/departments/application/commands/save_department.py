@@ -5,7 +5,7 @@ from app.departments.application.dto.departments_dto import (
 )
 from app.departments.domain.models.department import Department
 from app.departments.domain.repositories.department_repository import DepartmentRepository
-from app.shared.domain.errors import AlreadyExists
+from app.shared.domain.errors import AlreadyExists, NotFound
 
 
 class CreateDepartmentCommand:
@@ -24,10 +24,10 @@ class UpdateDepartmentCommand:
     def __init__(self, repo: DepartmentRepository):
         self._repo = repo
 
-    async def execute(self, department_id: int, body: DepartmentRequest) -> DepartmentResponse | None:
+    async def execute(self, department_id: int, body: DepartmentRequest) -> DepartmentResponse:
         department = await self._repo.find_department_by_id(department_id)
         if department is None:
-            return None
+            raise NotFound("Department not found")
         homonym = await self._repo.find_department_by_name(body.name.strip())
         if homonym and homonym.id != department_id:
             raise AlreadyExists("Un pôle porte déjà ce nom")

@@ -4,6 +4,7 @@ from app.media.application.dto.media_dto import MediaFileResponse, to_media_resp
 from app.media.domain.repositories.media_repository import MediaRepository
 from app.media.domain.services.media_links import MediaLinks
 from app.media.domain.services.ports import MediaStorage
+from app.shared.domain.errors import NotFound
 
 
 class GetMediaFilesQuery:
@@ -23,15 +24,17 @@ class MediaContent:
 
 
 class GetPublicMediaQuery:
-    """The content behind an address; None unless the whole address is right."""
+    """The content behind an address; refused unless the whole address is right."""
 
     def __init__(self, repo: MediaRepository, storage: MediaStorage):
         self._repo = repo
         self._storage = storage
 
-    async def execute(self, token: str, filename: str) -> MediaContent | None:
+    async def execute(self, token: str, filename: str) -> MediaContent:
         file = await self._repo.find_file_by_token(token)
         if file is None or file.filename != filename:
-            return None
+            raise NotFound("File not found")
         content = await self._storage.read(file.token)
-        return MediaContent(content, file.media_type, file.filename) if content is not None else None
+        if content is None:
+            raise NotFound("File not found")
+        return MediaContent(content, file.media_type, file.filename)

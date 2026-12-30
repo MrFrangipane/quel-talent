@@ -3,15 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 
-import {
-  InviteeResponse,
-  InviteesClient,
-  InviteeUpdateRequest,
-} from '../../../core/api/api-client';
-import { Messages } from '../../../core/messages.service';
-import { DialogDirective } from '../../../shared/directives/dialog.directive';
-import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
-import { FormSnapshot } from '../../../core/utils/form-snapshot';
+import { InviteeResponse, InviteesClient, InviteeUpdateRequest } from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../core/utils/form-snapshot';
 
 /** Name and email of one invitee (the group is changed on its own, for one or several people). */
 @Component({

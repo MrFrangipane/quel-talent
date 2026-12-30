@@ -1,5 +1,6 @@
 from app.events.application.dto.events_dto import EditionResponse, to_edition_response
 from app.events.domain.repositories.event_repository import EditionRepository
+from app.shared.domain.errors import NotFound
 
 
 class GetEditionsQuery:
@@ -15,6 +16,8 @@ class GetEditionQuery:
     def __init__(self, repo: EditionRepository):
         self._repo = repo
 
-    async def execute(self, edition_id: int) -> EditionResponse | None:
+    async def execute(self, edition_id: int) -> EditionResponse:
         edition = await self._repo.find_edition_by_id(edition_id)
-        return to_edition_response(edition) if edition else None
+        if edition is None:
+            raise NotFound("Edition not found")
+        return to_edition_response(edition)

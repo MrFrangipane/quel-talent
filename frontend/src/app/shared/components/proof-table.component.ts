@@ -54,7 +54,7 @@ export class ProofTableComponent {
   readonly height = input('calc(100vh - 220px)');
   readonly selected = input<ExpenseProofResponse | null>(null);
 
-  readonly select = output<ExpenseProofResponse>();
+  readonly picked = output<ExpenseProofResponse>();
   readonly details = output<ExpenseProofResponse>();
   readonly refresh = output<void>();
   /** The proofs in the order shown (search and sort applied), e.g. for previous / next. */
@@ -99,6 +99,6 @@ export class ProofTableComponent {
   }
 
   onRowSelect(row: ProofRow | ProofRow[] | undefined): void {
-    if (row && !Array.isArray(row)) this.select.emit(row.proof);
+    if (row && !Array.isArray(row)) this.picked.emit(row.proof);
   }
 }

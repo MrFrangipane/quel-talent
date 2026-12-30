@@ -12,7 +12,7 @@ from app.planning.domain.models.task import Task
 from app.planning.domain.repositories.planning_repository import VolunteerRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class _TaskCommand:
@@ -43,9 +43,9 @@ class _TaskCommand:
 
 
 class CreateTasksCommand(_TaskCommand):
-    async def execute(self, edition_id: int, items: list[TaskRequest]) -> list[TaskResponse] | None:
+    async def execute(self, edition_id: int, items: list[TaskRequest]) -> list[TaskResponse]:
         if not await self._directory.edition_exists(edition_id):
-            return None
+            raise NotFound("Edition not found")
         access = await self._access(edition_id)
         for item in items:
             access.editor.check_can_edit(item.department_id)
@@ -58,10 +58,10 @@ class CreateTasksCommand(_TaskCommand):
 
 
 class UpdateTaskCommand(_TaskCommand):
-    async def execute(self, task_id: int, body: TaskRequest) -> TaskResponse | None:
+    async def execute(self, task_id: int, body: TaskRequest) -> TaskResponse:
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
-            return None
+            raise NotFound("Task not found")
         access = await self._access(task.edition_id)
         access.editor.check_can_edit(task.department_id)
         access.editor.check_can_edit(body.department_id)  # nor give it to a department they do not lead
@@ -70,13 +70,12 @@ class UpdateTaskCommand(_TaskCommand):
 
 
 class DeleteTaskCommand(_TaskCommand):
-    async def execute(self, task_id: int) -> bool:
+    async def execute(self, task_id: int) -> None:
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
-            return False
+            raise NotFound("Task not found")
         (await self._access(task.edition_id)).editor.check_can_edit(task.department_id)
         await self._tasks.delete_task(task_id)
-        return True
 
 
 class SetTaskAssigneeCommand(_TaskCommand):
@@ -91,10 +90,10 @@ class SetTaskAssigneeCommand(_TaskCommand):
         super().__init__(tasks, directory, user_id, manages_planning)
         self._volunteers = volunteers
 
-    async def execute(self, task_id: int, body: TaskAssigneeRequest) -> TaskResponse | None:
+    async def execute(self, task_id: int, body: TaskAssigneeRequest) -> TaskResponse:
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
-            return None
+            raise NotFound("Task not found")
         access = await self._access(task.edition_id)
         access.editor.check_can_edit(task.department_id)
         task.assignee = (
@@ -104,10 +103,10 @@ class SetTaskAssigneeCommand(_TaskCommand):
 
 
 class SetTaskDoneCommand(_TaskCommand):
-    async def execute(self, task_id: int, body: TaskDoneRequest) -> TaskResponse | None:
+    async def execute(self, task_id: int, body: TaskDoneRequest) -> TaskResponse:
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
-            return None
+            raise NotFound("Task not found")
         access = await self._access(task.edition_id)
         access.check_can_tick(task)
         task.set_done(body.is_done, self._user_id)

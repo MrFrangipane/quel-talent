@@ -2,6 +2,7 @@ import csv
 import io
 from dataclasses import dataclass
 
+from app.shared.domain.errors import NotFound
 from app.surveys.application.dto.surveys_dto import AnswersTableResponse
 from app.surveys.domain.repositories.survey_repository import SurveyRepository
 from app.surveys.domain.services.survey_audience import SurveyAudience
@@ -34,10 +35,10 @@ class GetSurveyAnswersQuery:
         self._repo = repo
         self._audience = audience
 
-    async def execute(self, slug: str) -> AnswersTableResponse | None:
+    async def execute(self, slug: str) -> AnswersTableResponse:
         survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
         if survey is None:
-            return None
+            raise NotFound("Survey not found")
         questions = survey.definition.questions
         holders = {h.id: h for h in await self._audience.list_holders(survey.edition_id)}
         rows = []
@@ -55,9 +56,9 @@ class GetSurveyAnswersQuery:
         columns = IDENTITY_COLUMNS + ["created_at", "updated_at"] + [q.key for q in questions]
         return AnswersTableResponse(columns=columns, rows=rows)
 
-    async def execute_csv(self, slug: str) -> CsvExport | None:
+    async def execute_csv(self, slug: str) -> CsvExport:
         table = await self.execute(slug)
-        return CsvExport(f"{slug}-reponses.csv", table_to_csv(table)) if table else None
+        return CsvExport(f"{slug}-reponses.csv", table_to_csv(table))
 
 
 class GetMissingAnswersQuery:
@@ -67,10 +68,10 @@ class GetMissingAnswersQuery:
         self._repo = repo
         self._audience = audience
 
-    async def execute(self, slug: str) -> AnswersTableResponse | None:
+    async def execute(self, slug: str) -> AnswersTableResponse:
         survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
         if survey is None:
-            return None
+            raise NotFound("Survey not found")
         answered = {a.attendee_id for a in await self._repo.find_all_answers(survey.id)}
         holders = sorted(
             await self._audience.list_holders(survey.edition_id), key=lambda h: (h.name, h.surname)
@@ -84,6 +85,6 @@ class GetMissingAnswersQuery:
             ],
         )
 
-    async def execute_csv(self, slug: str) -> CsvExport | None:
+    async def execute_csv(self, slug: str) -> CsvExport:
         table = await self.execute(slug)
-        return CsvExport(f"{slug}-reponses-manquantes.csv", table_to_csv(table)) if table else None
+        return CsvExport(f"{slug}-reponses-manquantes.csv", table_to_csv(table))

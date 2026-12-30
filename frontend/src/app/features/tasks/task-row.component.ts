@@ -7,6 +7,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 
 import { PlanningMemberResponse, TaskResponse, VolunteerResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { fromApiDateTime } from '../../core/utils/dates';
 import { AssignFieldComponent } from '../planning/assign-field.component';
 import { PersonBadgeComponent } from '../planning/person-badge.component';
 import { PersonOption } from '../planning/planning-model';
@@ -52,6 +53,7 @@ export class TaskRowComponent {
     const due = this.task().due;
     return due ? dueLabel(due, this.today()) : '';
   });
+  readonly doneAt = computed(() => fromApiDateTime(this.task().done_at));
   readonly isLate = computed(
     () => !this.task().done_at && groupOf(this.task(), this.today()) === 'late',
   );

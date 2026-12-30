@@ -32,7 +32,12 @@
           <tr class="cursor-pointer" (click)="open(template)">
             <td>
               <div class="font-semibold">
-                {{ template.name }}
+                <a
+                  class="text-color no-underline hover:underline"
+                  [routerLink]="['/mailing/templates', template.id]"
+                  (click)="$event.stopPropagation()"
+                  >{{ template.name }}</a
+                >
                 @if (template.preview_scope) {
                   <p-tag
                     [value]="template.preview_scope === 'team' ? scopeTags.team : scopeTags.edition"

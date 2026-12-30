@@ -160,10 +160,11 @@ def test_state_roles():
 
 
 def test_report_names():
+    # Stored in UTC, one hour behind France in winter.
     report = ExpenseReport(OWNER.user_id, 1, datetime(2026, 3, 14, 15, 9, 26), id=12)
     member, label = Member(OWNER.user_id, "m@x.fr", "Mona", "Membre"), EditionLabel(1, "Festival", "2026")
     assert report.pdf_name(member, label) == (
-        "Note de Frais 0012-Festival-2026-Mona Membre-20260314150926.pdf"
+        "Note de Frais 0012-Festival-2026-Mona Membre-20260314160926.pdf"
     )
     assert report.money_transfer_label(member, label) == "NdF 12: Festival 2026 - Mona Membre"
 

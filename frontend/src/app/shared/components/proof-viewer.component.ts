@@ -26,9 +26,12 @@ import { ProofImageComponent } from './proof-image.component';
       @if (pages().length > 1) {
         <div class="thumbnails">
           @for (page of pages(); track page) {
-            <div
+            <button
+              type="button"
               class="thumbnail"
               [class.selected]="page === selected()"
+              [attr.aria-label]="'Afficher la page ' + (page + 1)"
+              [attr.aria-pressed]="page === selected()"
               (click)="selected.set(page)"
             >
               <app-proof-image
@@ -37,7 +40,7 @@ import { ProofImageComponent } from './proof-image.component';
                 [thumbnail]="true"
                 [kind]="kind()"
               />
-            </div>
+            </button>
           }
         </div>
       }
@@ -71,6 +74,8 @@ import { ProofImageComponent } from './proof-image.component';
     .thumbnail {
       flex-shrink: 0;
       width: 4rem;
+      padding: 0;
+      background: none;
       cursor: pointer;
       border: 3px solid transparent;
     }
@@ -91,6 +96,10 @@ import { ProofImageComponent } from './proof-image.component';
       .thumbnail {
         width: auto;
       }
+    }
+    .thumbnail:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: -2px;
     }
     .thumbnail.selected {
       border-color: var(--p-primary-color);

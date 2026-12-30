@@ -1,6 +1,6 @@
 from app.content.domain.models.content import ContentScope, merge_values
 from app.content.domain.repositories.content_repository import ContentRepository
-from app.shared.domain.errors import AlreadyExists
+from app.shared.domain.errors import AlreadyExists, NotFound
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import count_team_members
 from app.ticketing.application.dto.ticketing_dto import TeamRequest, TeamResponse, to_team_response
@@ -30,11 +30,14 @@ class _TeamContent:
 
 
 class CreateTeamCommand:
-    def __init__(self, repo: TeamRepository, contents: ContentRepository):
+    def __init__(self, directory: EditionDirectory, repo: TeamRepository, contents: ContentRepository):
+        self._directory = directory
         self._repo = repo
         self._content = _TeamContent(contents)
 
     async def execute(self, edition_id: int, body: TeamRequest) -> TeamResponse:
+        if await self._directory.find_edition(edition_id) is None:
+            raise NotFound("Edition not found")
         if await self._repo.find_team_by_name(edition_id, body.name.strip()):
             raise AlreadyExists("Une équipe porte déjà ce nom")
         team = await self._repo.save_team(
@@ -58,13 +61,13 @@ class UpdateTeamCommand:
         self._repo = repo
         self._assignment_repo = assignment_repo
 
-    async def execute(self, team_id: int, body: TeamRequest) -> TeamResponse | None:
+    async def execute(self, team_id: int, body: TeamRequest) -> TeamResponse:
         team = await self._repo.find_team_by_id(team_id)
         if team is None:
-            return None
+            raise NotFound("Team not found")
         edition = await self._directory.find_edition(team.edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         homonym = await self._repo.find_team_by_name(team.edition_id, body.name.strip())
         if homonym and homonym.id != team_id:
             raise AlreadyExists("Une équipe porte déjà ce nom")
@@ -80,9 +83,8 @@ class DeleteTeamCommand:
         self._repo = repo
         self._assignment_repo = assignment_repo
 
-    async def execute(self, team_id: int) -> bool:
+    async def execute(self, team_id: int) -> None:
         if await self._repo.find_team_by_id(team_id) is None:
-            return False
+            raise NotFound("Team not found")
         await self._assignment_repo.unassign_team(team_id)
         await self._repo.delete_team(team_id)
-        return True

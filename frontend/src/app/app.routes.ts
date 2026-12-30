@@ -1,12 +1,5 @@
 import { inject } from '@angular/core';
-import { Router, UrlTree } from '@angular/router';
-import { Routes } from '@angular/router';
-
-function dashboardWidget(widget: string): UrlTree {
-  return inject(Router).createUrlTree(['/event-dashboard'], {
-    queryParams: { dashboard_widget: widget },
-  });
-}
+import { Router, Routes } from '@angular/router';
 
 import { Permission } from './core/api/api-client';
 import { ADMIN_PERMISSIONS } from './features/admin/admin-tabs';
@@ -52,12 +45,6 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: HOME_PERMISSIONS },
         loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
-      },
-      {
-        // Now a tab of the home page: saved links keep working.
-        path: 'my-expenses',
-        redirectTo: () =>
-          inject(Router).createUrlTree(['/home'], { queryParams: { tab: 'expenses' } }),
       },
       {
         path: 'planning/:editionId/print',
@@ -117,10 +104,13 @@ export const routes: Routes = [
         data: { permissions: [Permission.Manage_mailing] },
         children: [
           {
-            // Campaigns and invitees live in "Gérer un évènement" (old links land there).
+            // The campaigns of an edition are a tab of "Gérer un évènement".
             path: '',
             pathMatch: 'full',
-            redirectTo: () => dashboardWidget('mailing'),
+            redirectTo: () =>
+              inject(Router).createUrlTree(['/event-dashboard'], {
+                queryParams: { dashboard_widget: 'mailing' },
+              }),
           },
           {
             // The templates are shared by every edition: listed in Configuration › Emails.
@@ -146,7 +136,6 @@ export const routes: Routes = [
                 (m) => m.MailSendComponent,
               ),
           },
-          { path: 'contacts', redirectTo: () => dashboardWidget('people') },
           {
             path: 'campaigns/:id',
             loadComponent: () =>

@@ -6,6 +6,7 @@ from app.mailing.application.dto.mailing_dto import (
     to_delivery_response,
 )
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
+from app.shared.domain.errors import NotFound
 
 
 class GetMailCampaignsQuery:
@@ -23,10 +24,10 @@ class GetMailCampaignQuery:
     def __init__(self, repo: MailCampaignRepository):
         self._repo = repo
 
-    async def execute(self, campaign_id: int) -> MailCampaignDetailResponse | None:
+    async def execute(self, campaign_id: int) -> MailCampaignDetailResponse:
         campaign = await self._repo.find_campaign(campaign_id)
         if campaign is None:
-            return None
+            raise NotFound("Campaign not found")
         counts = await self._repo.count_deliveries([campaign_id])
         passes = await self._repo.pass_numbers([campaign])
         return MailCampaignDetailResponse(
@@ -42,10 +43,10 @@ class GetMailDeliveryQuery:
     def __init__(self, repo: MailCampaignRepository):
         self._repo = repo
 
-    async def execute(self, campaign_id: int, delivery_id: int) -> MailDeliveryContentResponse | None:
+    async def execute(self, campaign_id: int, delivery_id: int) -> MailDeliveryContentResponse:
         delivery = await self._repo.find_delivery(campaign_id, delivery_id)
         if delivery is None:
-            return None
+            raise NotFound("Delivery not found")
         return MailDeliveryContentResponse(
             **to_delivery_response(delivery).model_dump(),
             subject=delivery.subject,

@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -10,452 +9,123 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ConfirmationService, MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { MenuModule } from 'primeng/menu';
-import { MultiSelectModule } from 'primeng/multiselect';
-import { SelectModule } from 'primeng/select';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
-import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { Observable, forkJoin, map } from 'rxjs';
+import { MenuModule } from 'primeng/menu';
+import { TooltipModule } from 'primeng/tooltip';
 
 import {
-  AttendeeResponse,
   AttendeesClient,
-  ContactState,
-  IBulkAssignmentRequest,
-  InviteHoldersRequest,
-  InviteeIdsRequest,
-  InviteeResponse,
-  InviteesChangedResponse,
-  InviteesDeclinedRequest,
-  InviteesGroupRequest,
-  InviteesClient,
-  InviteesResponse,
-  MailCampaignsClient,
-  MailContactResponse,
-  MailContactsResponse,
-  MailTemplatesClient,
-  MailTemplateSummaryResponse,
   EditionResponse,
-  StaffFilter,
-  TeamResponse,
-  TeamsClient,
+  InviteesClient,
   Permission,
 } from '../../core/api/api-client';
-import { plural } from '../../core/utils/plural';
-import { Messages } from '../../core/messages.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { LayoutService } from '../../core/layout.service';
+import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { askConfirmation } from '../../core/utils/confirm';
 import { downloadFile } from '../../core/utils/files';
-import { LoadState } from '../../core/utils/load-state';
+import { plural } from '../../core/utils/plural';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
-import { MailSelection, MailSelectionStore } from '../mailing/mail-selection.store';
-import { describeAudience, toSelectionFilter } from '../mailing/send/send-model';
-import {
-  CONTACT_STATUS,
-  ContactFilter,
-  EMPTY_CONTACT_FILTER,
-  NO_TEAM,
-  StatusFilter,
-  contactCounts,
-  filterContacts,
-  reachable,
-  toContactsRecipientFilter,
-  isDeclined,
-  isWaiting,
-  receivedSummary,
-  statusLabel,
-} from '../mailing/contacts/contacts-model';
-import { InviteeEditDialogComponent } from '../mailing/contacts/invitee-edit-dialog.component';
-import {
-  GroupRequest,
-  InviteeGroupDialogComponent,
-} from '../mailing/contacts/invitee-group-dialog.component';
-import { InviteeImportDialogComponent } from '../mailing/contacts/invitee-import-dialog.component';
-import { InviteeLinkDialogComponent } from '../mailing/contacts/invitee-link-dialog.component';
 import { SuppressionsDialogComponent } from '../mailing/contacts/suppressions-dialog.component';
+import { MailSelectionStore } from '../mailing/mail-selection.store';
 import { HolderLinkDialogComponent } from './holder-link-dialog.component';
+import { InviteeEditDialogComponent } from './invitee-edit-dialog.component';
+import { InviteeGroupDialogComponent } from './invitee-group-dialog.component';
+import { InviteeImportDialogComponent } from './invitee-import-dialog.component';
+import { InviteeLinkDialogComponent } from './invitee-link-dialog.component';
+import { PeopleActions } from './people-actions';
 import { PeopleChecksComponent } from './people-checks.component';
-import { headcountLabel, sortByOrder, toPerson, withAssignments } from './people-model';
+import { PeopleEmails } from './people-emails';
+import { PeopleFilters } from './people-filters';
+import { PeopleFiltersComponent } from './people-filters.component';
+import { PeopleSelection } from './people-selection';
+import { PeopleSelectionBarComponent } from './people-selection-bar.component';
+import { PeopleTableComponent } from './people-table.component';
+import { PeopleTeams } from './people-teams';
+import { PeopleStore } from './people.store';
 import { TeamAssignments } from './team-assignments';
-import { SearchFieldComponent } from '../../shared/components/search-field.component';
-
-const PAGE_SIZE = 50;
-
-/** Some people (the selection, or one row) and the ids each action would apply to among them. */
-interface ActionTargets {
-  contacts: MailContactResponse[];
-  /** Those on the invite list. */
-  inviteeIds: number[];
-  /** Attendee ids of the ticket holders who can join it. */
-  addable: string[];
-  toWaitlist: number[];
-  offWaitlist: number[];
-  toDecline: number[];
-  undecline: number[];
-  offerable: number[];
-  /** Attendee ids of those with a ticket: only they can have a team or be staff. */
-  holders: string[];
-}
-
-type AssignmentChange = Omit<IBulkAssignmentRequest, 'attendee_ids'>;
-
-interface Loaded {
-  teams: TeamResponse[];
-  contacts: MailContactsResponse;
-  /** Null for those who may not see the invite list. */
-  invitees: InviteesResponse | null;
-}
-
-function countSuffix(ids: unknown[], counted: boolean): string {
-  return counted ? ` (${ids.length})` : '';
-}
-
-function changedMessage({ changed }: InviteesChangedResponse): { summary: string } {
-  return { summary: plural(changed, 'personne modifiée', 'personnes modifiées') };
-}
+import { TemplatePickerComponent } from './template-picker.component';
 
 /**
  * "Gérer un évènement" › Personnes: one row per person, invited, with a ticket, or both; their team, and what
  * they received. The invite list and the emails are for the communication role: the others see the ticket holders and teams.
+ *
+ * The parts share the services provided here: `PeopleStore` (the data), `PeopleFilters`, `PeopleSelection`,
+ * and what can be done, in `PeopleTeams`, `PeopleEmails` and `PeopleActions` (invitees).
  */
 @Component({
   selector: 'app-people-widget',
-  providers: [TeamAssignments],
+  providers: [
+    PeopleStore,
+    PeopleFilters,
+    PeopleSelection,
+    TeamAssignments,
+    PeopleTeams,
+    PeopleEmails,
+    PeopleActions,
+  ],
   imports: [
-    SearchFieldComponent,
-    NgTemplateOutlet,
-    RouterLink,
     FormsModule,
+    RouterLink,
     ButtonModule,
-    CheckboxModule,
     InputNumberModule,
     MenuModule,
-    MultiSelectModule,
-    SelectModule,
-    TableModule,
-    TagModule,
     TooltipModule,
     LoadStateComponent,
+    HolderLinkDialogComponent,
     InviteeEditDialogComponent,
     InviteeGroupDialogComponent,
     InviteeImportDialogComponent,
     InviteeLinkDialogComponent,
     SuppressionsDialogComponent,
-    HolderLinkDialogComponent,
     PeopleChecksComponent,
+    PeopleFiltersComponent,
+    PeopleSelectionBarComponent,
+    PeopleTableComponent,
+    TemplatePickerComponent,
   ],
   templateUrl: './people-widget.component.html',
-  styles: `
-    .team-dot {
-      display: inline-block;
-      width: 0.75rem;
-      height: 0.75rem;
-      margin-right: 0.5rem;
-      border-radius: 50%;
-      vertical-align: middle;
-    }
-    .person {
-      padding: 0;
-      font: inherit;
-      text-align: left;
-      color: inherit;
-      cursor: pointer;
-      background: none;
-      border: 0;
-    }
-    .person:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-    }
-    .order-row td {
-      background: var(--p-content-hover-background);
-      font-weight: 600;
-    }
-    .count-chip {
-      padding: 0;
-      border: 2px solid transparent;
-      border-radius: 8px;
-      background: none;
-      cursor: pointer;
-      display: inline-flex;
-    }
-    .count-chip:hover {
-      filter: brightness(0.95);
-    }
-    .count-chip:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-      outline-offset: 1px;
-    }
-    .count-chip--active {
-      border-color: var(--p-text-color);
-    }
-    /* Under the table and kept on screen: appearing does not move the rows being ticked. */
-    .selection-bar {
-      position: sticky;
-      bottom: 0.5rem;
-      z-index: 2;
-      box-shadow: 0 2px 12px rgb(0 0 0 / 15%);
-    }
-  `,
 })
 export class PeopleWidgetComponent {
-  readonly references = inject(ReferenceDataStore);
-  readonly assignments = inject(TeamAssignments);
+  readonly store = inject(PeopleStore);
+  readonly filters = inject(PeopleFilters);
+  readonly selection = inject(PeopleSelection);
+  readonly teams = inject(PeopleTeams);
+  readonly emails = inject(PeopleEmails);
+  readonly actions = inject(PeopleActions);
+  private readonly references = inject(ReferenceDataStore);
   private readonly authService = inject(AuthService);
-  private readonly layout = inject(LayoutService);
   private readonly attendeesClient = inject(AttendeesClient);
-  private readonly teamsClient = inject(TeamsClient);
-  private readonly campaignsClient = inject(MailCampaignsClient);
   private readonly inviteesClient = inject(InviteesClient);
   private readonly messages = inject(Messages);
   private readonly confirmationService = inject(ConfirmationService);
-  private readonly router = inject(Router);
   private readonly selectionStore = inject(MailSelectionStore);
-  private readonly templatesClient = inject(MailTemplatesClient);
 
-  readonly plural = plural;
-  readonly pageSize = PAGE_SIZE;
-  /** Sees the invitees and writes to people; others only get the ticket holders and their teams. */
-  readonly managesInvitees = computed(
-    () =>
-      this.authService.can(Permission.Manage_invitees) &&
-      this.authService.can(Permission.Manage_mailing),
-  );
-  readonly phone = this.layout.isMobile;
   readonly edition = input.required<EditionResponse>();
   private readonly editionId = computed(() => this.edition().id);
   /** The template emails are written with, kept in the page's address; none: chosen afterwards. */
   readonly templateId = input<number | null>(null);
   readonly templateIdChange = output<number | null>();
-  /** Null until loaded. */
-  readonly templates = signal<MailTemplateSummaryResponse[] | null>(null);
-  /** None for an unknown id, of a template deleted since. */
-  readonly chosenTemplate = computed(() =>
-    this.templates()?.find(({ id }) => id === this.templateId()),
-  );
 
-  readonly data = signal<MailContactsResponse | null>(null);
-  readonly invitees = signal<InviteesResponse | null>(null);
-  readonly teams = signal<TeamResponse[]>([]);
-  readonly state = new LoadState();
-
-  readonly status = signal<StatusFilter | null>(null);
-  readonly groupFilter = signal<string[]>([]);
-  readonly notReceivedSeriesId = signal<number | null>(null);
-  readonly search = signal('');
-  readonly teamFilter = signal<number[]>([]);
-  readonly staffFilter = signal<StaffFilter>(StaffFilter.All);
-  readonly optionFilter = signal<string[]>([]);
-  readonly staffChoices = [
-    { label: 'Staff et non-staff', value: StaffFilter.All },
-    { label: 'Staff seulement', value: StaffFilter.Only },
-    { label: 'Sans le staff', value: StaffFilter.Exclude },
-  ];
-
-  /** Contacts (contact keys) picked to act on together. */
-  readonly emptySelection: ReadonlySet<string> = new Set();
-  readonly selected = signal<ReadonlySet<string>>(this.emptySelection);
-  readonly busy = signal(false);
-  readonly firstCount = signal(1);
-  /** Tickets bought together shown together. */
-  readonly byOrder = signal(false);
   /** The person whose details and actions are open. */
   readonly openKey = signal<string | null>(null);
-
   readonly importVisible = signal(false);
   readonly suppressionsVisible = signal(false);
-  readonly editing = signal<InviteeResponse | null>(null);
-  readonly linking = signal<InviteeResponse | null>(null);
-  readonly linkingHolder = signal<MailContactResponse | null>(null);
-  readonly grouping = signal<GroupRequest | null>(null);
 
-  readonly contacts = computed(() => this.data()?.contacts ?? []);
-  /** Oldest first, so the columns read in the order the emails went out. */
-  readonly series = computed(() => [...(this.data()?.series ?? [])].reverse());
-  readonly groups = computed(() => this.invitees()?.groups ?? []);
-  readonly counts = computed(() => contactCounts(this.contacts()));
-  /** The totals, each a shortcut for the status filter (click again to turn it off). */
-  readonly totalLabel = computed(() => plural(this.contacts().length, 'personne'));
-  /** One chip per status (each person is in exactly one), then the unsubscribed; click to filter. */
-  readonly countChips = computed(() => {
-    const counts = this.counts();
-    const chips: {
-      value: StatusFilter;
-      label: string;
-      severity: 'secondary' | 'success' | 'info' | 'warn' | 'danger' | 'contrast';
-      always?: boolean;
-    }[] = [
-      { value: 'ticket', label: `${counts.ticket} avec billet`, severity: 'success', always: true },
-      {
-        value: 'no_ticket',
-        label: `${counts.no_ticket} sans billet`,
-        severity: 'info',
-        always: true,
-      },
-      { value: 'waitlist', label: `${counts.waitlist} en attente`, severity: 'contrast' },
-      {
-        value: 'declined',
-        label: `${counts.declined} ne ${counts.declined > 1 ? 'viennent' : 'vient'} pas`,
-        severity: 'secondary',
-      },
-      {
-        value: 'uninvited',
-        label: plural(counts.uninvited, 'billet non invité', 'billets non invités'),
-        severity: 'warn',
-      },
-      {
-        value: 'unsubscribed',
-        label: plural(counts.unsubscribed, 'désinscrit'),
-        severity: 'danger',
-      },
-    ];
-    if (!this.managesInvitees()) return [];
-    // A status nobody is in: no chip, unless it is the filter in use.
-    return chips
-      .filter((chip) => chip.always || counts[chip.value] || this.status() === chip.value)
-      .map((chip) => ({ ...chip, ariaLabel: `Afficher : ${chip.label}` }));
-  });
-  private readonly contactFilter = computed<ContactFilter>(() => ({
-    status: this.status(),
-    groups: this.groupFilter(),
-    notReceivedSeriesId: this.notReceivedSeriesId(),
-    search: this.search(),
-    teamIds: this.teamFilter(),
-    staff: this.staffFilter(),
-    options: this.optionFilter(),
-  }));
-  readonly filtered = computed(() => filterContacts(this.contacts(), this.contactFilter()));
-  private readonly teamNames = computed(
-    () => new Map(this.teams().map((team) => [team.id, team.name])),
-  );
-  readonly teamChoices = computed(() => {
-    const holders = this.contacts().filter((contact) => contact.attendee_id);
-    if (!this.teams().length) return [];
-    return [
-      ...this.teams().map((team) => ({
-        value: team.id,
-        label: headcountLabel(
-          team.name,
-          holders.filter((holder) => holder.team_id === team.id),
-        ),
-      })),
-      {
-        value: NO_TEAM,
-        label: headcountLabel(
-          'Sans équipe',
-          holders.filter((holder) => !holder.team_id),
-        ),
-      },
-    ];
-  });
   /** Teams are created and described in Contenu. */
   readonly contentParams = computed(() => ({
     edition_id: this.editionId(),
     dashboard_widget: 'content',
   }));
-  /** Every ticket is one row: an invitee's, or its holder's. */
-  readonly ticketCount = computed(
-    () => this.contacts().filter((contact) => contact.attendee_id).length,
-  );
-  readonly unassignedCount = computed(
-    () => this.contacts().filter((contact) => contact.attendee_id && !contact.team_id).length,
-  );
-  readonly rows = computed(() => (this.byOrder() ? sortByOrder(this.filtered()) : this.filtered()));
-  readonly hasStaff = computed(() => this.contacts().some((contact) => contact.is_staff));
-  readonly optionChoices = computed(() =>
-    [...new Set(this.contacts().flatMap((contact) => contact.options))].sort((a, b) =>
-      a.localeCompare(b, 'fr'),
-    ),
-  );
-  /** Who an email to the list as shown would reach. */
-  readonly writable = computed(() => reachable(this.filtered()));
-  readonly writeLabel = computed(() => `Écrire à ${plural(this.writable().length, 'personne')}`);
-  readonly writeTooltip = computed(() => {
-    const left = this.filtered().length - this.writable().length;
-    const base = 'Un email aux personnes affichées (cochez-en pour en choisir certaines).';
-    if (!left) return base;
-    return left > 1
-      ? `${base} ${left} personnes exclues (ne viennent pas ou désinscrites).`
-      : `${base} 1 personne exclue (ne vient pas ou désinscrite).`;
-  });
-  private readonly inviteeById = computed(
-    () => new Map((this.invitees()?.invitees ?? []).map((invitee) => [invitee.id, invitee])),
-  );
-  readonly showPosition = computed(() => this.status() === 'waitlist');
-  readonly columnCount = computed(() => {
-    const always = 2 + (this.showPosition() ? 1 : 0);
-    if (this.phone()) return always;
-    return always + 2 + (this.managesInvitees() ? 1 : 0) + (this.series().length ? 1 : 0);
-  });
-  readonly invitedCount = computed(() => this.invitees()?.invitees.length ?? 0);
-  readonly receivedHeaderTooltip = computed(
-    () =>
-      `Envois reçus : ${this.series()
-        .map((s) => s.template_name)
-        .join(' · ')}`,
-  );
-  readonly selectedCount = computed(() => this.selected().size);
-  readonly allSelected = computed(() => {
-    const rows = this.filtered();
-    return rows.length > 0 && rows.every((contact) => this.selected().has(contact.contact_key));
-  });
-  /** People ticked that the filters no longer show: the selection is kept from one search to the next. */
-  readonly hiddenSelected = computed(() => {
-    const shown = this.filtered().filter((contact) => this.selected().has(contact.contact_key));
-    return this.selectedCount() - shown.length;
-  });
-  private readonly selectedContacts = computed(() => {
-    const keys = this.selected();
-    return this.contacts().filter((contact) => keys.has(contact.contact_key));
-  });
-  readonly bulk = computed(() => this.targetsOf(this.selectedContacts()));
-  /** The selection's less common actions, behind "Plus": the same as in the menu of a row. */
-  readonly bulkMoreItems = computed<MenuItem[]>(() => {
-    const targets = this.bulk();
-    const items = this.stateItems(targets, true);
-    if (targets.holders.length) {
-      items.unshift({
-        label: 'Retirer du staff' + countSuffix(targets.holders, true),
-        icon: 'pi pi-user',
-        command: () => this.updateSelected({ is_staff: false }),
-      });
-    }
-    if (targets.undecline.length) items.push(this.undeclineItem(targets, true));
-    if (targets.inviteeIds.length) {
-      if (items.length) items.push({ separator: true });
-      items.push(this.removeItem(targets, true));
-    }
-    return items;
-  });
-  readonly teamItems = computed<MenuItem[]>(() => [
-    ...this.teams().map((team) => ({
-      label: team.name,
-      color: team.color,
-      command: () => this.updateSelected({ team_id: team.id }),
-    })),
-    { separator: true },
-    {
-      label: "Retirer de l'équipe",
-      command: () => this.updateSelected({ remove_from_team: true }),
-    },
-  ]);
-  /** On the waiting list and not offered a place yet, in order. */
-  readonly firstWaiting = computed(() =>
-    this.filtered().filter((contact) => contact.state === ContactState.Waitlisted),
-  );
   /** Tickets against the edition's limit (information only: HelloAsso sells the tickets). */
   readonly capacity = computed(() => {
     const limit = this.edition().attendance_limit;
-    if (!limit || !this.data()) return null;
-    const tickets = this.ticketCount();
+    if (!limit || !this.store.data()) return null;
+    const tickets = this.store.ticketCount();
     const left = limit - tickets;
     const status =
       left > 0
@@ -465,21 +135,6 @@ export class PeopleWidgetComponent {
           : `complet (+${-left})`;
     return { label: `${plural(tickets, 'billet')} / ${limit} places · ${status}`, over: -left };
   });
-  private readonly invitedEmails = computed(
-    () => new Set((this.invitees()?.invitees ?? []).map((invitee) => invitee.email)),
-  );
-  /** HelloAsso only knows the buyer's email: a friend's ticket carries it. */
-  private readonly inviteeByEmail = computed(
-    () =>
-      new Map(
-        this.contacts()
-          .filter((contact) => contact.invitee_id)
-          .map((contact) => [contact.email, contact]),
-      ),
-  );
-  private readonly toCheckIds = computed(
-    () => new Set((this.invitees()?.to_check ?? []).map((check) => check.invitee_id)),
-  );
 
   readonly moreItems = computed<MenuItem[]>(() => {
     const items: MenuItem[] = [];
@@ -490,7 +145,7 @@ export class PeopleWidgetComponent {
         command: () => this.downloadCsv(),
       });
     }
-    if (this.managesInvitees()) {
+    if (this.store.managesInvitees()) {
       items.push(
         {
           label: 'Désinscrits',
@@ -501,7 +156,7 @@ export class PeopleWidgetComponent {
           label: 'Vider la liste des invités',
           icon: 'pi pi-trash',
           styleClass: 'menu-item-danger',
-          disabled: !this.invitedCount(),
+          disabled: !this.store.invitedCount(),
           command: () => this.clear(),
         },
       );
@@ -512,229 +167,21 @@ export class PeopleWidgetComponent {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.messages.clearUndo());
     this.references.load();
-    if (this.managesInvitees()) {
-      this.templatesClient.get_mail_templates().subscribe({
-        next: (templates) => this.templates.set(templates),
-        error: (error) => this.messages.error(error),
-      });
-    }
+    if (this.store.managesInvitees()) this.emails.loadTemplates();
+    effect(() => this.emails.templateId.set(this.templateId()));
     // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
       const edition = this.editionId();
       untracked(() => {
-        this.data.set(null);
-        this.invitees.set(null);
-        this.teams.set([]);
         this.messages.clearUndo();
         this.openKey.set(null);
         // Back from writing an email: the list is as it was left.
         const left = this.selectionStore.takeListState(edition);
-        const filter = left?.filter ?? {
-          ...EMPTY_CONTACT_FILTER,
-          status: this.status(),
-          search: this.search(),
-        };
-        this.status.set(filter.status);
-        this.search.set(filter.search);
-        this.groupFilter.set(filter.groups);
-        this.notReceivedSeriesId.set(filter.notReceivedSeriesId);
-        this.teamFilter.set(filter.teamIds);
-        this.staffFilter.set(filter.staff);
-        this.optionFilter.set(filter.options);
-        this.selected.set(left?.selected ?? this.emptySelection);
-        this.state.reset();
-        if (edition) this.load();
+        this.filters.restore(left?.filter);
+        this.selection.restore(left?.selected);
+        this.store.open(edition);
       });
     });
-  }
-
-  statusSeverity(contact: MailContactResponse) {
-    return CONTACT_STATUS[contact.state].severity;
-  }
-
-  statusText(contact: MailContactResponse): string {
-    return statusLabel(contact);
-  }
-
-  receivedOf(contact: MailContactResponse) {
-    return receivedSummary(contact, this.series());
-  }
-
-  /** Under the name: their email, or who bought their ticket. */
-  origin(contact: MailContactResponse): string {
-    const buyer = contact.invitee_id ? undefined : this.inviteeByEmail().get(contact.email);
-    if (buyer) return `Billet pris par ${buyer.full_name || buyer.email}`;
-    return contact.full_name ? contact.email : '';
-  }
-
-  /** A buyer of several tickets who is none of the holders, as far as is known. */
-  unsureTicket(contact: MailContactResponse): string | null {
-    if (!contact.invitee_id || !contact.has_ticket || contact.attendee_id) return null;
-    return this.toCheckIds().has(contact.invitee_id)
-      ? 'son billet : à préciser'
-      : "billets pris pour d'autres";
-  }
-
-  details(contact: MailContactResponse): string {
-    const parts = contact.attendee_id
-      ? [
-          `Commande ${contact.order_id}`,
-          contact.options.length ? `Options : ${contact.options.join(', ')}` : 'Aucune option',
-        ]
-      : ['Pas de billet à son nom'];
-    const buyer = this.inviteeByEmail().get(contact.ticket_email);
-    if (contact.invitee_id && contact.attendee_id && buyer !== contact) {
-      parts.push(`Billet pris par ${buyer?.full_name || contact.ticket_email}`);
-    }
-    if (contact.invitee_id) parts.unshift(`Groupe : ${contact.group || 'aucun'}`);
-    if (this.series().length) parts.push(`Emails : ${this.receivedOf(contact).tooltip}`);
-    return parts.join(' · ');
-  }
-
-  // ── Tickets bought together ───────────────────────────
-  startsOrder(contact: MailContactResponse, rowIndex: number): boolean {
-    // Said again at the top of a page.
-    if (rowIndex % PAGE_SIZE === 0) return true;
-    return this.rows()[rowIndex - 1]?.order_id !== contact.order_id;
-  }
-
-  orderTitle(orderId: number | undefined): string {
-    if (!orderId) return 'Sans billet à leur nom';
-    const holders = this.contacts().filter((contact) => contact.order_id === orderId);
-    const [first] = holders;
-    // The buyer is known by email only: their name comes from the invite list, or from a lone ticket.
-    const buyer =
-      this.inviteeByEmail().get(first.ticket_email)?.full_name ||
-      (holders.length === 1 ? first.full_name : first.ticket_email);
-    return `Commande ${orderId} · ${buyer} · ${plural(holders.length, 'billet')}`;
-  }
-
-  private shownOfOrder(orderId: number): MailContactResponse[] {
-    return this.filtered().filter((contact) => contact.order_id === orderId);
-  }
-
-  orderSelected(orderId: number): boolean {
-    return this.shownOfOrder(orderId).every((contact) => this.selected().has(contact.contact_key));
-  }
-
-  toggleOrder(orderId: number, checked: boolean): void {
-    this.setSelected(this.shownOfOrder(orderId), checked);
-  }
-
-  // ── Teams and staff ───────────────────────────────────
-  changeTeam(contact: MailContactResponse, teamId: number | null): void {
-    this.updateHolders(
-      [contact.attendee_id!],
-      teamId ? { team_id: teamId } : { remove_from_team: true },
-      null,
-    );
-  }
-
-  changeStaff(contact: MailContactResponse, isStaff: boolean): void {
-    this.updateHolders([contact.attendee_id!], { is_staff: isStaff }, null);
-  }
-
-  updateSelected(change: AssignmentChange): void {
-    const { holders } = this.bulk();
-    const summary = plural(holders.length, 'personne modifiée', 'personnes modifiées');
-    this.updateHolders(holders, change, summary, () => this.selected.set(this.emptySelection));
-  }
-
-  private updateHolders(
-    attendeeIds: string[],
-    change: AssignmentChange,
-    summary: string | null,
-    then?: () => void,
-  ): void {
-    this.assignments.update(this.editionId(), attendeeIds, change, summary, {
-      saved: (attendees) => {
-        this.showAssignments(attendees);
-        then?.();
-      },
-      failed: () => this.load(),
-    });
-  }
-
-  /** Gives a team to those who have none, once confirmed; nobody else moves. */
-  fillTeams(): void {
-    const count = this.unassignedCount();
-    const several = count > 1;
-    askConfirmation(this.confirmationService, {
-      header: 'Répartir les sans équipe',
-      message:
-        `${plural(count, 'personne')} sans équipe ${several ? 'seront réparties' : 'sera placée'} au hasard ` +
-        `(${plural(this.teams().length, 'équipe')}). Les autres ne changent pas.`,
-      icon: 'pi pi-users',
-      acceptLabel: 'Répartir',
-      accept: () => this.fill(),
-    });
-  }
-
-  private fill(): void {
-    const waiting = new Set(
-      this.contacts()
-        .filter((contact) => contact.attendee_id && !contact.team_id)
-        .map((contact) => contact.attendee_id!),
-    );
-    this.messages.clearUndo();
-    this.assignments.assignRandomly(this.editionId(), false, null, {
-      saved: (attendees) => {
-        this.showAssignments(attendees);
-        const placed = new Map(
-          attendees
-            .filter((attendee) => waiting.has(attendee.id) && attendee.team_id)
-            .map((attendee) => [attendee.id, attendee.team_id!]),
-        );
-        this.messages.undoable({
-          summary: plural(placed.size, 'personne répartie', 'personnes réparties'),
-          undo: placed.size ? () => this.undoFill(placed) : undefined,
-          sticky: true,
-        });
-      },
-      failed: () => this.load(),
-    });
-  }
-
-  /** Takes the people just placed out of their team, except those moved to another one since. */
-  private undoFill(placed: ReadonlyMap<string, number>): void {
-    const ids = this.contacts()
-      .filter(
-        ({ attendee_id, team_id }) => attendee_id && team_id && placed.get(attendee_id) === team_id,
-      )
-      .map((contact) => contact.attendee_id!);
-    const summary = plural(ids.length, 'personne de nouveau', 'personnes de nouveau');
-    this.updateHolders(ids, { remove_from_team: true }, `${summary} sans équipe`);
-  }
-
-  reshuffleTeams(): void {
-    askConfirmation(this.confirmationService, {
-      header: 'Tout remélanger',
-      message:
-        'Toutes les personnes avec un billet, staff compris, seront réassignées au hasard. ' +
-        'Les équipes actuelles seront perdues. Continuer ?',
-      danger: true,
-      acceptLabel: 'Tout remélanger',
-      accept: () => this.reshuffle(),
-    });
-  }
-
-  private reshuffle(): void {
-    this.messages.clearUndo();
-    this.assignments.assignRandomly(this.editionId(), true, 'Équipes remélangées', {
-      saved: (attendees) => this.showAssignments(attendees),
-      failed: () => this.load(),
-    });
-  }
-
-  private showAssignments(attendees: AttendeeResponse[]): void {
-    this.data.update(
-      (data) =>
-        data &&
-        new MailContactsResponse({
-          ...data,
-          contacts: withAssignments(data.contacts, attendees, this.teams()),
-        }),
-    );
   }
 
   private downloadCsv(): void {
@@ -744,390 +191,9 @@ export class PeopleWidgetComponent {
     });
   }
 
-  isEmailInvited(contact: MailContactResponse): boolean {
-    return this.invitedEmails().has(contact.email);
-  }
-
-  edit(contact: MailContactResponse): void {
-    this.editing.set(this.inviteeOf(contact));
-  }
-
-  link(contact: MailContactResponse): void {
-    this.linking.set(this.inviteeOf(contact));
-  }
-
-  /** Takes one or several invitees off the list, once confirmed. */
-  remove({ contacts, inviteeIds }: ActionTargets): void {
-    const several = inviteeIds.length > 1;
-    const [first] = contacts.filter((contact) => contact.invitee_id);
-    const who = several ? `${inviteeIds.length} personnes` : first.full_name || first.email;
-    askConfirmation(this.confirmationService, {
-      header: 'Retirer de la liste',
-      message: `Retirer ${who} des invités ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,
-      danger: true,
-      acceptLabel: several ? `Retirer ${who}` : 'Retirer',
-      accept: () =>
-        this.run(
-          this.inviteesClient.delete_invitees(
-            this.editionId(),
-            new InviteeIdsRequest({ invitee_ids: inviteeIds }),
-          ),
-          ({ deleted }) => ({
-            summary: plural(deleted, 'personne retirée', 'personnes retirées'),
-          }),
-        ),
-    });
-  }
-
-  toggleStatus(value: StatusFilter): void {
-    this.status.set(this.status() === value ? null : value);
-  }
-
-  /** A ticket holder nobody invited, whose email is not on the list either. */
-  isAddable(contact: MailContactResponse): boolean {
-    return !contact.invitee_id && !!contact.attendee_id && !this.isEmailInvited(contact);
-  }
-
-  toggle(contact: MailContactResponse, checked: boolean): void {
-    this.setSelected([contact], checked);
-  }
-
-  /** Every row the filters show, on all pages (not only the one on screen). */
-  selectAll(checked: boolean): void {
-    this.setSelected(this.filtered(), checked);
-  }
-
-  private setSelected(contacts: MailContactResponse[], checked: boolean): void {
-    const next = new Set(this.selected());
-    for (const contact of contacts) {
-      if (checked) next.add(contact.contact_key);
-      else next.delete(contact.contact_key);
-    }
-    this.selected.set(next);
-  }
-
-  /** The next people in line, to offer them a place. */
-  selectFirst(): void {
-    const keys = this.firstWaiting()
-      .slice(0, this.firstCount())
-      .map((contact) => contact.contact_key);
-    this.selected.set(new Set(keys));
-  }
-
-  /** What each action would apply to among some people: the selection, or one row. */
-  private targetsOf(contacts: MailContactResponse[]): ActionTargets {
-    const invitees = contacts.filter((contact) => !!contact.invitee_id);
-    const ids = (rows: MailContactResponse[]) => rows.map((contact) => contact.invitee_id!);
-    return {
-      contacts,
-      inviteeIds: ids(invitees),
-      addable: contacts.filter((contact) => this.isAddable(contact)).map((c) => c.attendee_id!),
-      toWaitlist: ids(invitees.filter((c) => !c.has_ticket && !isWaiting(c))),
-      offWaitlist: ids(invitees.filter((c) => isWaiting(c))),
-      toDecline: ids(invitees.filter((c) => !isDeclined(c))),
-      undecline: ids(invitees.filter((c) => isDeclined(c))),
-      offerable: ids(invitees.filter((c) => !c.has_ticket && !isDeclined(c))),
-      holders: contacts.filter((c) => !!c.attendee_id).map((c) => c.attendee_id!),
-    };
-  }
-
-  /** The bar's actions for one person, plus those that only make sense for one. */
-  rowMenuItems(contact: MailContactResponse): MenuItem[] {
-    const targets = this.targetsOf([contact]);
-    const template = this.chosenTemplate();
-    const email: MenuItem = {
-      label: template ? `Écrire avec « ${template.name} »` : 'Écrire',
-      icon: 'pi pi-envelope',
-      command: () => this.emailTo(targets),
-    };
-    if (!contact.invitee_id) {
-      const items = [
-        email,
-        {
-          label: 'Relier à un invité…',
-          icon: 'pi pi-link',
-          command: () => this.linkingHolder.set(contact),
-        },
-      ];
-      // One email is on the invite list once: a friend's ticket has its buyer's.
-      if (targets.addable.length) {
-        items.push({
-          label: 'Ajouter aux invités…',
-          icon: 'pi pi-user-plus',
-          command: () => this.addToInvitees(targets),
-        });
-      }
-      return items;
-    }
-    return [
-      email,
-      {
-        label: 'Changer le groupe…',
-        icon: 'pi pi-tag',
-        command: () => this.changeGroup(targets),
-      },
-      {
-        label: 'Modifier nom et email…',
-        icon: 'pi pi-pencil',
-        command: () => this.edit(contact),
-      },
-      { label: 'Lier à un billet…', icon: 'pi pi-ticket', command: () => this.link(contact) },
-      ...this.stateItems(targets),
-      targets.undecline.length
-        ? this.undeclineItem(targets)
-        : {
-            label: 'Ne vient pas',
-            icon: 'pi pi-user-minus',
-            command: () => this.changeState('decline', targets.toDecline),
-          },
-      this.removeItem(targets),
-    ];
-  }
-
-  /** The waiting-list actions that apply; `counted` says to how many people, as in the bar. */
-  private stateItems(targets: ActionTargets, counted = false): MenuItem[] {
-    const items: MenuItem[] = [];
-    if (targets.toWaitlist.length) {
-      items.push({
-        label: "Mettre en liste d'attente" + countSuffix(targets.toWaitlist, counted),
-        icon: 'pi pi-hourglass',
-        command: () => this.changeState('join', targets.toWaitlist),
-      });
-    }
-    if (targets.offWaitlist.length) {
-      items.push({
-        label: "Retirer de la liste d'attente" + countSuffix(targets.offWaitlist, counted),
-        icon: 'pi pi-times',
-        command: () => this.changeState('leave', targets.offWaitlist),
-      });
-    }
-    if (targets.offerable.length) {
-      items.push({
-        label: 'Marquer « place proposée »' + countSuffix(targets.offerable, counted),
-        icon: 'pi pi-send',
-        command: () => this.changeState('offered', targets.offerable),
-      });
-    }
-    return items;
-  }
-
-  private undeclineItem(targets: ActionTargets, counted = false): MenuItem {
-    return {
-      label: 'Annuler « ne vient pas »' + countSuffix(targets.undecline, counted),
-      icon: 'pi pi-undo',
-      command: () => this.changeState('undecline', targets.undecline),
-    };
-  }
-
-  private removeItem(targets: ActionTargets, counted = false): MenuItem {
-    return {
-      label: 'Retirer de la liste' + countSuffix(targets.inviteeIds, counted),
-      icon: 'pi pi-trash',
-      styleClass: 'menu-item-danger',
-      command: () => this.remove(targets),
-    };
-  }
-
-  changeGroup({ contacts, inviteeIds }: ActionTargets): void {
-    const groups = new Set(contacts.filter((c) => c.invitee_id).map((c) => c.group));
-    const [current] = groups;
-    this.grouping.set({ kind: 'change', inviteeIds, current: groups.size === 1 ? current : null });
-  }
-
-  /** Ticket holders nobody invited join the list, each linked to their ticket. */
-  addToInvitees({ addable }: ActionTargets): void {
-    this.grouping.set({ kind: 'add', attendeeIds: addable });
-  }
-
-  applyGroup(group: string): void {
-    const request = this.grouping();
-    if (!request) return;
-    if (request.kind === 'change') {
-      this.run(
-        this.inviteesClient.set_group(
-          this.editionId(),
-          new InviteesGroupRequest({ invitee_ids: request.inviteeIds, group }),
-        ),
-        changedMessage,
-      );
-      return;
-    }
-    this.run(
-      this.inviteesClient.invite_holders(
-        this.editionId(),
-        new InviteHoldersRequest({ attendee_ids: request.attendeeIds, group }),
-      ),
-      ({ added, skipped }) => ({
-        summary: plural(added, 'invité ajouté', 'invités ajoutés'),
-        detail: skipped
-          ? `${plural(skipped, 'billet laissé', 'billets laissés')} de côté : déjà sur la liste, ou pris avec une adresse déjà invitée (liez-le à la main).`
-          : undefined,
-      }),
-    );
-  }
-
-  /** Waiting list and "cannot come" for several invitees; "cannot come" is confirmed first. */
-  changeState(
-    action: 'join' | 'leave' | 'offered' | 'decline' | 'undecline',
-    inviteeIds: number[],
-  ): void {
-    if (!inviteeIds.length || this.busy()) return;
-    if (action === 'decline') {
-      const holders = this.contacts().filter(
-        (c) => c.has_ticket && c.invitee_id && inviteeIds.includes(c.invitee_id),
-      ).length;
-      const who = inviteeIds.length > 1 ? `Ces ${inviteeIds.length} personnes` : 'Cette personne';
-      const refund =
-        inviteeIds.length === 1 && holders
-          ? ' Son billet est à rembourser dans HelloAsso pour libérer la place.'
-          : holders
-            ? ` ${plural(holders, 'personne a', 'personnes ont')} un billet : à rembourser dans HelloAsso pour libérer la place.`
-            : '';
-      askConfirmation(this.confirmationService, {
-        header: 'Ne vient pas',
-        message: `${who} ne recevr${inviteeIds.length > 1 ? 'ont' : 'a'} plus aucun email de l'édition.${refund}`,
-        icon: 'pi pi-user-minus',
-        acceptLabel: 'Confirmer',
-        accept: () => this.applyState(action, inviteeIds),
-      });
-      return;
-    }
-    this.applyState(action, inviteeIds);
-  }
-
-  private applyState(
-    action: 'join' | 'leave' | 'offered' | 'decline' | 'undecline',
-    inviteeIds: number[],
-  ): void {
-    const editionId = this.editionId();
-    const ids = new InviteeIdsRequest({ invitee_ids: inviteeIds });
-    const requests: Record<typeof action, () => Observable<InviteesChangedResponse>> = {
-      join: () => this.inviteesClient.join_waitlist(editionId, ids),
-      leave: () => this.inviteesClient.leave_waitlist(editionId, ids),
-      offered: () => this.inviteesClient.mark_offered(editionId, ids),
-      decline: () =>
-        this.inviteesClient.set_declined(
-          editionId,
-          new InviteesDeclinedRequest({ invitee_ids: inviteeIds, declined: true }),
-        ),
-      undecline: () =>
-        this.inviteesClient.set_declined(
-          editionId,
-          new InviteesDeclinedRequest({ invitee_ids: inviteeIds, declined: false }),
-        ),
-    };
-    this.run(requests[action](), changedMessage);
-  }
-
-  /** Saves a change to one or several people, says what it did, and reloads the list. */
-  private run<T>(
-    request: Observable<T>,
-    message: (result: T) => { summary: string; detail?: string },
-  ): void {
-    if (this.busy()) return;
-    this.messages.clear();
-    this.busy.set(true);
-    request.subscribe({
-      next: (result) => {
-        this.busy.set(false);
-        this.grouping.set(null);
-        this.selected.set(this.emptySelection);
-        const { summary, detail } = message(result);
-        // A detail says what was left aside.
-        if (detail) this.messages.warn(summary, detail);
-        else this.messages.success(summary);
-        this.load();
-      },
-      error: (error) => {
-        this.busy.set(false);
-        this.messages.error(error);
-      },
-    });
-  }
-
-  /** Opens a new campaign for exactly these people. */
-  emailTo({ contacts, offerable }: ActionTargets): void {
-    const keys = contacts.map((contact) => contact.contact_key);
-    this.writeTo({
-      editionId: this.editionId(),
-      filter: toSelectionFilter(this.editionId(), keys),
-      description: plural(keys.length, 'personne choisie', 'personnes choisies'),
-      offerableInviteeIds: offerable,
-    });
-  }
-
-  /**
-   * Opens a new campaign for what the list shows. Its filters go with the campaign, so that
-   * "send to the new ones" later reaches whoever matches them by then; a search cannot be kept,
-   * so the people found are sent to by name.
-   */
-  emailShown(): void {
-    const editionId = this.editionId();
-    const shown = this.writable();
-    if (!shown.length) return;
-    const filter =
-      toContactsRecipientFilter(editionId, this.contactFilter()) ??
-      toSelectionFilter(
-        editionId,
-        shown.map((contact) => contact.contact_key),
-      );
-    // Offering places is for the waiting list; elsewhere nobody is marked by surprise.
-    const offerable =
-      this.status() === 'waitlist'
-        ? shown.filter((c) => c.invitee_id != null && !c.has_ticket).map((c) => c.invitee_id!)
-        : [];
-    this.writeTo({
-      editionId,
-      filter,
-      description: describeAudience(filter, this.teamNames()),
-      offerableInviteeIds: offerable,
-    });
-  }
-
-  private writeTo(selection: MailSelection): void {
-    this.selectionStore.set(selection, {
-      filter: this.contactFilter(),
-      selected: this.selected(),
-    });
-    // Not loaded: the next page checks it.
-    const template = this.templates() ? this.chosenTemplate()?.id : this.templateId();
-    this.router.navigate(['/mailing/new'], { queryParams: { template } });
-  }
-
-  load(): void {
-    const id = this.editionId();
-    if (!id) return;
-    const teams = this.teamsClient.get_teams(id);
-    const request: Observable<Loaded> = this.managesInvitees()
-      ? forkJoin({
-          teams,
-          contacts: this.campaignsClient.get_mail_contacts(id),
-          invitees: this.inviteesClient.get_invitees(id),
-        })
-      : forkJoin({ teams, attendees: this.attendeesClient.get_attendees(id) }).pipe(
-          map(({ teams, attendees }) => ({
-            teams,
-            contacts: new MailContactsResponse({
-              series: [],
-              contacts: attendees.map((attendee) => toPerson(attendee, teams)),
-            }),
-            invitees: null,
-          })),
-        );
-    this.state.run(request, ({ teams, contacts, invitees }) => {
-      this.teams.set(teams);
-      this.data.set(contacts);
-      this.invitees.set(invitees);
-      // Whoever left the list meanwhile is no longer selected.
-      const keys = new Set(contacts.contacts.map((contact) => contact.contact_key));
-      this.selected.update((selected) => new Set([...selected].filter((key) => keys.has(key))));
-    });
-  }
-
   private clear(): void {
     const edition = this.edition();
-    if (!edition) return;
-    const count = this.invitedCount();
+    const count = this.store.invitedCount();
     askConfirmation(this.confirmationService, {
       header: 'Vider la liste des invités',
       message: `Retirer les ${plural(count, 'invité')} de ${this.references.editionLabel(edition.id)} ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,
@@ -1135,13 +201,9 @@ export class PeopleWidgetComponent {
       acceptLabel: 'Vider la liste',
       accept: () =>
         this.inviteesClient.delete_edition_invitees(edition.id).subscribe({
-          next: () => this.load(),
+          next: () => this.store.load(),
           error: (error) => this.messages.error(error),
         }),
     });
-  }
-
-  private inviteeOf(contact: MailContactResponse): InviteeResponse | null {
-    return contact.invitee_id ? (this.inviteeById().get(contact.invitee_id) ?? null) : null;
   }
 }

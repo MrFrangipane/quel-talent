@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy import and_, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -7,15 +7,11 @@ from app.mailing.domain.models.campaign import CampaignStatus, Delivery, Deliver
 from app.mailing.domain.repositories.delivery_queue import DeliveryQueue
 from app.mailing.infrastructure.persistence.sqlalchemy_campaign_repository import delivery_from_orm
 from app.mailing.infrastructure.persistence.sqlalchemy_mailing_orm import MailCampaignORM, MailDeliveryORM
+from app.shared.domain.clock import utc_now
 
 _CANDIDATES = 5  # queued emails tried per claim, in case other processes take the first ones
 _OPEN_CAMPAIGN = MailCampaignORM.status.in_([CampaignStatus.QUEUED.value, CampaignStatus.SENDING.value])
 _IN_PROGRESS = MailDeliveryORM.status.in_([DeliveryStatus.QUEUED.value, DeliveryStatus.SENDING.value])
-
-
-def _now() -> datetime:
-    """Naive UTC, the same clock for every process of the app."""
-    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class SqlAlchemyDeliveryQueue(DeliveryQueue):
@@ -28,7 +24,7 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
     async def release_stale_claims(self, older_than: timedelta, max_attempts: int) -> int:
         stale = and_(
             MailDeliveryORM.status == DeliveryStatus.SENDING.value,
-            MailDeliveryORM.claimed_at < _now() - older_than,
+            MailDeliveryORM.claimed_at < utc_now() - older_than,
         )
         async with self._session_factory() as session, session.begin():
             failed = await session.execute(
@@ -61,7 +57,7 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
                     )
                     .values(
                         status=DeliveryStatus.SENDING.value,
-                        claimed_at=_now(),
+                        claimed_at=utc_now(),
                         attempts=MailDeliveryORM.attempts + 1,
                     )
                 )
@@ -84,7 +80,7 @@ class SqlAlchemyDeliveryQueue(DeliveryQueue):
             await session.execute(
                 update(MailDeliveryORM)
                 .where(MailDeliveryORM.id == delivery_id)
-                .values(status=DeliveryStatus.SENT.value, sent_at=_now(), error=None, claimed_at=None)
+                .values(status=DeliveryStatus.SENT.value, sent_at=utc_now(), error=None, claimed_at=None)
             )
 
     async def mark_failed(self, delivery_id: int, error: str, retry: bool) -> None:

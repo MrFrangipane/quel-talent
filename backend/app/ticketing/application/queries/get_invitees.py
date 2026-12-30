@@ -1,3 +1,4 @@
+from app.shared.domain.errors import NotFound
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
 from app.ticketing.application.dto.ticketing_dto import InviteesResponse, to_invitees_response
@@ -22,10 +23,10 @@ class GetInviteesQuery:
         self._assignment_repo = assignment_repo
         self._repo = repo
 
-    async def execute(self, edition_id: int) -> InviteesResponse | None:
+    async def execute(self, edition_id: int) -> InviteesResponse:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         invitees = await self._repo.get_invitees(edition_id)
         attendees = await load_attendees(edition, self._catalog, self._assignment_repo)
         return to_invitees_response(invitees, match_invitees(invitees, attendees))

@@ -22,10 +22,11 @@ import {
   TeamsClient,
 } from '../../core/api/api-client';
 import { plural } from '../../core/utils/plural';
+import { fromApiDateTime } from '../../core/utils/dates';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { MailSenderBadgeComponent } from './mail-sender-badge.component';
-import { CAMPAIGN_STATUS, fromApiDateTime, isCampaignActive } from './mailing-model';
+import { CAMPAIGN_STATUS, isCampaignActive } from './mailing-model';
 import { describeAudience } from './send/send-model';
 
 const REFRESH_MS = 5000;

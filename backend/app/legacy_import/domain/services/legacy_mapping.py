@@ -18,6 +18,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.legacy_import.domain.models.legacy_import import LegacyReportFile, LegacyTables, TargetRows
+from app.shared.domain.clock import utc_now
 from app.shared.domain.errors import BusinessRuleViolation
 from app.shared.domain.money import ZERO, to_cents
 
@@ -297,7 +298,7 @@ def _date(value: Any) -> date | None:
 def _timestamp(value: Any) -> datetime:
     """Naive UTC, like the new schema stores it. Missing → now."""
     if not value:
-        return datetime.now(UTC).replace(tzinfo=None)
+        return utc_now()
     parsed = datetime.fromisoformat(value) if isinstance(value, str) else value
     if parsed.tzinfo is not None:
         parsed = parsed.astimezone(UTC).replace(tzinfo=None)

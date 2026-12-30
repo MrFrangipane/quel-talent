@@ -10,12 +10,12 @@ import {
   InviteeImportRequest,
   InviteeImportResponse,
   InviteesClient,
-} from '../../../core/api/api-client';
-import { plural } from '../../../core/utils/plural';
-import { Messages } from '../../../core/messages.service';
-import { DialogDirective } from '../../../shared/directives/dialog.directive';
-import { readImportFile } from './contacts-model';
-import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
+} from '../../core/api/api-client';
+import { plural } from '../../core/utils/plural';
+import { Messages } from '../../core/messages.service';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { readImportFile } from '../mailing/contacts/contacts-model';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 /** Paste a list (or pick a CSV file) and add it to the invite list, then show what happened. */
 @Component({

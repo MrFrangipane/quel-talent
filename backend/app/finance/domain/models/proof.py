@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from app.finance.domain.models.actor import Actor
 from app.finance.domain.models.proof_state import ProofState, ProofStates
+from app.shared.domain.clock import utc_now
 from app.shared.domain.errors import BusinessRuleViolation, PermissionDenied, ResourceLocked
 
 
@@ -110,7 +111,7 @@ class ExpenseProof:
         self.state_id = state.id
         self.comment = comment.strip()
         self.reviewed_by_user_id = actor.user_id
-        self.reviewed_at = datetime.now()
+        self.reviewed_at = utc_now()
 
     def set_deleted(self, deleted: bool, actor: Actor, states: ProofStates) -> None:
         """Soft delete or restore, under the same conditions as editing."""

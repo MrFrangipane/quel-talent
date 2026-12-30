@@ -11,7 +11,7 @@ from app.finance.domain.models.proof import StoredFile
 from app.finance.domain.repositories.proof_repository import ExpenseProofRepository, IncomeProofRepository
 from app.finance.domain.repositories.reference_repository import ProofStateRepository
 from app.finance.domain.services.document_storage import DocumentStorage
-from app.shared.domain.errors import PermissionDenied
+from app.shared.domain.errors import NotFound, PermissionDenied
 
 
 class GetExpenseProofsQuery:
@@ -51,10 +51,10 @@ class GetExpenseProofPageQuery:
         self._repo = repo
         self._storage = storage
 
-    async def execute(self, actor: Actor, proof_id: int, page: int, thumbnail: bool) -> bytes | None:
+    async def execute(self, actor: Actor, proof_id: int, page: int, thumbnail: bool) -> bytes:
         proof = await self._repo.find_expense_proof_by_id(proof_id)
         if proof is None:
-            return None
+            raise NotFound("Expense proof not found")
         if not actor.can_edit(proof.user_id):
             raise PermissionDenied("Justificatif d'un autre membre")
         return await _page_or_placeholder(self._storage, proof.file, page, thumbnail)
@@ -65,10 +65,10 @@ class GetIncomeProofPageQuery:
         self._repo = repo
         self._storage = storage
 
-    async def execute(self, proof_id: int, page: int, thumbnail: bool) -> bytes | None:
+    async def execute(self, proof_id: int, page: int, thumbnail: bool) -> bytes:
         proof = await self._repo.find_income_proof_by_id(proof_id)
         if proof is None:
-            return None
+            raise NotFound("Income proof not found")
         return await _page_or_placeholder(self._storage, proof.file, page, thumbnail)
 
 
@@ -79,14 +79,16 @@ class GetExpenseProofOriginalQuery:
         self._repo = repo
         self._storage = storage
 
-    async def execute(self, actor: Actor, proof_id: int) -> tuple[str, bytes] | None:
+    async def execute(self, actor: Actor, proof_id: int) -> tuple[str, bytes]:
         proof = await self._repo.find_expense_proof_by_id(proof_id)
         if proof is None:
-            return None
+            raise NotFound("Expense proof not found")
         if not actor.can_edit(proof.user_id):
             raise PermissionDenied("Justificatif d'un autre membre")
         content = await self._storage.read_proof_original(proof.file)
-        return None if content is None else (proof.file.filename, content)
+        if content is None:
+            raise NotFound("Expense proof not found")
+        return proof.file.filename, content
 
 
 class GetIncomeProofOriginalQuery:
@@ -94,9 +96,11 @@ class GetIncomeProofOriginalQuery:
         self._repo = repo
         self._storage = storage
 
-    async def execute(self, proof_id: int) -> tuple[str, bytes] | None:
+    async def execute(self, proof_id: int) -> tuple[str, bytes]:
         proof = await self._repo.find_income_proof_by_id(proof_id)
         if proof is None:
-            return None
+            raise NotFound("Income proof not found")
         content = await self._storage.read_proof_original(proof.file)
-        return None if content is None else (proof.file.filename, content)
+        if content is None:
+            raise NotFound("Income proof not found")
+        return proof.file.filename, content

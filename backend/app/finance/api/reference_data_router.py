@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.finance.application.commands.save_reference_data import (
     SaveExpenseTypeCommand,
@@ -31,12 +31,6 @@ from app.identity.domain.models.user import User
 expense_types_router = APIRouter()
 income_types_router = APIRouter()
 proof_states_router = APIRouter()
-
-
-def _found(result, what: str):
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{what} not found")
-    return result
 
 
 # ── Expense types ─────────────────────────────────────────
@@ -73,7 +67,7 @@ async def update_expense_type(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[ExpenseTypeRepository, Depends(get_expense_type_repo)],
 ):
-    return _found(await SaveExpenseTypeCommand(repo).execute(type_id, body), "Expense type")
+    return await SaveExpenseTypeCommand(repo).execute(type_id, body)
 
 
 # ── Income types ──────────────────────────────────────────
@@ -108,7 +102,7 @@ async def update_income_type(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
 ):
-    return _found(await SaveIncomeTypeCommand(repo).execute(type_id, body), "Income type")
+    return await SaveIncomeTypeCommand(repo).execute(type_id, body)
 
 
 # ── Proof states ──────────────────────────────────────────
@@ -146,4 +140,4 @@ async def update_proof_state(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[ProofStateRepository, Depends(get_proof_state_repo)],
 ):
-    return _found(await SaveProofStateCommand(repo).execute(state_id, body), "Proof state")
+    return await SaveProofStateCommand(repo).execute(state_id, body)

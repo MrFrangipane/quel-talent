@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.identity.dependencies import require_permission
 from app.identity.domain.models.permission import Permission
@@ -28,8 +28,6 @@ from app.planning.domain.services.planning_directory import PlanningDirectory
 
 tasks_router = APIRouter()
 
-_EDITION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
-_TASK_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
 
 # As for the missions, this guard is only the first check: who may change a task depends on its department and
 # on who is in charge, so the commands decide.
@@ -50,10 +48,7 @@ async def get_my_tasks(user: Reader, tasks: Tasks, volunteers: Volunteers, direc
 
 @tasks_router.get("/editions/{edition_id}/tasks", response_model=TaskListResponse, operation_id="get_tasks")
 async def get_tasks(edition_id: int, user: Reader, tasks: Tasks, directory: Directory):
-    result = await GetTasksQuery(tasks, directory).execute(edition_id, user.id, _manages(user))
-    if result is None:
-        raise _EDITION_NOT_FOUND
-    return result
+    return await GetTasksQuery(tasks, directory).execute(edition_id, user.id, _manages(user))
 
 
 @tasks_router.post(
@@ -65,23 +60,17 @@ async def get_tasks(edition_id: int, user: Reader, tasks: Tasks, directory: Dire
 async def create_task(edition_id: int, body: TaskRequest, user: Reader, tasks: Tasks, directory: Directory):
     command = CreateTasksCommand(tasks, directory, user.id, _manages(user))
     result = await command.execute(edition_id, [body])
-    if result is None:
-        raise _EDITION_NOT_FOUND
     return result[0]
 
 
 @tasks_router.put("/tasks/{task_id}", response_model=TaskResponse, operation_id="update_task")
 async def update_task(task_id: int, body: TaskRequest, user: Reader, tasks: Tasks, directory: Directory):
-    result = await UpdateTaskCommand(tasks, directory, user.id, _manages(user)).execute(task_id, body)
-    if result is None:
-        raise _TASK_NOT_FOUND
-    return result
+    return await UpdateTaskCommand(tasks, directory, user.id, _manages(user)).execute(task_id, body)
 
 
 @tasks_router.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_task")
 async def delete_task(task_id: int, user: Reader, tasks: Tasks, directory: Directory) -> None:
-    if not await DeleteTaskCommand(tasks, directory, user.id, _manages(user)).execute(task_id):
-        raise _TASK_NOT_FOUND
+    await DeleteTaskCommand(tasks, directory, user.id, _manages(user)).execute(task_id)
 
 
 @tasks_router.put("/tasks/{task_id}/assignee", response_model=TaskResponse, operation_id="set_task_assignee")
@@ -94,17 +83,11 @@ async def set_task_assignee(
     directory: Directory,
 ):
     command = SetTaskAssigneeCommand(tasks, volunteers, directory, user.id, _manages(user))
-    result = await command.execute(task_id, body)
-    if result is None:
-        raise _TASK_NOT_FOUND
-    return result
+    return await command.execute(task_id, body)
 
 
 @tasks_router.put("/tasks/{task_id}/done", response_model=TaskResponse, operation_id="set_task_done")
 async def set_task_done(
     task_id: int, body: TaskDoneRequest, user: Reader, tasks: Tasks, directory: Directory
 ):
-    result = await SetTaskDoneCommand(tasks, directory, user.id, _manages(user)).execute(task_id, body)
-    if result is None:
-        raise _TASK_NOT_FOUND
-    return result
+    return await SetTaskDoneCommand(tasks, directory, user.id, _manages(user)).execute(task_id, body)

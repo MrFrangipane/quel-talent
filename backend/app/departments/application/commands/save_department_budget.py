@@ -8,7 +8,7 @@ from app.departments.domain.repositories.department_repository import (
     DepartmentBudgetRepository,
     DepartmentRepository,
 )
-from app.shared.domain.errors import PermissionDenied
+from app.shared.domain.errors import NotFound, PermissionDenied
 
 
 class SaveDepartmentBudgetCommand:
@@ -18,10 +18,10 @@ class SaveDepartmentBudgetCommand:
 
     async def execute(
         self, edition_id: int, department_id: int, body: DepartmentBudgetRequest, *, can_allocate: bool
-    ) -> DepartmentBudgetResponse | None:
+    ) -> DepartmentBudgetResponse:
         """Staff may set a department's team; only accountants (and admins) may change its allocation."""
         if await self._department_repo.find_department_by_id(department_id) is None:
-            return None
+            raise NotFound("Department not found")
         if not can_allocate:
             stored = await self._budget_repo.find_budget(edition_id, department_id)
             if body.allocated_budget != (stored.allocated_budget if stored else 0):

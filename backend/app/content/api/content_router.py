@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 
 from app.content.application.commands.manage_content import (
     EditionContents,
@@ -29,19 +29,13 @@ Repo = Annotated[ContentRepository, Depends(get_content_repo)]
 Contents = Annotated[EditionContents, Depends(get_edition_contents)]
 
 
-def _found(result):
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
-    return result
-
-
 @content_router.get(
     "/editions/{edition_id}/content",
     response_model=EditionContentResponse,
     operation_id="get_edition_content",
 )
 async def get_edition_content(edition_id: int, _: ContentWriter, contents: Contents):
-    return _found(await GetEditionContentQuery(contents).execute(edition_id))
+    return await GetEditionContentQuery(contents).execute(edition_id)
 
 
 @content_router.put(
@@ -52,7 +46,7 @@ async def get_edition_content(edition_id: int, _: ContentWriter, contents: Conte
 async def save_edition_content(
     edition_id: int, body: EditionContentRequest, _: ContentWriter, repo: Repo, contents: Contents
 ):
-    return _found(await SaveEditionContentCommand(repo, contents).execute(edition_id, body))
+    return await SaveEditionContentCommand(repo, contents).execute(edition_id, body)
 
 
 @content_router.get(
@@ -72,4 +66,4 @@ async def get_content_fields(edition_id: int, _: ContentWriter, repo: Repo):
 async def save_content_fields(
     edition_id: int, body: ContentFieldsRequest, _: Configurator, repo: Repo, contents: Contents
 ):
-    return _found(await SaveContentFieldsCommand(repo, contents).execute(edition_id, body))
+    return await SaveContentFieldsCommand(repo, contents).execute(edition_id, body)

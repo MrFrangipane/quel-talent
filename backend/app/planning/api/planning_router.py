@@ -1,11 +1,12 @@
 from collections.abc import Sequence
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.identity.dependencies import require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
+from app.planning.application.commands.add_template_items import AddTemplateItemsCommand
 from app.planning.application.commands.edit_missions import (
     AssignCommand,
     CreateMissionsCommand,
@@ -14,7 +15,6 @@ from app.planning.application.commands.edit_missions import (
     UnassignCommand,
     UpdateMissionCommand,
 )
-from app.planning.application.commands.edit_tasks import CreateTasksCommand
 from app.planning.application.commands.save_volunteer import SaveVolunteerCommand
 from app.planning.application.dto.event_template_dto import TemplateItemsRequest, TemplateItemsResponse
 from app.planning.application.dto.planning_dto import (
@@ -48,9 +48,6 @@ from app.planning.domain.services.planning_directory import PlanningDirectory
 planning_router = APIRouter()
 volunteers_router = APIRouter()
 
-_EDITION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
-_MISSION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mission not found")
-_VOLUNTEER_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Volunteer not found")
 
 # Every member reads the planning. Who may change a mission depends on its department, so the guard of the
 # routes that do is only the first check: the commands refuse those who neither manage the planning nor
@@ -77,10 +74,7 @@ async def get_my_missions(user: Reader, missions: Missions, volunteers: Voluntee
     "/editions/{edition_id}/planning", response_model=PlanningResponse, operation_id="get_planning"
 )
 async def get_planning(edition_id: int, user: Reader, missions: Missions, directory: Directory):
-    result = await GetPlanningQuery(missions, directory).execute(edition_id, user.id, _manages(user))
-    if result is None:
-        raise _EDITION_NOT_FOUND
-    return result
+    return await GetPlanningQuery(missions, directory).execute(edition_id, user.id, _manages(user))
 
 
 @planning_router.post(
@@ -116,10 +110,7 @@ async def _create(
 ) -> list[MissionResponse]:
     command = CreateMissionsCommand(missions, directory, user.id, _manages(user))
     plans = [MissionPlanRequest(**item.model_dump()) for item in items]
-    result = await command.execute(edition_id, plans)
-    if result is None:
-        raise _EDITION_NOT_FOUND
-    return result
+    return await command.execute(edition_id, plans)
 
 
 @planning_router.put("/missions/{mission_id}", response_model=MissionResponse, operation_id="update_mission")
@@ -127,18 +118,14 @@ async def update_mission(
     mission_id: int, body: MissionRequest, user: Reader, missions: Missions, directory: Directory
 ):
     command = UpdateMissionCommand(missions, directory, user.id, _manages(user))
-    result = await command.execute(mission_id, body)
-    if result is None:
-        raise _MISSION_NOT_FOUND
-    return result
+    return await command.execute(mission_id, body)
 
 
 @planning_router.delete(
     "/missions/{mission_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_mission"
 )
 async def delete_mission(mission_id: int, user: Reader, missions: Missions, directory: Directory) -> None:
-    if not await DeleteMissionCommand(missions, directory, user.id, _manages(user)).execute(mission_id):
-        raise _MISSION_NOT_FOUND
+    await DeleteMissionCommand(missions, directory, user.id, _manages(user)).execute(mission_id)
 
 
 # ── From a template ───────────────────────────────────────
@@ -156,13 +143,8 @@ async def add_template_items(
     missions: Missions,
     directory: Directory,
 ):
-    create_tasks = CreateTasksCommand(tasks, directory, user.id, _manages(user))
-    created_tasks = await create_tasks.execute(edition_id, body.tasks)
-    if created_tasks is None:
-        raise _EDITION_NOT_FOUND
-    # Same transaction: a mission that is refused takes the tasks back too.
-    created_missions = await _create(edition_id, body.missions, user, missions, directory)
-    return TemplateItemsResponse(tasks=created_tasks, missions=created_missions)
+    command = AddTemplateItemsCommand(tasks, missions, directory, user.id, _manages(user))
+    return await command.execute(edition_id, body)
 
 
 # ── Who is on a mission ───────────────────────────────────
@@ -178,10 +160,7 @@ async def assign_volunteer(
     directory: Directory,
 ):
     command = AssignCommand(missions, volunteers, directory, user.id, _manages(user))
-    result = await command.execute(mission_id, body)
-    if result is None:
-        raise _MISSION_NOT_FOUND
-    return result
+    return await command.execute(mission_id, body)
 
 
 @planning_router.put(
@@ -198,10 +177,7 @@ async def set_assignment_note(
     directory: Directory,
 ):
     command = SetAssignmentNoteCommand(missions, directory, user.id, _manages(user))
-    result = await command.execute(mission_id, volunteer_id, body)
-    if result is None:
-        raise _MISSION_NOT_FOUND
-    return result
+    return await command.execute(mission_id, volunteer_id, body)
 
 
 @planning_router.delete(
@@ -213,10 +189,7 @@ async def unassign_volunteer(
     mission_id: int, volunteer_id: int, user: Reader, missions: Missions, directory: Directory
 ):
     command = UnassignCommand(missions, directory, user.id, _manages(user))
-    result = await command.execute(mission_id, volunteer_id)
-    if result is None:
-        raise _MISSION_NOT_FOUND
-    return result
+    return await command.execute(mission_id, volunteer_id)
 
 
 # ── Volunteers ────────────────────────────────────────────
@@ -241,7 +214,4 @@ async def create_volunteer(body: VolunteerRequest, _: Manager, volunteers: Volun
 async def update_volunteer(
     volunteer_id: int, body: VolunteerRequest, _: Manager, volunteers: Volunteers, directory: Directory
 ):
-    result = await SaveVolunteerCommand(volunteers, directory).execute(volunteer_id, body)
-    if result is None:
-        raise _VOLUNTEER_NOT_FOUND
-    return result
+    return await SaveVolunteerCommand(volunteers, directory).execute(volunteer_id, body)

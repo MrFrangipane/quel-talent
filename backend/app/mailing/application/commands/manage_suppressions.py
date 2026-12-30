@@ -7,7 +7,7 @@ from app.mailing.application.dto.mailing_dto import (
 from app.mailing.domain.models.suppression import MailSuppression, SuppressionReason, mask_email
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 from app.shared.domain.services.rate_limiter import RateLimiter
 from app.ticketing.domain.models.invitee import normalize_email
 from app.ticketing.domain.services.invitee_import import is_valid_email
@@ -24,24 +24,22 @@ class _Unsubscribe:
         self._suppressions = suppressions
         self._rate_limiter = rate_limiter
 
-    async def _email_of(self, client_key: str, token: str) -> str | None:
-        """None for an unknown link. Limited per client: tokens cannot be guessed, but they must not be
+    async def _email_of(self, client_key: str, token: str) -> str:
+        """Refuses an unknown link. Limited per client: tokens cannot be guessed, but they must not be
         tried in bulk either."""
         self._rate_limiter.check(client_key)
         delivery = await self._campaigns.find_delivery_by_unsubscribe_token(token)
         if delivery is None:
             self._rate_limiter.record_failure(client_key, "unsubscribe token")
-            return None
+            raise NotFound("Ce lien n'est pas valide")
         return normalize_email(delivery.email)
 
 
 class GetUnsubscribeQuery(_Unsubscribe):
     """What the public unsubscribe page shows before the person confirms."""
 
-    async def execute(self, client_key: str, token: str) -> UnsubscribeResponse | None:
+    async def execute(self, client_key: str, token: str) -> UnsubscribeResponse:
         email = await self._email_of(client_key, token)
-        if email is None:
-            return None
         already = bool(await self._suppressions.find_suppressed({email}))
         return UnsubscribeResponse(email_masked=mask_email(email), unsubscribed=already)
 
@@ -49,10 +47,8 @@ class GetUnsubscribeQuery(_Unsubscribe):
 class UnsubscribeCommand(_Unsubscribe):
     """The person stops receiving campaigns (the page's button, or a mail client's one-click). Idempotent."""
 
-    async def execute(self, client_key: str, token: str) -> UnsubscribeResponse | None:
+    async def execute(self, client_key: str, token: str) -> UnsubscribeResponse:
         email = await self._email_of(client_key, token)
-        if email is None:
-            return None
         await self._suppressions.add_suppression(MailSuppression(email, SuppressionReason.UNSUBSCRIBED))
         return UnsubscribeResponse(email_masked=mask_email(email), unsubscribed=True)
 
@@ -86,5 +82,6 @@ class RemoveMailSuppressionCommand:
     def __init__(self, suppressions: MailSuppressionRepository):
         self._suppressions = suppressions
 
-    async def execute(self, email: str) -> bool:
-        return await self._suppressions.remove_suppression(normalize_email(email))
+    async def execute(self, email: str) -> None:
+        if not await self._suppressions.remove_suppression(normalize_email(email)):
+            raise NotFound("Email not suppressed")

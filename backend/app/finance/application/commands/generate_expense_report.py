@@ -1,6 +1,5 @@
 import logging
 import uuid
-from datetime import datetime
 
 from app.finance.application.dto.finance_dto import GeneratedExpenseReportResponse, to_report_response
 from app.finance.application.expense_report_mailer import ExpenseReportMailer
@@ -22,7 +21,8 @@ from app.finance.domain.repositories.reference_repository import ExpenseTypeRepo
 from app.finance.domain.services.document_storage import DocumentStorage
 from app.finance.domain.services.expense_report_renderer import ExpenseReportRenderer
 from app.finance.domain.services.finance_directory import FinanceDirectory
-from app.shared.domain.errors import PermissionDenied
+from app.shared.domain.clock import to_french_time, utc_now
+from app.shared.domain.errors import NotFound, PermissionDenied
 from app.shared.domain.services.unit_of_work import UnitOfWork
 
 _logger = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ class GenerateExpenseReportCommand:
 
     async def execute(
         self, actor: Actor, user_id: uuid.UUID, edition_id: int
-    ) -> GeneratedExpenseReportResponse | None:
+    ) -> GeneratedExpenseReportResponse:
         if actor.owns(user_id):
             raise PermissionDenied(
                 "Vous ne pouvez pas générer votre propre note de frais : demandez à un autre trésorier"
@@ -69,7 +69,7 @@ class GenerateExpenseReportCommand:
         member = await self._directory.find_member(user_id)
         label = await self._directory.find_edition_label(edition_id)
         if member is None or label is None:
-            return None
+            raise NotFound("Member or edition not found")
 
         # Step 1: eligible proofs
         states = ProofStates(await self._state_repo.get_all_states())
@@ -84,7 +84,7 @@ class GenerateExpenseReportCommand:
             ExpenseReport(
                 user_id=user_id,
                 edition_id=edition_id,
-                created_at=datetime.now(),
+                created_at=utc_now(),
                 total_amount=total_amount(proofs),
             )
         )
@@ -143,7 +143,7 @@ class GenerateExpenseReportCommand:
             )
         return ExpenseReportDocument(
             report_number=report.id,
-            generated_at=report.created_at,
+            generated_at=to_french_time(report.created_at),
             member_name=member.display_name,
             event_name=label.event_name,
             edition_name=label.edition_name,

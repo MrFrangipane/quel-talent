@@ -2,6 +2,7 @@ import csv
 import io
 from dataclasses import dataclass
 
+from app.shared.domain.errors import NotFound
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
 from app.ticketing.application.dto.ticketing_dto import AttendeeResponse, to_attendee_response
@@ -17,10 +18,10 @@ class GetAttendeesQuery:
         self._catalog = catalog
         self._repo = repo
 
-    async def execute(self, edition_id: int) -> list[AttendeeResponse] | None:
+    async def execute(self, edition_id: int) -> list[AttendeeResponse]:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         return [to_attendee_response(a) for a in await load_attendees(edition, self._catalog, self._repo)]
 
 
@@ -43,10 +44,10 @@ class ExportAttendeesCsvQuery:
         self._repo = repo
         self._team_repo = team_repo
 
-    async def execute(self, edition_id: int) -> CsvExport | None:
+    async def execute(self, edition_id: int) -> CsvExport:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         teams = {t.id: t.name for t in await self._team_repo.get_all_teams(edition_id)}
         buffer = io.StringIO()
         writer = csv.writer(buffer)

@@ -10,9 +10,9 @@ import { TagModule } from 'primeng/tag';
 import { MailTemplatesClient, MailTemplateSummaryResponse } from '../../../core/api/api-client';
 import { Messages } from '../../../core/messages.service';
 import { confirmDelete } from '../../../core/utils/confirm';
+import { fromApiDateTime } from '../../../core/utils/dates';
 import { LoadState } from '../../../core/utils/load-state';
 import { LoadStateComponent } from '../../../shared/components/load-state.component';
-import { fromApiDateTime } from '../mailing-model';
 
 /** Configuration › Emails: the email templates, shared by every edition. */
 @Component({

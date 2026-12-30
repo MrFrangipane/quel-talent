@@ -19,7 +19,7 @@ from app.mailing.domain.repositories.template_repository import MailTemplateRepo
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer, MailRenderingError
 from app.mailing.domain.services.unsubscribe_links import EXAMPLE_TOKEN, UnsubscribeLinks
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class PreviewMailTemplateQuery:
@@ -31,10 +31,10 @@ class PreviewMailTemplateQuery:
         self._renderer = renderer
         self._links = links
 
-    async def execute(self, body: MailPreviewRequest) -> MailPreviewResponse | None:
+    async def execute(self, body: MailPreviewRequest) -> MailPreviewResponse:
         audience = await self._audience.load(body.edition_id)
         if audience is None:
-            return None
+            raise NotFound("Edition not found")
         if body.contact_key is not None:
             recipient = audience.find(body.contact_key)
             if recipient is None:
@@ -77,10 +77,10 @@ class PreviewContentQuery:
         self._links = links
         self._default_template = default_template
 
-    async def execute(self, body: MailContentPreviewRequest) -> MailPreviewResponse | None:
+    async def execute(self, body: MailContentPreviewRequest) -> MailPreviewResponse:
         edition = await self._audience.load_edition(body.edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         draft = body.content
         sheet = {
             "name": draft.name,

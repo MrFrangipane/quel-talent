@@ -1,4 +1,4 @@
-from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation
+from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation, NotFound
 from app.surveys.application.dto.surveys_dto import CreateSurveyRequest, SurveyResponse, UpdateSurveyRequest
 from app.surveys.application.survey_mapping import to_domain_definition, to_survey_response
 from app.surveys.domain.models.survey import Survey
@@ -36,10 +36,10 @@ class UpdateSurveyCommand:
         self._repo = repo
         self._audience = audience
 
-    async def execute(self, slug: str, body: UpdateSurveyRequest) -> SurveyResponse | None:
+    async def execute(self, slug: str, body: UpdateSurveyRequest) -> SurveyResponse:
         survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
         if survey is None:
-            return None
+            raise NotFound("Survey not found")
         await _check_edition(self._audience, body.edition_id)
         survey.title = body.title.strip()
         survey.edition_id = body.edition_id
@@ -56,10 +56,10 @@ class SetSurveyFlagCommand:
 
     async def execute(
         self, slug: str, *, answers_locked: bool | None = None, deleted: bool | None = None
-    ) -> SurveyResponse | None:
+    ) -> SurveyResponse:
         survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
         if survey is None:
-            return None
+            raise NotFound("Survey not found")
         if answers_locked is not None:
             survey.answers_locked = answers_locked
         if deleted is not None:

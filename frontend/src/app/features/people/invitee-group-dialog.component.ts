@@ -13,10 +13,10 @@ import { AutoCompleteModule } from 'primeng/autocomplete';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 
-import { DialogDirective } from '../../../shared/directives/dialog.directive';
-import { plural } from '../../../core/utils/plural';
-import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
-import { FormSnapshot } from '../../../core/utils/form-snapshot';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { plural } from '../../core/utils/plural';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../core/utils/form-snapshot';
 
 /** What the group is asked for: people already invited, or ticket holders about to be. */
 export type GroupRequest =

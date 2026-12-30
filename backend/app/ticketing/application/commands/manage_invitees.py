@@ -1,7 +1,8 @@
 import datetime
 from abc import ABC, abstractmethod
 
-from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation, StateConflict
+from app.shared.domain.clock import utc_now
+from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation, NotFound, StateConflict
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
 from app.ticketing.application.dto.ticketing_dto import (
@@ -73,9 +74,9 @@ class ImportInviteesCommand:
 
     async def execute(
         self, edition_id: int, body: InviteeImportRequest, user_email: str
-    ) -> InviteeImportResponse | None:
+    ) -> InviteeImportResponse:
         if await self._directory.find_edition(edition_id) is None:
-            return None
+            raise NotFound("Edition not found")
         parsed = parse_invitees(body.text)
         known = {invitee.email for invitee in await self._repo.get_invitees(edition_id)}
         new = [row for row in parsed.rows if row.email not in known]
@@ -109,10 +110,10 @@ class InviteHoldersCommand(_InviteeCommand):
 
     async def execute(
         self, edition_id: int, body: InviteHoldersRequest, user_email: str
-    ) -> InviteHoldersResponse | None:
+    ) -> InviteHoldersResponse:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         attendees = await load_attendees(edition, self._catalog, self._assignment_repo)
         invitees = await self._repo.get_invitees(edition_id)
         uninvited = {holder.id: holder for holder in match_invitees(invitees, attendees).uninvited}
@@ -141,10 +142,10 @@ class InviteHoldersCommand(_InviteeCommand):
 
 
 class UpdateInviteeCommand(_InviteeCommand):
-    async def execute(self, invitee_id: int, body: InviteeUpdateRequest) -> InviteeResponse | None:
+    async def execute(self, invitee_id: int, body: InviteeUpdateRequest) -> InviteeResponse:
         invitee = await self._repo.find_invitee(invitee_id)
         if invitee is None:
-            return None
+            raise NotFound("Invitee not found")
         email = normalize_email(body.email)
         if not is_valid_email(email):
             raise BusinessRuleViolation("Adresse email invalide")
@@ -161,10 +162,10 @@ class UpdateInviteeCommand(_InviteeCommand):
 class LinkInviteeCommand(_InviteeCommand):
     """Says which ticket holder an invitee is, when they bought under another email or name."""
 
-    async def execute(self, invitee_id: int, body: InviteeLinkRequest) -> InviteeResponse | None:
+    async def execute(self, invitee_id: int, body: InviteeLinkRequest) -> InviteeResponse:
         invitee = await self._repo.find_invitee(invitee_id)
         if invitee is None:
-            return None
+            raise NotFound("Invitee not found")
         if body.attendee_id is not None:
             edition = await self._directory.find_edition(invitee.edition_id)
             attendees = await load_attendees(edition, self._catalog, self._assignment_repo) if edition else []
@@ -180,10 +181,10 @@ class LinkInviteeCommand(_InviteeCommand):
 class SetNotHoldersCommand(_InviteeCommand):
     """Says that some ticket holders are not this invitee, so that the page stops asking."""
 
-    async def execute(self, invitee_id: int, body: InviteeNotHoldersRequest) -> InviteeResponse | None:
+    async def execute(self, invitee_id: int, body: InviteeNotHoldersRequest) -> InviteeResponse:
         invitee = await self._repo.find_invitee(invitee_id)
         if invitee is None:
-            return None
+            raise NotFound("Invitee not found")
         invitee.is_not(body.attendee_ids)
         return await self._response(invitee)
 
@@ -192,8 +193,9 @@ class DeleteInviteeCommand:
     def __init__(self, repo: InviteeRepository):
         self._repo = repo
 
-    async def execute(self, invitee_id: int) -> bool:
-        return await self._repo.delete_invitee(invitee_id)
+    async def execute(self, invitee_id: int) -> None:
+        if not await self._repo.delete_invitee(invitee_id):
+            raise NotFound("Invitee not found")
 
 
 class DeleteEditionInviteesCommand:
@@ -203,17 +205,13 @@ class DeleteEditionInviteesCommand:
         self._directory = directory
         self._repo = repo
 
-    async def execute(self, edition_id: int) -> int | None:
+    async def execute(self, edition_id: int) -> int:
         if await self._directory.find_edition(edition_id) is None:
-            return None
+            raise NotFound("Edition not found")
         return await self._repo.delete_invitees(edition_id)
 
 
 # ── Waiting list ──────────────────────────────────────────
-def _now() -> datetime.datetime:
-    return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-
-
 def _wanted_ids(invitees: list[Invitee], body: InviteeIdsRequest) -> list[int]:
     """The requested ids, once each. Refused when one is not an invitee of the edition."""
     known = {invitee.id for invitee in invitees}
@@ -230,9 +228,9 @@ class DeleteInviteesCommand:
         self._directory = directory
         self._repo = repo
 
-    async def execute(self, edition_id: int, body: InviteeIdsRequest) -> int | None:
+    async def execute(self, edition_id: int, body: InviteeIdsRequest) -> int:
         if await self._directory.find_edition(edition_id) is None:
-            return None
+            raise NotFound("Edition not found")
         wanted = _wanted_ids(await self._repo.get_invitees(edition_id), body)
         return await self._repo.delete_invitees_by_id(wanted)
 
@@ -241,16 +239,16 @@ class _InviteesStateCommand(_InviteeCommand, ABC):
     """Changes several invitees of one edition together (the waiting-list rules live in the `Invitee`
     methods). Ids of another edition, or unknown, are refused: nothing is changed."""
 
-    async def execute(self, edition_id: int, body: InviteeIdsRequest) -> InviteesChangedResponse | None:
+    async def execute(self, edition_id: int, body: InviteeIdsRequest) -> InviteesChangedResponse:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         invitees = await self._repo.get_invitees(edition_id)
         by_id = {invitee.id: invitee for invitee in invitees}
         wanted = _wanted_ids(invitees, body)
         attendees = await load_attendees(edition, self._catalog, self._assignment_repo)
         matching = match_invitees(invitees, attendees)
-        now = _now()
+        now = utc_now()
         changed = []
         for invitee_id in wanted:
             invitee = by_id[invitee_id]

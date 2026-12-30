@@ -20,6 +20,7 @@ import { TooltipModule } from 'primeng/tooltip';
 
 import { ExpenseProofResponse, ProofStateResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { fromApiDateTime } from '../../core/utils/dates';
 import { buttonSeverity, tagSeverity } from '../../shared/severities';
 import { ReviewQueue } from './review-queue';
 
@@ -67,6 +68,7 @@ export class ReviewDecisionComponent {
     const proof = this.proof();
     return !proof.is_locked && !proof.is_internal && !proof.is_deleted;
   });
+  readonly reviewedAt = computed(() => fromApiDateTime(this.proof().reviewed_at));
   private readonly own = computed(() => this.queue.isMe(this.proof().user_id));
   readonly canReview = computed(() => this.reviewable() && !this.own());
   /** The reviewer's own expense: another accountant has to decide. */

@@ -2,7 +2,7 @@ from datetime import date
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 
 from app.content.dependencies import get_content_repo
@@ -95,15 +95,6 @@ InviteeManager = Annotated[User, Depends(require_permission(Permission.MANAGE_IN
 ContentRepo = Annotated[ContentRepository, Depends(get_content_repo)]
 InviteeRepo = Annotated[InviteeRepository, Depends(get_invitee_repo)]
 
-_EDITION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
-_INVITEE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invitee not found")
-
-
-def _found(result, error: HTTPException = _EDITION_NOT_FOUND):
-    if result is None:
-        raise error
-    return result
-
 
 # ── Attendees ─────────────────────────────────────────────
 @attendees_router.get(
@@ -114,7 +105,7 @@ def _found(result, error: HTTPException = _EDITION_NOT_FOUND):
 async def get_attendees(
     edition_id: int, _: AttendeeReader, directory: Directory, catalog: Catalog, repo: AssignmentRepo
 ):
-    return _found(await GetAttendeesQuery(directory, catalog, repo).execute(edition_id))
+    return await GetAttendeesQuery(directory, catalog, repo).execute(edition_id)
 
 
 @attendees_router.put(
@@ -132,10 +123,9 @@ async def update_attendee(
     repo: AssignmentRepo,
     team_repo: TeamRepo,
 ):
-    result = await UpdateAttendeeCommand(directory, catalog, repo, team_repo).execute(
+    return await UpdateAttendeeCommand(directory, catalog, repo, team_repo).execute(
         edition_id, attendee_id, body
     )
-    return _found(result, HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attendee not found"))
 
 
 @attendees_router.patch(
@@ -153,7 +143,7 @@ async def update_attendees(
     team_repo: TeamRepo,
 ):
     command = UpdateAttendeesCommand(directory, catalog, repo, team_repo)
-    return _found(await command.execute(edition_id, body))
+    return await command.execute(edition_id, body)
 
 
 @attendees_router.post(
@@ -172,7 +162,7 @@ async def assign_random_teams(
 ):
     """Fill the teams with the attendees who have none, or reassign everyone with `reshuffle`."""
     command = AssignRandomTeamsCommand(directory, catalog, repo, team_repo)
-    return _found(await command.execute(edition_id, reshuffle))
+    return await command.execute(edition_id, reshuffle)
 
 
 @attendees_router.get(
@@ -189,7 +179,7 @@ async def export_attendees_csv(
     repo: AssignmentRepo,
     team_repo: TeamRepo,
 ):
-    export = _found(await ExportAttendeesCsvQuery(directory, catalog, repo, team_repo).execute(edition_id))
+    export = await ExportAttendeesCsvQuery(directory, catalog, repo, team_repo).execute(edition_id)
     return StreamingResponse(
         iter([export.content]),
         media_type="text/csv",
@@ -207,7 +197,7 @@ async def get_teams(
     repo: TeamRepo,
     assignment_repo: AssignmentRepo,
 ):
-    return _found(await GetTeamsQuery(directory, catalog, repo, assignment_repo).execute(edition_id))
+    return await GetTeamsQuery(directory, catalog, repo, assignment_repo).execute(edition_id)
 
 
 @teams_router.post(
@@ -224,8 +214,7 @@ async def create_team(
     repo: TeamRepo,
     contents: ContentRepo,
 ):
-    _found(await directory.find_edition(edition_id))
-    return await CreateTeamCommand(repo, contents).execute(edition_id, body)
+    return await CreateTeamCommand(directory, repo, contents).execute(edition_id, body)
 
 
 @teams_router.put("/teams/{team_id}", response_model=TeamResponse, operation_id="update_team")
@@ -239,16 +228,12 @@ async def update_team(
     assignment_repo: AssignmentRepo,
     contents: ContentRepo,
 ):
-    result = await UpdateTeamCommand(directory, catalog, repo, assignment_repo, contents).execute(
-        team_id, body
-    )
-    return _found(result, HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found"))
+    return await UpdateTeamCommand(directory, catalog, repo, assignment_repo, contents).execute(team_id, body)
 
 
 @teams_router.delete("/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_team")
 async def delete_team(team_id: int, _: TeamManager, repo: TeamRepo, assignment_repo: AssignmentRepo):
-    if not await DeleteTeamCommand(repo, assignment_repo).execute(team_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
+    await DeleteTeamCommand(repo, assignment_repo).execute(team_id)
 
 
 # ── HelloAsso ─────────────────────────────────────────────
@@ -270,7 +255,7 @@ async def get_ticket_sales(
     directory: Directory,
     catalog: Catalog,
 ):
-    return _found(await GetTicketSalesQuery(directory, catalog).execute(edition_id, date.today()))
+    return await GetTicketSalesQuery(directory, catalog).execute(edition_id, date.today())
 
 
 @helloasso_router.get(
@@ -279,11 +264,12 @@ async def get_ticket_sales(
     operation_id="get_option_sales",
 )
 async def get_option_sales(edition_id: int, _: EventReader, directory: Directory, catalog: Catalog):
-    return _found(await GetOptionSalesQuery(directory, catalog).execute(edition_id))
+    return await GetOptionSalesQuery(directory, catalog).execute(edition_id)
 
 
 # ── Invitees ──────────────────────────────────────────────
-# Admins only, like mailing: the invite list is personal data of people who may never buy a ticket.
+# For the communication role, like mailing: the invite list is personal data of people who may never buy a
+# ticket.
 @invitees_router.get(
     "/editions/{edition_id}/invitees", response_model=InviteesResponse, operation_id="get_invitees"
 )
@@ -295,7 +281,7 @@ async def get_invitees(
     assignment_repo: AssignmentRepo,
     repo: InviteeRepo,
 ):
-    return _found(await GetInviteesQuery(directory, catalog, assignment_repo, repo).execute(edition_id))
+    return await GetInviteesQuery(directory, catalog, assignment_repo, repo).execute(edition_id)
 
 
 @invitees_router.post(
@@ -310,7 +296,7 @@ async def import_invitees(
     directory: Directory,
     repo: InviteeRepo,
 ):
-    return _found(await ImportInviteesCommand(directory, repo).execute(edition_id, body, user.email))
+    return await ImportInviteesCommand(directory, repo).execute(edition_id, body, user.email)
 
 
 @invitees_router.post(
@@ -328,68 +314,97 @@ async def invite_holders(
     repo: InviteeRepo,
 ):
     command = InviteHoldersCommand(directory, catalog, assignment_repo, repo)
-    return _found(await command.execute(edition_id, body, user.email))
+    return await command.execute(edition_id, body, user.email)
 
 
-def _state_route(path: str, operation_id: str, command_class, request_class, summary: str):
-    """One admin route per action on several invitees: same arguments, same answer."""
-
-    async def route(
-        edition_id: int,
-        body: request_class,  # type: ignore[valid-type]
-        _: InviteeManager,
-        directory: Directory,
-        catalog: Catalog,
-        assignment_repo: AssignmentRepo,
-        repo: InviteeRepo,
-    ):
-        command = command_class(directory, catalog, assignment_repo, repo)
-        return _found(await command.execute(edition_id, body))
-
-    route.__name__ = operation_id
-    route.__doc__ = summary
-    invitees_router.post(
-        f"/editions/{{edition_id}}/invitees/{path}",
-        response_model=InviteesChangedResponse,
-        operation_id=operation_id,
-    )(route)
-
-
-_state_route(
-    "waitlist",
-    "join_waitlist",
-    JoinWaitlistCommand,
-    InviteeIdsRequest,
-    "Put invitees without a ticket on the waiting list (at the end).",
+@invitees_router.post(
+    "/editions/{edition_id}/invitees/waitlist",
+    response_model=InviteesChangedResponse,
+    operation_id="join_waitlist",
 )
-_state_route(
-    "waitlist/remove",
-    "leave_waitlist",
-    LeaveWaitlistCommand,
-    InviteeIdsRequest,
-    "Take invitees off the waiting list (their offer is forgotten).",
+async def join_waitlist(
+    edition_id: int,
+    body: InviteeIdsRequest,
+    _: InviteeManager,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    """Put invitees without a ticket on the waiting list (at the end)."""
+    return await JoinWaitlistCommand(directory, catalog, assignment_repo, repo).execute(edition_id, body)
+
+
+@invitees_router.post(
+    "/editions/{edition_id}/invitees/waitlist/remove",
+    response_model=InviteesChangedResponse,
+    operation_id="leave_waitlist",
 )
-_state_route(
-    "offered",
-    "mark_offered",
-    MarkOfferedCommand,
-    InviteeIdsRequest,
-    "Record that a place was offered to these invitees.",
+async def leave_waitlist(
+    edition_id: int,
+    body: InviteeIdsRequest,
+    _: InviteeManager,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    """Take invitees off the waiting list (their offer is forgotten)."""
+    return await LeaveWaitlistCommand(directory, catalog, assignment_repo, repo).execute(edition_id, body)
+
+
+@invitees_router.post(
+    "/editions/{edition_id}/invitees/offered",
+    response_model=InviteesChangedResponse,
+    operation_id="mark_offered",
 )
-_state_route(
-    "declined",
-    "set_declined",
-    SetDeclinedCommand,
-    InviteesDeclinedRequest,
-    "Record that invitees cannot come, or take it back.",
+async def mark_offered(
+    edition_id: int,
+    body: InviteeIdsRequest,
+    _: InviteeManager,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    """Record that a place was offered to these invitees."""
+    return await MarkOfferedCommand(directory, catalog, assignment_repo, repo).execute(edition_id, body)
+
+
+@invitees_router.post(
+    "/editions/{edition_id}/invitees/declined",
+    response_model=InviteesChangedResponse,
+    operation_id="set_declined",
 )
-_state_route(
-    "group",
-    "set_group",
-    SetGroupCommand,
-    InviteesGroupRequest,
-    "Move invitees to a group, or out of any group.",
+async def set_declined(
+    edition_id: int,
+    body: InviteesDeclinedRequest,
+    _: InviteeManager,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    """Record that invitees cannot come, or take it back."""
+    return await SetDeclinedCommand(directory, catalog, assignment_repo, repo).execute(edition_id, body)
+
+
+@invitees_router.post(
+    "/editions/{edition_id}/invitees/group",
+    response_model=InviteesChangedResponse,
+    operation_id="set_group",
 )
+async def set_group(
+    edition_id: int,
+    body: InviteesGroupRequest,
+    _: InviteeManager,
+    directory: Directory,
+    catalog: Catalog,
+    assignment_repo: AssignmentRepo,
+    repo: InviteeRepo,
+):
+    """Move invitees to a group, or out of any group."""
+    return await SetGroupCommand(directory, catalog, assignment_repo, repo).execute(edition_id, body)
 
 
 @invitees_router.post(
@@ -400,7 +415,7 @@ _state_route(
 async def delete_invitees(
     edition_id: int, body: InviteeIdsRequest, _: InviteeManager, directory: Directory, repo: InviteeRepo
 ):
-    deleted = _found(await DeleteInviteesCommand(directory, repo).execute(edition_id, body))
+    deleted = await DeleteInviteesCommand(directory, repo).execute(edition_id, body)
     return InviteesDeletedResponse(deleted=deleted)
 
 
@@ -412,7 +427,7 @@ async def delete_invitees(
 async def delete_edition_invitees(
     edition_id: int, _: InviteeManager, directory: Directory, repo: InviteeRepo
 ):
-    deleted = _found(await DeleteEditionInviteesCommand(directory, repo).execute(edition_id))
+    deleted = await DeleteEditionInviteesCommand(directory, repo).execute(edition_id)
     return InviteesDeletedResponse(deleted=deleted)
 
 
@@ -427,7 +442,7 @@ async def update_invitee(
     repo: InviteeRepo,
 ):
     command = UpdateInviteeCommand(directory, catalog, assignment_repo, repo)
-    return _found(await command.execute(invitee_id, body), _INVITEE_NOT_FOUND)
+    return await command.execute(invitee_id, body)
 
 
 @invitees_router.put(
@@ -443,7 +458,7 @@ async def link_invitee(
     repo: InviteeRepo,
 ):
     command = LinkInviteeCommand(directory, catalog, assignment_repo, repo)
-    return _found(await command.execute(invitee_id, body), _INVITEE_NOT_FOUND)
+    return await command.execute(invitee_id, body)
 
 
 @invitees_router.post(
@@ -461,12 +476,11 @@ async def set_invitee_not_holders(
     repo: InviteeRepo,
 ):
     command = SetNotHoldersCommand(directory, catalog, assignment_repo, repo)
-    return _found(await command.execute(invitee_id, body), _INVITEE_NOT_FOUND)
+    return await command.execute(invitee_id, body)
 
 
 @invitees_router.delete(
     "/invitees/{invitee_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_invitee"
 )
 async def delete_invitee(invitee_id: int, _: InviteeManager, repo: InviteeRepo):
-    if not await DeleteInviteeCommand(repo).execute(invitee_id):
-        raise _INVITEE_NOT_FOUND
+    await DeleteInviteeCommand(repo).execute(invitee_id)

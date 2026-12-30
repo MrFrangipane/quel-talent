@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.finance.api.actor import actor_of
 from app.finance.application.commands.generate_expense_report import GenerateExpenseReportCommand
@@ -64,7 +64,7 @@ async def generate_expense_report(
     mailer: Annotated[ExpenseReportMailer, Depends(get_expense_report_mailer)],
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
 ):
-    result = await GenerateExpenseReportCommand(
+    return await GenerateExpenseReportCommand(
         proof_repo,
         report_repo,
         state_repo,
@@ -75,9 +75,6 @@ async def generate_expense_report(
         mailer,
         unit_of_work,
     ).execute(actor_of(current_user), body.user_id, body.edition_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member or edition not found")
-    return result
 
 
 @router.post(
@@ -94,10 +91,7 @@ async def send_expense_report_email(
     mailer: Annotated[ExpenseReportMailer, Depends(get_expense_report_mailer)],
 ):
     """Send the report's email again, to the organization and the member."""
-    result = await SendExpenseReportEmailCommand(report_repo, directory, storage, mailer).execute(report_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense report not found")
-    return result
+    return await SendExpenseReportEmailCommand(report_repo, directory, storage, mailer).execute(report_id)
 
 
 @router.get(
@@ -125,8 +119,6 @@ async def get_expense_report_pdf(
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
 ):
     report_file = await GetExpenseReportPdfQuery(repo, storage).execute(actor_of(current_user), report_id)
-    if report_file is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense report not found")
     return Response(
         content=report_file.content,
         media_type="application/pdf",

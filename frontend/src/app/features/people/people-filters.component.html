@@ -1,0 +1,149 @@
+<!-- On phones everything but the search is behind one button: the list starts higher. -->
+<div
+  class="flex flex-wrap align-items-center gap-2"
+  [attr.role]="phone() ? null : 'group'"
+  [attr.aria-label]="phone() ? null : 'Filtrer par statut'"
+>
+  <span class="text-sm text-color-secondary mr-1">{{ filters.totalLabel() }}</span>
+  @if (!phone()) {
+    <ng-container [ngTemplateOutlet]="chips" />
+  }
+</div>
+
+<ng-content />
+
+<div class="flex flex-wrap align-items-center gap-2">
+  @if (!phone()) {
+    <ng-container [ngTemplateOutlet]="fields" />
+  }
+  <app-search-field
+    class="flex-1"
+    [style.min-width]="phone() ? 0 : '12rem'"
+    placeholder="Nom ou email"
+    [(value)]="filters.search"
+  />
+  @if (phone()) {
+    <button
+      pButton
+      type="button"
+      size="small"
+      [severity]="filters.activeCount() ? 'primary' : 'secondary'"
+      [outlined]="true"
+      [attr.aria-expanded]="open()"
+      (click)="open.set(!open())"
+    >
+      <i class="pi pi-filter" pButtonIcon></i>
+      <span pButtonLabel>{{
+        filters.activeCount() ? 'Filtrer (' + filters.activeCount() + ')' : 'Filtrer'
+      }}</span>
+    </button>
+  } @else {
+    <ng-container [ngTemplateOutlet]="byOrder" />
+  }
+</div>
+
+@if (phone() && open()) {
+  <div class="flex flex-column gap-3 p-3 border-round surface-100">
+    @if (filters.countChips().length) {
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
+        <ng-container [ngTemplateOutlet]="chips" />
+      </div>
+    }
+    <div class="flex flex-wrap align-items-center gap-2">
+      <ng-container [ngTemplateOutlet]="fields" />
+      <ng-container [ngTemplateOutlet]="byOrder" />
+    </div>
+  </div>
+}
+
+<ng-template #chips>
+  @for (chip of filters.countChips(); track chip.value) {
+    <button
+      type="button"
+      class="count-chip"
+      [class.count-chip--active]="filters.status() === chip.value"
+      [attr.aria-pressed]="filters.status() === chip.value"
+      [attr.aria-label]="chip.ariaLabel"
+      (click)="filters.toggleStatus(chip.value)"
+    >
+      <p-tag [severity]="chip.severity" [value]="chip.label" />
+    </button>
+  }
+</ng-template>
+
+<ng-template #fields>
+  @if (store.groups().length) {
+    <p-multiselect
+      [options]="store.groups()"
+      [ngModel]="filters.groupFilter()"
+      (ngModelChange)="filters.groupFilter.set($event)"
+      placeholder="Tous les groupes"
+      [showClear]="true"
+      size="small"
+      appendTo="body"
+    />
+  }
+  @if (store.series().length) {
+    <p-select
+      [options]="store.series()"
+      [ngModel]="filters.notReceivedSeriesId()"
+      (ngModelChange)="filters.notReceivedSeriesId.set($event)"
+      [optionLabel]="'template_name'"
+      optionValue="id"
+      [showClear]="true"
+      placeholder="N'a pas reçu…"
+      size="small"
+      appendTo="body"
+    />
+  }
+  @if (filters.teamChoices().length) {
+    <p-multiselect
+      [options]="filters.teamChoices()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="filters.teamFilter()"
+      (ngModelChange)="filters.teamFilter.set($event)"
+      placeholder="Toutes les équipes"
+      [showClear]="true"
+      size="small"
+      appendTo="body"
+    />
+  }
+  @if (filters.hasStaff()) {
+    <p-select
+      [options]="staffChoices"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="filters.staffFilter()"
+      (ngModelChange)="filters.staffFilter.set($event)"
+      ariaLabel="Staff"
+      size="small"
+      appendTo="body"
+    />
+  }
+  @if (filters.optionChoices().length) {
+    <p-multiselect
+      [options]="filters.optionChoices()"
+      [ngModel]="filters.optionFilter()"
+      (ngModelChange)="filters.optionFilter.set($event)"
+      placeholder="Toutes les options"
+      [showClear]="true"
+      size="small"
+      appendTo="body"
+    />
+  }
+</ng-template>
+
+<ng-template #byOrder>
+  <p-button
+    label="Par commande"
+    icon="pi pi-ticket"
+    size="small"
+    [severity]="filters.byOrder() ? 'primary' : 'secondary'"
+    [outlined]="true"
+    [attr.aria-pressed]="filters.byOrder()"
+    pTooltip="Regroupe les billets pris ensemble"
+    tooltipPosition="bottom"
+    (onClick)="filters.byOrder.set(!filters.byOrder())"
+  />
+</ng-template>

@@ -17,7 +17,7 @@ from app.content.domain.models.content import (
 from app.content.domain.repositories.content_repository import ContentRepository
 from app.events.domain.models.event import full_name
 from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 _TEXTS = {FieldType.TEXT, FieldType.LONG_TEXT}
 
@@ -30,10 +30,10 @@ class EditionContents:
         self._events = events
         self._editions = editions
 
-    async def find(self, edition_id: int) -> EditionContent | None:
+    async def get(self, edition_id: int) -> EditionContent:
         edition = await self._editions.find_edition_by_id(edition_id)
         if edition is None or edition.is_deleted:
-            return None
+            raise NotFound("Edition not found")
         content = await self._repo.find_edition_content(edition_id) or EditionContent(edition_id)
         content.default_name = full_name(await self._events.find_event_by_id(edition.event_id), edition)
         return content
@@ -43,9 +43,9 @@ class GetEditionContentQuery:
     def __init__(self, contents: EditionContents):
         self._contents = contents
 
-    async def execute(self, edition_id: int) -> EditionContentResponse | None:
-        content = await self._contents.find(edition_id)
-        return to_edition_content_response(content) if content else None
+    async def execute(self, edition_id: int) -> EditionContentResponse:
+        content = await self._contents.get(edition_id)
+        return to_edition_content_response(content)
 
 
 class SaveEditionContentCommand:
@@ -53,10 +53,8 @@ class SaveEditionContentCommand:
         self._repo = repo
         self._contents = contents
 
-    async def execute(self, edition_id: int, body: EditionContentRequest) -> EditionContentResponse | None:
-        current = await self._contents.find(edition_id)
-        if current is None:
-            return None
+    async def execute(self, edition_id: int, body: EditionContentRequest) -> EditionContentResponse:
+        current = await self._contents.get(edition_id)
         fields = [f for f in await self._repo.get_fields(edition_id) if f.scope is ContentScope.EDITION]
         content = EditionContent(
             edition_id,
@@ -77,9 +75,8 @@ class SaveContentFieldsCommand:
         self._repo = repo
         self._contents = contents
 
-    async def execute(self, edition_id: int, body: ContentFieldsRequest) -> list[ContentFieldResponse] | None:
-        if await self._contents.find(edition_id) is None:
-            return None
+    async def execute(self, edition_id: int, body: ContentFieldsRequest) -> list[ContentFieldResponse]:
+        await self._contents.get(edition_id)  # refuses an unknown edition
         current = {(f.scope, f.key): f for f in await self._repo.get_fields(edition_id)}
         taken = {scope: {key for s, key in current if s is scope} for scope in ContentScope}
         fields: list[ContentField] = []

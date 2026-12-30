@@ -3,6 +3,7 @@ import uuid
 from dataclasses import dataclass
 
 from app.planning.domain.models.planning import Volunteer
+from app.shared.domain.clock import utc_now
 
 
 @dataclass
@@ -29,7 +30,7 @@ class Task:
         """Ticking it twice keeps who did it first."""
         if is_done == (self.done_at is not None):
             return
-        self.done_at = datetime.datetime.now() if is_done else None
+        self.done_at = utc_now() if is_done else None
         self.done_by_user_id = user_id if is_done else None
 
     @property

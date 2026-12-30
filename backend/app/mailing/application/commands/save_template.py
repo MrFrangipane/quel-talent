@@ -9,7 +9,7 @@ from app.mailing.domain.models.recipient import allowed_variable_names
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.mailing.domain.services.mail_media import MailMedia
 from app.mailing.domain.services.mail_renderer import MailRenderer
-from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation
+from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation, NotFound
 
 
 async def _validate(
@@ -77,10 +77,10 @@ class UpdateMailTemplateCommand:
 
     async def execute(
         self, template_id: int, body: MailTemplateRequest, author_email: str
-    ) -> MailTemplateResponse | None:
+    ) -> MailTemplateResponse:
         template = await self._repo.find_template_by_id(template_id)
         if template is None:
-            return None
+            raise NotFound("Template not found")
         template.name = await _validate(
             self._repo, self._renderer, self._contents, self._media, body, template_id
         )
@@ -97,5 +97,6 @@ class DeleteMailTemplateCommand:
     def __init__(self, repo: MailTemplateRepository):
         self._repo = repo
 
-    async def execute(self, template_id: int) -> bool:
-        return await self._repo.delete_template(template_id)
+    async def execute(self, template_id: int) -> None:
+        if not await self._repo.delete_template(template_id):
+            raise NotFound("Template not found")

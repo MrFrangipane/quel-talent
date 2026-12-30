@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from app.finance.domain.models.proof import ExpenseProof
 from app.finance.domain.models.proof_state import ProofStates
+from app.shared.domain.clock import to_french_time
 from app.shared.domain.errors import BusinessRuleViolation
 from app.shared.domain.money import ZERO
 
@@ -43,7 +44,7 @@ class ExpenseReport:
     def pdf_name(self, member: Member, label: EditionLabel) -> str:
         return (
             f"Note de Frais {self.id:04d}-{label.event_name}-{label.edition_name}-"
-            f"{member.display_name}-{self.created_at.strftime('%Y%m%d%H%M%S')}.pdf"
+            f"{member.display_name}-{to_french_time(self.created_at).strftime('%Y%m%d%H%M%S')}.pdf"
         )
 
     def money_transfer_label(self, member: Member, label: EditionLabel) -> str:
@@ -79,7 +80,7 @@ class ExpenseReportDocument:
     """Everything needed to render the PDF of an expense report."""
 
     report_number: int
-    generated_at: datetime
+    generated_at: datetime  # in French time
     member_name: str
     event_name: str
     edition_name: str

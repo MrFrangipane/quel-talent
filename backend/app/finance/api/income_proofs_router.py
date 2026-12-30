@@ -1,7 +1,7 @@
 import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.config import settings
 from app.finance.api.actor import (
@@ -43,7 +43,6 @@ from app.shared.application.money import PositiveMoney
 
 router = APIRouter()
 
-_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Income proof not found")
 
 ProofRepo = Annotated[IncomeProofRepository, Depends(get_income_proof_repo)]
 
@@ -105,10 +104,7 @@ async def update_income_proof(
     type_repo: Annotated[IncomeTypeRepository, Depends(get_income_type_repo)],
     directory: Annotated[FinanceDirectory, Depends(get_finance_directory)],
 ):
-    result = await UpdateIncomeProofCommand(repo, type_repo, directory).execute(proof_id, body)
-    if result is None:
-        raise _NOT_FOUND
-    return result
+    return await UpdateIncomeProofCommand(repo, type_repo, directory).execute(proof_id, body)
 
 
 @router.post(
@@ -121,10 +117,7 @@ async def mark_income_proof_deleted(
     current_user: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
 ):
-    result = await SetIncomeProofDeletedCommand(repo).execute(actor_of(current_user), proof_id, True)
-    if result is None:
-        raise _NOT_FOUND
-    return result
+    return await SetIncomeProofDeletedCommand(repo).execute(actor_of(current_user), proof_id, True)
 
 
 @router.post(
@@ -137,10 +130,7 @@ async def restore_income_proof(
     current_user: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
 ):
-    result = await SetIncomeProofDeletedCommand(repo).execute(actor_of(current_user), proof_id, False)
-    if result is None:
-        raise _NOT_FOUND
-    return result
+    return await SetIncomeProofDeletedCommand(repo).execute(actor_of(current_user), proof_id, False)
 
 
 @router.get(
@@ -158,8 +148,6 @@ async def get_income_proof_page(
     thumbnail: Annotated[bool, Query()] = False,
 ):
     content = await GetIncomeProofPageQuery(repo, storage).execute(proof_id, page, thumbnail)
-    if content is None:
-        raise _NOT_FOUND
     return Response(content=content, media_type=image_media_type(content))
 
 
@@ -176,6 +164,4 @@ async def get_income_proof_file(
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
 ):
     result = await GetIncomeProofOriginalQuery(repo, storage).execute(proof_id)
-    if result is None:
-        raise _NOT_FOUND
     return original_file_response(*result)

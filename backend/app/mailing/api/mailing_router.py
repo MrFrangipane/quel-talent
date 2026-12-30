@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
@@ -113,15 +113,6 @@ Styles = Annotated[MailStyleRepository, Depends(get_mail_style_repo)]
 Sender = Annotated[MailSender, Depends(get_mail_sender)]
 Identity = Annotated[MailIdentity, Depends(get_mail_identity)]
 
-_TEMPLATE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
-_EDITION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
-
-
-def _found(result, error: HTTPException = _TEMPLATE_NOT_FOUND):
-    if result is None:
-        raise error
-    return result
-
 
 # ── Templates ─────────────────────────────────────────────
 @templates_router.get(
@@ -135,7 +126,7 @@ async def get_mail_templates(_: MailingManager, repo: TemplateRepo):
     "/mail-templates/{template_id}", response_model=MailTemplateResponse, operation_id="get_mail_template"
 )
 async def get_mail_template(template_id: int, _: MailingManager, repo: TemplateRepo):
-    return _found(await GetMailTemplateQuery(repo).execute(template_id))
+    return await GetMailTemplateQuery(repo).execute(template_id)
 
 
 @templates_router.post(
@@ -168,7 +159,7 @@ async def update_mail_template(
     media: Media,
 ):
     command = UpdateMailTemplateCommand(repo, renderer, contents, media)
-    return _found(await command.execute(template_id, body, user.email))
+    return await command.execute(template_id, body, user.email)
 
 
 @templates_router.delete(
@@ -177,8 +168,7 @@ async def update_mail_template(
     operation_id="delete_mail_template",
 )
 async def delete_mail_template(template_id: int, _: MailingManager, repo: TemplateRepo):
-    if not await DeleteMailTemplateCommand(repo).execute(template_id):
-        raise _TEMPLATE_NOT_FOUND
+    await DeleteMailTemplateCommand(repo).execute(template_id)
 
 
 @templates_router.post(
@@ -187,10 +177,7 @@ async def delete_mail_template(template_id: int, _: MailingManager, repo: Templa
 async def preview_mail_template(
     body: MailPreviewRequest, _: MailingManager, audience: Audience, renderer: Renderer
 ):
-    return _found(
-        await PreviewMailTemplateQuery(audience, renderer, get_unsubscribe_links()).execute(body),
-        _EDITION_NOT_FOUND,
-    )
+    return await PreviewMailTemplateQuery(audience, renderer, get_unsubscribe_links()).execute(body)
 
 
 @templates_router.post(
@@ -206,7 +193,7 @@ async def preview_mail_content(
     query = PreviewContentQuery(
         audience, templates, renderer, get_unsubscribe_links(), get_content_preview_template()
     )
-    return _found(await query.execute(body), _EDITION_NOT_FOUND)
+    return await query.execute(body)
 
 
 @templates_router.get(
@@ -229,13 +216,6 @@ async def save_mail_style(body: MailStyleRequest, _: MailingManager, styles: Sty
 
 
 # ── Campaigns ─────────────────────────────────────────────
-_CAMPAIGN_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-_CAMPAIGN_OR_EDITION_NOT_FOUND = HTTPException(
-    status_code=status.HTTP_404_NOT_FOUND, detail="Campaign or edition not found"
-)
-_TEMPLATE_OR_EDITION_NOT_FOUND = HTTPException(
-    status_code=status.HTTP_404_NOT_FOUND, detail="Template or edition not found"
-)
 
 
 @campaigns_router.post(
@@ -248,10 +228,7 @@ async def get_mail_recipients_summary(
     _: MailingManager,
     planner: Planner,
 ):
-    return _found(
-        await GetMailRecipientsSummaryQuery(planner).execute(body),
-        _TEMPLATE_OR_EDITION_NOT_FOUND,
-    )
+    return await GetMailRecipientsSummaryQuery(planner).execute(body)
 
 
 @campaigns_router.get("/mail-sender", response_model=MailSenderResponse, operation_id="get_mail_sender")
@@ -274,7 +251,7 @@ async def send_test_mail(
     identity: Identity,
 ):
     command = SendTestMailCommand(audience, templates, renderer, sender, identity, get_unsubscribe_links())
-    return _found(await command.execute(body, user.email), _TEMPLATE_OR_EDITION_NOT_FOUND)
+    return await command.execute(body, user.email)
 
 
 @campaigns_router.post(
@@ -290,7 +267,7 @@ async def create_mail_campaign(
     planner: Planner,
 ):
     command = CreateMailCampaignCommand(repo, planner)
-    return _found(await command.execute(body, user.email), _TEMPLATE_OR_EDITION_NOT_FOUND)
+    return await command.execute(body, user.email)
 
 
 @campaigns_router.get(
@@ -306,7 +283,7 @@ async def get_mail_campaigns(_: MailingManager, repo: CampaignRepo):
     operation_id="get_mail_campaign",
 )
 async def get_mail_campaign(campaign_id: int, _: MailingManager, repo: CampaignRepo):
-    return _found(await GetMailCampaignQuery(repo).execute(campaign_id), _CAMPAIGN_NOT_FOUND)
+    return await GetMailCampaignQuery(repo).execute(campaign_id)
 
 
 @campaigns_router.get(
@@ -315,10 +292,7 @@ async def get_mail_campaign(campaign_id: int, _: MailingManager, repo: CampaignR
     operation_id="get_mail_delivery",
 )
 async def get_mail_delivery(campaign_id: int, delivery_id: int, _: MailingManager, repo: CampaignRepo):
-    return _found(
-        await GetMailDeliveryQuery(repo).execute(campaign_id, delivery_id),
-        HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Delivery not found"),
-    )
+    return await GetMailDeliveryQuery(repo).execute(campaign_id, delivery_id)
 
 
 @campaigns_router.post(
@@ -327,7 +301,7 @@ async def get_mail_delivery(campaign_id: int, delivery_id: int, _: MailingManage
     operation_id="retry_mail_campaign",
 )
 async def retry_mail_campaign(campaign_id: int, _: MailingManager, repo: CampaignRepo):
-    return _found(await RetryMailCampaignCommand(repo).execute(campaign_id), _CAMPAIGN_NOT_FOUND)
+    return await RetryMailCampaignCommand(repo).execute(campaign_id)
 
 
 @campaigns_router.post(
@@ -336,7 +310,7 @@ async def retry_mail_campaign(campaign_id: int, _: MailingManager, repo: Campaig
     operation_id="cancel_mail_campaign",
 )
 async def cancel_mail_campaign(campaign_id: int, _: MailingManager, repo: CampaignRepo):
-    return _found(await CancelMailCampaignCommand(repo).execute(campaign_id), _CAMPAIGN_NOT_FOUND)
+    return await CancelMailCampaignCommand(repo).execute(campaign_id)
 
 
 # ── Passes and contacts ───────────────────────────────────
@@ -349,9 +323,7 @@ async def get_mail_follow_up_summary(
     campaign_id: int, _: MailingManager, repo: CampaignRepo, planner: Planner
 ):
     """Who a new pass of the campaign's series would reach: its filter, minus who already received it."""
-    return _found(
-        await GetFollowUpSummaryQuery(repo, planner).execute(campaign_id), _CAMPAIGN_OR_EDITION_NOT_FOUND
-    )
+    return await GetFollowUpSummaryQuery(repo, planner).execute(campaign_id)
 
 
 @campaigns_router.post(
@@ -364,7 +336,7 @@ async def create_mail_follow_up(
     campaign_id: int, body: CreateFollowUpRequest, user: MailingManager, repo: CampaignRepo, planner: Planner
 ):
     command = CreateFollowUpCampaignCommand(repo, planner)
-    return _found(await command.execute(campaign_id, body, user.email), _CAMPAIGN_OR_EDITION_NOT_FOUND)
+    return await command.execute(campaign_id, body, user.email)
 
 
 @campaigns_router.get(
@@ -388,10 +360,7 @@ async def get_mail_contacts(
     repo: CampaignRepo,
     suppressions: SuppressionRepo,
 ):
-    return _found(
-        await GetMailContactsQuery(audience, repo, suppressions).execute(edition_id),
-        HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found"),
-    )
+    return await GetMailContactsQuery(audience, repo, suppressions).execute(edition_id)
 
 
 # ── Suppressions (admin) ──────────────────────────────────
@@ -420,14 +389,12 @@ async def add_mail_suppression(
     operation_id="remove_mail_suppression",
 )
 async def remove_mail_suppression(email: str, _: MailingManager, suppressions: SuppressionRepo):
-    if not await RemoveMailSuppressionCommand(suppressions).execute(email):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email not suppressed")
+    await RemoveMailSuppressionCommand(suppressions).execute(email)
 
 
 # ── Unsubscribe (public, no account) ──────────────────────
 RateLimit = Annotated[RateLimiter, Depends(get_rate_limiter)]
 ClientKey = Annotated[str, Depends(get_client_key)]
-_UNKNOWN_LINK = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ce lien n'est pas valide")
 
 
 @public_unsubscribe_router.get(
@@ -436,9 +403,7 @@ _UNKNOWN_LINK = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ce 
 async def get_unsubscribe(
     token: str, client: ClientKey, repo: CampaignRepo, suppressions: SuppressionRepo, rate_limiter: RateLimit
 ):
-    return _found(
-        await GetUnsubscribeQuery(repo, suppressions, rate_limiter).execute(client, token), _UNKNOWN_LINK
-    )
+    return await GetUnsubscribeQuery(repo, suppressions, rate_limiter).execute(client, token)
 
 
 @public_unsubscribe_router.post(
@@ -448,6 +413,4 @@ async def unsubscribe(
     token: str, client: ClientKey, repo: CampaignRepo, suppressions: SuppressionRepo, rate_limiter: RateLimit
 ):
     """The page's button, and mail clients' one-click (`List-Unsubscribe=One-Click` form body, ignored)."""
-    return _found(
-        await UnsubscribeCommand(repo, suppressions, rate_limiter).execute(client, token), _UNKNOWN_LINK
-    )
+    return await UnsubscribeCommand(repo, suppressions, rate_limiter).execute(client, token)

@@ -18,6 +18,6 @@ export class ProofEditorActionsComponent {
   readonly dirty = input(false);
 
   readonly save = output<void>();
-  readonly reset = output<void>();
+  readonly discard = output<void>();
   readonly toggleDeleted = output<void>();
 }

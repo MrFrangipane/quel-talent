@@ -10,6 +10,7 @@ export const IS_TOUCH_DEVICE =
  * keyboard would pop up and shrink the view. Desktop keeps the default behaviour. Dialogs do the
  * same through `appDialog`.
  */
+// eslint-disable-next-line @angular-eslint/directive-selector -- applies to every PrimeNG select
 @Directive({ selector: 'p-select' })
 export class NoTouchAutofocusDirective {
   constructor() {

@@ -12,6 +12,7 @@ from app.planning.application.dto.planning_dto import (
 from app.planning.application.planning_rights import planning_editor
 from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
+from app.shared.domain.errors import NotFound
 
 
 class GetPlanningQuery:
@@ -19,11 +20,9 @@ class GetPlanningQuery:
         self._missions = missions
         self._directory = directory
 
-    async def execute(
-        self, edition_id: int, user_id: uuid.UUID, manages_planning: bool
-    ) -> PlanningResponse | None:
+    async def execute(self, edition_id: int, user_id: uuid.UUID, manages_planning: bool) -> PlanningResponse:
         if not await self._directory.edition_exists(edition_id):
-            return None
+            raise NotFound("Edition not found")
         editor = await planning_editor(self._directory, user_id, manages_planning, edition_id)
         missions = await self._missions.get_all_missions(edition_id)
         return PlanningResponse(

@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SortEvent } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -93,6 +94,16 @@ export class UsersCardComponent implements OnInit {
   load(): void {
     this.state.run(this.client.get_users(), (users) => this.items.set(users), {
       fallback: 'Impossible de charger les utilisateurs',
+    });
+  }
+
+  /** Empty cells come last in both directions: accounts that never logged in have no email. */
+  sort(event: SortEvent): void {
+    const field = event.field as 'email' | 'name' | 'surname';
+    const order = event.order ?? 1;
+    event.data?.sort((a: UserResponse, b: UserResponse) => {
+      if (!a[field] || !b[field]) return Number(!a[field]) - Number(!b[field]);
+      return order * a[field].localeCompare(b[field], 'fr');
     });
   }
 

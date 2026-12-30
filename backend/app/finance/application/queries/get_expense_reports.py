@@ -5,7 +5,7 @@ from app.finance.application.dto.finance_dto import ExpenseReportResponse, to_re
 from app.finance.domain.models.actor import Actor
 from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
 from app.finance.domain.services.document_storage import DocumentStorage
-from app.shared.domain.errors import PermissionDenied
+from app.shared.domain.errors import NotFound, PermissionDenied
 
 
 class GetExpenseReportsQuery:
@@ -27,11 +27,13 @@ class GetExpenseReportPdfQuery:
         self._repo = repo
         self._storage = storage
 
-    async def execute(self, actor: Actor, report_id: int) -> ReportFile | None:
+    async def execute(self, actor: Actor, report_id: int) -> ReportFile:
         report = await self._repo.find_expense_report_by_id(report_id)
         if report is None:
-            return None
+            raise NotFound("Expense report not found")
         if not actor.can_edit(report.user_id):
             raise PermissionDenied("Note de frais d'un autre membre")
         content = await self._storage.read_report(report.pdf_filename)
-        return ReportFile(report.pdf_filename, content) if content else None
+        if not content:
+            raise NotFound("Expense report not found")
+        return ReportFile(report.pdf_filename, content)

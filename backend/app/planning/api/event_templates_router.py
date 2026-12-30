@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.identity.dependencies import require_permission
 from app.identity.domain.models.permission import Permission
@@ -17,7 +17,6 @@ from app.planning.domain.services.planning_directory import PlanningDirectory
 
 event_templates_router = APIRouter()
 
-_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event template not found")
 
 # Department chiefs use them too, for what concerns their department.
 Reader = Annotated[User, Depends(require_permission(Permission.READ_EVENTS))]
@@ -51,15 +50,11 @@ async def create_event_template(
 async def update_event_template(
     template_id: int, body: EventTemplateRequest, _: Manager, templates: Templates, directory: Directory
 ):
-    result = await SaveEventTemplateCommand(templates, directory).execute(body, template_id)
-    if result is None:
-        raise _NOT_FOUND
-    return result
+    return await SaveEventTemplateCommand(templates, directory).execute(body, template_id)
 
 
 @event_templates_router.delete(
     "/{template_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_event_template"
 )
 async def delete_event_template(template_id: int, _: Manager, templates: Templates) -> None:
-    if not await DeleteEventTemplateCommand(templates).execute(template_id):
-        raise _NOT_FOUND
+    await DeleteEventTemplateCommand(templates).execute(template_id)

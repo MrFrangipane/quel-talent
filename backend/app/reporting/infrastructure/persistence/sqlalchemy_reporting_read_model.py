@@ -26,8 +26,8 @@ from app.shared.domain.money import ZERO
 
 
 def _member_label(name: str | None, email: str | None, *, internal: bool) -> str:
-    """Budget line member: the user's display name (name + surname, else email, as in
-    `User.display_name`), prefixed for lines paid with the association's money."""
+    """Budget line member: name + surname, else email (nothing for an imported user who has neither),
+    prefixed for lines paid with the association's money."""
     display = (name or "").strip() or (email or "")
     if not internal:
         return display

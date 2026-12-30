@@ -2,7 +2,7 @@ import datetime
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.config import settings
 from app.finance.api.actor import (
@@ -47,7 +47,6 @@ from app.shared.application.money import PositiveMoney
 
 router = APIRouter()
 
-_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense proof not found")
 
 ProofRepo = Annotated[ExpenseProofRepository, Depends(get_expense_proof_repo)]
 StateRepo = Annotated[ProofStateRepository, Depends(get_proof_state_repo)]
@@ -128,12 +127,9 @@ async def update_expense_proof(
     type_repo: Annotated[ExpenseTypeRepository, Depends(get_expense_type_repo)],
     directory: Annotated[FinanceDirectory, Depends(get_finance_directory)],
 ):
-    result = await UpdateExpenseProofCommand(repo, type_repo, state_repo, directory).execute(
+    return await UpdateExpenseProofCommand(repo, type_repo, state_repo, directory).execute(
         actor_of(current_user), proof_id, body
     )
-    if result is None:
-        raise _NOT_FOUND
-    return result
 
 
 @router.put(
@@ -148,10 +144,7 @@ async def review_expense_proof(
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
-    result = await ReviewExpenseProofCommand(repo, state_repo).execute(actor_of(current_user), proof_id, body)
-    if result is None:
-        raise _NOT_FOUND
-    return result
+    return await ReviewExpenseProofCommand(repo, state_repo).execute(actor_of(current_user), proof_id, body)
 
 
 @router.post(
@@ -165,12 +158,9 @@ async def mark_expense_proof_deleted(
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
-    result = await SetExpenseProofDeletedCommand(repo, state_repo).execute(
+    return await SetExpenseProofDeletedCommand(repo, state_repo).execute(
         actor_of(current_user), proof_id, True
     )
-    if result is None:
-        raise _NOT_FOUND
-    return result
 
 
 @router.post(
@@ -184,12 +174,9 @@ async def restore_expense_proof(
     repo: ProofRepo,
     state_repo: StateRepo,
 ):
-    result = await SetExpenseProofDeletedCommand(repo, state_repo).execute(
+    return await SetExpenseProofDeletedCommand(repo, state_repo).execute(
         actor_of(current_user), proof_id, False
     )
-    if result is None:
-        raise _NOT_FOUND
-    return result
 
 
 @router.get(
@@ -209,8 +196,6 @@ async def get_expense_proof_page(
     content = await GetExpenseProofPageQuery(repo, storage).execute(
         actor_of(current_user), proof_id, page, thumbnail
     )
-    if content is None:
-        raise _NOT_FOUND
     return Response(content=content, media_type=image_media_type(content))
 
 
@@ -227,6 +212,4 @@ async def get_expense_proof_file(
     storage: Annotated[DocumentStorage, Depends(get_document_storage)],
 ):
     result = await GetExpenseProofOriginalQuery(repo, storage).execute(actor_of(current_user), proof_id)
-    if result is None:
-        raise _NOT_FOUND
     return original_file_response(*result)

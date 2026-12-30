@@ -39,8 +39,10 @@ export abstract class EditableCard<TItem, TForm extends object> implements OnIni
   protected onLoaded(_items: TItem[]): void {}
   protected onSaved(_item: TItem): void {}
 
+  protected readonly loadsAtStart: boolean = true;
+
   ngOnInit(): void {
-    this.load();
+    if (this.loadsAtStart) this.load();
   }
 
   load(): void {

@@ -88,6 +88,6 @@ async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_da
 def test_budget_member_label_falls_back_to_email():
     assert _member_label("Ada Admin", "ada@x.test", internal=False) == "Ada Admin"
     assert _member_label("Ada Admin", "ada@x.test", internal=True) == "Interne (Ada Admin)"
-    # Imported users have no name until they log in: same fallback as User.display_name.
+    # Imported users have no name until they log in.
     assert _member_label("", "new@x.test", internal=True) == "Interne (new@x.test)"
     assert _member_label("  ", "", internal=True) == "Interne"

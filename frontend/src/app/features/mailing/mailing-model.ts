@@ -22,12 +22,6 @@ export function isCampaignActive(status: CampaignStatus): boolean {
   return status === CampaignStatus.Queued || status === CampaignStatus.Sending;
 }
 
-/** The API's datetimes are UTC without an offset: read them as UTC, not as local time. */
-export function fromApiDateTime(value: string | null | undefined): Date | null {
-  if (!value) return null;
-  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`);
-}
-
 /** One id per opened send form: submitting it twice creates a single campaign. */
 export function newRequestId(): string {
   return crypto.randomUUID();

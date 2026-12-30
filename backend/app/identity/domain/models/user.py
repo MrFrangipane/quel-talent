@@ -21,7 +21,9 @@ class User:
 
     @property
     def display_name(self) -> str:
-        return self.full_name or self.email
+        """An imported user who never logged in may have neither name nor email: part of the id then tells
+        them apart."""
+        return self.full_name or self.email or f"Compte {self.id.hex[:8]}"
 
     @property
     def permissions(self) -> frozenset[Permission]:

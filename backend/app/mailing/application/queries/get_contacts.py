@@ -11,6 +11,7 @@ from app.mailing.domain.models.recipient import attendee_contact_key
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
 from app.mailing.domain.repositories.suppression_repository import MailSuppressionRepository
 from app.mailing.domain.services.mail_audience import MailAudience
+from app.shared.domain.errors import NotFound
 
 
 class GetMailSeriesQuery:
@@ -37,10 +38,10 @@ class GetMailContactsQuery:
         self._repo = repo
         self._suppressions = suppressions
 
-    async def execute(self, edition_id: int) -> MailContactsResponse | None:
+    async def execute(self, edition_id: int) -> MailContactsResponse:
         loaded = await self._audience.load(edition_id)
         if loaded is None:
-            return None
+            raise NotFound("Edition not found")
         campaigns = await self._repo.get_edition_campaigns(edition_id)
         statuses = best_statuses(await self._repo.get_contact_deliveries(edition_id))
         suppressed = await self._suppressions.find_suppressed({r.email for r in loaded.recipients})

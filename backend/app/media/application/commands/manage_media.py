@@ -8,7 +8,7 @@ from app.media.domain.models.media_file import (
 from app.media.domain.repositories.media_repository import MediaRepository
 from app.media.domain.services.media_links import MediaLinks
 from app.media.domain.services.ports import MediaPreparer, MediaStorage, MediaUsage
-from app.shared.domain.errors import BusinessRuleViolation, StateConflict
+from app.shared.domain.errors import BusinessRuleViolation, NotFound, StateConflict
 from app.shared.domain.services.unit_of_work import UnitOfWork
 
 
@@ -31,10 +31,10 @@ class UploadMediaCommand:
 
     async def execute(
         self, edition_id: int, filename: str, content: bytes, author_email: str
-    ) -> MediaFileResponse | None:
+    ) -> MediaFileResponse:
         """None when the edition does not exist."""
         if not await self._usage.edition_exists(edition_id):
-            return None
+            raise NotFound("Edition not found")
         if not content:
             raise BusinessRuleViolation("Le fichier est vide")
         if len(content) > self._max_size:
@@ -70,14 +70,13 @@ class DeleteMediaCommand:
         self._usage = usage
         self._unit_of_work = unit_of_work
 
-    async def execute(self, file_id: int) -> bool:
+    async def execute(self, file_id: int) -> None:
         file = await self._repo.find_file_by_id(file_id)
         if file is None:
-            return False
+            raise NotFound("File not found")
         users = await self._usage.users_of(file)
         if users:
             raise StateConflict(f"Ce fichier est utilisé par {', '.join(users)}")
         await self._repo.delete_file(file_id)
         await self._unit_of_work.commit()  # a removed file cannot be put back
         await self._storage.delete(file.token)
-        return True

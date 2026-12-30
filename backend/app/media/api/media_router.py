@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Response, UploadFile, status
 
 from app.config import settings
 from app.identity.dependencies import require_permission
@@ -59,10 +59,7 @@ async def upload_media_file(
 ):
     content = await file.read(settings.max_upload_size_bytes + 1)
     command = UploadMediaCommand(repo, preparer, storage, usage, links, settings.max_upload_size_bytes)
-    result = await command.execute(edition_id, file.filename or "", content, user.email)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
-    return result
+    return await command.execute(edition_id, file.filename or "", content, user.email)
 
 
 @media_router.delete(
@@ -76,8 +73,7 @@ async def delete_media_file(
     usage: Usage,
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
 ):
-    if not await DeleteMediaCommand(repo, storage, usage, unit_of_work).execute(file_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+    await DeleteMediaCommand(repo, storage, usage, unit_of_work).execute(file_id)
 
 
 @public_media_router.get(
@@ -88,8 +84,6 @@ async def delete_media_file(
 )
 async def get_public_media(token: str, filename: str, repo: Repo, storage: Storage):
     media = await GetPublicMediaQuery(repo, storage).execute(token, filename)
-    if media is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
     return Response(
         content=media.content,
         media_type=media.media_type,

@@ -12,7 +12,7 @@ from app.mailing.domain.repositories.campaign_repository import (
     DuplicateCampaignRequest,
     MailCampaignRepository,
 )
-from app.shared.domain.errors import BusinessRuleViolation, StateConflict
+from app.shared.domain.errors import BusinessRuleViolation, NotFound, StateConflict
 
 _LISTED_FAILURES = 10
 
@@ -32,7 +32,7 @@ async def _create_campaign(
     client_request_id: str,
     author_email: str,
     series_id: int | None,
-) -> MailCampaignResponse | None:
+) -> MailCampaignResponse:
     """Renders the template for every selected contact and queues the emails; the background sender sends
     them. Nothing is created unless the admin confirmed the current recipient count and every email can be
     written. The same `client_request_id` twice returns the first campaign. Who already received a series
@@ -43,8 +43,6 @@ async def _create_campaign(
 
     await repo.lock_series(set(recipient_filter.not_received_series))
     plan = await planner.plan(template_id, recipient_filter)
-    if plan is None:
-        return None
     if plan.failures:
         names = ", ".join(f.recipient.full_name for f in plan.failures[:_LISTED_FAILURES])
         more = len(plan.failures) - _LISTED_FAILURES
@@ -103,9 +101,7 @@ class CreateMailCampaignCommand:
         self._repo = repo
         self._planner = planner
 
-    async def execute(
-        self, body: CreateMailCampaignRequest, author_email: str
-    ) -> MailCampaignResponse | None:
+    async def execute(self, body: CreateMailCampaignRequest, author_email: str) -> MailCampaignResponse:
         return await _create_campaign(
             self._repo,
             self._planner,
@@ -118,11 +114,11 @@ class CreateMailCampaignCommand:
         )
 
 
-async def follow_up_of(repo: MailCampaignRepository, campaign_id: int) -> Campaign | None:
+async def follow_up_of(repo: MailCampaignRepository, campaign_id: int) -> Campaign:
     """The campaign a new pass follows. A pass sends the current version of its template."""
     campaign = await repo.find_campaign(campaign_id)
     if campaign is None:
-        return None
+        raise NotFound("Campaign not found")
     if campaign.template_id is None:
         raise BusinessRuleViolation(
             "Le modèle de cette campagne a été supprimé : elle ne peut plus être renvoyée"
@@ -140,13 +136,11 @@ class CreateFollowUpCampaignCommand:
 
     async def execute(
         self, campaign_id: int, body: CreateFollowUpRequest, author_email: str
-    ) -> MailCampaignResponse | None:
+    ) -> MailCampaignResponse:
         existing = await self._repo.find_campaign_by_request(body.client_request_id)
         if existing is not None:
             return await _response(self._repo, existing)
         campaign = await follow_up_of(self._repo, campaign_id)
-        if campaign is None:
-            return None
         assert campaign.template_id is not None
         return await _create_campaign(
             self._repo,
@@ -166,10 +160,10 @@ class RetryMailCampaignCommand:
     def __init__(self, repo: MailCampaignRepository):
         self._repo = repo
 
-    async def execute(self, campaign_id: int) -> MailCampaignResponse | None:
+    async def execute(self, campaign_id: int) -> MailCampaignResponse:
         campaign = await self._repo.find_campaign(campaign_id)
         if campaign is None:
-            return None
+            raise NotFound("Campaign not found")
         campaign.reopen_for_retry()  # refuses a cancelled campaign
         if await self._repo.requeue_failed_deliveries(campaign_id):
             await self._repo.update_campaign_status(campaign)
@@ -184,10 +178,10 @@ class CancelMailCampaignCommand:
     def __init__(self, repo: MailCampaignRepository):
         self._repo = repo
 
-    async def execute(self, campaign_id: int) -> MailCampaignResponse | None:
+    async def execute(self, campaign_id: int) -> MailCampaignResponse:
         campaign = await self._repo.find_campaign(campaign_id)
         if campaign is None:
-            return None
+            raise NotFound("Campaign not found")
         campaign.cancel()
         await self._repo.update_campaign_status(campaign)
         await self._repo.cancel_queued_deliveries(campaign_id)

@@ -18,11 +18,11 @@ import {
   InviteeResponse,
   InviteesClient,
   UninvitedHolderResponse,
-} from '../../../core/api/api-client';
-import { Messages } from '../../../core/messages.service';
-import { DialogDirective } from '../../../shared/directives/dialog.directive';
-import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
-import { FormSnapshot } from '../../../core/utils/form-snapshot';
+} from '../../core/api/api-client';
+import { Messages } from '../../core/messages.service';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
+import { FormSnapshot } from '../../core/utils/form-snapshot';
 
 interface TicketOption {
   attendeeId: string;

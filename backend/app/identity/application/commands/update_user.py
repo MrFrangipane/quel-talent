@@ -4,19 +4,17 @@ from app.identity.application.dto.identity_dto import UpdateUserRequest, UserRes
 from app.identity.domain.models.role import Role
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class UpdateUserCommand:
     def __init__(self, repo: UserRepository):
         self._repo = repo
 
-    async def execute(
-        self, current_user: User, user_id: uuid.UUID, body: UpdateUserRequest
-    ) -> UserResponse | None:
+    async def execute(self, current_user: User, user_id: uuid.UUID, body: UpdateUserRequest) -> UserResponse:
         user = await self._repo.find_user_by_id(user_id)
         if user is None:
-            return None
+            raise NotFound("User not found")
         if user.id == current_user.id and (Role.ADMIN not in body.roles or not body.is_active):
             raise BusinessRuleViolation("Vous ne pouvez pas retirer votre propre accès administrateur")
 

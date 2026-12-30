@@ -52,7 +52,12 @@
               {{ createdAt(campaign) | date: 'dd/MM/yyyy à HH:mm' }}
             </td>
             <td>
-              {{ campaign.template_name }}
+              <a
+                class="text-color no-underline hover:underline"
+                [routerLink]="['/mailing/campaigns', campaign.id]"
+                (click)="$event.stopPropagation()"
+                >{{ campaign.template_name }}</a
+              >
               @if (campaign.pass_number > 1) {
                 <p-tag
                   [value]="'Passage ' + campaign.pass_number"

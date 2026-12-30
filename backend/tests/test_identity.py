@@ -1,6 +1,7 @@
 from app.identity.dependencies import get_identity_provider
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.role import Role
+from app.identity.domain.models.user import User
 from app.identity.domain.services.identity_provider import IdpRole
 from app.identity.infrastructure.auth.mock_identity_provider import DEV_PASSWORD, MockIdentityProvider
 from app.main import app
@@ -142,3 +143,10 @@ async def test_communication_reaches_mailings_but_no_money_nor_users(client, com
         assert (await client.get(path, headers=communication)).status_code == 200, path
     for path in ("/api/v1/users", "/api/v1/expense-proofs", f"{edition}/department-budgets"):
         assert (await client.get(path, headers=communication)).status_code == 403, path
+
+
+def test_users_without_name_or_email_can_be_told_apart():
+    first, second = User(idp_sub="", email=""), User(idp_sub="", email="")
+    assert first.display_name.startswith("Compte ")
+    assert first.display_name != second.display_name
+    assert User(idp_sub="", email="new@x.test").display_name == "new@x.test"

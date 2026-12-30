@@ -1,0 +1,105 @@
+<div class="flex flex-wrap align-items-center gap-2">
+  <span class="font-semibold text-sm">
+    {{ plural(selection.count(), 'personne sélectionnée', 'personnes sélectionnées') }}
+    @if (selection.hiddenSelected(); as hidden) {
+      (dont {{ hidden }} hors filtre)
+    }
+  </span>
+  <p-button
+    label="Désélectionner"
+    severity="secondary"
+    [text]="true"
+    size="small"
+    (onClick)="selection.clear()"
+  />
+</div>
+<div class="flex flex-wrap align-items-center gap-2">
+  @if (store.managesInvitees()) {
+    <app-template-picker (chosen)="templateChosen.emit($event)" />
+    <p-button
+      [label]="'Écrire (' + selection.count() + ')'"
+      icon="pi pi-envelope"
+      size="small"
+      (onClick)="emails.emailTo(selection.targets())"
+    />
+  }
+  @if (selection.targets().holders.length) {
+    @if (store.teams().length) {
+      <p-button
+        [label]="'Équipe (' + selection.targets().holders.length + ')…'"
+        icon="pi pi-users"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        [disabled]="teams.saving()"
+        (onClick)="teamMenu.toggle($event)"
+      />
+    }
+    @if (selection.targets().toStaff.length) {
+      <p-button
+        [label]="'Marquer staff (' + selection.targets().toStaff.length + ')'"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        [disabled]="teams.saving()"
+        (onClick)="teams.updateSelected(selection.targets().toStaff, { is_staff: true })"
+      />
+    }
+  }
+  @if (selection.targets().inviteeIds.length) {
+    <p-button
+      [label]="'Changer le groupe (' + selection.targets().inviteeIds.length + ')…'"
+      icon="pi pi-tag"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      [disabled]="actions.busy()"
+      (onClick)="actions.changeGroup(selection.targets())"
+    />
+  }
+  @if (selection.targets().addable.length) {
+    <p-button
+      [label]="'Ajouter aux invités (' + selection.targets().addable.length + ')…'"
+      icon="pi pi-user-plus"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      [disabled]="actions.busy()"
+      (onClick)="actions.addToInvitees(selection.targets())"
+    />
+  }
+  @if (selection.targets().toDecline.length) {
+    <p-button
+      [label]="'Ne vient pas (' + selection.targets().toDecline.length + ')'"
+      icon="pi pi-user-minus"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      [disabled]="actions.busy()"
+      (onClick)="actions.changeState('decline', selection.targets().toDecline)"
+    />
+  }
+  @if (actions.selectionItems().length) {
+    <p-button
+      label="Plus"
+      icon="pi pi-ellipsis-h"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      ariaLabel="Plus d'actions sur la sélection"
+      [disabled]="actions.busy()"
+      (onClick)="bulkMenu.toggle($event)"
+    />
+  }
+  <p-menu #bulkMenu [model]="actions.selectionItems()" [popup]="true" appendTo="body" />
+  <p-menu #teamMenu [model]="teams.menuItems()" [popup]="true" appendTo="body">
+    <ng-template #item let-item>
+      <a class="p-menu-item-link">
+        @if (item.color) {
+          <span class="team-dot" [style.background]="item.color"></span>
+        }
+        {{ item.label }}
+      </a>
+    </ng-template>
+  </p-menu>
+</div>

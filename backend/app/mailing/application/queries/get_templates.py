@@ -9,6 +9,7 @@ from app.mailing.application.dto.mailing_dto import (
 )
 from app.mailing.domain.models.recipient import MAIL_VARIABLES, field_variables
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
+from app.shared.domain.errors import NotFound
 
 
 class GetMailTemplatesQuery:
@@ -23,9 +24,11 @@ class GetMailTemplateQuery:
     def __init__(self, repo: MailTemplateRepository):
         self._repo = repo
 
-    async def execute(self, template_id: int) -> MailTemplateResponse | None:
+    async def execute(self, template_id: int) -> MailTemplateResponse:
         template = await self._repo.find_template_by_id(template_id)
-        return to_template_response(template) if template else None
+        if template is None:
+            raise NotFound("Template not found")
+        return to_template_response(template)
 
 
 class GetMailVariablesQuery:

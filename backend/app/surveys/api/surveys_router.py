@@ -1,7 +1,7 @@
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 
 from app.identity.dependencies import require_permission
@@ -52,15 +52,7 @@ SurveyReader = Annotated[User, Depends(require_permission(Permission.READ_SURVEY
 SurveyManager = Annotated[User, Depends(require_permission(Permission.MANAGE_SURVEYS))]
 SurveyAnswersManager = Annotated[User, Depends(require_permission(Permission.MANAGE_SURVEY_ANSWERS))]
 
-_SURVEY_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Survey not found")
-_ORDER_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No matching order found")
 _CSV = {200: {"content": {"text/csv": {}}}}
-
-
-def _found(result, error: HTTPException = _SURVEY_NOT_FOUND):
-    if result is None:
-        raise error
-    return result
 
 
 def _csv_response(export: CsvExport) -> StreamingResponse:
@@ -93,40 +85,40 @@ async def create_survey(body: CreateSurveyRequest, _: SurveyManager, repo: Repo,
 
 @surveys_router.get("/surveys/{slug}", response_model=SurveyResponse, operation_id="get_survey")
 async def get_survey(slug: str, _: SurveyReader, repo: Repo):
-    return _found(await GetSurveyQuery(repo).execute(slug))
+    return await GetSurveyQuery(repo).execute(slug)
 
 
 @surveys_router.put("/surveys/{slug}", response_model=SurveyResponse, operation_id="update_survey")
 async def update_survey(
     slug: str, body: UpdateSurveyRequest, _: SurveyManager, repo: Repo, audience: Audience
 ):
-    return _found(await UpdateSurveyCommand(repo, audience).execute(slug, body))
+    return await UpdateSurveyCommand(repo, audience).execute(slug, body)
 
 
 @surveys_router.put(
     "/surveys/{slug}/answers-lock", response_model=SurveyResponse, operation_id="set_survey_lock"
 )
 async def set_survey_lock(slug: str, body: SurveyAnswersLockRequest, _: SurveyAnswersManager, repo: Repo):
-    return _found(await SetSurveyFlagCommand(repo).execute(slug, answers_locked=body.answers_locked))
+    return await SetSurveyFlagCommand(repo).execute(slug, answers_locked=body.answers_locked)
 
 
 @surveys_router.post(
     "/surveys/{slug}/mark-deleted", response_model=SurveyResponse, operation_id="mark_survey_deleted"
 )
 async def mark_survey_deleted(slug: str, _: SurveyManager, repo: Repo):
-    return _found(await SetSurveyFlagCommand(repo).execute(slug, deleted=True))
+    return await SetSurveyFlagCommand(repo).execute(slug, deleted=True)
 
 
 @surveys_router.post("/surveys/{slug}/restore", response_model=SurveyResponse, operation_id="restore_survey")
 async def restore_survey(slug: str, _: SurveyManager, repo: Repo):
-    return _found(await SetSurveyFlagCommand(repo).execute(slug, deleted=False))
+    return await SetSurveyFlagCommand(repo).execute(slug, deleted=False)
 
 
 @surveys_router.get(
     "/surveys/{slug}/answers", response_model=AnswersTableResponse, operation_id="get_survey_answers"
 )
 async def get_survey_answers(slug: str, _: SurveyAnswersManager, repo: Repo, audience: Audience):
-    return _found(await GetSurveyAnswersQuery(repo, audience).execute(slug))
+    return await GetSurveyAnswersQuery(repo, audience).execute(slug)
 
 
 @surveys_router.get(
@@ -136,7 +128,7 @@ async def get_survey_answers(slug: str, _: SurveyAnswersManager, repo: Repo, aud
     operation_id="export_survey_answers_csv",
 )
 async def export_survey_answers_csv(slug: str, _: SurveyAnswersManager, repo: Repo, audience: Audience):
-    return _csv_response(_found(await GetSurveyAnswersQuery(repo, audience).execute_csv(slug)))
+    return _csv_response(await GetSurveyAnswersQuery(repo, audience).execute_csv(slug))
 
 
 @surveys_router.get(
@@ -145,7 +137,7 @@ async def export_survey_answers_csv(slug: str, _: SurveyAnswersManager, repo: Re
     operation_id="get_survey_missing_answers",
 )
 async def get_survey_missing_answers(slug: str, _: SurveyAnswersManager, repo: Repo, audience: Audience):
-    return _found(await GetMissingAnswersQuery(repo, audience).execute(slug))
+    return await GetMissingAnswersQuery(repo, audience).execute(slug)
 
 
 @surveys_router.get(
@@ -157,7 +149,7 @@ async def get_survey_missing_answers(slug: str, _: SurveyAnswersManager, repo: R
 async def export_survey_missing_answers_csv(
     slug: str, _: SurveyAnswersManager, repo: Repo, audience: Audience
 ):
-    return _csv_response(_found(await GetMissingAnswersQuery(repo, audience).execute_csv(slug)))
+    return _csv_response(await GetMissingAnswersQuery(repo, audience).execute_csv(slug))
 
 
 # ── Public (ticket holders) ───────────────────────────────
@@ -172,7 +164,7 @@ ClientKey = Annotated[str, Depends(get_client_key)]
     "/public/surveys/{slug}", response_model=PublicSurveyResponse, operation_id="get_public_survey"
 )
 async def get_public_survey(slug: str, repo: Repo):
-    return _found(await GetPublicSurveyQuery(repo).execute(slug))
+    return await GetPublicSurveyQuery(repo).execute(slug)
 
 
 @public_surveys_router.post(
@@ -186,8 +178,7 @@ async def lookup_survey_order(
     rate_limiter: RateLimit,
     client: ClientKey,
 ):
-    result = await LookupOrderCommand(repo, audience, rate_limiter).execute(client, slug, body.order_id)
-    return _found(result, _ORDER_NOT_FOUND)
+    return await LookupOrderCommand(repo, audience, rate_limiter).execute(client, slug, body.order_id)
 
 
 @public_surveys_router.post(
@@ -203,10 +194,9 @@ async def load_survey_answers(
     rate_limiter: RateLimit,
     client: ClientKey,
 ):
-    result = await LoadAttendeeAnswersCommand(repo, audience, rate_limiter).execute(
+    return await LoadAttendeeAnswersCommand(repo, audience, rate_limiter).execute(
         client, slug, body.order_id, body.attendee_id
     )
-    return _found(result, _ORDER_NOT_FOUND)
 
 
 @public_surveys_router.put(
@@ -222,5 +212,4 @@ async def save_survey_answers(
     rate_limiter: RateLimit,
     client: ClientKey,
 ):
-    result = await SaveAnswersCommand(repo, audience, rate_limiter).execute(client, slug, body)
-    return _found(result, _ORDER_NOT_FOUND)
+    return await SaveAnswersCommand(repo, audience, rate_limiter).execute(client, slug, body)

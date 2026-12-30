@@ -1,5 +1,6 @@
 from datetime import date
 
+from app.shared.domain.errors import NotFound
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.dto.ticketing_dto import (
     OptionSalesResponse,
@@ -30,10 +31,10 @@ class GetTicketSalesQuery:
         self._directory = directory
         self._catalog = catalog
 
-    async def execute(self, edition_id: int, today: date) -> TicketSalesResponse | None:
+    async def execute(self, edition_id: int, today: date) -> TicketSalesResponse:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         sales = []
         for slug in edition.helloasso_slugs:
             event = await self._catalog.get_event(slug)
@@ -47,10 +48,10 @@ class GetOptionSalesQuery:
         self._directory = directory
         self._catalog = catalog
 
-    async def execute(self, edition_id: int) -> list[OptionSalesResponse] | None:
+    async def execute(self, edition_id: int) -> list[OptionSalesResponse]:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         result: list[OptionSalesResponse] = []
         for slug in edition.helloasso_slugs:
             event = await self._catalog.get_event(slug)

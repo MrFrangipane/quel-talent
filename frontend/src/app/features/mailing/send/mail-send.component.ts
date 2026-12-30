@@ -93,6 +93,7 @@ export class MailSendComponent {
   readonly templates = signal<MailTemplateSummaryResponse[]>([]);
   readonly templatesState = new LoadState();
   /** Query parameter: the id of the chosen template. */
+  // eslint-disable-next-line @angular-eslint/no-input-rename -- the name in the address
   readonly templateParam = input<string>(undefined, { alias: 'template' });
   /** An unknown one (deleted since) is as none; the only one there is needs no choosing. */
   readonly templateId = computed(() => {

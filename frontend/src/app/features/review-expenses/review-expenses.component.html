@@ -17,7 +17,7 @@
           [proofs]="queue.proofs()"
           [state]="queue.state"
           [selected]="queue.selected()"
-          (select)="open($event)"
+          (picked)="open($event)"
           (details)="open($event)"
           (refresh)="queue.load()"
           (order)="queue.onTableOrder($event)"

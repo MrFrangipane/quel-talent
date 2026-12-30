@@ -5,6 +5,7 @@ from app.planning.application.task_access import TaskAccess
 from app.planning.domain.repositories.planning_repository import VolunteerRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
+from app.shared.domain.errors import NotFound
 
 
 class GetTasksQuery:
@@ -12,11 +13,9 @@ class GetTasksQuery:
         self._tasks = tasks
         self._directory = directory
 
-    async def execute(
-        self, edition_id: int, user_id: uuid.UUID, manages_planning: bool
-    ) -> TaskListResponse | None:
+    async def execute(self, edition_id: int, user_id: uuid.UUID, manages_planning: bool) -> TaskListResponse:
         if not await self._directory.edition_exists(edition_id):
-            return None
+            raise NotFound("Edition not found")
         access = await TaskAccess.of(self._directory, user_id, manages_planning, edition_id)
         tasks = await self._tasks.get_all_tasks(edition_id)
         return TaskListResponse(

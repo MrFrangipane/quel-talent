@@ -62,6 +62,7 @@
               [auto]="false"
               chooseLabel="Choisir un justificatif…"
               chooseIcon="pi pi-upload"
+              [chooseButtonProps]="{ severity: 'secondary', outlined: true }"
               accept="image/png,image/jpeg,image/jpg,application/pdf"
               [maxFileSize]="maxFileSize"
               invalidFileSizeMessageSummary="Fichier trop volumineux"
@@ -77,7 +78,6 @@
             <div class="flex justify-content-center">
               <p-button
                 size="large"
-                severity="contrast"
                 [label]="kind() === 'expense' ? 'Enregistrer la dépense' : 'Enregistrer la recette'"
                 icon="pi pi-arrow-right"
                 iconPos="right"

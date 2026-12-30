@@ -14,7 +14,7 @@
       <div class="flex flex-wrap column-gap-3 text-sm text-color-secondary">
         @if (task().done_at) {
           <span
-            >Faite le {{ task().done_at | date: 'dd/MM/yyyy'
+            >Faite le {{ doneAt() | date: 'dd/MM/yyyy'
             }}{{ task().done_by ? ' par ' + task().done_by : '' }}</span
           >
         } @else if (due()) {

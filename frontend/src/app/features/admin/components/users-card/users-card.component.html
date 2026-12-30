@@ -18,6 +18,8 @@
         [value]="items()"
         [stripedRows]="true"
         sortField="email"
+        [customSort]="true"
+        (sortFunction)="sort($event)"
         [sortOrder]="1"
         [scrollable]="true"
         styleClass="text-sm"
@@ -42,6 +44,9 @@
                   title="Compte importé de l'ancienne application dont le profil Auth0 n'a pas pu être lu à l'import : l'email sera renseigné à sa première connexion"
                   >Pas encore connecté</span
                 >
+                @if (!user.name && !user.surname) {
+                  <div class="text-xs text-color-secondary">{{ user.display_name }}</div>
+                }
               }
             </td>
             <td>{{ user.name }}</td>
@@ -61,7 +66,7 @@
             </td>
             <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
               <p-button
-                [ariaLabel]="'Modifier ' + (user.email ?? user.name)"
+                [ariaLabel]="'Modifier ' + (user.email || user.display_name)"
                 icon="pi pi-pencil"
                 severity="secondary"
                 [text]="true"
@@ -82,7 +87,7 @@
 </p-card>
 
 <app-edit-dialog
-  [header]="editing()?.email || 'Utilisateur importé'"
+  [header]="editing()?.email || editing()?.display_name || ''"
   [(visible)]="dialogVisible"
   [unsavedChanges]="snapshot.changed()"
   [saving]="saving()"

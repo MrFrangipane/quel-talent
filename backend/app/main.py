@@ -38,6 +38,7 @@ from app.shared.domain.errors import (
     BusinessRuleViolation,
     DomainError,
     EmailDeliveryFailed,
+    NotFound,
     PermissionDenied,
     ResourceLocked,
     StateConflict,
@@ -120,6 +121,7 @@ app.include_router(public_media_router, prefix="/api/v1", tags=["PublicMedia"])
 _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     BusinessRuleViolation: status.HTTP_400_BAD_REQUEST,
     PermissionDenied: status.HTTP_403_FORBIDDEN,
+    NotFound: status.HTTP_404_NOT_FOUND,
     AlreadyExists: status.HTTP_409_CONFLICT,
     StateConflict: status.HTTP_409_CONFLICT,
     ResourceLocked: status.HTTP_423_LOCKED,

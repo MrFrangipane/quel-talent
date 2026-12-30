@@ -10,3 +10,9 @@ export function fromApiDate(value: string): Date {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
   return new Date(year, month - 1, day);
 }
+
+/** The API's datetimes are UTC without an offset: read them as UTC, not as local time. */
+export function fromApiDateTime(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`);
+}

@@ -1,6 +1,6 @@
 import random
 
-from app.shared.domain.errors import BusinessRuleViolation, StateConflict
+from app.shared.domain.errors import BusinessRuleViolation, NotFound, StateConflict
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.ticketing.application.attendee_loader import load_attendees
 from app.ticketing.application.dto.ticketing_dto import (
@@ -30,16 +30,16 @@ class UpdateAttendeeCommand:
 
     async def execute(
         self, edition_id: int, attendee_id: str, body: AttendeeAssignmentRequest
-    ) -> AttendeeResponse | None:
+    ) -> AttendeeResponse:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         attendee = next(
             (a for a in await load_attendees(edition, self._catalog, self._repo) if a.id == attendee_id),
             None,
         )
         if attendee is None:
-            return None
+            raise NotFound("Attendee not found")
         if body.team_id is not None:
             await _check_team(self._team_repo, body.team_id, edition_id)
         await self._repo.save_assignment(
@@ -64,10 +64,10 @@ class UpdateAttendeesCommand:
         self._repo = repo
         self._team_repo = team_repo
 
-    async def execute(self, edition_id: int, body: BulkAssignmentRequest) -> list[AttendeeResponse] | None:
+    async def execute(self, edition_id: int, body: BulkAssignmentRequest) -> list[AttendeeResponse]:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         if body.team_id is not None:
             await _check_team(self._team_repo, body.team_id, edition_id)
         ids = set(body.attendee_ids)
@@ -107,10 +107,10 @@ class AssignRandomTeamsCommand:
         self._team_repo = team_repo
         self._rng = rng
 
-    async def execute(self, edition_id: int, reshuffle: bool = False) -> list[AttendeeResponse] | None:
+    async def execute(self, edition_id: int, reshuffle: bool = False) -> list[AttendeeResponse]:
         edition = await self._directory.find_edition(edition_id)
         if edition is None:
-            return None
+            raise NotFound("Edition not found")
         attendees = await load_attendees(edition, self._catalog, self._repo)
         team_ids = [t.id for t in await self._team_repo.get_all_teams(edition_id)]
         assignments = [AttendeeAssignment(a.id, edition_id, a.is_staff, a.team_id) for a in attendees]

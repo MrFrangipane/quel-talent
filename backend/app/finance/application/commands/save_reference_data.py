@@ -13,7 +13,7 @@ from app.finance.domain.repositories.reference_repository import (
     IncomeTypeRepository,
     ProofStateRepository,
 )
-from app.shared.domain.errors import AlreadyExists
+from app.shared.domain.errors import AlreadyExists, NotFound
 
 
 class SaveExpenseTypeCommand:
@@ -22,12 +22,12 @@ class SaveExpenseTypeCommand:
     def __init__(self, repo: ExpenseTypeRepository):
         self._repo = repo
 
-    async def execute(self, type_id: int | None, body: TypeRequest) -> TypeResponse | None:
+    async def execute(self, type_id: int | None, body: TypeRequest) -> TypeResponse:
         expense_type = ExpenseType(name="", icon="")
         if type_id is not None:
             expense_type = await self._repo.find_expense_type_by_id(type_id)
             if expense_type is None:
-                return None
+                raise NotFound("Expense type not found")
         homonym = await self._repo.find_expense_type_by_name(body.name.strip())
         if homonym and homonym.id != type_id:
             raise AlreadyExists("Un type de dépense porte déjà ce nom")
@@ -42,12 +42,12 @@ class SaveIncomeTypeCommand:
     def __init__(self, repo: IncomeTypeRepository):
         self._repo = repo
 
-    async def execute(self, type_id: int | None, body: TypeRequest) -> TypeResponse | None:
+    async def execute(self, type_id: int | None, body: TypeRequest) -> TypeResponse:
         income_type = IncomeType(name="", icon="")
         if type_id is not None:
             income_type = await self._repo.find_income_type_by_id(type_id)
             if income_type is None:
-                return None
+                raise NotFound("Income type not found")
         homonym = await self._repo.find_income_type_by_name(body.name.strip())
         if homonym and homonym.id != type_id:
             raise AlreadyExists("Un type de recette porte déjà ce nom")
@@ -62,12 +62,12 @@ class SaveProofStateCommand:
     def __init__(self, repo: ProofStateRepository):
         self._repo = repo
 
-    async def execute(self, state_id: int | None, body: ProofStateRequest) -> ProofStateResponse | None:
+    async def execute(self, state_id: int | None, body: ProofStateRequest) -> ProofStateResponse:
         state = ProofState(name="")
         if state_id is not None:
             state = await self._repo.find_state_by_id(state_id)
             if state is None:
-                return None
+                raise NotFound("Proof state not found")
         homonym = await self._repo.find_state_by_name(body.name.strip())
         if homonym and homonym.id != state_id:
             raise AlreadyExists("Un état porte déjà ce nom")

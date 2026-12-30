@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.departments.application.commands.save_department import (
     CreateDepartmentCommand,
@@ -26,8 +26,6 @@ from app.identity.domain.models.user import User
 
 departments_router = APIRouter()
 department_budgets_router = APIRouter()
-
-_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
 
 
 # ── Departments ───────────────────────────────────────────
@@ -64,10 +62,7 @@ async def update_department(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_CONFIGURATION))],
     repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
 ):
-    result = await UpdateDepartmentCommand(repo).execute(department_id, body)
-    if result is None:
-        raise _NOT_FOUND
-    return result
+    return await UpdateDepartmentCommand(repo).execute(department_id, body)
 
 
 # ── Budgets per edition ────────────────────────────────
@@ -98,9 +93,6 @@ async def save_department_budget(
     department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
     budget_repo: Annotated[DepartmentBudgetRepository, Depends(get_department_budget_repo)],
 ):
-    result = await SaveDepartmentBudgetCommand(department_repo, budget_repo).execute(
+    return await SaveDepartmentBudgetCommand(department_repo, budget_repo).execute(
         edition_id, department_id, body, can_allocate=current_user.can(Permission.ALLOCATE_BUDGETS)
     )
-    if result is None:
-        raise _NOT_FOUND
-    return result

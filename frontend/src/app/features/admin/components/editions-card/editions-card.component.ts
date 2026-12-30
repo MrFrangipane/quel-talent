@@ -71,7 +71,7 @@ export class EditionsCardComponent extends EditableCard<EditionResponse, Edition
   }
 
   /** Nothing to load before an event is picked. */
-  override ngOnInit(): void {}
+  protected override readonly loadsAtStart = false;
 
   protected texts(): CardTexts {
     return {

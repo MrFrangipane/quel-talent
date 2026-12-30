@@ -9,7 +9,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "generate-api": "nswag run apiClient.nswag /runtime:Net100",
-    "format": "prettier --write \"src/**/*.{ts,html,scss}\""
+    "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
+    "lint": "eslint src"
   },
   "dependencies": {
     "@angular/cdk": "^21.2.14",
@@ -33,8 +34,12 @@
     "@angular/build": "^21.2.32",
     "@angular/cli": "^21.2.32",
     "@angular/compiler-cli": "^21.2.27",
+    "@eslint/js": "^10.0.1",
+    "angular-eslint": "^21.4.0",
+    "eslint": "^10.17.0",
     "nswag": "^14.8.0",
     "prettier": "^3.6.2",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.79.0"
   }
 }

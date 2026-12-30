@@ -39,9 +39,9 @@ class GetMailRecipientsSummaryQuery:
     def __init__(self, planner: CampaignPlanner):
         self._planner = planner
 
-    async def execute(self, body: MailRecipientsSummaryRequest) -> MailRecipientsSummaryResponse | None:
+    async def execute(self, body: MailRecipientsSummaryRequest) -> MailRecipientsSummaryResponse:
         plan = await self._planner.plan(body.template_id, to_recipient_filter(body.recipient_filter))
-        return to_summary_response(plan) if plan else None
+        return to_summary_response(plan)
 
 
 class GetFollowUpSummaryQuery:
@@ -51,9 +51,8 @@ class GetFollowUpSummaryQuery:
         self._repo = repo
         self._planner = planner
 
-    async def execute(self, campaign_id: int) -> MailRecipientsSummaryResponse | None:
+    async def execute(self, campaign_id: int) -> MailRecipientsSummaryResponse:
         campaign = await follow_up_of(self._repo, campaign_id)
-        if campaign is None or campaign.template_id is None:
-            return None
+        assert campaign.template_id is not None
         plan = await self._planner.plan(campaign.template_id, campaign.follow_up_filter())
-        return to_summary_response(plan) if plan else None
+        return to_summary_response(plan)

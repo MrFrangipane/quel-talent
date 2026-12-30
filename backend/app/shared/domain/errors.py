@@ -16,6 +16,11 @@ class PermissionDenied(DomainError):
     """The current user may not perform this action on this resource (→ 403)."""
 
 
+class NotFound(DomainError):
+    """What the request names does not exist (→ 404). A message in English that ends in « not found » is
+    not for users: the frontend then shows its own words instead."""
+
+
 class AlreadyExists(DomainError):
     """A natural key is already taken (→ 409)."""
 

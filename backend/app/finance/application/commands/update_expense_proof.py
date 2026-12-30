@@ -10,7 +10,7 @@ from app.finance.domain.repositories.proof_repository import ExpenseProofReposit
 from app.finance.domain.repositories.reference_repository import ExpenseTypeRepository, ProofStateRepository
 from app.finance.domain.services.allocation_rules import check_allocation
 from app.finance.domain.services.finance_directory import FinanceDirectory
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class UpdateExpenseProofCommand:
@@ -30,10 +30,10 @@ class UpdateExpenseProofCommand:
 
     async def execute(
         self, actor: Actor, proof_id: int, body: UpdateExpenseProofRequest
-    ) -> ExpenseProofResponse | None:
+    ) -> ExpenseProofResponse:
         proof = await self._repo.find_expense_proof_by_id(proof_id)
         if proof is None:
-            return None
+            raise NotFound("Expense proof not found")
         states = ProofStates(await self._state_repo.get_all_states())
         proof.check_editable_by(actor, states)
         await check_allocation(self._directory, body.event_id, body.edition_id, body.department_id)
@@ -54,10 +54,10 @@ class ReviewExpenseProofCommand:
 
     async def execute(
         self, actor: Actor, proof_id: int, body: ReviewExpenseProofRequest
-    ) -> ExpenseProofResponse | None:
+    ) -> ExpenseProofResponse:
         proof = await self._repo.find_expense_proof_by_id(proof_id)
         if proof is None:
-            return None
+            raise NotFound("Expense proof not found")
         states = ProofStates(await self._state_repo.get_all_states())
         proof.review(actor, body.state_id, body.comment, states)
         saved = await self._repo.save_expense_proof(proof)
@@ -71,10 +71,10 @@ class SetExpenseProofDeletedCommand:
         self._repo = repo
         self._state_repo = state_repo
 
-    async def execute(self, actor: Actor, proof_id: int, deleted: bool) -> ExpenseProofResponse | None:
+    async def execute(self, actor: Actor, proof_id: int, deleted: bool) -> ExpenseProofResponse:
         proof = await self._repo.find_expense_proof_by_id(proof_id)
         if proof is None:
-            return None
+            raise NotFound("Expense proof not found")
         states = ProofStates(await self._state_repo.get_all_states())
         proof.set_deleted(deleted, actor, states)
         saved = await self._repo.save_expense_proof(proof)

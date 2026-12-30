@@ -28,7 +28,7 @@ import { DialogDirective } from '../../shared/directives/dialog.directive';
       [proofs]="proofs()"
       [state]="state"
       (details)="selected.set($event)"
-      (select)="selected.set($event)"
+      (picked)="selected.set($event)"
       (refresh)="load()"
     >
       <p-button

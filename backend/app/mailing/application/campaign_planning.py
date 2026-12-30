@@ -11,6 +11,7 @@ from app.mailing.domain.repositories.template_repository import MailTemplateRepo
 from app.mailing.domain.services.mail_audience import MailAudience
 from app.mailing.domain.services.mail_renderer import MailRenderer, MailRenderingError, RenderedMail
 from app.mailing.domain.services.unsubscribe_links import UnsubscribeLinks, new_unsubscribe_token
+from app.shared.domain.errors import NotFound
 
 
 @dataclass(frozen=True)
@@ -65,14 +66,13 @@ class CampaignPlanner:
         self._suppressions = suppressions
         self._links = links
 
-    async def plan(self, template_id: int, recipient_filter: RecipientFilter) -> CampaignPlan | None:
-        """None when the template or the edition does not exist."""
+    async def plan(self, template_id: int, recipient_filter: RecipientFilter) -> CampaignPlan:
         template = await self._templates.find_template_by_id(template_id)
         if template is None:
-            return None
+            raise NotFound("Template not found")
         loaded = await self._audience.load(recipient_filter.edition_id)
         if loaded is None:
-            return None
+            raise NotFound("Edition not found")
         plan = CampaignPlan(template=template)
 
         matching = recipient_filter.select(loaded.recipients)

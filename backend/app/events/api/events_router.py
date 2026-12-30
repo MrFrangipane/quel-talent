@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.events.application.commands.save_edition import (
     CreateEditionCommand,
@@ -27,9 +27,6 @@ from app.identity.domain.models.user import User
 
 events_router = APIRouter()
 editions_router = APIRouter()
-
-_NOT_FOUND_EVENT = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
-_NOT_FOUND_EDITION = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
 
 
 # ── Events ────────────────────────────────────────────────
@@ -59,10 +56,7 @@ async def update_event(
     _: Annotated[User, Depends(require_permission(Permission.CREATE_EVENTS))],
     repo: Annotated[EventRepository, Depends(get_event_repo)],
 ):
-    result = await UpdateEventCommand(repo).execute(event_id, body)
-    if result is None:
-        raise _NOT_FOUND_EVENT
-    return result
+    return await UpdateEventCommand(repo).execute(event_id, body)
 
 
 # ── Editions ───────────────────────────────────────────
@@ -82,10 +76,7 @@ async def get_edition(
     _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
     repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await GetEditionQuery(repo).execute(edition_id)
-    if result is None:
-        raise _NOT_FOUND_EDITION
-    return result
+    return await GetEditionQuery(repo).execute(edition_id)
 
 
 @editions_router.post(
@@ -101,10 +92,7 @@ async def create_edition(
     event_repo: Annotated[EventRepository, Depends(get_event_repo)],
     repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await CreateEditionCommand(event_repo, repo).execute(event_id, body)
-    if result is None:
-        raise _NOT_FOUND_EVENT
-    return result
+    return await CreateEditionCommand(event_repo, repo).execute(event_id, body)
 
 
 @editions_router.put("/editions/{edition_id}", response_model=EditionResponse, operation_id="update_edition")
@@ -114,10 +102,7 @@ async def update_edition(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await UpdateEditionCommand(repo).execute(edition_id, body)
-    if result is None:
-        raise _NOT_FOUND_EDITION
-    return result
+    return await UpdateEditionCommand(repo).execute(edition_id, body)
 
 
 @editions_router.put(
@@ -131,10 +116,7 @@ async def set_edition_helloasso_slugs(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await SetEditionHelloAssoSlugsCommand(repo).execute(edition_id, body.helloasso_slugs)
-    if result is None:
-        raise _NOT_FOUND_EDITION
-    return result
+    return await SetEditionHelloAssoSlugsCommand(repo).execute(edition_id, body.helloasso_slugs)
 
 
 @editions_router.post(
@@ -147,10 +129,7 @@ async def mark_edition_deleted(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await SetEditionDeletedCommand(repo).execute(edition_id, deleted=True)
-    if result is None:
-        raise _NOT_FOUND_EDITION
-    return result
+    return await SetEditionDeletedCommand(repo).execute(edition_id, deleted=True)
 
 
 @editions_router.post(
@@ -163,7 +142,4 @@ async def restore_edition(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
     repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await SetEditionDeletedCommand(repo).execute(edition_id, deleted=False)
-    if result is None:
-        raise _NOT_FOUND_EDITION
-    return result
+    return await SetEditionDeletedCommand(repo).execute(edition_id, deleted=False)

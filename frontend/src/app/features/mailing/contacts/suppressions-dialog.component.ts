@@ -19,7 +19,7 @@ import { askConfirmation } from '../../../core/utils/confirm';
 import { LoadState } from '../../../core/utils/load-state';
 import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
-import { fromApiDateTime } from '../mailing-model';
+import { fromApiDateTime } from '../../../core/utils/dates';
 
 /** Emails that receive no campaign, whatever the edition: add one, or let someone receive them again. */
 @Component({

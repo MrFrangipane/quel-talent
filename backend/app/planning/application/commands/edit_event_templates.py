@@ -7,7 +7,7 @@ from app.planning.application.dto.event_template_dto import (
 from app.planning.domain.models.event_template import EventTemplate, TaskTemplateLine
 from app.planning.domain.repositories.event_template_repository import EventTemplateRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class SaveEventTemplateCommand:
@@ -19,9 +19,9 @@ class SaveEventTemplateCommand:
 
     async def execute(
         self, body: EventTemplateRequest, template_id: int | None = None
-    ) -> EventTemplateResponse | None:
+    ) -> EventTemplateResponse:
         if template_id is not None and await self._templates.find_template_by_id(template_id) is None:
-            return None
+            raise NotFound("Event template not found")
         for department_id in {line.department_id for line in [*body.tasks, *body.missions]} - {None}:
             if not await self._directory.department_exists(department_id):
                 raise BusinessRuleViolation("Ce pôle n'existe pas")
@@ -38,8 +38,7 @@ class DeleteEventTemplateCommand:
     def __init__(self, templates: EventTemplateRepository):
         self._templates = templates
 
-    async def execute(self, template_id: int) -> bool:
+    async def execute(self, template_id: int) -> None:
         if await self._templates.find_template_by_id(template_id) is None:
-            return False
+            raise NotFound("Event template not found")
         await self._templates.delete_template(template_id)
-        return True

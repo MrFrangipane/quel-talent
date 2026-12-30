@@ -38,7 +38,7 @@ api ──► application ──► domain ◄── infrastructure
 | Layer | Contains | Rule |
 |---|---|---|
 | `domain` | Models with their business rules, and the interfaces of what they need (repositories, services) | No FastAPI, no SQLAlchemy |
-| `application` | One class per use case (`…Command`, `…Query`) with an `execute()` | Raises the errors of `shared/domain/errors.py`, never HTTP ones |
+| `application` | One class per use case (`…Command`, `…Query`) with an `execute()` | Raises the errors of `shared/domain/errors.py` (`NotFound`, `PermissionDenied`…), never HTTP ones |
 | `infrastructure` | Implementations: SQLAlchemy, files, PDF, Auth0… | Database rows are converted to domain models |
 | `api` | Routers: read the request, check the role, run one use case | No business rule |
 
@@ -58,9 +58,17 @@ A proof becomes "Payé" only when an expense report is generated with it. From t
 `shared/application/money.py` in requests and responses, and `MONEY` for a column. HelloAsso ticket sales are
 the exception: they are computed for display and not stored.
 
-**Between contexts.** A context's domain never imports another context. It declares what it needs
-(for example `FinanceDirectory`) and a class in `infrastructure/gateways/` asks the other context. Two
-deliberate exceptions read or write the other contexts' tables directly: `reporting` and `legacy_import`.
+**Times** are saved in UTC and shown in French time: `utc_now()` and `to_french_time()` (`shared/domain/clock.py`) in
+the backend, `fromApiDateTime()` (`core/utils/dates.ts`) in the frontend.
+
+**Between contexts.** A context declares what it needs from another one (for example `FinanceDirectory`) and a class
+in `infrastructure/gateways/` asks the other context. Three deliberate exceptions:
+
+- `content` is shared vocabulary: `mailing` and `ticketing` import its models, requests and repository, since teams and
+  emails are made of the same sheets and fields.
+- Two small ones in `application`: `content` reads the events' repositories, and `mailing` uses the email rules of
+  `ticketing`.
+- `reporting` and `legacy_import` read or write the other contexts' tables directly.
 
 **Public questionnaires** need no account: participants identify themselves with their HelloAsso order number. These
 routes are rate-limited per client, and the server drops answers to questions the participant could not see.
@@ -100,12 +108,12 @@ of access is always deliberate.
 
 *Personnes* shows one row per person: an invitee, a HelloAsso ticket holder, or both when they are matched
 (`ticketing/domain/services/invitee_matching.py`). HelloAsso only gives the buyer's email, so the friends of a buyer
-are known by name only. An invitee is a holder when an admin said so, when their email bought a single ticket, or when
+are known by name only. An invitee is a holder when someone said so, when their email bought a single ticket, or when
 one of the tickets it bought has their name. Anything less sure is never matched, but asked about (`checks()`, « À
 vérifier »); the answer is saved on the invitee (`linked_attendee_id`, `other_attendee_ids`).
 
-Only ticket holders have a team or are staff. The invite list and the emails are for admins: staff and accountants get
-the same tab with the ticket holders and their teams.
+Only ticket holders have a team or are staff. The invite list and the emails are for the communication role (and
+admins): organizers and accountants get the same tab with the ticket holders and their teams.
 
 ## Planning
 
@@ -140,7 +148,7 @@ have no account. A volunteer belongs to the association, and may be linked to on
 
 ## Email campaigns
 
-An admin writes a template (the whole email in MJML, with Jinja variables, rendered in a sandbox), picks the
+Someone with the communication role writes a template (the whole email in MJML, with Jinja variables, rendered in a sandbox), picks the
 attendees of an edition, and confirms. The request renders every email and saves them as a queue in
 `mail_deliveries`; nothing is sent during the request.
 
@@ -196,7 +204,8 @@ Without `BREVO_API_KEY`, emails are only written to the log, and the *Mailing* p
 
 A page or tab component loads the data and hands it to small components next to it; calculations and chart
 settings live in plain `.ts` files (see `features/event-dashboard/departments/`). The admin cards extend
-`EditableCard`, which does the loading, saving and messages.
+`EditableCard`, which does the loading, saving and messages. When a page has too much for one component, services provided by it hold
+the state and the actions, and its parts inject them (see `features/people/`).
 
 Components are standalone and keep their state in signals. `core/api/api-client.ts` is generated from the
 backend: see [API client](../README.md#api-client).
