@@ -149,6 +149,14 @@ textarea {
   visibility: hidden;
 }
 
+.box {
+  position: absolute;
+  box-sizing: border-box;
+  border: calc(1px / var(--scale)) solid var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  pointer-events: none;
+}
+
 .tools {
   position: absolute;
   top: 0.75rem;

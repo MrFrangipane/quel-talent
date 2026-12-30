@@ -153,7 +153,8 @@ EXPECTED_ACCESS = {
         "save_moodboard_color",
         "save_moodboard_text",
         "move_moodboard_items",
-        "delete_moodboard_item",
+        "mark_moodboard_items_deleted",
+        "restore_moodboard_items",
     },
     Permission.READ_ATTENDEES: {
         "get_attendees",

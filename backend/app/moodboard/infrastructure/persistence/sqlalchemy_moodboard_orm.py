@@ -22,4 +22,6 @@ class MoodboardItemORM(OrganizationOwned, Base):
     color: Mapped[str | None] = mapped_column(String(7), nullable=True)
     text: Mapped[str | None] = mapped_column(Text, nullable=True)
     text_size: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Set when it was deleted: it can be restored until it is purged.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

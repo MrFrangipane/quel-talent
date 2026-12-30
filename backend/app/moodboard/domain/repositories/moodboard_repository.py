@@ -1,17 +1,18 @@
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from datetime import datetime
 
 from app.moodboard.domain.models.moodboard_item import Content, Frame, MoodboardItem
 
 
 class MoodboardRepository(ABC):
     @abstractmethod
-    async def get_items(self, edition_id: int) -> list[MoodboardItem]:
-        """Items of an edition, from the oldest to the latest."""
+    async def get_items(self, edition_id: int, *, deleted: bool = False) -> list[MoodboardItem]:
+        """Items of an edition, from the oldest to the latest. Or those that were deleted."""
 
     @abstractmethod
     async def find_item_by_id(self, item_id: int) -> MoodboardItem | None:
-        """Return an item by id."""
+        """Return an item by id, unless it was deleted."""
 
     @abstractmethod
     async def add_item(self, item: MoodboardItem) -> MoodboardItem:
@@ -26,5 +27,13 @@ class MoodboardRepository(ABC):
         """Replace what an item shows."""
 
     @abstractmethod
-    async def delete_item(self, item_id: int) -> None:
-        """Delete an item's row."""
+    async def set_deleted_at(self, item_ids: Collection[int], moment: datetime | None) -> None:
+        """Delete items, which can still be restored; or restore them, with None."""
+
+    @abstractmethod
+    async def get_items_deleted_before(self, moment: datetime) -> list[MoodboardItem]:
+        """Those of every edition."""
+
+    @abstractmethod
+    async def purge_items(self, item_ids: Collection[int]) -> None:
+        """Delete their rows, for good."""

@@ -188,6 +188,9 @@ last change stays. Changes made by others show when the page is loaded again.
 - **Rectangles carry what is on them**: the smaller items whose center is inside, and what those carry. Nothing about it
   is stored, it only depends on where things are (`movedWith()`).
 - **Stacking** is not stored either: rectangles, the largest below, then images, then texts.
+- **Undoing** (`undo()`) is kept by the page, for what was done there since it was opened. A deleted item keeps its row
+  (`deleted_at`) and its files, so that it can be restored; the next deletion purges those older than a day.
+- **On a phone** (`LayoutService.isMobile`), everyone only looks: dragging moves the view.
 - **Images** are not in the media library, which is for emails. They are kept in WebP under `uploads/moodboard/`, in two
   sizes: small ones, and large ones only for what is on screen when zoomed in. Without that, hundreds of large images
   freeze the page.

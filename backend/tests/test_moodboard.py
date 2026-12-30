@@ -1,9 +1,11 @@
 import io
+from datetime import timedelta
 
 import pytest
 from PIL import Image
 
 from app.moodboard.infrastructure.files.pillow_image_preparer import PillowImagePreparer
+from app.shared.domain.clock import utc_now
 from app.shared.domain.errors import BusinessRuleViolation
 from tests.conftest import png_bytes
 
@@ -98,14 +100,52 @@ async def test_images_are_moved_together_or_not_at_all(client, organizer, setup_
     assert [item["x"] for item in await _items(client, organizer, edition_id)] == [500 + first, 500 + second]
 
 
-async def test_a_deleted_image_loses_its_files(client, organizer, setup_data):
-    item = (await _add(client, organizer, setup_data["edition_id"])).json()
-    url = f"/api/v1/moodboard-items/{item['id']}"
-    assert (await client.delete(url, headers=organizer)).status_code == 204
-    assert await _items(client, organizer, setup_data["edition_id"]) == []
-    for address in (item["small_url"], item["large_url"]):
-        assert (await client.get(address)).status_code == 404
-    assert (await client.delete(url, headers=organizer)).status_code == 404
+async def _delete(client, headers, edition_id, *ids, action="mark-deleted"):
+    url = f"/api/v1/editions/{edition_id}/moodboard/{action}"
+    return (await client.post(url, headers=headers, json={"ids": list(ids)})).status_code
+
+
+async def _restore(client, headers, edition_id, *ids):
+    return await _delete(client, headers, edition_id, *ids, action="restore")
+
+
+async def test_items_are_deleted_and_restored_together_or_not_at_all(client, organizer, setup_data):
+    edition_id = setup_data["edition_id"]
+    items = [(await _add(client, organizer, edition_id)).json() for _ in range(3)]
+    first, second, third = [item["id"] for item in items]
+    assert await _delete(client, organizer, edition_id, first, 999) == 404
+    assert await _restore(client, organizer, edition_id, first) == 404  # it is not deleted
+    assert await _items(client, organizer, edition_id) == items
+
+    assert await _delete(client, organizer, edition_id, first, second) == 204
+    assert await _items(client, organizer, edition_id) == [items[2]]
+    assert await _delete(client, organizer, edition_id, first) == 404
+    moved = {"items": [{"id": first, **FRAME}]}
+    url = f"/api/v1/editions/{edition_id}/moodboard/frames"
+    assert (await client.put(url, headers=organizer, json=moved)).status_code == 404
+
+    assert await _restore(client, organizer, edition_id, first, third) == 404
+    assert await _restore(client, organizer, edition_id, first, second) == 204
+    assert await _items(client, organizer, edition_id) == items
+    assert (await client.get(items[0]["large_url"])).status_code == 200
+
+
+async def test_images_deleted_long_ago_lose_their_files(client, organizer, setup_data, monkeypatch):
+    edition_id = setup_data["edition_id"]
+    old, recent = [(await _add(client, organizer, edition_id)).json() for _ in range(2)]
+    module = "app.moodboard.application.commands.manage_moodboard"
+    now = utc_now()
+    monkeypatch.setattr(f"{module}.utc_now", lambda: now - timedelta(days=2))
+    assert await _delete(client, organizer, edition_id, old["id"]) == 204
+    monkeypatch.setattr(f"{module}.utc_now", lambda: now)
+    assert (await client.get(old["small_url"])).status_code == 200
+
+    assert await _delete(client, organizer, edition_id, recent["id"]) == 204  # purges on the way
+    for size in ("small_url", "large_url"):
+        assert (await client.get(old[size])).status_code == 404
+        assert (await client.get(recent[size])).status_code == 200
+    assert await _restore(client, organizer, edition_id, old["id"]) == 404
+    assert await _restore(client, organizer, edition_id, recent["id"]) == 204
 
 
 async def test_members_only_look(client, organizer, member, setup_data):
@@ -115,7 +155,8 @@ async def test_members_only_look(client, organizer, member, setup_data):
     url = f"/api/v1/editions/{edition_id}/moodboard/frames"
     assert (await _add(client, member, edition_id)).status_code == 403
     assert (await client.put(url, headers=member, json=moved)).status_code == 403
-    assert (await client.delete(f"/api/v1/moodboard-items/{item['id']}", headers=member)).status_code == 403
+    assert await _delete(client, member, edition_id, item["id"]) == 403
+    assert await _restore(client, member, edition_id, item["id"]) == 403
 
 
 async def test_refusals(client, organizer, setup_data, monkeypatch):
@@ -167,9 +208,7 @@ async def test_rectangles_and_texts_are_kept_changed_and_deleted(client, organiz
         {**text, **words},
     ]
 
-    for item in (rectangle, text):
-        deleted = await client.delete(f"/api/v1/moodboard-items/{item['id']}", headers=organizer)
-        assert deleted.status_code == 204
+    assert await _delete(client, organizer, edition_id, rectangle["id"], text["id"]) == 204
     assert await _items(client, organizer, edition_id) == [image]
 
 

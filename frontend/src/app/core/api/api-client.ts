@@ -12313,29 +12313,33 @@ export class MoodboardClient {
     }
 
     /**
-     * Delete Moodboard Item
+     * Mark Moodboard Items Deleted
      * @return Successful Response
      */
-    delete_moodboard_item(item_id: number): Observable<void> {
-        let url_ = this.baseUrl + "/api/v1/moodboard-items/{item_id}";
-        if (item_id === undefined || item_id === null)
-            throw new globalThis.Error("The parameter 'item_id' must be defined.");
-        url_ = url_.replace("{item_id}", encodeURIComponent("" + item_id));
+    mark_moodboard_items_deleted(edition_id: number, body: MoodboardItemsRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/moodboard/mark-deleted";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
+        const content_ = JSON.stringify(body);
+
         let options_ : any = {
+            body: content_,
             observe: "response",
             responseType: "blob",
             headers: new HttpHeaders({
+                "Content-Type": "application/json",
             })
         };
 
-        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processDelete_moodboard_item(response_);
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processMark_moodboard_items_deleted(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processDelete_moodboard_item(response_ as any);
+                    return this.processMark_moodboard_items_deleted(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<void>;
                 }
@@ -12344,7 +12348,69 @@ export class MoodboardClient {
         }));
     }
 
-    protected processDelete_moodboard_item(response: HttpResponseBase): Observable<void> {
+    protected processMark_moodboard_items_deleted(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Restore Moodboard Items
+     * @return Successful Response
+     */
+    restore_moodboard_items(edition_id: number, body: MoodboardItemsRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/moodboard/restore";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRestore_moodboard_items(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRestore_moodboard_items(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processRestore_moodboard_items(response: HttpResponseBase): Observable<void> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -19666,6 +19732,67 @@ export interface IMoodboardItemResponse {
     color?: string | undefined;
     text?: string | undefined;
     text_size?: TextSize | undefined;
+
+    [key: string]: any;
+}
+
+/** Items that are deleted or restored, together. */
+export class MoodboardItemsRequest implements IMoodboardItemsRequest {
+    ids!: number[];
+
+    [key: string]: any;
+
+    constructor(data?: IMoodboardItemsRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.ids = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["ids"])) {
+                this.ids = [] as any;
+                for (let item of _data["ids"])
+                    this.ids!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): MoodboardItemsRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new MoodboardItemsRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.ids)) {
+            data["ids"] = [];
+            for (let item of this.ids)
+                data["ids"].push(item);
+        }
+        return data;
+    }
+}
+
+/** Items that are deleted or restored, together. */
+export interface IMoodboardItemsRequest {
+    ids: number[];
 
     [key: string]: any;
 }

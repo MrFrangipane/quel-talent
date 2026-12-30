@@ -21,7 +21,7 @@ down_revision: str | None = "0027"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-FIRST_NAME, FIRST_SLUG = "Quel Talent !", "quel-talent"
+FIRST_NAME, FIRST_SLUG = "Le TDC", "le-tdc"
 
 # What only exists once somebody used the app (proof states and income types come with migration 0001).
 _USED = ("users", "events", "departments", "expense_types")

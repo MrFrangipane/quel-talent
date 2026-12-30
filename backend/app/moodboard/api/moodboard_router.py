@@ -10,13 +10,15 @@ from app.moodboard.application.commands.manage_moodboard import (
     AddMoodboardImageCommand,
     AddMoodboardItemCommand,
     ChangeMoodboardItemCommand,
-    DeleteMoodboardItemCommand,
+    DeleteMoodboardItemsCommand,
     MoveMoodboardItemsCommand,
+    RestoreMoodboardItemsCommand,
 )
 from app.moodboard.application.dto.moodboard_dto import (
     MoodboardColorRequest,
     MoodboardFramesRequest,
     MoodboardItemResponse,
+    MoodboardItemsRequest,
     MoodboardTextRequest,
     NewMoodboardRectangleRequest,
     NewMoodboardTextRequest,
@@ -134,19 +136,31 @@ async def move_moodboard_items(
     await MoveMoodboardItemsCommand(repo).execute(edition_id, body)
 
 
-@moodboard_router.delete(
-    "/moodboard-items/{item_id}",
+@moodboard_router.post(
+    "/editions/{edition_id}/moodboard/mark-deleted",
     status_code=status.HTTP_204_NO_CONTENT,
-    operation_id="delete_moodboard_item",
+    operation_id="mark_moodboard_items_deleted",
 )
-async def delete_moodboard_item(
-    item_id: int,
+async def mark_moodboard_items_deleted(
+    edition_id: int,
+    body: MoodboardItemsRequest,
     _: MoodboardManager,
     repo: Repo,
     storage: Storage,
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
 ):
-    await DeleteMoodboardItemCommand(repo, storage, unit_of_work).execute(item_id)
+    await DeleteMoodboardItemsCommand(repo, storage, unit_of_work).execute(edition_id, body.ids)
+
+
+@moodboard_router.post(
+    "/editions/{edition_id}/moodboard/restore",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="restore_moodboard_items",
+)
+async def restore_moodboard_items(
+    edition_id: int, body: MoodboardItemsRequest, _: MoodboardManager, repo: Repo
+):
+    await RestoreMoodboardItemsCommand(repo).execute(edition_id, body.ids)
 
 
 @public_moodboard_router.get(

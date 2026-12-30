@@ -1,4 +1,5 @@
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import delete, select, update
@@ -21,17 +22,22 @@ class SqlAlchemyMoodboardRepository(MoodboardRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_items(self, edition_id: int) -> list[MoodboardItem]:
+    async def get_items(self, edition_id: int, *, deleted: bool = False) -> list[MoodboardItem]:
         query = (
             select(MoodboardItemORM)
-            .where(MoodboardItemORM.edition_id == edition_id)
+            .where(
+                MoodboardItemORM.edition_id == edition_id,
+                MoodboardItemORM.deleted_at.is_not(None)
+                if deleted
+                else MoodboardItemORM.deleted_at.is_(None),
+            )
             .order_by(MoodboardItemORM.id)
         )
         return [self._to_domain(row) for row in (await self._session.execute(query)).scalars()]
 
     async def find_item_by_id(self, item_id: int) -> MoodboardItem | None:
         row = await self._session.get(MoodboardItemORM, item_id)
-        return self._to_domain(row) if row else None
+        return self._to_domain(row) if row and row.deleted_at is None else None
 
     async def add_item(self, item: MoodboardItem) -> MoodboardItem:
         orm = MoodboardItemORM(
@@ -54,9 +60,17 @@ class SqlAlchemyMoodboardRepository(MoodboardRepository):
             .values(**self._content_columns(content))
         )
 
-    async def delete_item(self, item_id: int) -> None:
-        await self._session.execute(delete(MoodboardItemORM).where(MoodboardItemORM.id == item_id))
-        await self._session.flush()
+    async def set_deleted_at(self, item_ids: Collection[int], moment: datetime | None) -> None:
+        await self._session.execute(
+            update(MoodboardItemORM).where(MoodboardItemORM.id.in_(item_ids)).values(deleted_at=moment)
+        )
+
+    async def get_items_deleted_before(self, moment: datetime) -> list[MoodboardItem]:
+        query = select(MoodboardItemORM).where(MoodboardItemORM.deleted_at < moment)
+        return [self._to_domain(row) for row in (await self._session.execute(query)).scalars()]
+
+    async def purge_items(self, item_ids: Collection[int]) -> None:
+        await self._session.execute(delete(MoodboardItemORM).where(MoodboardItemORM.id.in_(item_ids)))
 
     @staticmethod
     def _columns(frame: Frame) -> dict[str, float]:

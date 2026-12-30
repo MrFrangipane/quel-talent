@@ -285,7 +285,16 @@ ABOUT_ONE_THING: dict[str, Call] = {
         "/editions/{edition}/moodboard/frames",
         lambda i: {"items": [{"id": i["moodboard_item"], **MOODBOARD_FRAME}]},
     ),
-    "delete_moodboard_item": ("DELETE", "/moodboard-items/{moodboard_item}", None),
+    "mark_moodboard_items_deleted": (
+        "POST",
+        "/editions/{edition}/moodboard/mark-deleted",
+        lambda i: {"ids": [i["moodboard_item"]]},
+    ),
+    "restore_moodboard_items": (
+        "POST",
+        "/editions/{edition}/moodboard/restore",
+        lambda i: {"ids": [i["moodboard_item"]]},
+    ),
     "mark_expense_proof_deleted": ("POST", "/expense-proofs/{expense}/mark-deleted", None),
     "restore_expense_proof": ("POST", "/expense-proofs/{expense}/restore", None),
     "mark_income_proof_deleted": ("POST", "/income-proofs/{income}/mark-deleted", None),

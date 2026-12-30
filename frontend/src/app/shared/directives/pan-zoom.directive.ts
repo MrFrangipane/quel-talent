@@ -106,9 +106,11 @@ export class PanZoomDirective {
     this.apply(false);
   }
 
-  /** To call on `pointerdown`, from inside the element: this pointer moves something, not the view. */
+  /** To call on `pointerdown`, from the element or inside it: this pointer moves something, not the view. */
   follow(event: PointerEvent, handlers: Drag): void {
-    if (!this.fingers.size) this.drag = { id: event.pointerId, handlers };
+    // Already known when it is called from the element itself.
+    const others = [...this.fingers.keys()].some((id) => id !== event.pointerId);
+    if (!others) this.drag = { id: event.pointerId, handlers };
   }
 
   /** Where a point of the screen (`clientX`, `clientY`) is in the content. */

@@ -171,6 +171,39 @@ export function scaled(frame: Frame, handle: Handle, dx: number, dy: number): Fr
   return withSize(frame, handle, Math.round(width * ratio), Math.round(height * ratio));
 }
 
+function overlap(a: Frame, b: Frame): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+function contains(outer: Frame, inner: Frame): boolean {
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  );
+}
+
+/**
+ * What a box drawn on the canvas selects: all it touches, but only the rectangles that are entirely in it. The
+ * others are what the items to select are on.
+ */
+export function boxed(box: Frame, items: BoardItem[]): string[] {
+  return items
+    .filter((item) => (isRectangle(item) ? contains : overlap)(box, item.frame))
+    .map(({ key }) => key);
+}
+
+/** Between two opposite corners. */
+export function boxFrom({ x, y }: Point, dx: number, dy: number): Frame {
+  return {
+    x: Math.min(x, x + dx),
+    y: Math.min(y, y + dy),
+    width: Math.abs(dx),
+    height: Math.abs(dy),
+  };
+}
+
 /** Around everything. */
 export function bounds(items: BoardItem[]): Frame {
   const x = Math.min(...items.map(({ frame }) => frame.x));
@@ -194,11 +227,7 @@ export function readableSize(scale: number): TextSize {
  * images at once would freeze the page.
  */
 export function imageUrl({ frame, small, large }: BoardImage, { scale, area }: View): string {
-  const visible =
-    frame.x < area.x + area.width &&
-    frame.x + frame.width > area.x &&
-    frame.y < area.y + area.height &&
-    frame.y + frame.height > area.y;
+  const visible = overlap(frame, area);
   const shown = Math.max(frame.width, frame.height) * scale * devicePixelRatio;
   return visible && shown > SMALL_SIDE ? large : small;
 }

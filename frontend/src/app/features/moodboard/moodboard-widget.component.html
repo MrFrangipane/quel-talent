@@ -1,23 +1,34 @@
 <div class="flex flex-column gap-3">
   <div class="flex flex-wrap align-items-center justify-content-between gap-2">
     <span class="text-color-secondary text-sm">
-      @if (canManage) {
+      @if (canManage()) {
         Collez une image (Ctrl+V) ou déposez des fichiers. Ce qui est posé sur un rectangle bouge
-        avec lui.
+        avec lui. Maj + glisser sélectionne plusieurs éléments.
+      } @else if (isManager) {
+        Sur un téléphone, le moodboard se regarde seulement.
       } @else {
         Ce qui inspire cette édition.
       }
     </span>
-    @if (canManage) {
+    @if (canManage()) {
       <div class="flex flex-wrap gap-2">
+        <p-button
+          icon="pi pi-undo"
+          ariaLabel="Annuler la dernière action"
+          pTooltip="Annuler (Ctrl+Z)"
+          tooltipPosition="top"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!canUndo()"
+          (onClick)="undo()"
+        />
         <p-button
           label="Supprimer"
           icon="pi pi-trash"
           severity="danger"
           [outlined]="true"
           [disabled]="!deletable().length"
-          [loading]="deleting()"
-          (onClick)="askDelete()"
+          (onClick)="deleteSelected()"
         />
         <input
           #field
@@ -68,8 +79,8 @@
         (pointermove)="onPointer($event)"
         (pointerleave)="onPointerLeave()"
         (keydown.enter)="onEnter($event)"
-        (keydown.delete)="askDelete()"
-        (keydown.backspace)="askDelete()"
+        (keydown.delete)="deleteSelected()"
+        (keydown.backspace)="deleteSelected()"
         (dragover)="dragOver($event)"
         (dragleave)="dropping.set(false)"
         (drop)="drop($event)"
@@ -78,7 +89,8 @@
           appPanZoom
           #view="panZoom"
           class="view"
-          [class.view--readonly]="!canManage"
+          [class.view--readonly]="!canManage()"
+          (pointerdown)="startBox($event)"
           (tapped)="selected.set([])"
         >
           <div #canvas class="canvas">
@@ -132,7 +144,7 @@
                     ></textarea>
                   }
                 }
-                @if (selected().includes(item.key)) {
+                @if (resizable() === item.key) {
                   @for (handle of handles[item.kind]; track handle) {
                     <span
                       class="handle"
@@ -148,12 +160,21 @@
                 }
               </div>
             }
+            @if (box(); as box) {
+              <div
+                class="box"
+                [style.left.px]="box.x"
+                [style.top.px]="box.y"
+                [style.width.px]="box.width"
+                [style.height.px]="box.height"
+              ></div>
+            }
           </div>
         </div>
         @if (!items().length) {
           <p class="empty-message empty">
             Rien pour l'instant.
-            @if (canManage) {
+            @if (canManage()) {
               Copiez une image, puis collez-la ici.
             }
           </p>

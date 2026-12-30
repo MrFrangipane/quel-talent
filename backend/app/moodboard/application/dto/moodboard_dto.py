@@ -56,6 +56,12 @@ class MoodboardFramesRequest(BaseModel):
     items: Annotated[list[MoodboardFrameRequest], Field(min_length=1, max_length=2000)]
 
 
+class MoodboardItemsRequest(BaseModel):
+    """Items that are deleted or restored, together."""
+
+    ids: Annotated[set[int], Field(min_length=1, max_length=2000)]
+
+
 class MoodboardColorRequest(BaseModel):
     color: str
 

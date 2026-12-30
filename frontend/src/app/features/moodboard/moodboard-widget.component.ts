@@ -13,21 +13,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TooltipModule } from 'primeng/tooltip';
-import {
-  catchError,
-  concatMap,
-  EMPTY,
-  finalize,
-  from,
-  mergeMap,
-  Observable,
-  Subject,
-  tap,
-} from 'rxjs';
+import { catchError, concatMap, EMPTY, finalize, mergeMap, Observable, Subject, tap } from 'rxjs';
 
 import {
   EditionResponse,
@@ -38,6 +27,7 @@ import {
   MoodboardFramesRequest,
   MoodboardItemKind,
   MoodboardItemResponse,
+  MoodboardItemsRequest,
   MoodboardTextRequest,
   NewMoodboardRectangleRequest,
   NewMoodboardTextRequest,
@@ -45,8 +35,8 @@ import {
   TextSize,
 } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
+import { LayoutService } from '../../core/layout.service';
 import { Messages } from '../../core/messages.service';
-import { confirmDelete } from '../../core/utils/confirm';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { PanZoomDirective, Point } from '../../shared/directives/pan-zoom.directive';
@@ -56,6 +46,8 @@ import {
   BoardRectangle,
   BoardText,
   bounds,
+  boxed,
+  boxFrom,
   COLORS,
   FONT_SIZES,
   Frame,
@@ -115,11 +107,30 @@ const HANDLES: Record<MoodboardItemKind, Handle[]> = {
 /** On screen, in pixels: the handles of a smaller item would cover it, and it could no longer be moved. */
 const MIN_RESIZABLE = 48;
 
-const DELETE_LABELS: Record<MoodboardItemKind, string> = {
-  [MoodboardItemKind.Image]: "Supprimer l'image",
-  [MoodboardItemKind.Rectangle]: 'Supprimer le rectangle',
-  [MoodboardItemKind.Text]: 'Supprimer le texte',
-};
+/** What « Annuler » takes back. */
+type Step =
+  | { readonly kind: 'added'; readonly keys: string[] }
+  | { readonly kind: 'deleted'; readonly items: BoardItem[] }
+  /** Moved, resized, written or coloured: as they were before. */
+  | { readonly kind: 'changed'; readonly items: BoardItem[] };
+
+interface Edit {
+  readonly before: BoardItem;
+  readonly after: BoardItem;
+}
+
+const MAX_STEPS = 100;
+
+/** Where the keys and the pasting are not for the canvas. */
+const ELSEWHERE = 'input, textarea, [contenteditable], .p-dialog';
+
+function isElsewhere(event: Event): boolean {
+  return !!(event.target as HTMLElement | null)?.closest?.(ELSEWHERE);
+}
+
+function toggled(keys: string[], key: string): string[] {
+  return keys.includes(key) ? keys.filter((other) => other !== key) : [...keys, key];
+}
 
 function sameContent(a: BoardItem, b: BoardItem): boolean {
   if (isRectangle(a)) return isRectangle(b) && a.color === b.color;
@@ -142,7 +153,7 @@ function around(center: Point, size: { width: number; height: number }): Frame {
 }
 
 /** The moodboard of an edition: images, rectangles and texts on a canvas without limits. Every member looks at
- * it; organizers and the communication role change it. Each change is saved at once. */
+ * it; organizers and the communication role change it, but not on a phone. Each change is saved at once. */
 @Component({
   selector: 'app-moodboard-widget',
   imports: [
@@ -155,18 +166,23 @@ function around(center: Point, size: { width: number; height: number }): Frame {
   ],
   templateUrl: './moodboard-widget.component.html',
   styleUrl: './moodboard-widget.component.scss',
-  host: { '(document:paste)': 'paste($event)' },
+  host: {
+    '(document:paste)': 'paste($event)',
+    '(document:keydown.control.z)': 'onUndoKey($event)',
+    '(document:keydown.meta.z)': 'onUndoKey($event)',
+  },
 })
 export class MoodboardWidgetComponent {
   private readonly client = inject(MoodboardClient);
   private readonly messages = inject(Messages);
-  private readonly confirmationService = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
   readonly edition = input.required<EditionResponse>();
   private readonly editionId = computed(() => this.edition().id);
-  readonly canManage = inject(AuthService).can(Permission.Manage_moodboard);
+  private readonly phone = inject(LayoutService).isMobile;
+  readonly isManager = inject(AuthService).can(Permission.Manage_moodboard);
+  readonly canManage = computed(() => this.isManager && !this.phone());
 
   readonly state = new LoadState();
   readonly items = signal<BoardItem[]>([]);
@@ -177,6 +193,8 @@ export class MoodboardWidgetComponent {
   private readonly selection = computed(() =>
     this.items().filter(({ key }) => this.selected().includes(key)),
   );
+  /** One at a time. */
+  readonly resizable = computed(() => (this.selected().length === 1 ? this.selected()[0] : null));
   readonly deletable = computed(() => this.selection().filter(({ id }) => id !== null));
   readonly selectedRectangles = computed(() => this.selection().filter(isRectangle));
   readonly selectedTexts = computed(() => this.selection().filter(isText));
@@ -194,7 +212,15 @@ export class MoodboardWidgetComponent {
   /** The text being written, and its words so far. */
   readonly editing = signal<string | null>(null);
   readonly draft = signal('');
-  readonly deleting = signal(false);
+  /** Being drawn, to select what is in it. */
+  readonly box = signal<Frame | null>(null);
+  private readonly steps = signal<Step[]>([]);
+  readonly canUndo = computed(() => {
+    const last = this.steps().at(-1);
+    if (last?.kind !== 'added') return !!last;
+    // One still being sent cannot be deleted yet.
+    return !this.items().some(({ id, key }) => id === null && last.keys.includes(key));
+  });
   readonly dropping = signal(false);
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
@@ -221,6 +247,7 @@ export class MoodboardWidgetComponent {
         this.pointer = null;
         this.fitted = false;
         this.dragged.set(new Set());
+        this.box.set(null);
         this.state.reset();
         this.load();
       });
@@ -229,6 +256,14 @@ export class MoodboardWidgetComponent {
       const editor = this.editor()?.nativeElement;
       editor?.focus({ preventScroll: true });
       editor?.setSelectionRange(editor.value.length, editor.value.length);
+    });
+    // A tablet that is turned, or a window that gets narrow.
+    effect(() => {
+      if (this.canManage()) return;
+      untracked(() => {
+        this.stopEditing();
+        this.selected.set([]);
+      });
     });
     // Both go on when the page is left: what was added or changed is still saved.
     this.creations
@@ -239,6 +274,7 @@ export class MoodboardWidgetComponent {
   }
 
   load(): void {
+    this.steps.set([]); // what they start from may no longer be there
     this.state.run(this.client.get_moodboard(this.editionId()), (items) => {
       // Those still being sent are not known by the server yet.
       const pending = this.items().filter(({ id }) => id === null);
@@ -277,15 +313,42 @@ export class MoodboardWidgetComponent {
 
   // ── Selecting, moving and resizing ──────────────────────
 
+  /** With Shift, from anywhere: a box that adds what is in it to the selection. */
+  startBox(event: PointerEvent): void {
+    const target = event.target as Element;
+    if (!this.canManage() || event.button !== 0 || !event.shiftKey) return;
+    if (target.closest('.handle')) return;
+    const panZoom = this.panZoom()!;
+    const from = panZoom.toContent({ x: event.clientX, y: event.clientY });
+    const before = this.selected();
+    const key = target.closest<HTMLElement>('[data-key]')?.dataset['key'];
+    panZoom.follow(event, {
+      move: (dx, dy) => {
+        const box = boxFrom(from, dx, dy);
+        this.box.set(box);
+        this.selected.set([...new Set([...before, ...boxed(box, this.items())])]);
+      },
+      end: (moved) => {
+        this.box.set(null);
+        if (!moved && key) this.selected.set(toggled(before, key));
+      },
+      cancel: () => {
+        this.box.set(null);
+        this.selected.set(before);
+      },
+    });
+  }
+
   /** A click alone selects one item, or takes it in or out of the selection with Ctrl. */
   startMove(event: PointerEvent, { key }: BoardItem): void {
     // A handle is inside its item, and resizes it.
     if (event.button !== 0 || (event.target as Element).closest('.handle')) return;
+    if (event.shiftKey) return; // see startBox()
     this.focusBoard();
     const adding = event.ctrlKey || event.metaKey;
     const before = this.selected();
     const known = before.includes(key);
-    if (!known) this.selected.set(adding ? [...before, key] : [key]);
+    if (!known) this.selected.set(adding ? toggled(before, key) : [key]);
 
     const style = this.canvas()?.nativeElement.style;
     this.panZoom()?.follow(event, {
@@ -298,7 +361,7 @@ export class MoodboardWidgetComponent {
       },
       end: (moved) => {
         if (moved) this.moveDragged();
-        else if (known) this.selected.set(adding ? before.filter((other) => other !== key) : [key]);
+        else if (known) this.selected.set(adding ? toggled(before, key) : [key]);
         this.raise();
       },
       cancel: () => this.dragged.set(new Set()),
@@ -310,17 +373,15 @@ export class MoodboardWidgetComponent {
     const dragged = this.dragged();
     const { x, y } = this.offset;
     this.dragged.set(new Set());
-    this.items.update((items) =>
-      items.map((item) => {
-        if (!dragged.has(item.key)) return item;
-        const { frame } = item;
-        return {
-          ...item,
-          frame: { ...frame, x: Math.round(frame.x + x), y: Math.round(frame.y + y) },
-        };
-      }),
-    );
-    this.saveFrames(this.items().filter(({ key }) => dragged.has(key)));
+    const edits = this.items()
+      .filter(({ key }) => dragged.has(key))
+      .map((before): Edit => {
+        const { frame } = before;
+        const moved = { ...frame, x: Math.round(frame.x + x), y: Math.round(frame.y + y) };
+        return { before, after: { ...before, frame: moved } };
+      });
+    this.replace(edits.map(({ after }) => after));
+    this.commit(edits);
   }
 
   /** The images just used come in front of the others, until the page is loaded again. */
@@ -347,16 +408,14 @@ export class MoodboardWidgetComponent {
     if (!before) return;
     const show = (frame: Frame) => {
       const item = this.find(key);
-      if (item) this.replace({ ...item, frame });
+      if (item) this.replace([{ ...item, frame }]);
     };
     const resize = isImage(before) ? scaled : resized;
     this.panZoom()?.follow(event, {
       move: (dx, dy) => show(resize(before.frame, handle, dx, dy)),
       end: () => {
         const item = this.find(key);
-        if (!item) return;
-        if (isImage(item)) this.saveChanges(item, before);
-        else this.change(item, before);
+        if (item) this.change([{ before, after: item }]);
       },
       cancel: () => show(before.frame),
     });
@@ -382,6 +441,7 @@ export class MoodboardWidgetComponent {
     };
     this.items.update((items) => [...items, rectangle]);
     this.selected.set([rectangle.key]);
+    this.remember({ kind: 'added', keys: [rectangle.key] });
     this.sendShape(rectangle);
   }
 
@@ -424,9 +484,8 @@ export class MoodboardWidgetComponent {
   }
 
   paste(event: ClipboardEvent): void {
-    const target = event.target as HTMLElement | null;
-    if (!this.canManage || !this.panZoom()) return;
-    if (target?.closest?.('input, textarea, [contenteditable], .p-dialog')) return;
+    if (!this.canManage() || !this.panZoom()) return;
+    if (isElsewhere(event)) return;
     const files = imageFiles(event.clipboardData);
     if (files.length) {
       event.preventDefault();
@@ -440,14 +499,14 @@ export class MoodboardWidgetComponent {
   }
 
   dragOver(event: DragEvent): void {
-    if (!this.canManage || !event.dataTransfer?.types.includes('Files')) return;
+    if (!this.canManage() || !event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
     this.dropping.set(true);
   }
 
   drop(event: DragEvent): void {
     this.dropping.set(false);
-    if (!this.canManage || !event.dataTransfer?.types.includes('Files')) return;
+    if (!this.canManage() || !event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault(); // the browser would open the file instead of the app
     const files = imageFiles(event.dataTransfer);
     if (files.length) this.add(files, { x: event.clientX, y: event.clientY });
@@ -493,6 +552,8 @@ export class MoodboardWidgetComponent {
       return { editionId, item, request, name };
     });
     this.items.update((items) => [...items, ...creations.map(({ item }) => item)]);
+    if (!creations.length) return;
+    this.remember({ kind: 'added', keys: creations.map(({ item }) => item.key) });
     creations.forEach((creation) => this.creations.next(creation));
   }
 
@@ -512,10 +573,11 @@ export class MoodboardWidgetComponent {
         );
         if (!current) return;
         // Changed while it was being sent.
-        this.saveChanges({ ...current, id: saved.id }, item, editionId);
+        this.save([{ before: item, after: { ...current, id: saved.id } }], editionId);
       }),
       catchError((error) => {
         this.items.update((items) => items.filter(({ key }) => key !== item.key));
+        this.forget(item.key);
         this.messages.error(error, name ? { detail: name } : undefined);
         return EMPTY;
       }),
@@ -525,19 +587,20 @@ export class MoodboardWidgetComponent {
   // ── Changing ────────────────────────────────────────────
 
   setColor(color: string): void {
-    for (const rectangle of this.selectedRectangles()) {
-      if (rectangle.color !== color) this.change({ ...rectangle, color }, rectangle);
-    }
+    this.change(
+      this.selectedRectangles().map((before) => ({ before, after: { ...before, color } })),
+    );
   }
 
   /** The words stay on the same lines: the width follows. */
   setTextSize(size: TextSize): void {
-    for (const text of this.selectedTexts()) {
-      if (text.size === size) continue;
-      const ratio = FONT_SIZES[size] / FONT_SIZES[text.size];
-      const width = Math.max(MIN_SIDE, Math.round(text.frame.width * ratio));
-      this.change({ ...text, size, frame: { ...text.frame, width } }, text);
-    }
+    this.change(
+      this.selectedTexts().map((before) => {
+        const ratio = FONT_SIZES[size] / FONT_SIZES[before.size];
+        const width = Math.max(MIN_SIDE, Math.round(before.frame.width * ratio));
+        return { before, after: { ...before, size, frame: { ...before.frame, width } } };
+      }),
+    );
   }
 
   onEnter(event: Event): void {
@@ -548,7 +611,7 @@ export class MoodboardWidgetComponent {
   }
 
   edit(text: BoardText): void {
-    if (!this.canManage || this.editing() === text.key) return;
+    if (!this.canManage() || this.editing() === text.key) return;
     this.draft.set(text.text);
     this.editing.set(text.key);
   }
@@ -561,39 +624,58 @@ export class MoodboardWidgetComponent {
     if (!item || !isText(item)) return;
     const text = this.draft().trimEnd();
     if (text.trim()) {
-      if (text !== item.text) this.change({ ...item, text }, item);
+      if (text !== item.text) this.change([{ before: item, after: { ...item, text } }]);
     } else if (!item.text) {
       this.items.update((items) => items.filter((other) => other !== item));
     }
   }
 
-  private change(item: BoardRectangle | BoardText, before: BoardItem): void {
-    this.replace(item);
-    if (isRectangle(item)) {
-      this.saveChanges(item, before);
-      return;
-    }
-    // Its height is only known once it is drawn.
+  /** Shown at once. The height of a text is only known once it is drawn: saved after that. */
+  private change(edits: Edit[]): void {
+    this.replace(edits.map(({ after }) => after));
     afterNextRender(
       () => {
-        const latest = this.find(item.key);
-        if (!latest || !isText(latest)) return;
-        const text = this.measured(latest);
-        this.replace(text);
-        if (isText(before) && !before.text) this.sendShape(text);
-        else this.saveChanges(text, before);
+        const measured = edits.map(({ before, after }) => ({
+          before,
+          after: isText(after) ? this.measured(after) : after,
+        }));
+        this.replace(measured.map(({ after }) => after));
+        const [first] = measured;
+        if (first && isText(first.before) && !first.before.text && isText(first.after)) {
+          this.remember({ kind: 'added', keys: [first.after.key] });
+          this.sendShape(first.after);
+        } else {
+          this.commit(measured);
+        }
       },
       { injector: this.injector },
     );
   }
 
-  private saveChanges(item: BoardItem, before: BoardItem, editionId = this.editionId()): void {
-    if (!sameContent(item, before)) this.saveContent(item, editionId);
-    if (!sameFrame(item.frame, before.frame)) this.saveFrames([item], editionId);
+  /** Saves what really changed, as one step to undo. */
+  private commit(edits: Edit[]): void {
+    const changed = edits.filter(
+      ({ before, after }) => !sameContent(after, before) || !sameFrame(after.frame, before.frame),
+    );
+    if (!changed.length) return;
+    this.remember({ kind: 'changed', items: changed.map(({ before }) => before) });
+    this.save(changed);
   }
 
-  private replace(item: BoardItem): void {
-    this.items.update((items) => items.map((other) => (other.key === item.key ? item : other)));
+  private save(edits: Edit[], editionId = this.editionId()): void {
+    for (const { before, after } of edits) {
+      if (!sameContent(after, before)) this.saveContent(after, editionId);
+    }
+    const moved = edits.filter(({ before, after }) => !sameFrame(after.frame, before.frame));
+    this.saveFrames(
+      moved.map(({ after }) => after),
+      editionId,
+    );
+  }
+
+  private replace(changed: BoardItem[]): void {
+    const byKey = new Map(changed.map((item) => [item.key, item]));
+    this.items.update((items) => items.map((item) => byKey.get(item.key) ?? item));
   }
 
   private measured(text: BoardText): BoardText {
@@ -616,7 +698,7 @@ export class MoodboardWidgetComponent {
     this.changes.next({ editionId, request });
   }
 
-  private saveFrames(moved: BoardItem[], editionId = this.editionId()): void {
+  private saveFrames(moved: BoardItem[], editionId: number): void {
     const items = moved.flatMap(({ id, frame }) =>
       id === null ? [] : [new MoodboardFrameRequest({ id, ...frame })],
     );
@@ -641,40 +723,86 @@ export class MoodboardWidgetComponent {
 
   // ── Deleting ────────────────────────────────────────────
 
-  askDelete(): void {
+  /** Without a question, as it can be undone. What is on a rectangle stays. */
+  deleteSelected(): void {
     const items = this.deletable();
-    if (!items.length || this.deleting()) return;
-    const header = items.length > 1 ? 'Supprimer la sélection' : DELETE_LABELS[items[0].kind];
-    const what = items.length > 1 ? `Supprimer ces ${items.length} éléments` : header;
-    const stays = items.some(isRectangle) ? ' Ce qui est posé dessus reste.' : '';
-    confirmDelete(this.confirmationService, {
-      header,
-      message: `${what} du moodboard ?${stays} Cette action est définitive.`,
-      accept: () => this.delete(items),
-    });
+    if (!items.length) return;
+    this.messages.clear();
+    this.remember({ kind: 'deleted', items });
+    this.delete(items);
   }
 
   private delete(items: BoardItem[]): void {
-    this.messages.clear();
-    this.deleting.set(true);
+    const keys = items.map(({ key }) => key);
+    this.items.update((all) => all.filter(({ key }) => !keys.includes(key)));
+    this.selected.update((all) => all.filter((key) => !keys.includes(key)));
     const editionId = this.editionId();
-    from(items)
-      .pipe(
-        mergeMap(
-          ({ id, key }) =>
-            this.client.delete_moodboard_item(id!).pipe(
-              tap(() => this.items.update((all) => all.filter((item) => item.key !== key))),
-              catchError((error) => {
-                this.messages.error(error);
-                // Someone else may have deleted it.
-                if (!this.destroyRef.destroyed && editionId === this.editionId()) this.load();
-                return EMPTY; // the others go on
-              }),
-            ),
-          REQUESTS_AT_ONCE,
-        ),
-        finalize(() => this.deleting.set(false)),
-      )
-      .subscribe();
+    const body = new MoodboardItemsRequest({ ids: items.map(({ id }) => id!) });
+    this.changes.next({
+      editionId,
+      request: this.client.mark_moodboard_items_deleted(editionId, body),
+    });
+  }
+
+  private restore(items: BoardItem[]): void {
+    this.items.update((all) => [...all, ...items]);
+    const editionId = this.editionId();
+    const body = new MoodboardItemsRequest({ ids: items.map(({ id }) => id!) });
+    this.changes.next({ editionId, request: this.client.restore_moodboard_items(editionId, body) });
+  }
+
+  // ── Undoing ─────────────────────────────────────────────
+
+  onUndoKey(event: Event): void {
+    if (!this.canManage() || isElsewhere(event)) return;
+    event.preventDefault();
+    this.undo();
+  }
+
+  /** Only what was done here, since the page was opened. */
+  undo(): void {
+    const step = this.steps().at(-1);
+    if (!step || !this.canUndo() || this.dragged().size) return;
+    this.messages.clear();
+    this.steps.update((steps) => steps.slice(0, -1));
+    switch (step.kind) {
+      case 'added':
+        this.delete(this.items().filter(({ key }) => step.keys.includes(key)));
+        break;
+      case 'deleted':
+        this.restore(step.items);
+        this.selected.set(step.items.map(({ key }) => key));
+        break;
+      case 'changed': {
+        const edits = step.items.flatMap((old): Edit[] => {
+          const before = this.find(old.key);
+          if (!before) return [];
+          // An image has its real addresses since it was sent.
+          const after = isImage(before)
+            ? { ...before, frame: old.frame }
+            : { ...old, id: before.id };
+          return [{ before, after }];
+        });
+        this.replace(edits.map(({ after }) => after));
+        this.save(edits);
+      }
+    }
+  }
+
+  private remember(step: Step): void {
+    this.steps.update((steps) => [...steps, step].slice(-MAX_STEPS));
+  }
+
+  /** It could not be added: nothing about it is left to undo. */
+  private forget(key: string): void {
+    this.steps.update((steps) =>
+      steps
+        .map((step) =>
+          step.kind === 'added'
+            ? { ...step, keys: step.keys.filter((other) => other !== key) }
+            : { ...step, items: step.items.filter((item) => item.key !== key) },
+        )
+        .filter((step) => (step.kind === 'added' ? step.keys : step.items).length),
+    );
   }
 }

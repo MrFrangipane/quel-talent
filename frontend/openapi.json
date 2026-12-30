@@ -8940,13 +8940,13 @@
         }
       }
     },
-    "/api/v1/moodboard-items/{item_id}": {
-      "delete": {
+    "/api/v1/editions/{edition_id}/moodboard/mark-deleted": {
+      "post": {
         "tags": [
           "Moodboard"
         ],
-        "summary": "Delete Moodboard Item",
-        "operationId": "delete_moodboard_item",
+        "summary": "Mark Moodboard Items Deleted",
+        "operationId": "mark_moodboard_items_deleted",
         "security": [
           {
             "HTTPBearer": []
@@ -8954,15 +8954,75 @@
         ],
         "parameters": [
           {
-            "name": "item_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Item Id"
+              "title": "Edition Id"
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodboardItemsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/editions/{edition_id}/moodboard/restore": {
+      "post": {
+        "tags": [
+          "Moodboard"
+        ],
+        "summary": "Restore Moodboard Items",
+        "operationId": "restore_moodboard_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodboardItemsRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -12797,6 +12857,26 @@
         ],
         "title": "MoodboardItemResponse",
         "description": "Only the fields of its kind are filled."
+      },
+      "MoodboardItemsRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "MoodboardItemsRequest",
+        "description": "Items that are deleted or restored, together."
       },
       "MoodboardTextRequest": {
         "properties": {
