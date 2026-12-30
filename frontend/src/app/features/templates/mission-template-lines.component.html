@@ -140,7 +140,7 @@
           }
           <p-button
             label="Retirer"
-            icon="pi pi-trash"
+            icon="pi pi-times"
             size="small"
             severity="secondary"
             [text]="true"
@@ -208,6 +208,8 @@
           severity="secondary"
           [text]="true"
           [rounded]="true"
+          pTooltip="Retirer"
+          tooltipPosition="top"
           [ariaLabel]="'Retirer la mission ' + line.title"
           (onClick)="remove(line)"
         />

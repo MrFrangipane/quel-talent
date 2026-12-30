@@ -85,6 +85,8 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 - « Enregistrer » and « Annuler » have no icon.
 - A button in a row is `[text]="true" [rounded]="true" severity="secondary"`, or `danger` to delete.
 - A button without text needs an `ariaLabel` that names its target: « Modifier Festival 2026 ».
+- It also needs a `pTooltip` with the short version, « Modifier », and `tooltipPosition="top"`. Not the browser's
+  `title`, which is only for the full text of something cut short, and for drag handles.
 
 ## Wording
 
@@ -94,4 +96,5 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 - Dates: `30/12/2026`, and with the time `30/12/2026 à 14:05` (`'dd/MM/yyyy à HH:mm'`).
 - « … », not three dots. Straight apostrophes.
 - `plural(count, 'personne')` (`core/utils/plural.ts`), never « personne(s) ».
+- A CSV download is « Télécharger (.csv) ».
 - Buttons are verbs that name the thing when it could be unclear: « Enregistrer la recette », not « Envoyer ».

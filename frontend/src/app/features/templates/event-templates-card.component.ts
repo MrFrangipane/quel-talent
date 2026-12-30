@@ -6,6 +6,7 @@ import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 
 import {
@@ -40,6 +41,7 @@ interface TemplateForm {
 @Component({
   selector: 'app-event-templates-card',
   imports: [
+    TooltipModule,
     DialogFooterComponent,
     FormsModule,
     DialogDirective,

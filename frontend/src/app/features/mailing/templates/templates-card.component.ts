@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { MailTemplatesClient, MailTemplateSummaryResponse } from '../../../core/api/api-client';
 import { Messages } from '../../../core/messages.service';
@@ -18,6 +19,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
 @Component({
   selector: 'app-templates-card',
   imports: [
+    TooltipModule,
     DatePipe,
     RouterLink,
     ButtonModule,

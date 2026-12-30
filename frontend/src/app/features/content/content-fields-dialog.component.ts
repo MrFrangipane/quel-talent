@@ -15,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TooltipModule } from 'primeng/tooltip';
 
 import {
   ContentClient,
@@ -42,6 +43,7 @@ interface Row {
 @Component({
   selector: 'app-content-fields-dialog',
   imports: [
+    TooltipModule,
     DialogFooterComponent,
     FormsModule,
     DialogDirective,

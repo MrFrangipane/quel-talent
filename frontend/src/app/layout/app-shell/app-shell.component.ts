@@ -17,6 +17,7 @@ import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
 import { filter, map } from 'rxjs';
 
 import { APP_VERSION } from '../../../environments/version';
@@ -47,6 +48,7 @@ function usesEditionContext(route: ActivatedRouteSnapshot): boolean {
 @Component({
   selector: 'app-shell',
   imports: [
+    TooltipModule,
     NgTemplateOutlet,
     RouterOutlet,
     RouterLink,

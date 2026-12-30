@@ -15,6 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { ExpenseProofResponse } from '../../core/api/api-client';
 import { Messages } from '../../core/messages.service';
@@ -41,6 +42,7 @@ interface UndoData {
 @Component({
   selector: 'app-review-expenses',
   imports: [
+    TooltipModule,
     CurrencyPipe,
     ButtonModule,
     SkeletonModule,

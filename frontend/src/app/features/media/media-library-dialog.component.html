@@ -62,6 +62,8 @@
                   size="small"
                   severity="secondary"
                   [text]="true"
+                  [pTooltip]="mode() === 'any' ? 'Copier la variable' : 'Copier l\'adresse'"
+                  tooltipPosition="top"
                   [ariaLabel]="
                     (mode() === 'any' ? 'Copier la variable de ' : 'Copier l\'adresse de ') +
                     file.filename
@@ -73,6 +75,8 @@
                   size="small"
                   severity="danger"
                   [text]="true"
+                  pTooltip="Supprimer"
+                  tooltipPosition="top"
                   [ariaLabel]="'Supprimer ' + file.filename"
                   (onClick)="remove(file)"
                 />

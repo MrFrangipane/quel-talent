@@ -49,12 +49,7 @@
       (onClick)="nextPage()"
     />
   } @else if (!store.locked()) {
-    <p-button
-      label="Enregistrer"
-      icon="pi pi-check"
-      [loading]="store.saving()"
-      (onClick)="submit()"
-    />
+    <p-button label="Enregistrer" [loading]="store.saving()" (onClick)="submit()" />
   }
 </div>
 

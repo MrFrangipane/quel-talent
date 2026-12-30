@@ -35,8 +35,7 @@ import { IS_TOUCH_DEVICE } from '../../shared/directives/no-touch-autofocus.dire
           <label for="profile-surname">Nom</label>
         </p-floatlabel>
         <p-button
-          label="Valider"
-          icon="pi pi-check"
+          label="Enregistrer"
           [loading]="saving()"
           [disabled]="!name.trim() || !surname.trim()"
           (onClick)="save()"
@@ -58,6 +57,7 @@ export class ProfileDialogComponent {
   surname = this.authService.currentUser()?.surname ?? '';
 
   save(): void {
+    this.messages.clear();
     this.saving.set(true);
     this.authClient
       .update_me(

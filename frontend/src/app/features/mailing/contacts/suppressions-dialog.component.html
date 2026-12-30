@@ -43,7 +43,7 @@
             <tr>
               <th>Email</th>
               <th>Origine</th>
-              <th></th>
+              <th pFrozenColumn alignFrozen="right"></th>
             </tr>
           </ng-template>
           <ng-template #body let-suppression>
@@ -61,13 +61,15 @@
                   styleClass="white-space-nowrap"
                 />
               </td>
-              <td class="text-right">
+              <td pFrozenColumn alignFrozen="right" class="text-right">
                 <p-button
                   icon="pi pi-undo"
                   severity="secondary"
                   [text]="true"
                   [rounded]="true"
-                  ariaLabel="Réabonner"
+                  pTooltip="Réabonner"
+                  tooltipPosition="top"
+                  [ariaLabel]="'Réabonner ' + suppression.email"
                   (onClick)="remove(suppression)"
                 />
               </td>

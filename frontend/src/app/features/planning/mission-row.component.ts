@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 
 import {
   AssignmentResponse,
@@ -16,7 +17,7 @@ import { Conflict, isUnderstaffed, missionTime, PersonOption } from './planning-
 /** One mission and who is on it: a line on wide screens, a card on phones. */
 @Component({
   selector: 'app-mission-row',
-  imports: [ButtonModule, TagModule, AssignFieldComponent, PersonBadgeComponent],
+  imports: [TooltipModule, ButtonModule, TagModule, AssignFieldComponent, PersonBadgeComponent],
   templateUrl: './mission-row.component.html',
   styleUrl: './mission-row.component.scss',
 })

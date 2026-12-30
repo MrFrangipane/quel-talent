@@ -25,7 +25,7 @@
             <th>Nom</th>
             <th class="hidden md:table-cell">Objet</th>
             <th class="hidden md:table-cell">Modifié</th>
-            <th></th>
+            <th pFrozenColumn alignFrozen="right"></th>
           </tr>
         </ng-template>
         <ng-template #body let-template>
@@ -55,12 +55,14 @@
                 <div class="text-xs">{{ template.updated_by_email }}</div>
               }
             </td>
-            <td class="text-right white-space-nowrap">
+            <td pFrozenColumn alignFrozen="right" class="text-right white-space-nowrap">
               <p-button
                 icon="pi pi-clone"
                 severity="secondary"
                 [text]="true"
                 [rounded]="true"
+                pTooltip="Dupliquer"
+                tooltipPosition="top"
                 [ariaLabel]="'Dupliquer ' + template.name"
                 (onClick)="duplicate(template, $event)"
               />
@@ -69,6 +71,8 @@
                 severity="danger"
                 [text]="true"
                 [rounded]="true"
+                pTooltip="Supprimer"
+                tooltipPosition="top"
                 [ariaLabel]="'Supprimer ' + template.name"
                 [loading]="deletingId() === template.id"
                 (onClick)="remove(template, $event)"

@@ -50,6 +50,8 @@
                   severity="secondary"
                   [text]="true"
                   [disabled]="previous(index) < 0"
+                  pTooltip="Monter"
+                  tooltipPosition="top"
                   [ariaLabel]="'Monter ' + row.label"
                   (onClick)="moveUp(index)"
                 />
@@ -58,6 +60,8 @@
                   size="small"
                   severity="secondary"
                   [text]="true"
+                  pTooltip="Supprimer"
+                  tooltipPosition="top"
                   [ariaLabel]="'Supprimer ' + row.label"
                   (onClick)="remove(row)"
                 />

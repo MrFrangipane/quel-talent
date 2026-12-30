@@ -22,7 +22,7 @@
     }
   </div>
   @if (!event()) {
-    <p class="m-0 text-color-secondary">Sélectionnez un évènement</p>
+    <p class="empty-message">Sélectionnez un évènement.</p>
   }
   <app-load-state [state]="state" shape="table" (retry)="load()">
     <ng-template>
@@ -58,6 +58,8 @@
             <td class="num">{{ item.budget_security_margin_percent }} %</td>
             <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
               <p-button
+                pTooltip="Modifier"
+                tooltipPosition="top"
                 [ariaLabel]="'Modifier ' + item.name"
                 icon="pi pi-pencil"
                 severity="secondary"
@@ -67,6 +69,8 @@
               />
               @if (item.is_deleted) {
                 <p-button
+                  pTooltip="Restaurer"
+                  tooltipPosition="top"
                   [ariaLabel]="'Restaurer ' + item.name"
                   icon="pi pi-undo"
                   [text]="true"
@@ -76,6 +80,8 @@
                 />
               } @else {
                 <p-button
+                  pTooltip="Supprimer"
+                  tooltipPosition="top"
                   [ariaLabel]="'Supprimer ' + item.name"
                   icon="pi pi-trash"
                   [text]="true"

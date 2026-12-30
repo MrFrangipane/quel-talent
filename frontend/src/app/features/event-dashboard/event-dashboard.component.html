@@ -15,6 +15,7 @@
           [icon]="widget.icon"
           [label]="sidebarOpen() || layout.isTablet() ? widget.name : ''"
           [ariaLabel]="widget.name"
+          [pTooltip]="sidebarOpen() || layout.isTablet() ? '' : widget.name"
           [severity]="widget.id === widgetId() ? 'primary' : 'secondary'"
           size="small"
           [fluid]="!layout.isTablet()"
@@ -24,7 +25,9 @@
       }
       <p-button
         [icon]="sidebarOpen() ? 'pi pi-angle-double-left' : 'pi pi-angle-double-right'"
-        [label]="sidebarOpen() ? 'réduire' : ''"
+        [label]="sidebarOpen() ? 'Réduire' : ''"
+        [ariaLabel]="sidebarOpen() ? 'Réduire le menu' : 'Agrandir le menu'"
+        [pTooltip]="sidebarOpen() ? '' : 'Agrandir le menu'"
         [outlined]="true"
         severity="secondary"
         size="small"

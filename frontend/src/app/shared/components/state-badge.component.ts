@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { ProofStateResponse } from '../../core/api/api-client';
 
@@ -10,11 +11,13 @@ type Severity =
 /** Round state icon with a popover (state description + accountant comment). */
 @Component({
   selector: 'app-state-badge',
-  imports: [ButtonModule, PopoverModule],
+  imports: [TooltipModule, ButtonModule, PopoverModule],
   template: `
     @if (internal()) {
       <p-button
         icon="pi pi-receipt"
+        pTooltip="Dépense interne"
+        tooltipPosition="top"
         ariaLabel="Dépense interne"
         size="small"
         [rounded]="true"
@@ -30,6 +33,8 @@ type Severity =
     } @else {
       <p-button
         [icon]="state().icon"
+        [pTooltip]="state().name"
+        tooltipPosition="top"
         [ariaLabel]="state().name"
         size="small"
         [rounded]="true"

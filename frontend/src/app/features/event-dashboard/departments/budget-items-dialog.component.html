@@ -48,7 +48,7 @@
                     [rounded]="true"
                     [loading]="editLoadingKey() === itemKey(item)"
                     pTooltip="Modifier"
-                    ariaLabel="Modifier"
+                    [ariaLabel]="'Modifier ' + (item.description || item.member_label)"
                     (onClick)="editItem(item)"
                   />
                   <p-button
@@ -58,7 +58,10 @@
                     [text]="true"
                     [rounded]="true"
                     [pTooltip]="item.is_deleted ? 'Restaurer' : 'Supprimer'"
-                    [ariaLabel]="item.is_deleted ? 'Restaurer' : 'Supprimer'"
+                    [ariaLabel]="
+                      (item.is_deleted ? 'Restaurer ' : 'Supprimer ') +
+                      (item.description || item.member_label)
+                    "
                     (onClick)="toggleItem(item)"
                   />
                 </div>

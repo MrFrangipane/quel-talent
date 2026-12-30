@@ -122,7 +122,7 @@
               [text]="true"
               [rounded]="true"
               pTooltip="Voir le détail du budget"
-              ariaLabel="Voir le détail du budget"
+              [ariaLabel]="'Voir le détail du budget : ' + row.name"
               tooltipPosition="left"
               (onClick)="showItems.emit(row)"
             />
@@ -135,7 +135,7 @@
               [text]="true"
               [rounded]="true"
               pTooltip="Modifier"
-              ariaLabel="Modifier"
+              [ariaLabel]="'Modifier ' + row.name"
               tooltipPosition="left"
               (onClick)="edit.emit(row)"
             />

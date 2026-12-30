@@ -12,6 +12,7 @@ import {
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { TooltipModule } from 'primeng/tooltip';
 import { catchError, concatMap, EMPTY, finalize, from, tap } from 'rxjs';
 
 import { MediaClient, MediaFileResponse } from '../../core/api/api-client';
@@ -25,7 +26,7 @@ import { DialogDirective } from '../../shared/directives/dialog.directive';
 /** Images and PDFs of an edition, for its emails: add, copy the address, delete, or choose one. */
 @Component({
   selector: 'app-media-library-dialog',
-  imports: [DialogDirective, ButtonModule, DialogModule, LoadStateComponent],
+  imports: [TooltipModule, DialogDirective, ButtonModule, DialogModule, LoadStateComponent],
   templateUrl: './media-library-dialog.component.html',
   styles: `
     .files {

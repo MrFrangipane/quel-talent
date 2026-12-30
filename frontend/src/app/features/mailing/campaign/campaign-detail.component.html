@@ -135,7 +135,7 @@
                 <th>Email</th>
                 <th>Statut</th>
                 <th>Détail</th>
-                <th></th>
+                <th pFrozenColumn alignFrozen="right"></th>
               </tr>
             </ng-template>
             <ng-template #body let-delivery>
@@ -156,13 +156,15 @@
                     <span class="text-xs"> ({{ delivery.attempts }} essais)</span>
                   }
                 </td>
-                <td class="text-right">
+                <td pFrozenColumn alignFrozen="right" class="text-right">
                   <p-button
                     icon="pi pi-eye"
                     severity="secondary"
                     [text]="true"
                     [rounded]="true"
-                    ariaLabel="Voir l'email"
+                    pTooltip="Voir l'email"
+                    tooltipPosition="top"
+                    [ariaLabel]="'Voir l\'email de ' + (delivery.full_name || delivery.email)"
                     [loading]="openingId() === delivery.id"
                     (onClick)="openDelivery(delivery)"
                   />

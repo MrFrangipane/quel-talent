@@ -7,6 +7,7 @@ import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 
 import {
@@ -30,6 +31,7 @@ import { EditionFieldsComponent, EditionForm } from './edition-fields.component'
 @Component({
   selector: 'app-editions-card',
   imports: [
+    TooltipModule,
     NoTouchAutofocusDirective,
     CurrencyPipe,
     DatePipe,

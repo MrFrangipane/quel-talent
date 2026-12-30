@@ -71,7 +71,7 @@ export class SurveysWidgetComponent {
       { label: 'Modifier', icon: 'pi pi-pencil', command: () => this.openEdit(survey) },
       { label: 'Copier le lien', icon: 'pi pi-copy', command: () => this.copyLink(survey) },
       {
-        label: 'Télécharger CSV',
+        label: 'Télécharger (.csv)',
         icon: 'pi pi-download',
         visible: managesAnswers,
         command: () => this.downloadCsv(survey),

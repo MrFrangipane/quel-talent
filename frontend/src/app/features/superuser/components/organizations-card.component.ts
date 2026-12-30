@@ -7,6 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TooltipModule } from 'primeng/tooltip';
 
 import {
   OrganizationResponse,
@@ -39,6 +40,7 @@ function slugOf(name: string): string {
 @Component({
   selector: 'app-organizations-card',
   imports: [
+    TooltipModule,
     FormsModule,
     ButtonModule,
     CardModule,
@@ -87,8 +89,9 @@ function slugOf(name: string): string {
                 <td class="hidden md:table-cell">/a/{{ item.slug }}</td>
                 <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
                   <p-button
+                    pTooltip="Copier le lien pour la rejoindre"
+                    tooltipPosition="top"
                     [ariaLabel]="'Copier le lien pour rejoindre ' + item.name"
-                    title="Copier le lien pour la rejoindre"
                     icon="pi pi-copy"
                     severity="secondary"
                     [text]="true"
@@ -97,8 +100,9 @@ function slugOf(name: string): string {
                     (onClick)="copyLink(item)"
                   />
                   <p-button
+                    pTooltip="Administrateurs"
+                    tooltipPosition="top"
                     [ariaLabel]="'Administrateurs de ' + item.name"
-                    title="Administrateurs"
                     icon="pi pi-users"
                     severity="secondary"
                     [text]="true"
@@ -106,8 +110,9 @@ function slugOf(name: string): string {
                     (onClick)="managed.set(item)"
                   />
                   <p-button
+                    pTooltip="Modifier"
+                    tooltipPosition="top"
                     [ariaLabel]="'Modifier ' + item.name"
-                    title="Modifier"
                     icon="pi pi-pencil"
                     severity="secondary"
                     [text]="true"

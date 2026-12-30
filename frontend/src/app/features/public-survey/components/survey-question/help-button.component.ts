@@ -1,10 +1,11 @@
 import { Component, input, output } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 
 /** The « ? » beside a question or an option that has an explanation. */
 @Component({
   selector: 'app-help-button',
-  imports: [ButtonModule],
+  imports: [TooltipModule, ButtonModule],
   template: `
     <p-button
       type="button"
@@ -13,6 +14,8 @@ import { ButtonModule } from 'primeng/button';
       size="small"
       [rounded]="true"
       [outlined]="true"
+      [pTooltip]="label()"
+      tooltipPosition="top"
       [ariaLabel]="label()"
       (onClick)="help.emit()"
     />

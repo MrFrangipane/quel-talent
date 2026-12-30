@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { ExpenseProofResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
@@ -25,6 +26,7 @@ import { SearchFieldComponent } from './search-field.component';
 @Component({
   selector: 'app-proof-table',
   imports: [
+    TooltipModule,
     SearchFieldComponent,
     CurrencyPipe,
     ButtonModule,

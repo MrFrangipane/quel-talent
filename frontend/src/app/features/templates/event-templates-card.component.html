@@ -19,19 +19,21 @@
           <tr>
             <th>Nom</th>
             <th>Contenu</th>
-            <th style="width: 7rem"></th>
+            <th pFrozenColumn alignFrozen="right" style="width: 7rem"></th>
           </tr>
         </ng-template>
         <ng-template #body let-item>
           <tr>
             <td>{{ item.name }}</td>
             <td>{{ content(item) }}</td>
-            <td class="white-space-nowrap">
+            <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
               <p-button
                 icon="pi pi-pencil"
                 severity="secondary"
                 [text]="true"
                 [rounded]="true"
+                pTooltip="Modifier"
+                tooltipPosition="top"
                 [ariaLabel]="'Modifier la liste ' + item.name"
                 (onClick)="openEdit(item)"
               />
@@ -40,6 +42,8 @@
                 [text]="true"
                 [rounded]="true"
                 severity="danger"
+                pTooltip="Supprimer"
+                tooltipPosition="top"
                 [ariaLabel]="'Supprimer la liste ' + item.name"
                 (onClick)="confirmDelete(item)"
               />

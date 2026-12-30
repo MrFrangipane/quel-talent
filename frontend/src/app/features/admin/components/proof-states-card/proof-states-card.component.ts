@@ -3,6 +3,7 @@ import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 
 import {
@@ -20,6 +21,7 @@ import { ProofStateFieldsComponent, ProofStateForm } from './proof-state-fields.
 @Component({
   selector: 'app-proof-states-card',
   imports: [
+    TooltipModule,
     ButtonModule,
     CardModule,
     TableModule,

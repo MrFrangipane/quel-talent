@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 
 import { EventRequest, EventResponse, EventsClient } from '../../../../core/api/api-client';
@@ -20,6 +21,7 @@ interface EventForm {
 @Component({
   selector: 'app-events-card',
   imports: [
+    TooltipModule,
     FormsModule,
     ButtonModule,
     CardModule,
@@ -40,15 +42,17 @@ interface EventForm {
               <tr>
                 <th style="width: 4rem">Emoji</th>
                 <th>Nom</th>
-                <th style="width: 4rem"></th>
+                <th pFrozenColumn alignFrozen="right" style="width: 4rem"></th>
               </tr>
             </ng-template>
             <ng-template #body let-item>
               <tr>
                 <td>{{ item.emoji }}</td>
                 <td>{{ item.name }}</td>
-                <td>
+                <td pFrozenColumn alignFrozen="right">
                   <p-button
+                    pTooltip="Modifier"
+                    tooltipPosition="top"
                     [ariaLabel]="'Modifier ' + item.name"
                     icon="pi pi-pencil"
                     severity="secondary"

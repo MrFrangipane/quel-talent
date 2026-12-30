@@ -19,6 +19,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { IconSelectComponent } from '../../shared/components/icon-select.component';
@@ -45,6 +46,7 @@ import {
 @Component({
   selector: 'app-mission-template-lines',
   imports: [
+    TooltipModule,
     CdkDrag,
     CdkDragHandle,
     CdkDropList,

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { PlanningMemberResponse, TaskResponse, VolunteerResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
@@ -17,6 +18,7 @@ import { dueLabel, groupOf } from './task-model';
 @Component({
   selector: 'app-task-row',
   imports: [
+    TooltipModule,
     DatePipe,
     FormsModule,
     RouterLink,

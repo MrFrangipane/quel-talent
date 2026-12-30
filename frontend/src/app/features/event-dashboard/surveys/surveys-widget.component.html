@@ -5,7 +5,12 @@
         {{ surveys().length }} questionnaire{{ surveys().length > 1 ? 's' : '' }}
       }
     </span>
-    <p-button label="Nouveau" icon="pi pi-plus" size="small" (onClick)="openCreate()" />
+    <p-button
+      label="Nouveau questionnaire"
+      icon="pi pi-plus"
+      size="small"
+      (onClick)="openCreate()"
+    />
   </div>
 
   <app-load-state class="flex flex-column gap-3" [state]="state" shape="list" (retry)="load()">
@@ -35,7 +40,9 @@
                 severity="secondary"
                 [text]="true"
                 [rounded]="true"
-                ariaLabel="Plus d'actions"
+                pTooltip="Plus d'actions"
+                tooltipPosition="top"
+                [ariaLabel]="'Plus d\'actions : ' + survey.slug"
                 [disabled]="busy"
                 (onClick)="openActions(actionsMenu, $event, survey)"
               />

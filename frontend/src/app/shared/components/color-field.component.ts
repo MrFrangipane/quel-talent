@@ -3,13 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { ColorPickerModule } from 'primeng/colorpicker';
 import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { isHexColor, withHash } from '../../core/utils/colors';
 
 /** A color, picked or typed (#rrggbb), or none. */
 @Component({
   selector: 'app-color-field',
-  imports: [FormsModule, ButtonModule, ColorPickerModule, InputTextModule],
+  imports: [TooltipModule, FormsModule, ButtonModule, ColorPickerModule, InputTextModule],
   template: `
     <div class="flex align-items-center gap-1">
       <p-colorpicker
@@ -35,6 +36,8 @@ import { isHexColor, withHash } from '../../core/utils/colors';
           size="small"
           severity="secondary"
           [text]="true"
+          pTooltip="Retirer"
+          tooltipPosition="top"
           [ariaLabel]="'Retirer : ' + label()"
           (onClick)="value.set('')"
         />

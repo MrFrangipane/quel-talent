@@ -66,6 +66,8 @@
         severity="secondary"
         [rounded]="true"
         [outlined]="true"
+        pTooltip="Ajouter quelqu'un"
+        tooltipPosition="top"
         [ariaLabel]="'Ajouter quelqu\'un : ' + mission().title"
         (onClick)="assigningChange.emit(true)"
       />
@@ -94,6 +96,8 @@
         severity="secondary"
         [text]="true"
         [rounded]="true"
+        pTooltip="Modifier"
+        tooltipPosition="top"
         [ariaLabel]="'Modifier la mission : ' + mission().title"
         (onClick)="edit.emit()"
       />

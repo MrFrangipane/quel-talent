@@ -6,6 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 
 import {
   PlanningMemberResponse,
@@ -34,6 +35,7 @@ interface VolunteerForm {
 @Component({
   selector: 'app-volunteers-dialog',
   imports: [
+    TooltipModule,
     SearchFieldComponent,
     DialogFooterComponent,
     FormsModule,

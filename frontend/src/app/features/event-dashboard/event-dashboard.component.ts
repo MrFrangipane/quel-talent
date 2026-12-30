@@ -15,6 +15,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentEditionStore } from '../../core/current-edition.store';
@@ -36,6 +37,7 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
 @Component({
   selector: 'app-event-dashboard',
   imports: [
+    TooltipModule,
     ButtonModule,
     LoadStateComponent,
     PageFrameComponent,

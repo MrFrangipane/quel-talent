@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { IconSelectComponent } from '../../shared/components/icon-select.component';
@@ -14,6 +15,7 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
 @Component({
   selector: 'app-task-template-lines',
   imports: [
+    TooltipModule,
     FormsModule,
     ButtonModule,
     InputTextModule,
@@ -67,6 +69,8 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
             severity="secondary"
             [text]="true"
             [rounded]="true"
+            pTooltip="Ajouter une note"
+            tooltipPosition="top"
             [ariaLabel]="'Ajouter une note à la tâche ' + ($index + 1)"
             [disabled]="hasNote(line)"
             (onClick)="withNote.set(line.key)"
@@ -76,6 +80,8 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
             severity="secondary"
             [text]="true"
             [rounded]="true"
+            pTooltip="Retirer"
+            tooltipPosition="top"
             [ariaLabel]="'Retirer la tâche ' + ($index + 1)"
             (onClick)="remove(line)"
           />

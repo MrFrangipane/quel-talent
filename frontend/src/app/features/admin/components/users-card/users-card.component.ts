@@ -8,6 +8,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TooltipModule } from 'primeng/tooltip';
 
 import {
   Role,
@@ -50,6 +51,7 @@ const ROLE_HINTS: Record<Role, string> = {
 @Component({
   selector: 'app-users-card',
   imports: [
+    TooltipModule,
     FormsModule,
     ButtonModule,
     CardModule,

@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 
 import { SurveyQuestionOption } from '../../../../core/api/api-client';
 import { HelpButtonComponent } from './help-button.component';
@@ -7,7 +8,7 @@ import { HelpButtonComponent } from './help-button.component';
 /** Answer to a rank question: every option, moved up and down with the arrows. */
 @Component({
   selector: 'app-rank-answer',
-  imports: [ButtonModule, HelpButtonComponent],
+  imports: [TooltipModule, ButtonModule, HelpButtonComponent],
   host: { class: 'block' },
   template: `
     <div class="flex flex-column gap-1">
@@ -25,6 +26,8 @@ import { HelpButtonComponent } from './help-button.component';
           <p-button
             type="button"
             icon="pi pi-arrow-up"
+            pTooltip="Monter"
+            tooltipPosition="top"
             [ariaLabel]="'Monter ' + option.label"
             severity="secondary"
             size="small"
@@ -36,6 +39,8 @@ import { HelpButtonComponent } from './help-button.component';
           <p-button
             type="button"
             icon="pi pi-arrow-down"
+            pTooltip="Descendre"
+            tooltipPosition="top"
             [ariaLabel]="'Descendre ' + option.label"
             severity="secondary"
             size="small"

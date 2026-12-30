@@ -79,8 +79,6 @@
               <p-button
                 size="large"
                 [label]="kind() === 'expense' ? 'Enregistrer la dépense' : 'Enregistrer la recette'"
-                icon="pi pi-arrow-right"
-                iconPos="right"
                 [loading]="sending()"
                 (onClick)="send()"
               />

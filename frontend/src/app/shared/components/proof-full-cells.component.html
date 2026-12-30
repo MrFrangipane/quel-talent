@@ -40,9 +40,10 @@
     icon="pi pi-eye"
     severity="secondary"
     size="small"
-    [outlined]="true"
+    [text]="true"
+    [rounded]="true"
     pTooltip="Détails"
-    ariaLabel="Détails"
+    [ariaLabel]="'Détails : ' + (proof().description || event?.name)"
     (onClick)="$event.stopPropagation(); details.emit()"
   />
 </td>
