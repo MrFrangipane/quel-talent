@@ -99,7 +99,7 @@ export const SERIES_ICON: Record<DeliveryStatus, { icon: string; color: string; 
     color: 'text-color-secondary',
     label: 'En attente',
   },
-  [DeliveryStatus.Failed]: { icon: 'pi pi-times-circle', color: 'text-red-500', label: 'Échec' },
+  [DeliveryStatus.Failed]: { icon: 'pi pi-times-circle', color: 'text-red-600', label: 'Échec' },
   [DeliveryStatus.Cancelled]: { icon: 'pi pi-ban', color: 'text-orange-500', label: 'Annulé' },
 };
 

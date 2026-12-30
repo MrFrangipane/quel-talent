@@ -19,12 +19,14 @@
         <p-button
           label="Ajouter des invités"
           icon="pi pi-user-plus"
+          size="small"
           (onClick)="importVisible.set(true)"
         />
       }
       @if (moreItems().length) {
         <p-button
           icon="pi pi-ellipsis-v"
+          size="small"
           severity="secondary"
           [outlined]="true"
           pTooltip="Plus d'actions"

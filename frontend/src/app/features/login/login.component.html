@@ -18,7 +18,7 @@
           <label for="email">Email</label>
         </p-floatlabel>
         @if (form.controls.email.touched && form.controls.email.invalid) {
-          <small class="text-red-500">Email valide requis</small>
+          <small class="text-red-600">Email valide requis</small>
         }
       </div>
       <div>
@@ -34,7 +34,7 @@
           <label for="password">Mot de passe</label>
         </p-floatlabel>
         @if (form.controls.password.touched && form.controls.password.invalid) {
-          <small class="text-red-500">Mot de passe requis</small>
+          <small class="text-red-600">Mot de passe requis</small>
         }
       </div>
       @if (errorMessage()) {

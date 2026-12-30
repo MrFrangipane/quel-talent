@@ -3,6 +3,7 @@ import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 
 import { LayoutService } from '../../core/layout.service';
+import { BackEntry } from '../../core/utils/back-entry';
 import { confirmDiscard } from '../../core/utils/confirm';
 import { IS_TOUCH_DEVICE } from './no-touch-autofocus.directive';
 
@@ -12,13 +13,6 @@ import { IS_TOUCH_DEVICE } from './no-touch-autofocus.directive';
  * it when there is room.
  */
 export type DialogSize = 'window' | 'sm' | 'md' | 'lg' | 'xl' | 'proof';
-
-/** History state key: how many back-closable dialogs are open at that history entry. */
-const DEPTH_KEY = 'backClosesDepth';
-
-function currentDepth(): number {
-  return (history.state?.[DEPTH_KEY] as number | undefined) ?? 0;
-}
 
 /**
  * What every dialog shares: its size, and how it closes. On phones most fill the screen and look
@@ -40,10 +34,8 @@ export class DialogDirective implements OnInit, OnDestroy {
   /** The dialog holds edits that closing would drop. */
   readonly unsavedChanges = input(false);
 
-  /** Depth of the history entry this dialog added; 0 when it has none. */
-  private depth = 0;
   private readonly closeDialog: (event: Event) => void;
-  private readonly onPopState = () => this.popped();
+  private readonly backEntry = new BackEntry(() => this.popped());
 
   constructor() {
     this.dialog.modal = true;
@@ -66,48 +58,30 @@ export class DialogDirective implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // Left open by a navigation away: its entry stays (going back to it shows the page, closed).
-    // Removing it here would race the router, which is adding the new page's entry.
-    window.removeEventListener('popstate', this.onPopState);
+    this.backEntry.forget();
   }
 
   private opened(): void {
-    if (!this.layout.isMobile() || this.depth) return;
-    this.depth = currentDepth() + 1;
-    this.pushEntry();
-    window.addEventListener('popstate', this.onPopState);
+    if (this.layout.isMobile()) this.backEntry.add();
   }
 
-  /** Back (or forward) moved through the history: was this dialog's entry left? */
+  /** The back gesture left this dialog's entry. */
   private popped(): void {
-    if (!this.depth || currentDepth() >= this.depth) return;
     // Not closable while it works: back does nothing.
-    if (!this.dialog.closable) return this.pushEntry();
+    if (!this.dialog.closable) return this.backEntry.restore();
     if (this.unsavedChanges()) {
       // The entry is already gone: put it back while asking, so "keep editing" stays consistent.
-      this.pushEntry();
+      this.backEntry.restore();
       this.discard(() => this.closeDialog(new Event('popstate')));
       return;
     }
-    this.release();
+    this.backEntry.forget();
     this.closeDialog(new Event('popstate'));
   }
 
   /** Closed by the X, Escape, a save…: remove the entry it added, if still the current one. */
   private closed(): void {
-    const ownsCurrentEntry = this.depth && currentDepth() === this.depth;
-    this.release();
-    if (ownsCurrentEntry) history.back();
-  }
-
-  private pushEntry(): void {
-    // Keeps the router's own state (navigationId…), so it treats the entry as the same page.
-    history.pushState({ ...history.state, [DEPTH_KEY]: this.depth }, '');
-  }
-
-  private release(): void {
-    this.depth = 0;
-    window.removeEventListener('popstate', this.onPopState);
+    this.backEntry.remove();
   }
 
   /** Drops the unsaved changes, after asking when there are some. */

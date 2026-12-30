@@ -190,6 +190,9 @@ last change stays. Changes made by others show when the page is loaded again.
 - **Stacking** is not stored either: rectangles, the largest below, then images, then texts.
 - **Undoing** (`undo()`) is kept by the page, for what was done there since it was opened. A deleted item keeps its row
   (`deleted_at`) and its files, so that it can be restored; the next deletion purges those older than a day.
+- **Full screen** only changes the CSS of the widget, which stays the same component: in a dialog it would be another one,
+  without what can be undone. Not the browser's own full screen either, which hides the messages and the tooltips, as
+  they are in `<body>`. When its size changes, `appPanZoom` keeps what was in the middle there (`keepsCenter`).
 - **On a phone** (`LayoutService.isMobile`), everyone only looks: dragging moves the view.
 - **Images** are not in the media library, which is for emails. They are kept in WebP under `uploads/moodboard/`, in two
   sizes: small ones, and large ones only for what is on screen when zoomed in. Without that, hundreds of large images

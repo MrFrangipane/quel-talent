@@ -61,12 +61,15 @@ const SETTLED_AFTER = 100;
  *     transform: translate(var(--x), var(--y)) scale(var(--scale));
  *     transition: transform var(--duration);
  *
- * The element needs `touch-action: none`.
+ * The element needs `touch-action: none`. It may change size at any time.
  */
 @Directive({ selector: '[appPanZoom]', exportAs: 'panZoom' })
 export class PanZoomDirective {
   readonly minScale = input(0.05);
   readonly maxScale = input(4);
+  /** When the element changes size, what was in the middle stays there. Not for a content that is laid out again
+   * with the element. */
+  readonly keepsCenter = input(false);
   /** A click on the background, or on what does not `follow()` the pointer. */
   readonly tapped = output<void>();
 
@@ -83,6 +86,8 @@ export class PanZoomDirective {
   private drag: { id: number; handlers: Drag } | null = null;
   private frame = 0;
   private timer = 0;
+  /** Of the element, once it is known. */
+  private size: { width: number; height: number } | null = null;
 
   constructor() {
     const listeners = new AbortController();
@@ -98,8 +103,11 @@ export class PanZoomDirective {
       document.addEventListener('pointerup', (event) => this.onUp(event), { signal });
       document.addEventListener('pointercancel', (event) => this.onUp(event, true), { signal });
     });
+    const observer = this.zone.runOutsideAngular(() => new ResizeObserver(() => this.onResize()));
+    observer.observe(this.element);
     inject(DestroyRef).onDestroy(() => {
       listeners.abort();
+      observer.disconnect();
       cancelAnimationFrame(this.frame);
       clearTimeout(this.timer);
     });
@@ -111,6 +119,11 @@ export class PanZoomDirective {
     // Already known when it is called from the element itself.
     const others = [...this.fingers.keys()].some((id) => id !== event.pointerId);
     if (!others) this.drag = { id: event.pointerId, handlers };
+  }
+
+  /** A finger is down, or a button of the mouse: the element should not move now. */
+  isHeld(): boolean {
+    return this.fingers.size > 0;
   }
 
   /** Where a point of the screen (`clientX`, `clientY`) is in the content. */
@@ -230,6 +243,19 @@ export class PanZoomDirective {
     this.zoomAt(this.local(event), this.scale * Math.exp(limited));
   }
 
+  /** Before the browser paints: the content is never seen out of place. */
+  private onResize(): void {
+    const { clientWidth: width, clientHeight: height } = this.element;
+    const before = this.size;
+    this.size = { width, height };
+    if (before && this.keepsCenter()) {
+      this.x += (width - before.width) / 2;
+      this.y += (height - before.height) / 2;
+      this.draw(false);
+    }
+    this.settleSoon();
+  }
+
   /** The point between the first two fingers, and how far apart they are. */
   private pinch(): (Point & { spread: number }) | null {
     const [a, b] = this.fingers.values();
@@ -253,13 +279,21 @@ export class PanZoomDirective {
   private apply(animated: boolean): void {
     this.zone.runOutsideAngular(() => {
       cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => {
-        const { style } = this.element;
-        style.setProperty('--duration', animated ? ANIMATION : '0ms');
-        style.setProperty('--x', `${this.x}px`);
-        style.setProperty('--y', `${this.y}px`);
-        style.setProperty('--scale', `${this.scale}`);
-      });
+      this.frame = requestAnimationFrame(() => this.draw(animated));
+    });
+    this.settleSoon();
+  }
+
+  private draw(animated: boolean): void {
+    const { style } = this.element;
+    style.setProperty('--duration', animated ? ANIMATION : '0ms');
+    style.setProperty('--x', `${this.x}px`);
+    style.setProperty('--y', `${this.y}px`);
+    style.setProperty('--scale', `${this.scale}`);
+  }
+
+  private settleSoon(): void {
+    this.zone.runOutsideAngular(() => {
       clearTimeout(this.timer);
       this.timer = window.setTimeout(() => this.settle(), SETTLED_AFTER);
     });

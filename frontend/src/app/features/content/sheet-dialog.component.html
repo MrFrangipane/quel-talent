@@ -142,7 +142,7 @@
 
       <div class="col-12 flex flex-column gap-2">
         @if (problem(); as problem) {
-          <small class="text-red-500">{{ problem }}</small>
+          <small class="text-red-600">{{ problem }}</small>
         } @else if (missing().length) {
           <small class="text-color-secondary">À compléter : {{ missing().join(', ') }}</small>
         }

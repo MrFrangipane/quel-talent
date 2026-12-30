@@ -10,6 +10,7 @@
       <p-button
         label="Modèles"
         icon="pi pi-file-edit"
+        size="small"
         severity="secondary"
         [outlined]="true"
         routerLink="/admin"
@@ -19,6 +20,7 @@
       <p-button
         label="Nouvel envoi"
         icon="pi pi-send"
+        size="small"
         pTooltip="Choisissez les destinataires dans Personnes, puis « Écrire »"
         tooltipPosition="bottom"
         routerLink="/event-dashboard"
@@ -74,7 +76,7 @@
             <td class="white-space-nowrap">
               {{ campaign.counts.sent }} / {{ campaign.counts.total }}
               @if (campaign.counts.failed) {
-                <span class="text-red-500 ml-1"
+                <span class="text-red-600 ml-1"
                   >· {{ plural(campaign.counts.failed, 'échec') }}</span
                 >
               }

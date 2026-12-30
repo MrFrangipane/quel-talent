@@ -60,7 +60,9 @@
     <button
       type="button"
       class="topbar__user"
-      [title]="userLabel()"
+      [attr.aria-label]="'Votre compte : ' + userLabel()"
+      [pTooltip]="userLabel()"
+      tooltipPosition="bottom"
       (click)="toggleUserMenu(menu, $event)"
     >
       <p-avatar [label]="userInitials()" shape="circle" styleClass="topbar__avatar" />
@@ -76,7 +78,8 @@
     type="button"
     class="event-chip"
     [class.event-chip--inline]="layout.isMobile()"
-    title="Changer d'évènement"
+    pTooltip="Changer d'évènement"
+    tooltipPosition="bottom"
     (click)="current.openPicker()"
   >
     @if (current.edition(); as edition) {

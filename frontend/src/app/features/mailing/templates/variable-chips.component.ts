@@ -21,7 +21,7 @@ const GROUPS = [
   imports: [ButtonModule, TooltipModule],
   template: `
     @if (failed()) {
-      <span class="text-sm text-red-500">Impossible de charger les variables.</span>
+      <span class="text-sm text-red-600">Impossible de charger les variables.</span>
     }
     @for (group of groups(); track group.id) {
       <div class="flex flex-wrap align-items-center gap-1 mb-1">

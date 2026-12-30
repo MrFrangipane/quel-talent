@@ -41,7 +41,8 @@
               } @else {
                 <span
                   class="font-italic text-color-secondary"
-                  title="Compte importé de l'ancienne application dont le profil Auth0 n'a pas pu être lu à l'import : l'email sera renseigné à sa première connexion"
+                  tooltipPosition="top"
+                  pTooltip="Compte importé de l'ancienne application dont le profil Auth0 n'a pas pu être lu à l'import : l'email sera renseigné à sa première connexion"
                   >Pas encore connecté</span
                 >
                 @if (!user.name && !user.surname) {

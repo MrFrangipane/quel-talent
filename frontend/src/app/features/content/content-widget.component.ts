@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin } from 'rxjs';
 
 import {
@@ -47,6 +48,7 @@ const NEW_TEAM_COLOR = '#ec4899';
     LoadStateComponent,
     MediaLibraryDialogComponent,
     SheetDialogComponent,
+    TooltipModule,
   ],
   templateUrl: './content-widget.component.html',
   styles: `

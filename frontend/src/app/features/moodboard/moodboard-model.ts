@@ -42,10 +42,11 @@ export const COLORS = [
   { value: '#8b5cf6', label: 'Violet' },
 ] as const;
 
+/** `sign`: how large the « A » of its button is, in rem. */
 export const TEXT_SIZES = [
-  { value: TextSize.Small, label: 'Petit' },
-  { value: TextSize.Medium, label: 'Moyen' },
-  { value: TextSize.Large, label: 'Grand' },
+  { value: TextSize.Small, label: 'Petit', sign: 0.8 },
+  { value: TextSize.Medium, label: 'Moyen', sign: 1.1 },
+  { value: TextSize.Large, label: 'Grand', sign: 1.5 },
 ];
 
 /** In pixels at 100 %. */

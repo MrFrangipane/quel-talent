@@ -1,69 +1,86 @@
-<div class="flex flex-column gap-3">
-  <div class="flex flex-wrap align-items-center justify-content-between gap-2">
-    <span class="text-color-secondary text-sm">
-      @if (canManage()) {
-        Collez une image (Ctrl+V) ou déposez des fichiers. Ce qui est posé sur un rectangle bouge
-        avec lui. Maj + glisser sélectionne plusieurs éléments.
-      } @else if (isManager) {
-        Sur un téléphone, le moodboard se regarde seulement.
-      } @else {
+<div
+  class="flex flex-column gap-3"
+  [class.expanded]="expanded()"
+  [cdkTrapFocus]="expanded()"
+  [attr.role]="expanded() ? 'dialog' : null"
+  [attr.aria-modal]="expanded() ? 'true' : null"
+  [attr.aria-label]="expanded() ? 'Moodboard en plein écran' : null"
+>
+  <!-- Those who only look have the whole screen for the canvas. -->
+  @if (canManage() || !expanded()) {
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+      <span class="text-color-secondary text-sm">
         Ce qui inspire cette édition.
+        @if (isManager && !canManage()) {
+          Sur un téléphone, le moodboard se regarde seulement.
+        }
+      </span>
+      @if (canManage()) {
+        <div class="flex flex-wrap column-gap-4 row-gap-2">
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Ajouter">
+            <input
+              #field
+              type="file"
+              class="hidden"
+              accept=".png,.jpg,.jpeg,.webp,.gif"
+              multiple
+              aria-label="Images à ajouter"
+              (change)="choose(field)"
+            />
+            <p-button
+              label="Images"
+              icon="pi pi-image"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="!state.loaded()"
+              (onClick)="field.click()"
+            />
+            <p-button
+              label="Rectangle"
+              icon="pi pi-stop"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="!state.loaded()"
+              (onClick)="addRectangle()"
+            />
+            <p-button
+              label="Texte"
+              icon="pi pi-align-left"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="!state.loaded()"
+              (onClick)="addText()"
+            />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <p-button
+              icon="pi pi-undo"
+              size="small"
+              ariaLabel="Annuler la dernière action"
+              pTooltip="Annuler (Ctrl+Z)"
+              tooltipPosition="top"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="!canUndo()"
+              (onClick)="undo()"
+            />
+            <p-button
+              label="Supprimer"
+              icon="pi pi-trash"
+              size="small"
+              severity="danger"
+              [outlined]="true"
+              [disabled]="!deletable().length"
+              (onClick)="deleteSelected()"
+            />
+          </div>
+        </div>
       }
-    </span>
-    @if (canManage()) {
-      <div class="flex flex-wrap gap-2">
-        <p-button
-          icon="pi pi-undo"
-          ariaLabel="Annuler la dernière action"
-          pTooltip="Annuler (Ctrl+Z)"
-          tooltipPosition="top"
-          severity="secondary"
-          [outlined]="true"
-          [disabled]="!canUndo()"
-          (onClick)="undo()"
-        />
-        <p-button
-          label="Supprimer"
-          icon="pi pi-trash"
-          severity="danger"
-          [outlined]="true"
-          [disabled]="!deletable().length"
-          (onClick)="deleteSelected()"
-        />
-        <input
-          #field
-          type="file"
-          class="hidden"
-          accept=".png,.jpg,.jpeg,.webp,.gif"
-          multiple
-          aria-label="Images à ajouter"
-          (change)="choose(field)"
-        />
-        <p-button
-          label="Rectangle"
-          icon="pi pi-stop"
-          severity="secondary"
-          [outlined]="true"
-          [disabled]="!state.loaded()"
-          (onClick)="addRectangle()"
-        />
-        <p-button
-          label="Texte"
-          icon="pi pi-align-left"
-          severity="secondary"
-          [outlined]="true"
-          [disabled]="!state.loaded()"
-          (onClick)="addText()"
-        />
-        <p-button
-          label="Ajouter des images"
-          icon="pi pi-plus"
-          [disabled]="!state.loaded()"
-          (onClick)="field.click()"
-        />
-      </div>
-    }
-  </div>
+    </div>
+  }
 
   <app-load-state [state]="state" shape="block" (retry)="load()">
     <ng-template>
@@ -88,6 +105,7 @@
         <div
           appPanZoom
           #view="panZoom"
+          [keepsCenter]="true"
           class="view"
           [class.view--readonly]="!canManage()"
           (pointerdown)="startBox($event)"
@@ -173,53 +191,60 @@
         </div>
         @if (!items().length) {
           <p class="empty-message empty">
-            Rien pour l'instant.
             @if (canManage()) {
-              Copiez une image, puis collez-la ici.
+              <strong>Glissez ou collez des images ici</strong>
+              <span>ou utilisez « Images »</span>
+            } @else {
+              Rien pour l'instant.
             }
           </p>
         }
         @if (selectedRectangles().length || selectedTexts().length) {
-          <div class="tools">
+          <div class="tools" role="group" aria-label="Modifier la sélection">
             @if (selectedRectangles().length) {
               @for (choice of colors; track choice.value) {
                 <button
                   type="button"
-                  class="color"
+                  class="tool color"
                   [style.--color]="choice.value"
-                  [class.color--chosen]="color() === choice.value"
+                  [class.tool--chosen]="color() === choice.value"
                   [attr.aria-label]="'Couleur : ' + choice.label"
                   [attr.aria-pressed]="color() === choice.value"
                   [pTooltip]="choice.label"
-                  tooltipPosition="bottom"
+                  tooltipPosition="right"
                   (click)="setColor(choice.value)"
                 ></button>
               }
             }
             @if (selectedTexts().length) {
-              <p-selectbutton
-                [options]="textSizes"
-                optionLabel="label"
-                optionValue="value"
-                size="small"
-                ariaLabel="Taille du texte"
-                [allowEmpty]="false"
-                [ngModel]="textSize()"
-                (ngModelChange)="setTextSize($event)"
-              />
+              @for (choice of textSizes; track choice.value) {
+                <button
+                  type="button"
+                  class="tool"
+                  [class.tool--apart]="$first && selectedRectangles().length"
+                  [class.tool--chosen]="textSize() === choice.value"
+                  [style.font-size.rem]="choice.sign"
+                  [attr.aria-label]="'Taille du texte : ' + choice.label"
+                  [attr.aria-pressed]="textSize() === choice.value"
+                  [pTooltip]="choice.label"
+                  tooltipPosition="right"
+                  (click)="setTextSize(choice.value)"
+                >
+                  A
+                </button>
+              }
             }
             @if (selectedTexts().length === 1) {
-              <p-button
-                icon="pi pi-pencil"
-                ariaLabel="Modifier le texte"
+              <button
+                type="button"
+                class="tool"
+                aria-label="Modifier le texte"
                 pTooltip="Modifier"
-                tooltipPosition="bottom"
-                size="small"
-                severity="secondary"
-                [text]="true"
-                [rounded]="true"
-                (onClick)="edit(selectedTexts()[0])"
-              />
+                tooltipPosition="right"
+                (click)="edit(selectedTexts()[0])"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
             }
           </div>
         }
@@ -228,7 +253,7 @@
             icon="pi pi-minus"
             ariaLabel="Dézoomer"
             pTooltip="Dézoomer"
-            tooltipPosition="top"
+            tooltipPosition="bottom"
             size="small"
             severity="secondary"
             [text]="true"
@@ -240,7 +265,7 @@
             icon="pi pi-plus"
             ariaLabel="Zoomer"
             pTooltip="Zoomer"
-            tooltipPosition="top"
+            tooltipPosition="bottom"
             size="small"
             severity="secondary"
             [text]="true"
@@ -255,8 +280,26 @@
             [disabled]="!items().length"
             (onClick)="showAll()"
           />
+          <p-button
+            [icon]="expanded() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
+            [ariaLabel]="expanded() ? 'Quitter le plein écran' : 'Plein écran'"
+            [pTooltip]="expanded() ? 'Quitter le plein écran (Échap)' : 'Plein écran'"
+            tooltipPosition="bottom"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            [rounded]="true"
+            (onClick)="expanded() ? collapse() : expand()"
+          />
         </div>
       </div>
     </ng-template>
   </app-load-state>
+
+  @if (canManage() && state.loaded()) {
+    <small class="text-color-secondary">
+      Collez une image (Ctrl+V) ou glissez des fichiers. Ce qui est posé sur un rectangle bouge avec
+      lui. Maj + glisser sélectionne plusieurs éléments.
+    </small>
+  }
 </div>

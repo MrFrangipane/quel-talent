@@ -5,6 +5,7 @@ import { LayoutService } from '../../core/layout.service';
 import { ProofImageComponent } from './proof-image.component';
 import { ProofOriginalButtonComponent } from './proof-original-button.component';
 import { ProofViewerComponent } from './proof-viewer.component';
+import { ZoomHintComponent } from './zoom-hint.component';
 import { DialogDirective } from '../directives/dialog.directive';
 
 /**
@@ -21,6 +22,7 @@ import { DialogDirective } from '../directives/dialog.directive';
     ProofImageComponent,
     ProofOriginalButtonComponent,
     ProofViewerComponent,
+    ZoomHintComponent,
   ],
   templateUrl: './proof-editor-frame.component.html',
   styles: `

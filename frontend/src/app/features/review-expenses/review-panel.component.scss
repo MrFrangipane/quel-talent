@@ -53,25 +53,3 @@
     padding-right: 0.25rem;
   }
 }
-
-// Zoom hint under the proof: a single line, the touch wording on touch screens.
-.zoom-hint {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zoom-hint--touch {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  .zoom-hint--mouse {
-    display: none;
-  }
-
-  .zoom-hint--touch {
-    display: inline;
-  }
-}

@@ -48,11 +48,7 @@
         "
       />
       <div class="flex align-items-center justify-content-between gap-2 mt-1">
-        <!-- One line, worded for the device: touch or mouse. -->
-        <small class="zoom-hint text-color-secondary">
-          <span class="zoom-hint--mouse">Molette pour zoomer, glisser pour déplacer</span>
-          <span class="zoom-hint--touch">Pincer pour zoomer</span>
-        </small>
+        <app-zoom-hint />
         <app-proof-original-button [proofId]="proof.id" />
       </div>
     </div>

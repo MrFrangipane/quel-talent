@@ -21,6 +21,12 @@ html {
   padding-right: 0 !important;
 }
 
+// Something covers the whole page, which neither scrolls nor keeps room for its scrollbar.
+html.app-page-covered {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
 // Phones: messages are wider than the screen by default.
 .p-toast {
   max-width: calc(100vw - 1.5rem);

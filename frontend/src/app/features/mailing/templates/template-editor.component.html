@@ -4,6 +4,7 @@
       <p-button
         [label]="back().label"
         icon="pi pi-arrow-left"
+        size="small"
         severity="secondary"
         [text]="true"
         [routerLink]="back().link"
@@ -17,6 +18,7 @@
           <p-button
             label="Dupliquer"
             icon="pi pi-clone"
+            size="small"
             severity="secondary"
             [outlined]="true"
             routerLink="/mailing/templates/new"
@@ -28,6 +30,7 @@
             label="Créer un envoi"
             styleClass="white-space-nowrap"
             icon="pi pi-send"
+            size="small"
             severity="secondary"
             [outlined]="true"
             [disabled]="dirty() || saving()"
@@ -36,6 +39,7 @@
         }
         <p-button
           label="Enregistrer"
+          size="small"
           [loading]="saving()"
           [disabled]="!canSave()"
           (onClick)="save()"

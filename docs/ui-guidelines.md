@@ -88,6 +88,15 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 - It also needs a `pTooltip` with the short version, « Modifier », and `tooltipPosition="top"`. Not the browser's
   `title`, which is only for the full text of something cut short, and for drag handles.
 
+## Hints and toolbars
+
+- What a page or a tab is for: at the top, beside its buttons, `text-color-secondary text-sm`.
+- How to use something (gestures, keys, syntax): under it, in a `<small class="text-color-secondary">`. The hint of a
+  field too. `<app-zoom-hint>` under a proof that can be zoomed.
+- The buttons at the top of a page, a tab or a card are `size="small"`, to leave the room to the content. Those that end
+  a form or a dialog keep the normal size.
+- An error in a form is `text-red-600`, a warning `text-orange-600`.
+
 ## Emojis
 
 - The app's own symbols are icons; what users name has an emoji: events, pôles, types, volunteers. Proof states are

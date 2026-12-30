@@ -9,6 +9,7 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { ProofEditorComponent } from '../../shared/components/proof-editor.component';
 import { ProofOriginalButtonComponent } from '../../shared/components/proof-original-button.component';
 import { ProofViewerComponent } from '../../shared/components/proof-viewer.component';
+import { ZoomHintComponent } from '../../shared/components/zoom-hint.component';
 import { Decision, ReviewDecisionComponent } from './review-decision.component';
 import { ReviewQueue } from './review-queue';
 
@@ -23,6 +24,7 @@ import { ReviewQueue } from './review-queue';
     ProofOriginalButtonComponent,
     ProofViewerComponent,
     ReviewDecisionComponent,
+    ZoomHintComponent,
   ],
   templateUrl: './review-panel.component.html',
   styleUrl: './review-panel.component.scss',

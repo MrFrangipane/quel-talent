@@ -58,9 +58,7 @@
       height="calc(100dvh - 10rem)"
     />
     <div class="flex align-items-center justify-content-between gap-2 mt-2">
-      <small class="text-color-secondary">
-        Molette ou pincement pour zoomer, glisser pour déplacer
-      </small>
+      <app-zoom-hint />
       <app-proof-original-button [proofId]="proofId()" [kind]="kind()" />
     </div>
   }

@@ -1,3 +1,5 @@
+import { A11yModule } from '@angular/cdk/a11y';
+import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -12,9 +14,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { TooltipModule } from 'primeng/tooltip';
 import { catchError, concatMap, EMPTY, finalize, mergeMap, Observable, Subject, tap } from 'rxjs';
 
@@ -37,6 +37,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { LayoutService } from '../../core/layout.service';
 import { Messages } from '../../core/messages.service';
+import { BackEntry } from '../../core/utils/back-entry';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { PanZoomDirective, Point } from '../../shared/directives/pan-zoom.directive';
@@ -153,23 +154,18 @@ function around(center: Point, size: { width: number; height: number }): Frame {
 }
 
 /** The moodboard of an edition: images, rectangles and texts on a canvas without limits. Every member looks at
- * it; organizers and the communication role change it, but not on a phone. Each change is saved at once. */
+ * it; organizers and the communication role change it, but not on a phone. Each change is saved at once.
+ * It can cover the whole page: the same component, so nothing being done is lost. */
 @Component({
   selector: 'app-moodboard-widget',
-  imports: [
-    FormsModule,
-    PanZoomDirective,
-    ButtonModule,
-    SelectButtonModule,
-    TooltipModule,
-    LoadStateComponent,
-  ],
+  imports: [A11yModule, PanZoomDirective, ButtonModule, TooltipModule, LoadStateComponent],
   templateUrl: './moodboard-widget.component.html',
   styleUrl: './moodboard-widget.component.scss',
   host: {
     '(document:paste)': 'paste($event)',
     '(document:keydown.control.z)': 'onUndoKey($event)',
     '(document:keydown.meta.z)': 'onUndoKey($event)',
+    '(document:keydown.escape)': 'onEscape($event)',
   },
 })
 export class MoodboardWidgetComponent {
@@ -222,6 +218,12 @@ export class MoodboardWidgetComponent {
     return !this.items().some(({ id, key }) => id === null && last.keys.includes(key));
   });
   readonly dropping = signal(false);
+  /** Over the whole page. */
+  readonly expanded = signal(false);
+  private readonly backEntry = new BackEntry(() => {
+    this.backEntry.forget();
+    this.expanded.set(false);
+  });
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
@@ -238,6 +240,13 @@ export class MoodboardWidgetComponent {
   private added = 0;
 
   constructor() {
+    const page = inject(DOCUMENT).documentElement;
+    effect((onCleanup) => {
+      if (!this.expanded()) return;
+      page.classList.add('app-page-covered');
+      onCleanup(() => page.classList.remove('app-page-covered')); // also when the page is left
+    });
+    this.destroyRef.onDestroy(() => this.backEntry.forget());
     effect(() => {
       this.editionId();
       untracked(() => {
@@ -246,6 +255,7 @@ export class MoodboardWidgetComponent {
         this.editing.set(null);
         this.pointer = null;
         this.fitted = false;
+        this.collapse();
         this.dragged.set(new Set());
         this.box.set(null);
         this.state.reset();
@@ -296,6 +306,22 @@ export class MoodboardWidgetComponent {
 
   showAll(animated = true): void {
     if (this.items().length) this.panZoom()?.fit(bounds(this.items()), { animated });
+  }
+
+  expand(): void {
+    this.expanded.set(true);
+    if (this.phone()) this.backEntry.add();
+  }
+
+  collapse(): void {
+    this.expanded.set(false);
+    this.backEntry.remove();
+  }
+
+  /** A text being written keeps this key for itself. */
+  onEscape(event: Event): void {
+    if (!this.expanded() || isElsewhere(event) || this.panZoom()?.isHeld()) return;
+    this.collapse();
   }
 
   onPointer(event: PointerEvent): void {

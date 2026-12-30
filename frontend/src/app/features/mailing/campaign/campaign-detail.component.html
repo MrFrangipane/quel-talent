@@ -4,6 +4,7 @@
       <p-button
         label="Envois"
         icon="pi pi-arrow-left"
+        size="small"
         severity="secondary"
         [text]="true"
         routerLink="/event-dashboard"
@@ -16,6 +17,7 @@
             <p-button
               label="Envoyer aux nouveaux"
               icon="pi pi-user-plus"
+              size="small"
               severity="secondary"
               [disabled]="!campaign.template_id"
               [pTooltip]="followUpTooltip()"
@@ -28,6 +30,7 @@
             <p-button
               label="Relancer les échecs"
               icon="pi pi-refresh"
+              size="small"
               severity="secondary"
               [loading]="busy()"
               (onClick)="retry()"
@@ -37,6 +40,7 @@
             <p-button
               label="Annuler l'envoi"
               icon="pi pi-times"
+              size="small"
               severity="danger"
               [outlined]="true"
               [loading]="busy()"
@@ -93,7 +97,7 @@
                 </span>
               }
               @if (campaign.counts.failed) {
-                <span class="text-red-500">{{ plural(campaign.counts.failed, 'échec') }}</span>
+                <span class="text-red-600">{{ plural(campaign.counts.failed, 'échec') }}</span>
               }
               @if (campaign.counts.cancelled) {
                 <span class="text-orange-500">{{
@@ -148,7 +152,7 @@
                 </td>
                 <td class="text-color-secondary">
                   @if (delivery.error) {
-                    <span class="text-red-500 white-space-pre-wrap">{{ delivery.error }}</span>
+                    <span class="text-red-600 white-space-pre-wrap">{{ delivery.error }}</span>
                   } @else if (delivery.sent_at) {
                     {{ sentAt(delivery) | date: 'dd/MM/yyyy à HH:mm' }}
                   }

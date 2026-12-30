@@ -23,7 +23,7 @@
             @for (line of result.rejected; track line.line) {
               <li>
                 Ligne {{ line.line }} : <code>{{ line.text }}</code> —
-                <span class="text-red-500">{{ line.reason }}</span>
+                <span class="text-red-600">{{ line.reason }}</span>
               </li>
             }
           </ul>

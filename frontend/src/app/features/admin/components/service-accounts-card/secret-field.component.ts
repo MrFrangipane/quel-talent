@@ -18,7 +18,7 @@ import { SecretState } from '../../../../core/api/api-client';
       @if (value() === null && saved()) {
         <div class="flex flex-wrap align-items-center gap-2">
           @if (state() === SecretState.Unreadable) {
-            <span class="text-red-500">
+            <span class="text-red-600">
               <i class="pi pi-exclamation-triangle mr-1"></i>Ne peut plus être lu : saisissez-le à
               nouveau
             </span>
