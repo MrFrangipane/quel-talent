@@ -5,7 +5,7 @@ import { ContactFilter } from './contacts/contacts-model';
 
 /** Who to email, as chosen in the invite list: what it shows, or the people ticked in it. */
 export interface MailSelection {
-  occurrenceId: number;
+  editionId: number;
   filter: RecipientFilterDto;
   /** In a few words, for the new-campaign page ("Liste d'attente · Vague 2", "3 personnes choisies"). */
   description: string;
@@ -38,15 +38,15 @@ export class MailSelectionStore {
   }
 
   /** For the new-campaign page: the selection for this edition, if any. */
-  open(occurrenceId: number): MailSelection | null {
-    if (this.selection?.occurrenceId !== occurrenceId) return null;
+  open(editionId: number): MailSelection | null {
+    if (this.selection?.editionId !== editionId) return null;
     this.returning = true;
     return this.selection;
   }
 
   /** For the invite list: how it was left. Once per visit to the new-campaign page. */
-  takeListState(occurrenceId: number): InviteListState | null {
-    if (!this.returning || this.selection?.occurrenceId !== occurrenceId) return null;
+  takeListState(editionId: number): InviteListState | null {
+    if (!this.returning || this.selection?.editionId !== editionId) return null;
     this.returning = false;
     return this.listState;
   }

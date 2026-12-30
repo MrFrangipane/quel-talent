@@ -113,7 +113,7 @@ class Survey:
     slug: str
     title: str
     definition: SurveyDefinition
-    occurrence_id: int
+    edition_id: int
     answers_locked: bool = False
     is_deleted: bool = False
     id: int | None = None

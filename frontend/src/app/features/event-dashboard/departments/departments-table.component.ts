@@ -37,7 +37,7 @@ export class DepartmentsTableComponent {
 
   readonly rows = input.required<DepartmentRow[]>();
   readonly loading = input(false);
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   /** Department whose allocation is being saved. */
   readonly savingId = input<number | null>(null);
 
@@ -59,7 +59,7 @@ export class DepartmentsTableComponent {
 
   constructor() {
     effect(() => {
-      this.occurrenceId();
+      this.editionId();
       this.order.release();
       this.editingId.set(null);
     });

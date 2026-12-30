@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ConsumptionBarComponent } from './consumption-bar.component';
 import { DepartmentRow, departmentTotals } from './department-rows';
 
-/** Headline figures of an occurrence: pôle budgets, general income and the event's result. */
+/** Headline figures of an edition: pôle budgets, general income and the event's result. */
 @Component({
   selector: 'app-departments-summary',
   imports: [CurrencyPipe, PercentPipe, ButtonModule, TooltipModule, ConsumptionBarComponent],
@@ -29,7 +29,7 @@ export class DepartmentsSummaryComponent {
   readonly hasDepartmentIncome = computed(() => this.rows().some((row) => row.earned !== 0));
   readonly overBudgetCount = computed(() => this.rows().filter((row) => row.remaining < 0).length);
 
-  /** All income of the occurrence: general + the pôles' own. */
+  /** All income of the edition: general + the pôles' own. */
   readonly income = computed(() => this.generalEarned() + this.totals().earned);
 
   /** Event result: all income minus all spending. */

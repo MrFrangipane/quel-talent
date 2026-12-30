@@ -36,7 +36,7 @@ export class InviteeImportDialogComponent {
   private readonly messageService = inject(MessageService);
 
   readonly visible = model(false);
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   readonly groups = input<string[]>([]);
   /** After an import that added or found people: the page reloads its list. */
   readonly imported = output<void>();
@@ -60,7 +60,7 @@ export class InviteeImportDialogComponent {
   save(): void {
     this.saving.set(true);
     const body = new InviteeImportRequest({ text: this.text(), group: this.group().trim() });
-    this.client.import_invitees(this.occurrenceId(), body).subscribe({
+    this.client.import_invitees(this.editionId(), body).subscribe({
       next: (result) => {
         this.saving.set(false);
         this.result.set(result);

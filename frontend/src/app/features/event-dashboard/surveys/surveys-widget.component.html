@@ -73,14 +73,14 @@
   } @empty {
     @if (!loading()) {
       <p class="m-0 text-sm text-color-secondary">
-        Pas de questionnaire disponible pour cette occurrence.
+        Pas de questionnaire disponible pour cette édition.
       </p>
     }
   }
 </section>
 
 <app-survey-editor-dialog
-  [occurrenceId]="occurrence().id"
+  [editionId]="edition().id"
   [survey]="editedSurvey()"
   [(visible)]="editorVisible"
   (saved)="load()"

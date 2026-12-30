@@ -1,12 +1,10 @@
 <p-fieldset
-  [legend]="
-    'Places vendues ' + (sales()?.tickets_sold ?? 0) + ' / ' + occurrence().attendance_limit
-  "
+  [legend]="'Places vendues ' + (sales()?.tickets_sold ?? 0) + ' / ' + edition().attendance_limit"
 >
   @if (loading()) {
     <div class="flex justify-content-center"><p-progress-spinner /></div>
   } @else if (sales(); as sales) {
-    @if (!occurrence().helloasso_slugs.length) {
+    @if (!edition().helloasso_slugs.length) {
       <p class="font-italic">Aucun évènement HelloAsso associé (onglet HelloAsso).</p>
     }
     <p class="my-1">Total {{ sales.total_amount | currency: 'EUR' }}</p>

@@ -3,7 +3,7 @@ import { ChartData, ChartOptions } from 'chart.js';
 import { cssColor, formatEuro } from '../../shared/charts';
 import { dayMs, formatSignedEuro, zeroGrid } from './chart-format';
 
-// Cumulative balance over a season: one step per occurrence, the previous season dashed behind.
+// Cumulative balance over a season: one step per edition, the previous season dashed behind.
 
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' });
 const dayLong = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -39,7 +39,7 @@ export interface TimeSeries {
   start: string;
 }
 
-/** Running total from the season start; occurrences on one day add up in a single step. */
+/** Running total from the season start; editions on one day add up in a single step. */
 function cumulate(series: TimeSeries, shiftMs: number): TimePoint[] {
   const rows = [...series.rows].sort((a, b) => a.date.localeCompare(b.date));
   const points: TimePoint[] = [

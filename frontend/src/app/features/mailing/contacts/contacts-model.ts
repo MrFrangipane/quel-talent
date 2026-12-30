@@ -199,12 +199,12 @@ function matchesTicketCriteria(contact: MailContactResponse, filter: ContactFilt
  * people shown are sent to by name.
  */
 export function toContactsRecipientFilter(
-  occurrenceId: number,
+  editionId: number,
   filter: ContactFilter,
 ): RecipientFilterDto | null {
   if (filter.search.trim() || filter.status === 'unsubscribed') return null;
   return new RecipientFilterDto({
-    occurrence_id: occurrenceId,
+    edition_id: editionId,
     audience: AudienceKind.Everyone,
     states: filter.status ? statesOf(filter.status) : [],
     groups: filter.groups,

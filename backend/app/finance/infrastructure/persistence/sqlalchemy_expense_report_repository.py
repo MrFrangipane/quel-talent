@@ -13,11 +13,11 @@ class SqlAlchemyExpenseReportRepository(ExpenseReportRepository):
         self._session = session
 
     async def find_all_expense_reports(
-        self, occurrence_id: int | None = None, user_id: uuid.UUID | None = None
+        self, edition_id: int | None = None, user_id: uuid.UUID | None = None
     ) -> list[ExpenseReport]:
         query = select(ExpenseReportORM)
-        if occurrence_id is not None:
-            query = query.where(ExpenseReportORM.occurrence_id == occurrence_id)
+        if edition_id is not None:
+            query = query.where(ExpenseReportORM.edition_id == edition_id)
         if user_id is not None:
             query = query.where(ExpenseReportORM.user_id == user_id)
         result = await self._session.execute(query.order_by(ExpenseReportORM.id.desc()))
@@ -33,7 +33,7 @@ class SqlAlchemyExpenseReportRepository(ExpenseReportRepository):
             orm = ExpenseReportORM()
             self._session.add(orm)
         orm.user_id = report.user_id
-        orm.occurrence_id = report.occurrence_id
+        orm.edition_id = report.edition_id
         orm.created_at = report.created_at
         orm.total_amount = report.total_amount
         orm.pdf_filename = report.pdf_filename
@@ -46,7 +46,7 @@ class SqlAlchemyExpenseReportRepository(ExpenseReportRepository):
         return ExpenseReport(
             id=orm.id,
             user_id=orm.user_id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             created_at=orm.created_at,
             total_amount=orm.total_amount,
             pdf_filename=orm.pdf_filename,

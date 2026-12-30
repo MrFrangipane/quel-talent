@@ -12,12 +12,8 @@ class GetExpenseReportsQuery:
     def __init__(self, repo: ExpenseReportRepository):
         self._repo = repo
 
-    async def execute(
-        self, occurrence_id: int | None, user_id: uuid.UUID | None
-    ) -> list[ExpenseReportResponse]:
-        return [
-            to_report_response(r) for r in await self._repo.find_all_expense_reports(occurrence_id, user_id)
-        ]
+    async def execute(self, edition_id: int | None, user_id: uuid.UUID | None) -> list[ExpenseReportResponse]:
+        return [to_report_response(r) for r in await self._repo.find_all_expense_reports(edition_id, user_id)]
 
 
 @dataclass(frozen=True)

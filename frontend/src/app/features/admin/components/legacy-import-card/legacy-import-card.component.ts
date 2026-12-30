@@ -10,7 +10,7 @@ import { ProgressBarModule } from 'primeng/progressbar';
 
 import { environment } from '../../../../../environments/environment';
 import { ILegacyImportResponse } from '../../../../core/api/api-client';
-import { CurrentOccurrenceStore } from '../../../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../../../core/current-edition.store';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
 import { LegacyImportReportComponent } from './legacy-import-report.component';
 
@@ -43,7 +43,7 @@ type Step = 'idle' | 'uploading' | 'processing' | 'done';
 export class LegacyImportCardComponent {
   private readonly http = inject(HttpClient);
   private readonly store = inject(ReferenceDataStore);
-  private readonly currentOccurrence = inject(CurrentOccurrenceStore);
+  private readonly currentEdition = inject(CurrentEditionStore);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
 
@@ -120,8 +120,8 @@ export class LegacyImportCardComponent {
     this.result.set(report);
     this.file.set(null);
     this.fileUpload()?.clear();
-    // Legacy ids are kept: the stored selection would now point to another (or no) occurrence.
-    this.currentOccurrence.clear();
+    // Legacy ids are kept: the stored selection would now point to another (or no) edition.
+    this.currentEdition.clear();
     this.store.refresh().subscribe();
     this.imported.emit();
     this.messageService.add({ severity: 'success', summary: 'Sauvegarde importée', life: 4000 });

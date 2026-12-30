@@ -6,7 +6,7 @@ from app.ticketing.application.attendee_loader import count_team_members
 from app.ticketing.application.dto.ticketing_dto import TeamRequest, TeamResponse, to_team_response
 from app.ticketing.domain.models.attendee import Team
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository, TeamRepository
-from app.ticketing.domain.services.occurrence_directory import OccurrenceDirectory
+from app.ticketing.domain.services.edition_directory import EditionDirectory
 
 
 class _TeamContent:
@@ -14,7 +14,7 @@ class _TeamContent:
         self._contents = contents
 
     async def apply(self, team: Team, body: TeamRequest) -> Team:
-        fields = await self._contents.get_fields(team.occurrence_id)
+        fields = await self._contents.get_fields(team.edition_id)
         team.name = body.name.strip()
         team.color = body.color
         team.secondary_color = body.secondary_color
@@ -34,11 +34,11 @@ class CreateTeamCommand:
         self._repo = repo
         self._content = _TeamContent(contents)
 
-    async def execute(self, occurrence_id: int, body: TeamRequest) -> TeamResponse:
-        if await self._repo.find_team_by_name(occurrence_id, body.name.strip()):
+    async def execute(self, edition_id: int, body: TeamRequest) -> TeamResponse:
+        if await self._repo.find_team_by_name(edition_id, body.name.strip()):
             raise AlreadyExists("Une équipe porte déjà ce nom")
         team = await self._repo.save_team(
-            await self._content.apply(Team(occurrence_id, body.name, body.color), body)
+            await self._content.apply(Team(edition_id, body.name, body.color), body)
         )
         return to_team_response(team, 0)
 
@@ -46,7 +46,7 @@ class CreateTeamCommand:
 class UpdateTeamCommand:
     def __init__(
         self,
-        directory: OccurrenceDirectory,
+        directory: EditionDirectory,
         catalog: TicketingCatalog,
         repo: TeamRepository,
         assignment_repo: AttendeeAssignmentRepository,
@@ -62,14 +62,14 @@ class UpdateTeamCommand:
         team = await self._repo.find_team_by_id(team_id)
         if team is None:
             return None
-        occurrence = await self._directory.find_occurrence(team.occurrence_id)
-        if occurrence is None:
+        edition = await self._directory.find_edition(team.edition_id)
+        if edition is None:
             return None
-        homonym = await self._repo.find_team_by_name(team.occurrence_id, body.name.strip())
+        homonym = await self._repo.find_team_by_name(team.edition_id, body.name.strip())
         if homonym and homonym.id != team_id:
             raise AlreadyExists("Une équipe porte déjà ce nom")
         saved = await self._repo.save_team(await self._content.apply(team, body))
-        counts = await count_team_members(occurrence, self._catalog, self._assignment_repo)
+        counts = await count_team_members(edition, self._catalog, self._assignment_repo)
         return to_team_response(saved, counts[team_id])
 
 

@@ -8,7 +8,7 @@ class ExpenseProofRepository(ABC):
     @abstractmethod
     async def find_all_expense_proofs(
         self,
-        occurrence_id: int | None = None,
+        edition_id: int | None = None,
         user_id: uuid.UUID | None = None,
         include_internal: bool = True,
     ) -> list[ExpenseProof]:
@@ -25,8 +25,8 @@ class ExpenseProofRepository(ABC):
 
 class IncomeProofRepository(ABC):
     @abstractmethod
-    async def find_all_income_proofs(self, occurrence_id: int | None = None) -> list[IncomeProof]:
-        """Income proofs (of one occurrence), most recent date first."""
+    async def find_all_income_proofs(self, edition_id: int | None = None) -> list[IncomeProof]:
+        """Income proofs (of one edition), most recent date first."""
 
     @abstractmethod
     async def find_income_proof_by_id(self, proof_id: int) -> IncomeProof | None:

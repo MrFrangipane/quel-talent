@@ -20,7 +20,7 @@ class StaffFilter(StrEnum):
 
 @dataclass(frozen=True)
 class RecipientFilter:
-    """Which contacts of the occurrence receive a campaign:
+    """Which contacts of the edition receive a campaign:
     - audience: ticket holders (the default, and the meaning of filters stored before invite lists),
       invitees without a ticket, every invitee, or everyone;
     - groups: invitees of one of these groups (empty keeps everyone);
@@ -34,7 +34,7 @@ class RecipientFilter:
       status filter); empty keeps everyone.
     Team, staff and option criteria, when set, keep only ticket holders."""
 
-    occurrence_id: int
+    edition_id: int
     team_ids: frozenset[int] = field(default_factory=frozenset)
     include_no_team: bool = False
     staff: StaffFilter = StaffFilter.ALL

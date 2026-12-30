@@ -5,12 +5,12 @@ from app.media.domain.models.media_file import MediaFile
 
 class MediaRepository(ABC):
     @abstractmethod
-    async def get_files(self, occurrence_id: int) -> list[MediaFile]:
-        """Files of an occurrence, the latest first."""
+    async def get_files(self, edition_id: int) -> list[MediaFile]:
+        """Files of an edition, the latest first."""
 
     @abstractmethod
     async def get_all_files(self) -> list[MediaFile]:
-        """Files of every occurrence."""
+        """Files of every edition."""
 
     @abstractmethod
     async def find_file_by_id(self, file_id: int) -> MediaFile | None:

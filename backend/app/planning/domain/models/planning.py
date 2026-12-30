@@ -35,7 +35,7 @@ class Mission:
 
     `day` is the day it is planned under, not always the one of the clock: see `starts_at`."""
 
-    occurrence_id: int
+    edition_id: int
     title: str
     department_id: int | None = None
     day: datetime.date | None = None

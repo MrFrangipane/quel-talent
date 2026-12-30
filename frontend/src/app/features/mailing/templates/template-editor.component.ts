@@ -34,7 +34,7 @@ import {
   Permission,
 } from '../../../core/api/api-client';
 import { AuthService } from '../../../core/auth/auth.service';
-import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../../core/current-edition.store';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
@@ -100,7 +100,7 @@ interface Draft {
 export class TemplateEditorComponent implements HasUnsavedChanges {
   private readonly client = inject(MailTemplatesClient);
   private readonly authService = inject(AuthService);
-  private readonly current = inject(CurrentOccurrenceStore);
+  private readonly current = inject(CurrentEditionStore);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
@@ -131,7 +131,7 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
   );
 
   /** Its files are offered; the template itself belongs to no edition. */
-  readonly occurrence = this.current.occurrence;
+  readonly edition = this.current.edition;
   readonly libraryVisible = signal(false);
   readonly starters = STARTER_TEMPLATES;
   readonly blocks = MJML_BLOCKS;
@@ -183,12 +183,12 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
   );
 
   private readonly previewRequest = computed(() => {
-    const occurrence = this.current.occurrence();
-    if (!occurrence) return null;
+    const edition = this.current.edition();
+    if (!edition) return null;
     return new MailPreviewRequest({
       subject: this.subject(),
       body_mjml: this.body(),
-      occurrence_id: occurrence.id,
+      edition_id: edition.id,
       contact_key: this.contactKey() ?? undefined,
     });
   });
@@ -304,7 +304,7 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
   startSend(): void {
     this.router.navigate(['/event-dashboard'], {
       queryParams: {
-        occurrence_id: this.occurrence()?.id,
+        edition_id: this.edition()?.id,
         dashboard_widget: 'people',
         template: this.id(),
       },

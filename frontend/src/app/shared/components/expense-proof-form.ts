@@ -6,7 +6,7 @@ import { fromApiDate, toApiDate } from '../../core/utils/dates';
 /** What is typed in the expense editor, compared with the saved proof. */
 export class ExpenseProofForm {
   readonly eventId = signal<number | null>(null);
-  readonly occurrenceId = signal<number | null>(null);
+  readonly editionId = signal<number | null>(null);
   readonly departmentId = signal<number | null>(null);
   readonly expenseTypeId = signal<number | null>(null);
   readonly amount = signal<number | null>(0);
@@ -16,7 +16,7 @@ export class ExpenseProofForm {
 
   readonly valid = computed(
     () =>
-      !!this.occurrenceId() &&
+      !!this.editionId() &&
       !!this.departmentId() &&
       !!this.expenseTypeId() &&
       !!this.description().trim() &&
@@ -27,7 +27,7 @@ export class ExpenseProofForm {
     const date = this.date();
     return (
       this.eventId() !== proof.event_id ||
-      this.occurrenceId() !== proof.occurrence_id ||
+      this.editionId() !== proof.edition_id ||
       this.departmentId() !== proof.department_id ||
       this.expenseTypeId() !== proof.expense_type_id ||
       (this.amount() ?? 0) !== proof.amount ||
@@ -40,7 +40,7 @@ export class ExpenseProofForm {
   /** Back to the saved values. */
   reset(proof: ExpenseProofResponse): void {
     this.eventId.set(proof.event_id);
-    this.occurrenceId.set(proof.occurrence_id);
+    this.editionId.set(proof.edition_id);
     this.departmentId.set(proof.department_id);
     this.expenseTypeId.set(proof.expense_type_id);
     this.amount.set(proof.amount);
@@ -52,7 +52,7 @@ export class ExpenseProofForm {
   toRequest(): UpdateExpenseProofRequest {
     return new UpdateExpenseProofRequest({
       event_id: this.eventId()!,
-      occurrence_id: this.occurrenceId()!,
+      edition_id: this.editionId()!,
       department_id: this.departmentId()!,
       expense_type_id: this.expenseTypeId()!,
       amount: this.amount() ?? 0,

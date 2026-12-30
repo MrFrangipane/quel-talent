@@ -46,7 +46,7 @@ import {
   MailContactsResponse,
   MailTemplatesClient,
   MailTemplateSummaryResponse,
-  OccurrenceResponse,
+  EditionResponse,
   StaffFilter,
   TeamResponse,
   TeamsClient,
@@ -236,8 +236,8 @@ export class PeopleWidgetComponent {
       this.authService.can(Permission.Manage_mailing),
   );
   readonly phone = this.layout.isMobile;
-  readonly occurrence = input.required<OccurrenceResponse>();
-  private readonly occurrenceId = computed(() => this.occurrence().id);
+  readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
   /** The template emails are written with, kept in the page's address; none: chosen afterwards. */
   readonly templateId = input<number | null>(null);
   readonly templateIdChange = output<number | null>();
@@ -364,7 +364,7 @@ export class PeopleWidgetComponent {
   });
   /** Teams are created and described in Contenu. */
   readonly contentParams = computed(() => ({
-    occurrence_id: this.occurrenceId(),
+    edition_id: this.editionId(),
     dashboard_widget: 'content',
   }));
   /** Every ticket is one row: an invitee's, or its holder's. */
@@ -459,7 +459,7 @@ export class PeopleWidgetComponent {
   );
   /** Tickets against the edition's limit (information only: HelloAsso sells the tickets). */
   readonly capacity = computed(() => {
-    const limit = this.occurrence().attendance_limit;
+    const limit = this.edition().attendance_limit;
     if (!limit || !this.data()) return null;
     const tickets = this.ticketCount();
     const left = limit - tickets;
@@ -525,7 +525,7 @@ export class PeopleWidgetComponent {
     }
     // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
-      const occurrence = this.occurrenceId();
+      const edition = this.editionId();
       untracked(() => {
         this.data.set(null);
         this.invitees.set(null);
@@ -533,7 +533,7 @@ export class PeopleWidgetComponent {
         this.messageService.clear(FILL_TOAST);
         this.openKey.set(null);
         // Back from writing an email: the list is as it was left.
-        const left = this.selectionStore.takeListState(occurrence);
+        const left = this.selectionStore.takeListState(edition);
         const filter = left?.filter ?? {
           ...EMPTY_CONTACT_FILTER,
           status: this.status(),
@@ -547,7 +547,7 @@ export class PeopleWidgetComponent {
         this.staffFilter.set(filter.staff);
         this.optionFilter.set(filter.options);
         this.selected.set(left?.selected ?? this.emptySelection);
-        if (occurrence) this.load();
+        if (edition) this.load();
       });
     });
   }
@@ -650,7 +650,7 @@ export class PeopleWidgetComponent {
     summary: string | null,
     then?: () => void,
   ): void {
-    this.assignments.update(this.occurrenceId(), attendeeIds, change, summary, {
+    this.assignments.update(this.editionId(), attendeeIds, change, summary, {
       saved: (attendees) => {
         this.showAssignments(attendees);
         then?.();
@@ -682,7 +682,7 @@ export class PeopleWidgetComponent {
         .map((contact) => contact.attendee_id!),
     );
     this.messageService.clear(FILL_TOAST);
-    this.assignments.assignRandomly(this.occurrenceId(), false, null, {
+    this.assignments.assignRandomly(this.editionId(), false, null, {
       saved: (attendees) => {
         this.showAssignments(attendees);
         const placed = new Map(
@@ -730,7 +730,7 @@ export class PeopleWidgetComponent {
 
   private reshuffle(): void {
     this.messageService.clear(FILL_TOAST);
-    this.assignments.assignRandomly(this.occurrenceId(), true, 'Équipes remélangées', {
+    this.assignments.assignRandomly(this.editionId(), true, 'Équipes remélangées', {
       saved: (attendees) => this.showAssignments(attendees),
       failed: () => this.load(),
     });
@@ -748,8 +748,8 @@ export class PeopleWidgetComponent {
   }
 
   private downloadCsv(): void {
-    this.attendeesClient.export_attendees_csv(this.occurrenceId()).subscribe({
-      next: (file) => downloadFile(file, `participants-${this.occurrence().name}.csv`),
+    this.attendeesClient.export_attendees_csv(this.editionId()).subscribe({
+      next: (file) => downloadFile(file, `participants-${this.edition().name}.csv`),
       error: (error) => this.error(error),
     });
   }
@@ -781,7 +781,7 @@ export class PeopleWidgetComponent {
       accept: () =>
         this.run(
           this.inviteesClient.delete_invitees(
-            this.occurrenceId(),
+            this.editionId(),
             new InviteeIdsRequest({ invitee_ids: inviteeIds }),
           ),
           ({ deleted }) => ({
@@ -957,7 +957,7 @@ export class PeopleWidgetComponent {
     if (request.kind === 'change') {
       this.run(
         this.inviteesClient.set_group(
-          this.occurrenceId(),
+          this.editionId(),
           new InviteesGroupRequest({ invitee_ids: request.inviteeIds, group }),
         ),
         changedMessage,
@@ -966,7 +966,7 @@ export class PeopleWidgetComponent {
     }
     this.run(
       this.inviteesClient.invite_holders(
-        this.occurrenceId(),
+        this.editionId(),
         new InviteHoldersRequest({ attendee_ids: request.attendeeIds, group }),
       ),
       ({ added, skipped }) => ({
@@ -1012,20 +1012,20 @@ export class PeopleWidgetComponent {
     action: 'join' | 'leave' | 'offered' | 'decline' | 'undecline',
     inviteeIds: number[],
   ): void {
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     const ids = new InviteeIdsRequest({ invitee_ids: inviteeIds });
     const requests: Record<typeof action, () => Observable<InviteesChangedResponse>> = {
-      join: () => this.inviteesClient.join_waitlist(occurrenceId, ids),
-      leave: () => this.inviteesClient.leave_waitlist(occurrenceId, ids),
-      offered: () => this.inviteesClient.mark_offered(occurrenceId, ids),
+      join: () => this.inviteesClient.join_waitlist(editionId, ids),
+      leave: () => this.inviteesClient.leave_waitlist(editionId, ids),
+      offered: () => this.inviteesClient.mark_offered(editionId, ids),
       decline: () =>
         this.inviteesClient.set_declined(
-          occurrenceId,
+          editionId,
           new InviteesDeclinedRequest({ invitee_ids: inviteeIds, declined: true }),
         ),
       undecline: () =>
         this.inviteesClient.set_declined(
-          occurrenceId,
+          editionId,
           new InviteesDeclinedRequest({ invitee_ids: inviteeIds, declined: false }),
         ),
     };
@@ -1065,8 +1065,8 @@ export class PeopleWidgetComponent {
   emailTo({ contacts, offerable }: ActionTargets): void {
     const keys = contacts.map((contact) => contact.contact_key);
     this.writeTo({
-      occurrenceId: this.occurrenceId(),
-      filter: toSelectionFilter(this.occurrenceId(), keys),
+      editionId: this.editionId(),
+      filter: toSelectionFilter(this.editionId(), keys),
       description: plural(keys.length, 'personne choisie', 'personnes choisies'),
       offerableInviteeIds: offerable,
     });
@@ -1078,13 +1078,13 @@ export class PeopleWidgetComponent {
    * so the people found are sent to by name.
    */
   emailShown(): void {
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     const shown = this.writable();
     if (!shown.length) return;
     const filter =
-      toContactsRecipientFilter(occurrenceId, this.contactFilter()) ??
+      toContactsRecipientFilter(editionId, this.contactFilter()) ??
       toSelectionFilter(
-        occurrenceId,
+        editionId,
         shown.map((contact) => contact.contact_key),
       );
     // Offering places is for the waiting list; elsewhere nobody is marked by surprise.
@@ -1093,7 +1093,7 @@ export class PeopleWidgetComponent {
         ? shown.filter((c) => c.invitee_id != null && !c.has_ticket).map((c) => c.invitee_id!)
         : [];
     this.writeTo({
-      occurrenceId,
+      editionId,
       filter,
       description: describeAudience(filter, this.teamNames()),
       offerableInviteeIds: offerable,
@@ -1111,7 +1111,7 @@ export class PeopleWidgetComponent {
   }
 
   load(): void {
-    const id = this.occurrenceId();
+    const id = this.editionId();
     if (!id) return;
     this.loading.set(true);
     const teams = this.teamsClient.get_teams(id);
@@ -1133,7 +1133,7 @@ export class PeopleWidgetComponent {
         );
     request.subscribe({
       next: ({ teams, contacts, invitees }) => {
-        if (this.occurrenceId() !== id) return;
+        if (this.editionId() !== id) return;
         this.loading.set(false);
         this.teams.set(teams);
         this.data.set(contacts);
@@ -1150,18 +1150,18 @@ export class PeopleWidgetComponent {
   }
 
   private clear(): void {
-    const occurrence = this.occurrence();
-    if (!occurrence) return;
+    const edition = this.edition();
+    if (!edition) return;
     const count = this.invitedCount();
     this.confirmationService.confirm({
       header: 'Vider la liste des invités',
-      message: `Retirer les ${plural(count, 'invité')} de ${this.references.occurrenceLabel(occurrence.id)} ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,
+      message: `Retirer les ${plural(count, 'invité')} de ${this.references.editionLabel(edition.id)} ? L'historique des envois est gardé ; les billets HelloAsso ne changent pas.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Vider la liste',
       rejectLabel: 'Annuler',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () =>
-        this.inviteesClient.delete_occurrence_invitees(occurrence.id).subscribe({
+        this.inviteesClient.delete_edition_invitees(edition.id).subscribe({
           next: () => this.load(),
           error: (error) => this.error(error),
         }),

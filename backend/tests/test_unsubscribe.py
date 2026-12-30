@@ -22,7 +22,7 @@ async def _campaign(client, admin, setup_data, session_factory) -> dict[str, Mai
         "/api/v1/mail-campaigns",
         headers=admin,
         json={
-            "recipient_filter": {"occurrence_id": setup_data["occurrence_id"]},
+            "recipient_filter": {"edition_id": setup_data["edition_id"]},
             "template_id": template["id"],
             "expected_recipient_count": 5,
             "client_request_id": "request-unsubscribe",
@@ -61,7 +61,7 @@ async def test_previews_and_test_emails_show_an_example_link(client, admin, setu
             json={
                 "subject": "x",
                 "body_mjml": mjml("<p>x</p>"),
-                "occurrence_id": setup_data["occurrence_id"],
+                "edition_id": setup_data["edition_id"],
             },
         )
     ).json()
@@ -82,7 +82,7 @@ async def test_unsubscribing_through_the_link(client, admin, setup_data, session
     summary = await client.post(
         "/api/v1/mail-campaigns/recipients-summary",
         headers=admin,
-        json={"recipient_filter": {"occurrence_id": setup_data["occurrence_id"]}, "template_id": 1},
+        json={"recipient_filter": {"edition_id": setup_data["edition_id"]}, "template_id": 1},
     )
     assert summary.json()["excluded_unsubscribed"] == 1
 

@@ -104,7 +104,7 @@ export class CampaignDetailComponent implements OnInit {
   readonly campaign = signal<MailCampaignDetailResponse | null>(null);
   /** Team names of the campaign's edition, to say which teams it was for. */
   private readonly teamNames = signal<ReadonlyMap<number, string>>(new Map());
-  private readonly occurrenceId = computed(() => this.campaign()?.occurrence_id ?? null);
+  private readonly editionId = computed(() => this.campaign()?.edition_id ?? null);
   readonly isHandPicked = computed(() => !!this.campaign()?.recipient_filter.contact_keys?.length);
   readonly audience = computed(() => {
     const campaign = this.campaign();
@@ -121,7 +121,7 @@ export class CampaignDetailComponent implements OnInit {
   /** Back to "Gérer un évènement" › Envois, on this campaign's edition. */
   readonly backParams = computed(() => ({
     dashboard_widget: 'mailing',
-    occurrence_id: this.campaign()?.occurrence_id ?? null,
+    edition_id: this.campaign()?.edition_id ?? null,
   }));
   readonly followUpTooltip = computed(() =>
     this.campaign()?.template_id
@@ -182,10 +182,10 @@ export class CampaignDetailComponent implements OnInit {
     });
     // Team names of the campaign's edition (fetched again only if the edition changes).
     effect(() => {
-      const occurrenceId = this.occurrenceId();
+      const editionId = this.editionId();
       untracked(() => this.teamNames.set(new Map()));
-      if (occurrenceId === null) return;
-      this.teamsClient.get_teams(occurrenceId).subscribe({
+      if (editionId === null) return;
+      this.teamsClient.get_teams(editionId).subscribe({
         next: (teams) => this.teamNames.set(new Map(teams.map((team) => [team.id, team.name]))),
         error: () => undefined, // Without names, teams show as "#id": not worth an error.
       });

@@ -3,8 +3,8 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.events.dependencies import get_occurrence_repo
-from app.events.domain.repositories.event_repository import OccurrenceRepository
+from app.events.dependencies import get_edition_repo
+from app.events.domain.repositories.event_repository import EditionRepository
 from app.shared.dependencies import get_db_session, get_ticketing_catalog
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.surveys.domain.repositories.survey_repository import SurveyRepository
@@ -18,7 +18,7 @@ async def get_survey_repo(session: Annotated[AsyncSession, Depends(get_db_sessio
 
 
 async def get_survey_audience(
-    occurrence_repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    edition_repo: Annotated[EditionRepository, Depends(get_edition_repo)],
     catalog: Annotated[TicketingCatalog, Depends(get_ticketing_catalog)],
 ) -> SurveyAudience:
-    return TicketingSurveyAudience(occurrence_repo, catalog)
+    return TicketingSurveyAudience(edition_repo, catalog)

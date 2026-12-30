@@ -1,7 +1,8 @@
 import re
 
 from app.content.domain.repositories.content_repository import ContentRepository
-from app.events.domain.repositories.event_repository import OccurrenceRepository
+from app.events.domain.models.event import full_name
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.media.domain.models.media_file import MediaFile
 from app.media.domain.services.ports import MediaUsage
@@ -13,19 +14,21 @@ class ContextsMediaUsage(MediaUsage):
 
     def __init__(
         self,
-        occurrences: OccurrenceRepository,
+        events: EventRepository,
+        editions: EditionRepository,
         teams: TeamRepository,
         templates: MailTemplateRepository,
         contents: ContentRepository,
     ):
-        self._occurrences = occurrences
+        self._events = events
+        self._editions = editions
         self._teams = teams
         self._templates = templates
         self._contents = contents
 
-    async def occurrence_exists(self, occurrence_id: int) -> bool:
-        occurrence = await self._occurrences.find_occurrence_by_id(occurrence_id)
-        return occurrence is not None and not occurrence.is_deleted
+    async def edition_exists(self, edition_id: int) -> bool:
+        edition = await self._editions.find_edition_by_id(edition_id)
+        return edition is not None and not edition.is_deleted
 
     async def users_of(self, file: MediaFile) -> list[str]:
         teams = [f"l'équipe {team.name}" for team in await self._teams.find_teams_by_image(file.token)]
@@ -35,9 +38,15 @@ class ContextsMediaUsage(MediaUsage):
             if _shows(template.subject + template.body_mjml, file)
         ]
         editions = [
-            f"le contenu de {c.name}" for c in await self._contents.find_editions_by_image(file.token)
+            f"le contenu de {await self._name_of(content.edition_id)}"
+            for content in await self._contents.find_edition_contents_by_image(file.token)
         ]
         return editions + teams + templates
+
+    async def _name_of(self, edition_id: int) -> str:
+        edition = await self._editions.find_edition_by_id(edition_id)
+        assert edition is not None  # its content refers to it
+        return full_name(await self._events.find_event_by_id(edition.event_id), edition)
 
 
 def _shows(source: str, file: MediaFile) -> bool:

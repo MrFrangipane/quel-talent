@@ -30,7 +30,7 @@ class _PublicSurveyUseCase:
         survey = await self._repo.find_survey_by_slug(slug)
         if survey is None:
             return None
-        holders = await self._audience.list_holders(survey.occurrence_id, order_id)
+        holders = await self._audience.list_holders(survey.edition_id, order_id)
         if not holders:
             self._rate_limiter.record_failure(client_key, f"survey={slug} order={order_id}")
             return None

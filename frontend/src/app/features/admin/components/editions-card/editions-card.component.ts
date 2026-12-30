@@ -10,12 +10,12 @@ import { TagModule } from 'primeng/tag';
 import { Observable } from 'rxjs';
 
 import {
-  CreateOccurrenceRequest,
+  CreateEditionRequest,
   EventResponse,
-  OccurrenceResponse,
-  OccurrencesClient,
+  EditionResponse,
+  EditionsClient,
   Permission,
-  UpdateOccurrenceRequest,
+  UpdateEditionRequest,
 } from '../../../../core/api/api-client';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
@@ -24,10 +24,10 @@ import { fromApiDate, toApiDate } from '../../../../core/utils/dates';
 import { NoTouchAutofocusDirective } from '../../../../shared/directives/no-touch-autofocus.directive';
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { CardTexts, EditableCard } from '../shared/editable-card';
-import { OccurrenceFieldsComponent, OccurrenceForm } from './occurrence-fields.component';
+import { EditionFieldsComponent, EditionForm } from './edition-fields.component';
 
 @Component({
-  selector: 'app-occurrences-card',
+  selector: 'app-editions-card',
   imports: [
     NoTouchAutofocusDirective,
     CurrencyPipe,
@@ -39,21 +39,21 @@ import { OccurrenceFieldsComponent, OccurrenceForm } from './occurrence-fields.c
     TableModule,
     TagModule,
     EditDialogComponent,
-    OccurrenceFieldsComponent,
+    EditionFieldsComponent,
   ],
-  templateUrl: './occurrences-card.component.html',
+  templateUrl: './editions-card.component.html',
 })
-export class OccurrencesCardComponent extends EditableCard<OccurrenceResponse, OccurrenceForm> {
+export class EditionsCardComponent extends EditableCard<EditionResponse, EditionForm> {
   readonly store = inject(ReferenceDataStore);
   readonly authService = inject(AuthService);
   readonly Permission = Permission;
-  private readonly client = inject(OccurrencesClient);
+  private readonly client = inject(EditionsClient);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly event = signal<EventResponse | null>(null);
 
   readonly dialogHeader = computed(() =>
-    this.editing() ? "Modifier l'occurrence" : 'Nouvelle occurrence',
+    this.editing() ? "Modifier l'édition" : 'Nouvelle édition',
   );
 
   constructor() {
@@ -70,18 +70,18 @@ export class OccurrencesCardComponent extends EditableCard<OccurrenceResponse, O
 
   protected texts(): CardTexts {
     return {
-      loadFailed: 'Impossible de charger les occurrences',
-      created: 'Occurrence créée',
-      updated: 'Occurrence mise à jour',
-      saveFailed: "Impossible d'enregistrer l'occurrence",
+      loadFailed: 'Impossible de charger les éditions',
+      created: 'Édition créée',
+      updated: 'Édition mise à jour',
+      saveFailed: "Impossible d'enregistrer l'édition",
     };
   }
 
-  protected emptyForm(): OccurrenceForm {
+  protected emptyForm(): EditionForm {
     return { name: '', date: null, attendanceLimit: 0, ticketPrice: 0, margin: 10 };
   }
 
-  protected toForm(item: OccurrenceResponse): OccurrenceForm {
+  protected toForm(item: EditionResponse): EditionForm {
     return {
       name: item.name,
       date: fromApiDate(item.date),
@@ -91,18 +91,15 @@ export class OccurrencesCardComponent extends EditableCard<OccurrenceResponse, O
     };
   }
 
-  protected fetch(): Observable<OccurrenceResponse[]> {
-    return this.client.get_occurrences(this.event()!.id, true);
+  protected fetch(): Observable<EditionResponse[]> {
+    return this.client.get_editions(this.event()!.id, true);
   }
 
-  protected send(
-    form: OccurrenceForm,
-    editing: OccurrenceResponse | null,
-  ): Observable<OccurrenceResponse> {
+  protected send(form: EditionForm, editing: EditionResponse | null): Observable<EditionResponse> {
     return editing
-      ? this.client.update_occurrence(
+      ? this.client.update_edition(
           editing.id,
-          new UpdateOccurrenceRequest({
+          new UpdateEditionRequest({
             name: form.name.trim(),
             date: toApiDate(form.date!),
             helloasso_slugs: editing.helloasso_slugs,
@@ -111,33 +108,33 @@ export class OccurrencesCardComponent extends EditableCard<OccurrenceResponse, O
             budget_security_margin_percent: form.margin,
           }),
         )
-      : this.client.create_occurrence(
+      : this.client.create_edition(
           this.event()!.id,
-          new CreateOccurrenceRequest({ name: form.name.trim(), date: toApiDate(form.date!) }),
+          new CreateEditionRequest({ name: form.name.trim(), date: toApiDate(form.date!) }),
         );
   }
 
-  protected override onSaved(occurrence: OccurrenceResponse): void {
-    this.store.upsertOccurrence(occurrence);
+  protected override onSaved(edition: EditionResponse): void {
+    this.store.upsertEdition(edition);
   }
 
-  confirmDelete(item: OccurrenceResponse): void {
+  confirmDelete(item: EditionResponse): void {
     this.confirmationService.confirm({
-      header: "Supprimer l'occurrence",
+      header: "Supprimer l'édition",
       message: `Marquer ${item.name} comme supprimée ? Elle pourra être restaurée.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Supprimer',
       rejectLabel: 'Annuler',
       acceptButtonStyleClass: 'p-button-danger',
-      accept: () => this.run(this.client.mark_occurrence_deleted(item.id), 'Occurrence supprimée'),
+      accept: () => this.run(this.client.mark_edition_deleted(item.id), 'Édition supprimée'),
     });
   }
 
-  restore(item: OccurrenceResponse): void {
-    this.run(this.client.restore_occurrence(item.id), 'Occurrence restaurée');
+  restore(item: EditionResponse): void {
+    this.run(this.client.restore_edition(item.id), 'Édition restaurée');
   }
 
-  private run(request: Observable<OccurrenceResponse>, success: string): void {
+  private run(request: Observable<EditionResponse>, success: string): void {
     request.subscribe({
       next: () => {
         this.toast('success', success);

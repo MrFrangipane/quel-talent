@@ -607,7 +607,7 @@
 </p-toast>
 <app-invitee-import-dialog
   [(visible)]="importVisible"
-  [occurrenceId]="occurrence().id"
+  [editionId]="edition().id"
   [groups]="groups()"
   (imported)="load()"
 />

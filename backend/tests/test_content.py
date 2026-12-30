@@ -23,7 +23,7 @@ EMPTY = {k: "" for k in SAVED} | {"name": "x", "field_values": {}}
 
 
 def _base(setup_data) -> str:
-    return f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    return f"/api/v1/editions/{setup_data['edition_id']}"
 
 
 async def _save_fields(client, admin, setup_data, *fields: dict) -> list[dict]:
@@ -58,12 +58,19 @@ async def test_edition_and_teams_have_the_same_sheet(client, admin, treasurer, s
         client, admin, setup_data, BIOME, {"scope": "edition", "label": "Lieu", "type": "text"}
     )
     blank = (await client.get(f"{base}/content", headers=treasurer)).json()
-    assert blank["name"] == "Festival 2026" and not blank["color"] and blank["field_values"] == {}
+    assert (
+        (blank["name"], blank["default_name"]) == ("", "Festival 2026")
+        and not blank["color"]
+        and blank["field_values"] == {}
+    )
 
     edition = {**SHEET, "field_values": {"lieu": " Lille ", "biome": "pas ici"}}
     saved = (await client.put(f"{base}/content", headers=treasurer, json=edition)).json()
-    assert saved == SAVED | {"field_values": {"lieu": "Lille"}, "occurrence_id": setup_data["occurrence_id"]}
+    assert saved == SAVED | {"field_values": {"lieu": "Lille"}, "edition_id": setup_data["edition_id"]} | {
+        "default_name": "Festival 2026"
+    }
     assert (await client.get(f"{base}/content", headers=treasurer)).json() == saved
+    del saved["default_name"]
 
     team = {**SHEET, "field_values": {"biome": "métropole"}}
     created = (await client.post(f"{base}/teams", headers=treasurer, json=team)).json()
@@ -75,12 +82,30 @@ async def test_edition_and_teams_have_the_same_sheet(client, admin, treasurer, s
 
 @pytest.mark.parametrize(
     "change",
-    [{"logo_url": "javascript:alert(1)"}, {"banner_url": "/logo.png"}, {"text_color": "red"}, {"name": ""}],
+    [
+        {"logo_url": "javascript:alert(1)"},
+        {"banner_url": "/logo.png"},
+        {"text_color": "red"},
+        {"name": "x" * 256},
+    ],
 )
 async def test_an_invalid_sheet_is_refused(client, organizer, setup_data, change):
     base = _base(setup_data)
     assert (await client.put(f"{base}/content", headers=organizer, json=SHEET | change)).status_code == 422
     assert (await client.post(f"{base}/teams", headers=organizer, json=SHEET | change)).status_code == 422
+
+
+async def test_only_an_edition_can_leave_its_name_empty(client, admin, organizer, setup_data):
+    base = _base(setup_data)
+    saved = (await client.put(f"{base}/content", headers=organizer, json=SHEET | {"name": " "})).json()
+    assert (saved["name"], saved["default_name"]) == ("", "Festival 2026")
+    assert (
+        await client.post(f"{base}/teams", headers=organizer, json=SHEET | {"name": ""})
+    ).status_code == 422
+    event = {"name": "Gala", "emoji": "x"}
+    renamed = await client.put(f"/api/v1/events/{setup_data['event_id']}", headers=admin, json=event)
+    assert renamed.status_code == 200, renamed.text
+    assert (await client.get(f"{base}/content", headers=organizer)).json()["default_name"] == "Gala 2026"
 
 
 async def test_a_field_keeps_its_variable_and_its_values(client, admin, organizer, setup_data):
@@ -121,7 +146,7 @@ async def test_field_refusals(client, admin, organizer, setup_data):
     assert len((await client.get(url, headers=organizer)).json()) == 1
     assert (
         await client.put(
-            url.replace(str(setup_data["occurrence_id"]), "999"), headers=admin, json={"fields": []}
+            url.replace(str(setup_data["edition_id"]), "999"), headers=admin, json={"fields": []}
         )
     ).status_code == 404
 
@@ -149,7 +174,7 @@ async def test_a_sheet_is_previewed_while_it_is_filled_in(client, admin, organiz
         await client.post(f"{base}/teams", headers=organizer, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
     draft = {
-        "occurrence_id": setup_data["occurrence_id"],
+        "edition_id": setup_data["edition_id"],
         "scope": "team",
         "team_id": red["id"],
         "content": {"name": "Écarlate", "color": "#ff0000", "field_values": {"biome": "désert"}},
@@ -164,6 +189,8 @@ async def test_a_sheet_is_previewed_while_it_is_filled_in(client, admin, organiz
     assert not simple["errors"] and "Biome : désert" in simple["text"] and simple["recipient"] is None
     edition = await preview(scope="edition", team_id=None, content={"name": "TMRLD"})
     assert not edition["errors"] and edition["text"].startswith("TMRLD")
+    unnamed = await preview(scope="edition", team_id=None, content={})
+    assert unnamed["text"].startswith("Festival 2026") and unnamed["subject"] == "Festival 2026"
 
     body = email(
         section("{{ team.name }} / {{ team.logo }}"), section("{% for t in teams %}{{ t.name }}{% endfor %}")
@@ -179,11 +206,11 @@ async def test_a_sheet_is_previewed_while_it_is_filled_in(client, admin, organiz
     assert [t["preview_scope"] for t in listed] == [None, "team"] and listed[0]["id"] == first["id"]
 
     assert (await client.post(url, json=draft)).status_code == 401
-    assert (await client.post(url, headers=organizer, json=draft | {"occurrence_id": 999})).status_code == 404
+    assert (await client.post(url, headers=organizer, json=draft | {"edition_id": 999})).status_code == 404
 
 
 async def test_the_summary_says_what_is_empty_and_for_how_many(client, admin, setup_data):
-    base, occurrence_id = _base(setup_data), setup_data["occurrence_id"]
+    base, edition_id = _base(setup_data), setup_data["edition_id"]
     red = (
         await client.post(f"{base}/teams", headers=admin, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
@@ -196,7 +223,7 @@ async def test_the_summary_says_what_is_empty_and_for_how_many(client, admin, se
         )
     body = mjml("{{ team.name }} {{ team.description }} {{ team.banner or edition.banner or '' }}")
     template = await _create_template(client, admin, "A", body)
-    request = {"template_id": template["id"], "recipient_filter": {"occurrence_id": occurrence_id}}
+    request = {"template_id": template["id"], "recipient_filter": {"edition_id": edition_id}}
     summary = (
         await client.post("/api/v1/mail-campaigns/recipients-summary", headers=admin, json=request)
     ).json()
@@ -208,7 +235,7 @@ async def test_the_summary_says_what_is_empty_and_for_how_many(client, admin, se
 
 
 async def test_a_field_the_edition_does_not_have_stops_the_sending(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
+    edition_id = setup_data["edition_id"]
     (biome,) = await _save_fields(client, admin, setup_data, BIOME)
     template = await _create_template(client, admin, "A", mjml("{{ team.biome }}"))
     names = [v["name"] for v in (await client.get("/api/v1/mail-variables", headers=admin)).json()]
@@ -216,12 +243,10 @@ async def test_a_field_the_edition_does_not_have_stops_the_sending(client, admin
     await _save_fields(client, admin, setup_data)
     names = [
         v["name"]
-        for v in (
-            await client.get(f"/api/v1/mail-variables?occurrence_id={occurrence_id}", headers=admin)
-        ).json()
+        for v in (await client.get(f"/api/v1/mail-variables?edition_id={edition_id}", headers=admin)).json()
     ]
     assert "team.biome" not in names and "team.name" in names
-    request = {"template_id": template["id"], "recipient_filter": {"occurrence_id": occurrence_id}}
+    request = {"template_id": template["id"], "recipient_filter": {"edition_id": edition_id}}
     summary = (
         await client.post("/api/v1/mail-campaigns/recipients-summary", headers=admin, json=request)
     ).json()

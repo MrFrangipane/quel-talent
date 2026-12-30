@@ -46,8 +46,8 @@ class EditionContent:
     """What the emails say about an edition and how they look. Empty when not filled in. A team has the same
     (`app.ticketing.domain.models.attendee.Team`)."""
 
-    occurrence_id: int
-    name: str
+    edition_id: int
+    name: str = ""  # what emails call it, when that is not `default_name`
     color: str = ""
     secondary_color: str = ""
     background_color: str = ""
@@ -56,6 +56,7 @@ class EditionContent:
     logo_url: str = ""
     description: str = ""
     field_values: dict[str, str] = field(default_factory=dict)  # by field key
+    default_name: str = ""  # the edition's own name, read with it and never saved here
 
 
 def new_field_key(label: str, taken: Iterable[str]) -> str:

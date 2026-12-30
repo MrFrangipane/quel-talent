@@ -4,9 +4,9 @@ from tests.test_finance import submit_expense
 
 
 async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
+    edition_id = setup_data["edition_id"]
     await client.put(
-        f"/api/v1/occurrences/{occurrence_id}/department-budgets/{setup_data['bar_id']}",
+        f"/api/v1/editions/{edition_id}/department-budgets/{setup_data['bar_id']}",
         headers=treasurer,
         json={"allocated_budget": 100},
     )
@@ -26,7 +26,7 @@ async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_da
         files={"file": ("c.png", png_bytes(), "image/png")},
         data={
             "event_id": setup_data["event_id"],
-            "occurrence_id": occurrence_id,
+            "edition_id": edition_id,
             "department_id": setup_data["bar_id"],
             "income_type_id": income_type["id"],
             "amount": 25,
@@ -35,9 +35,7 @@ async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_da
         },
     )
 
-    budget = (
-        await client.get(f"/api/v1/reporting/occurrences/{occurrence_id}/budget", headers=member)
-    ).json()
+    budget = (await client.get(f"/api/v1/reporting/editions/{edition_id}/budget", headers=member)).json()
     bar = next(d for d in budget["departments"] if d["department_id"] == setup_data["bar_id"])
     assert (bar["allocated"], bar["earned"], bar["spent"], bar["balance"], bar["allocated_balance"]) == (
         100,
@@ -48,12 +46,12 @@ async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_da
     )
     assert (budget["allocated"], budget["earned"], budget["spent"], budget["balance"]) == (100, 25, 40, -15)
 
-    csv = await client.get(f"/api/v1/reporting/occurrences/{occurrence_id}/budget/csv", headers=treasurer)
+    csv = await client.get(f"/api/v1/reporting/editions/{edition_id}/budget/csv", headers=treasurer)
     assert "Bar;100.0;25.0;40.0;-15.0;85.0" in csv.text
 
     items = (
         await client.get(
-            f"/api/v1/reporting/occurrences/{occurrence_id}/departments/{setup_data['bar_id']}/budget-items",
+            f"/api/v1/reporting/editions/{edition_id}/departments/{setup_data['bar_id']}/budget-items",
             headers=treasurer,
         )
     ).json()
@@ -66,12 +64,12 @@ async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_da
     assert seasons == [{"label": "2025-2026", "start_date": "2025-09-01", "end_date": "2026-08-31"}]
     balances = (
         await client.get(
-            "/api/v1/reporting/occurrence-balances?start_date=2025-09-01&end_date=2026-08-31", headers=member
+            "/api/v1/reporting/edition-balances?start_date=2025-09-01&end_date=2026-08-31", headers=member
         )
     ).json()
     assert balances == [
         {
-            "occurrence_id": occurrence_id,
+            "edition_id": edition_id,
             "event_id": setup_data["event_id"],
             "label": "Festival - 2026",
             "date": "2026-03-14",
@@ -81,7 +79,7 @@ async def test_budgets_statistics_and_ledger(client, member, treasurer, setup_da
         }
     ]
     bad = await client.get(
-        "/api/v1/reporting/occurrence-balances?start_date=2026-01-01&end_date=2025-01-01", headers=member
+        "/api/v1/reporting/edition-balances?start_date=2026-01-01&end_date=2025-01-01", headers=member
     )
     assert bad.status_code == 422
     assert kept["amount"] == 40

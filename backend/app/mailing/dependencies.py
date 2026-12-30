@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
-from app.events.dependencies import get_event_repo, get_occurrence_repo
-from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.events.dependencies import get_edition_repo, get_event_repo
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
 from app.mailing.application.campaign_planning import CampaignPlanner
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.domain.repositories.campaign_repository import MailCampaignRepository
@@ -78,7 +78,7 @@ async def get_mail_media(session: Annotated[AsyncSession, Depends(get_db_session
 
 async def get_mail_audience(
     event_repo: Annotated[EventRepository, Depends(get_event_repo)],
-    occurrence_repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    edition_repo: Annotated[EditionRepository, Depends(get_edition_repo)],
     catalog: Annotated[TicketingCatalog, Depends(get_ticketing_catalog)],
     assignment_repo: Annotated[AttendeeAssignmentRepository, Depends(get_attendee_assignment_repo)],
     team_repo: Annotated[TeamRepository, Depends(get_team_repo)],
@@ -89,7 +89,7 @@ async def get_mail_audience(
 ) -> MailAudience:
     return TicketingMailAudience(
         event_repo,
-        occurrence_repo,
+        edition_repo,
         catalog,
         assignment_repo,
         team_repo,

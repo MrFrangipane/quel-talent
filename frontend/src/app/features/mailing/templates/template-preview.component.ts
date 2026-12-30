@@ -6,12 +6,12 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 
 import { InviteesClient, MailPreviewResponse } from '../../../core/api/api-client';
-import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../../core/current-edition.store';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { MailFrameComponent } from '../mail-frame.component';
 import { ContactOption, contactOptions } from './contact-options';
 
-/** The template rendered for a real contact of the current occurrence (or example values). */
+/** The template rendered for a real contact of the current edition (or example values). */
 @Component({
   selector: 'app-template-preview',
   imports: [
@@ -25,15 +25,15 @@ import { ContactOption, contactOptions } from './contact-options';
   templateUrl: './template-preview.component.html',
 })
 export class TemplatePreviewComponent {
-  readonly current = inject(CurrentOccurrenceStore);
+  readonly current = inject(CurrentEditionStore);
   private readonly references = inject(ReferenceDataStore);
   private readonly inviteesClient = inject(InviteesClient);
 
   readonly preview = input<MailPreviewResponse | null>(null);
   /** Off when the page shows the template's errors itself (the editor, under the textarea). */
   readonly showErrors = input(true);
-  /** Off when the occurrence is fixed by the page (the send wizard). */
-  readonly occurrencePicker = input(true);
+  /** Off when the edition is fixed by the page (the send wizard). */
+  readonly editionPicker = input(true);
   /** The contact to render for (`invitee:<id>` or `attendee:<id>`); null: the first one. */
   readonly contactKey = model<string | null>(null);
 
@@ -47,12 +47,12 @@ export class TemplatePreviewComponent {
   constructor() {
     this.references.load();
     effect(() => {
-      const occurrence = this.current.occurrence();
+      const edition = this.current.edition();
       this.contactKey.set(null);
       this.contacts.set([]);
-      if (!occurrence) return;
+      if (!edition) return;
       this.inviteesClient
-        .get_invitees(occurrence.id)
+        .get_invitees(edition.id)
         .subscribe((response) => this.contacts.set(contactOptions(response)));
     });
   }
@@ -65,8 +65,8 @@ export class TemplatePreviewComponent {
       .join(' · ');
   }
 
-  occurrenceLabel(): string {
-    const occurrence = this.current.occurrence();
-    return occurrence ? this.references.occurrenceLabel(occurrence.id) : '';
+  editionLabel(): string {
+    const edition = this.current.edition();
+    return edition ? this.references.editionLabel(edition.id) : '';
   }
 }

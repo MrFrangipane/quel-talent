@@ -8,7 +8,7 @@ import {
   DepartmentBudgetRequest,
   DepartmentBudgetResponse,
   DepartmentBudgetsClient,
-  OccurrenceResponse,
+  EditionResponse,
   ReportingClient,
 } from '../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
@@ -21,7 +21,7 @@ import { DepartmentsChartsComponent } from './departments-charts.component';
 import { DepartmentsSummaryComponent } from './departments-summary.component';
 import { DepartmentsTableComponent } from './departments-table.component';
 
-/** « Budget & pôles »: loads the occurrence's budgets and ties the parts below together. */
+/** « Budget & pôles »: loads the edition's budgets and ties the parts below together. */
 @Component({
   selector: 'app-departments-widget',
   imports: [
@@ -40,7 +40,7 @@ export class DepartmentsWidgetComponent {
   private readonly reportingClient = inject(ReportingClient);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrence = input.required<OccurrenceResponse>();
+  readonly edition = input.required<EditionResponse>();
   readonly budgets = signal<DepartmentBudgetResponse[]>([]);
   readonly balances = signal<DepartmentBalanceResponse[]>([]);
   /** Income attached to no pôle (ticket sales, grants…): in the result, in no pôle's budget. */
@@ -63,17 +63,17 @@ export class DepartmentsWidgetComponent {
 
   constructor() {
     effect(() => {
-      this.occurrence();
+      this.edition();
       this.load();
     });
   }
 
   load(): void {
-    const occurrenceId = this.occurrence().id;
+    const editionId = this.edition().id;
     this.loading.set(true);
     forkJoin({
-      budgets: this.budgetsClient.get_department_budgets(occurrenceId),
-      budget: this.reportingClient.get_occurrence_budget(occurrenceId),
+      budgets: this.budgetsClient.get_department_budgets(editionId),
+      budget: this.reportingClient.get_edition_budget(editionId),
     }).subscribe({
       next: ({ budgets, budget }) => {
         this.budgets.set(budgets);
@@ -104,7 +104,7 @@ export class DepartmentsWidgetComponent {
     this.savingAllocatedId.set(row.department.id);
     this.budgetsClient
       .save_department_budget(
-        this.occurrence().id,
+        this.edition().id,
         row.department.id,
         new DepartmentBudgetRequest({
           allocated_budget: allocated,
@@ -132,8 +132,8 @@ export class DepartmentsWidgetComponent {
   }
 
   exportCsv(): void {
-    this.reportingClient.export_occurrence_budget_csv(this.occurrence().id).subscribe({
-      next: (file) => downloadFile(file, `budget-${this.occurrence().name}.csv`),
+    this.reportingClient.export_edition_budget_csv(this.edition().id).subscribe({
+      next: (file) => downloadFile(file, `budget-${this.edition().name}.csv`),
       error: (error) =>
         this.messageService.add({ severity: 'error', summary: apiErrorMessage(error) }),
     });

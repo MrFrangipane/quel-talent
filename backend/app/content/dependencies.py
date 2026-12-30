@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.content.application.commands.manage_content import EditionContents
 from app.content.domain.repositories.content_repository import ContentRepository
 from app.content.infrastructure.persistence.sqlalchemy_content_repository import SqlAlchemyContentRepository
-from app.events.dependencies import get_event_repo, get_occurrence_repo
-from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.events.dependencies import get_edition_repo, get_event_repo
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
 from app.shared.dependencies import get_db_session
 
 
@@ -18,6 +18,6 @@ async def get_content_repo(session: Annotated[AsyncSession, Depends(get_db_sessi
 async def get_edition_contents(
     repo: Annotated[ContentRepository, Depends(get_content_repo)],
     events: Annotated[EventRepository, Depends(get_event_repo)],
-    occurrences: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    editions: Annotated[EditionRepository, Depends(get_edition_repo)],
 ) -> EditionContents:
-    return EditionContents(repo, events, occurrences)
+    return EditionContents(repo, events, editions)

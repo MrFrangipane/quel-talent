@@ -48,7 +48,7 @@ from app.planning.domain.services.planning_directory import PlanningDirectory
 planning_router = APIRouter()
 volunteers_router = APIRouter()
 
-_OCCURRENCE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+_EDITION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
 _MISSION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mission not found")
 _VOLUNTEER_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Volunteer not found")
 
@@ -74,41 +74,41 @@ async def get_my_missions(user: Reader, missions: Missions, volunteers: Voluntee
 
 
 @planning_router.get(
-    "/occurrences/{occurrence_id}/planning", response_model=PlanningResponse, operation_id="get_planning"
+    "/editions/{edition_id}/planning", response_model=PlanningResponse, operation_id="get_planning"
 )
-async def get_planning(occurrence_id: int, user: Reader, missions: Missions, directory: Directory):
-    result = await GetPlanningQuery(missions, directory).execute(occurrence_id, user.id, _manages(user))
+async def get_planning(edition_id: int, user: Reader, missions: Missions, directory: Directory):
+    result = await GetPlanningQuery(missions, directory).execute(edition_id, user.id, _manages(user))
     if result is None:
-        raise _OCCURRENCE_NOT_FOUND
+        raise _EDITION_NOT_FOUND
     return result
 
 
 @planning_router.post(
-    "/occurrences/{occurrence_id}/missions",
+    "/editions/{edition_id}/missions",
     response_model=MissionResponse,
     status_code=status.HTTP_201_CREATED,
     operation_id="create_mission",
 )
 async def create_mission(
-    occurrence_id: int, body: MissionRequest, user: Reader, missions: Missions, directory: Directory
+    edition_id: int, body: MissionRequest, user: Reader, missions: Missions, directory: Directory
 ):
-    return (await _create(occurrence_id, [body], user, missions, directory))[0]
+    return (await _create(edition_id, [body], user, missions, directory))[0]
 
 
 @planning_router.post(
-    "/occurrences/{occurrence_id}/missions/series",
+    "/editions/{edition_id}/missions/series",
     response_model=list[MissionResponse],
     status_code=status.HTTP_201_CREATED,
     operation_id="create_mission_series",
 )
 async def create_mission_series(
-    occurrence_id: int, body: MissionSeriesRequest, user: Reader, missions: Missions, directory: Directory
+    edition_id: int, body: MissionSeriesRequest, user: Reader, missions: Missions, directory: Directory
 ):
-    return await _create(occurrence_id, [body], user, missions, directory)
+    return await _create(edition_id, [body], user, missions, directory)
 
 
 async def _create(
-    occurrence_id: int,
+    edition_id: int,
     items: Sequence[MissionRequest],
     user: User,
     missions: MissionRepository,
@@ -116,9 +116,9 @@ async def _create(
 ) -> list[MissionResponse]:
     command = CreateMissionsCommand(missions, directory, user.id, _manages(user))
     plans = [MissionPlanRequest(**item.model_dump()) for item in items]
-    result = await command.execute(occurrence_id, plans)
+    result = await command.execute(edition_id, plans)
     if result is None:
-        raise _OCCURRENCE_NOT_FOUND
+        raise _EDITION_NOT_FOUND
     return result
 
 
@@ -143,13 +143,13 @@ async def delete_mission(mission_id: int, user: Reader, missions: Missions, dire
 
 # ── From a template ───────────────────────────────────────
 @planning_router.post(
-    "/occurrences/{occurrence_id}/template-items",
+    "/editions/{edition_id}/template-items",
     response_model=TemplateItemsResponse,
     status_code=status.HTTP_201_CREATED,
     operation_id="add_template_items",
 )
 async def add_template_items(
-    occurrence_id: int,
+    edition_id: int,
     body: TemplateItemsRequest,
     user: Reader,
     tasks: Tasks,
@@ -157,11 +157,11 @@ async def add_template_items(
     directory: Directory,
 ):
     create_tasks = CreateTasksCommand(tasks, directory, user.id, _manages(user))
-    created_tasks = await create_tasks.execute(occurrence_id, body.tasks)
+    created_tasks = await create_tasks.execute(edition_id, body.tasks)
     if created_tasks is None:
-        raise _OCCURRENCE_NOT_FOUND
+        raise _EDITION_NOT_FOUND
     # Same transaction: a mission that is refused takes the tasks back too.
-    created_missions = await _create(occurrence_id, body.missions, user, missions, directory)
+    created_missions = await _create(edition_id, body.missions, user, missions, directory)
     return TemplateItemsResponse(tasks=created_tasks, missions=created_missions)
 
 

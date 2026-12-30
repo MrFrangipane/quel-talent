@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.content.dependencies import get_content_repo
 from app.content.domain.repositories.content_repository import ContentRepository
-from app.events.dependencies import get_occurrence_repo
-from app.events.domain.repositories.event_repository import OccurrenceRepository
+from app.events.dependencies import get_edition_repo, get_event_repo
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
 from app.mailing.dependencies import get_mail_template_repo
 from app.mailing.domain.repositories.template_repository import MailTemplateRepository
 from app.media.domain.repositories.media_repository import MediaRepository
@@ -28,12 +28,13 @@ async def get_media_repo(session: Annotated[AsyncSession, Depends(get_db_session
 
 
 async def get_media_usage(
-    occurrences: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    events: Annotated[EventRepository, Depends(get_event_repo)],
+    editions: Annotated[EditionRepository, Depends(get_edition_repo)],
     teams: Annotated[TeamRepository, Depends(get_team_repo)],
     templates: Annotated[MailTemplateRepository, Depends(get_mail_template_repo)],
     contents: Annotated[ContentRepository, Depends(get_content_repo)],
 ) -> MediaUsage:
-    return ContextsMediaUsage(occurrences, teams, templates, contents)
+    return ContextsMediaUsage(events, editions, teams, templates, contents)
 
 
 def get_media_storage() -> MediaStorage:

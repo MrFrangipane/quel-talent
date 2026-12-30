@@ -47,7 +47,7 @@ class ExpenseReportORM(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False, index=True)
-    occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
+    edition_id: Mapped[int] = mapped_column(ForeignKey("event_editions.id"), nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     total_amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False, server_default="0")
     pdf_filename: Mapped[str] = mapped_column(String(512), nullable=False, server_default="")
@@ -59,7 +59,7 @@ class ExpenseProofORM(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False, index=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), nullable=False)
-    occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
+    edition_id: Mapped[int] = mapped_column(ForeignKey("event_editions.id"), nullable=False, index=True)
     department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"), nullable=False, index=True)
     expense_type_id: Mapped[int] = mapped_column(ForeignKey("expense_types.id"), nullable=False)
     state_id: Mapped[int] = mapped_column(ForeignKey("proof_states.id"), nullable=False)
@@ -85,8 +85,8 @@ class IncomeProofORM(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False, index=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), nullable=False)
-    occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
-    # NULL: general income of the occurrence, not part of any department's budget.
+    edition_id: Mapped[int] = mapped_column(ForeignKey("event_editions.id"), nullable=False, index=True)
+    # NULL: general income of the edition, not part of any department's budget.
     department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"), nullable=True, index=True)
     income_type_id: Mapped[int] = mapped_column(ForeignKey("income_types.id"), nullable=False)
     amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)

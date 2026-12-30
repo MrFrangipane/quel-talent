@@ -42,7 +42,7 @@ export class ImageFieldComponent {
   private readonly messageService = inject(MessageService);
 
   readonly label = input.required<string>();
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   readonly value = model.required<string>();
   /** Two-way, so that the form waits for the upload before saving. */
   readonly uploading = model(false);
@@ -59,26 +59,24 @@ export class ImageFieldComponent {
   upload(file: File | undefined): void {
     if (!file || this.uploading()) return;
     this.uploading.set(true);
-    this.client
-      .upload_media_file(this.occurrenceId(), { data: file, fileName: file.name })
-      .subscribe({
-        next: (added) => {
-          this.uploading.set(false);
-          if (added.is_image) this.value.set(added.url);
-          else
-            this.messageService.add({
-              severity: 'error',
-              summary: "Ce fichier n'est pas une image",
-            });
-        },
-        error: (error) => {
-          this.uploading.set(false);
+    this.client.upload_media_file(this.editionId(), { data: file, fileName: file.name }).subscribe({
+      next: (added) => {
+        this.uploading.set(false);
+        if (added.is_image) this.value.set(added.url);
+        else
           this.messageService.add({
             severity: 'error',
-            summary: apiErrorMessage(error),
-            detail: file.name,
+            summary: "Ce fichier n'est pas une image",
           });
-        },
-      });
+      },
+      error: (error) => {
+        this.uploading.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: apiErrorMessage(error),
+          detail: file.name,
+        });
+      },
+    });
   }
 }

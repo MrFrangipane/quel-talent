@@ -22,7 +22,7 @@ import { DepartmentRow } from './department-rows';
 
 type Person = 'chief' | 'deputyChief' | 'deputyChief2';
 
-/** Allocation and team of one pôle for the occurrence. Open while `row` is set. */
+/** Allocation and team of one pôle for the edition. Open while `row` is set. */
 @Component({
   selector: 'app-department-edit-dialog',
   imports: [
@@ -51,7 +51,7 @@ export class DepartmentEditDialogComponent {
   private readonly client = inject(DepartmentBudgetsClient);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   readonly row = input<DepartmentRow | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
@@ -92,7 +92,7 @@ export class DepartmentEditDialogComponent {
     this.saving.set(true);
     this.client
       .save_department_budget(
-        this.occurrenceId(),
+        this.editionId(),
         row.department.id,
         new DepartmentBudgetRequest({
           allocated_budget: this.allocatedBudget ?? 0,

@@ -1,9 +1,9 @@
 <app-proof-editor-frame [proofId]="proof().id" [pageCount]="proof().page_count" kind="income">
   <div class="flex flex-column gap-2 w-full">
-    <app-proof-occurrence-fields
+    <app-proof-edition-fields
       idPrefix="income-editor"
       [(eventId)]="eventId"
-      [(occurrenceId)]="occurrenceId"
+      [(editionId)]="editionId"
     />
     <p-iftalabel>
       <p-input-number
@@ -53,7 +53,7 @@
 
     <app-proof-editor-actions
       [deleted]="proof().is_deleted"
-      [valid]="!!occurrenceId && !!incomeTypeId && !!description.trim() && !!date"
+      [valid]="!!editionId && !!incomeTypeId && !!description.trim() && !!date"
       [saving]="saving()"
       (save)="save()"
       (toggleDeleted)="toggleDeleted()"

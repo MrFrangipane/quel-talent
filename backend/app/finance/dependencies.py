@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.departments.dependencies import get_department_repo
 from app.departments.domain.repositories.department_repository import DepartmentRepository
-from app.events.dependencies import get_event_repo, get_occurrence_repo
-from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.events.dependencies import get_edition_repo, get_event_repo
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
 from app.finance.application.expense_report_mailer import ExpenseReportMailer
 from app.finance.domain.repositories.expense_report_repository import ExpenseReportRepository
 from app.finance.domain.repositories.proof_repository import ExpenseProofRepository, IncomeProofRepository
@@ -72,10 +72,10 @@ async def get_expense_report_repo(session: Session) -> ExpenseReportRepository:
 async def get_finance_directory(
     user_repo: Annotated[UserRepository, Depends(get_user_repo)],
     event_repo: Annotated[EventRepository, Depends(get_event_repo)],
-    occurrence_repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    edition_repo: Annotated[EditionRepository, Depends(get_edition_repo)],
     department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
 ) -> FinanceDirectory:
-    return ContextsFinanceDirectory(user_repo, event_repo, occurrence_repo, department_repo)
+    return ContextsFinanceDirectory(user_repo, event_repo, edition_repo, department_repo)
 
 
 @lru_cache

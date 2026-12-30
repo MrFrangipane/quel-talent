@@ -12,7 +12,7 @@ import { forkJoin } from 'rxjs';
 
 import {
   HelloAssoClient,
-  OccurrenceResponse,
+  EditionResponse,
   OptionSalesResponse,
   TicketSalesResponse,
 } from '../../../core/api/api-client';
@@ -41,7 +41,7 @@ export class SalesWidgetComponent {
   private readonly client = inject(HelloAssoClient);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrence = input.required<OccurrenceResponse>();
+  readonly edition = input.required<EditionResponse>();
   readonly sales = signal<TicketSalesResponse | null>(null);
   readonly options = signal<OptionSalesResponse[]>([]);
   readonly loading = signal(false);
@@ -66,11 +66,11 @@ export class SalesWidgetComponent {
 
   constructor() {
     effect(() => {
-      const occurrenceId = this.occurrence().id;
+      const editionId = this.edition().id;
       this.loading.set(true);
       forkJoin({
-        sales: this.client.get_ticket_sales(occurrenceId),
-        options: this.client.get_option_sales(occurrenceId),
+        sales: this.client.get_ticket_sales(editionId),
+        options: this.client.get_option_sales(editionId),
       }).subscribe({
         next: ({ sales, options }) => {
           this.sales.set(sales);

@@ -41,7 +41,7 @@ class MediaUsage(ABC):
     """Anti-corruption port onto what can show a file: an edition's or a team's content, a template."""
 
     @abstractmethod
-    async def occurrence_exists(self, occurrence_id: int) -> bool:
+    async def edition_exists(self, edition_id: int) -> bool:
         """False when it was deleted too."""
 
     @abstractmethod

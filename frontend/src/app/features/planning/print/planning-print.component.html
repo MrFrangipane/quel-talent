@@ -5,7 +5,7 @@
       severity="secondary"
       size="small"
       routerLink="/event-dashboard"
-      [queryParams]="{ occurrence_id: occurrenceId(), dashboard_widget: 'planning' }"
+      [queryParams]="{ edition_id: editionId(), dashboard_widget: 'planning' }"
       ><i class="pi pi-arrow-left" aria-hidden="true"></i> Planning</a
     >
     <div class="flex gap-2" role="group" aria-label="Présentation">
@@ -35,12 +35,12 @@
 
   @if (loading() || !store.loaded()) {
     <p-progress-spinner />
-  } @else if (occurrence(); as occurrence) {
+  } @else if (edition(); as edition) {
     <article class="sheet">
       <header class="sheet__header">
-        <h1>Planning · {{ store.occurrenceLabel(occurrence.id) }}</h1>
+        <h1>Planning · {{ store.editionLabel(edition.id) }}</h1>
         <p>
-          {{ longDate(occurrence.date) }} · imprimé le {{ today | date: 'dd/MM/yyyy à HH:mm' }}
+          {{ longDate(edition.date) }} · imprimé le {{ today | date: 'dd/MM/yyyy à HH:mm' }}
           @if (gaps().length) {
             · {{ gaps().length }} à pourvoir
           }

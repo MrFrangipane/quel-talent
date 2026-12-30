@@ -26,7 +26,7 @@ import {
   EventTemplatesClient,
   MissionPlanRequest,
   MissionTemplateLineDto,
-  OccurrenceResponse,
+  EditionResponse,
   PlanningClient,
   PlanningResponse,
   TaskRequest,
@@ -89,7 +89,7 @@ export class AddTemplateDialogComponent {
   private readonly messageService = inject(MessageService);
 
   readonly visible = model.required<boolean>();
-  readonly occurrence = input.required<OccurrenceResponse>();
+  readonly edition = input.required<EditionResponse>();
   readonly added = output<TemplateItemsResponse>();
 
   /** Null while they load. */
@@ -139,7 +139,7 @@ export class AddTemplateDialogComponent {
   }
 
   private load(): void {
-    const id = this.occurrence().id;
+    const id = this.edition().id;
     this.templates.set(null);
     this.template.set(null);
     forkJoin([
@@ -214,7 +214,7 @@ export class AddTemplateDialogComponent {
 
   private dayOf(line: { days_before?: number }): string | undefined {
     if (line.days_before == null) return undefined;
-    return toApiDate(dayFor(this.occurrence().date, line.days_before));
+    return toApiDate(dayFor(this.edition().date, line.days_before));
   }
 
   toggle(index: number, isChecked: boolean): void {
@@ -239,7 +239,7 @@ export class AddTemplateDialogComponent {
       missions: chosen.flatMap((row) => row.mission ?? []),
     });
     this.saving.set(true);
-    this.planningClient.add_template_items(this.occurrence().id, body).subscribe({
+    this.planningClient.add_template_items(this.edition().id, body).subscribe({
       next: (created) => {
         this.saving.set(false);
         this.visible.set(false);

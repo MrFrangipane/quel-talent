@@ -9,14 +9,14 @@ from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.reporting.application.dto.reporting_dto import (
     BudgetItemResponse,
-    OccurrenceBalanceResponse,
-    OccurrenceBudgetResponse,
+    EditionBalanceResponse,
+    EditionBudgetResponse,
     SeasonResponse,
 )
 from app.reporting.application.queries.get_reports import (
     GetBudgetItemsQuery,
-    GetOccurrenceBalancesQuery,
-    GetOccurrenceBudgetQuery,
+    GetEditionBalancesQuery,
+    GetEditionBudgetQuery,
     GetSeasonsQuery,
 )
 from app.reporting.dependencies import get_reporting_read_model
@@ -36,11 +36,11 @@ async def get_seasons(
 
 
 @router.get(
-    "/reporting/occurrence-balances",
-    response_model=list[OccurrenceBalanceResponse],
-    operation_id="get_occurrence_balances",
+    "/reporting/edition-balances",
+    response_model=list[EditionBalanceResponse],
+    operation_id="get_edition_balances",
 )
-async def get_occurrence_balances(
+async def get_edition_balances(
     start_date: Annotated[date, Query()],
     end_date: Annotated[date, Query()],
     _: Annotated[User, Depends(require_permission(Permission.READ_BUDGETS))],
@@ -50,64 +50,64 @@ async def get_occurrence_balances(
         query = PeriodQuery(start_date, end_date)
     except InvalidReportQuery as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
-    return await GetOccurrenceBalancesQuery(read_model).execute(query)
+    return await GetEditionBalancesQuery(read_model).execute(query)
 
 
 @router.get(
-    "/reporting/occurrences/{occurrence_id}/budget",
-    response_model=OccurrenceBudgetResponse,
-    operation_id="get_occurrence_budget",
+    "/reporting/editions/{edition_id}/budget",
+    response_model=EditionBudgetResponse,
+    operation_id="get_edition_budget",
 )
-async def get_occurrence_budget(
-    occurrence_id: int,
+async def get_edition_budget(
+    edition_id: int,
     _: Annotated[User, Depends(require_permission(Permission.READ_BUDGETS))],
     read_model: ReadModel,
 ):
-    return await GetOccurrenceBudgetQuery(read_model).execute(occurrence_id)
+    return await GetEditionBudgetQuery(read_model).execute(edition_id)
 
 
 @router.get(
-    "/reporting/occurrences/{occurrence_id}/budget/csv",
+    "/reporting/editions/{edition_id}/budget/csv",
     response_class=StreamingResponse,
     responses={200: {"content": {"text/csv": {}}}},
-    operation_id="export_occurrence_budget_csv",
+    operation_id="export_edition_budget_csv",
 )
-async def export_occurrence_budget_csv(
-    occurrence_id: int,
+async def export_edition_budget_csv(
+    edition_id: int,
     _: Annotated[User, Depends(require_permission(Permission.READ_BUDGET_DETAILS))],
     read_model: ReadModel,
 ):
-    content = await GetOccurrenceBudgetQuery(read_model).execute_csv(occurrence_id)
+    content = await GetEditionBudgetQuery(read_model).execute_csv(edition_id)
     return StreamingResponse(
         iter([content]),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="budget-{occurrence_id}.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="budget-{edition_id}.csv"'},
     )
 
 
 @router.get(
-    "/reporting/occurrences/{occurrence_id}/departments/{department_id}/budget-items",
+    "/reporting/editions/{edition_id}/departments/{department_id}/budget-items",
     response_model=list[BudgetItemResponse],
     operation_id="get_budget_items",
 )
 async def get_budget_items(
-    occurrence_id: int,
+    edition_id: int,
     department_id: int,
     _: Annotated[User, Depends(require_permission(Permission.READ_BUDGET_DETAILS))],
     read_model: ReadModel,
 ):
-    return await GetBudgetItemsQuery(read_model).execute(occurrence_id, department_id)
+    return await GetBudgetItemsQuery(read_model).execute(edition_id, department_id)
 
 
 @router.get(
-    "/reporting/occurrences/{occurrence_id}/general-income-items",
+    "/reporting/editions/{edition_id}/general-income-items",
     response_model=list[BudgetItemResponse],
     operation_id="get_general_income_items",
 )
 async def get_general_income_items(
-    occurrence_id: int,
+    edition_id: int,
     _: Annotated[User, Depends(require_permission(Permission.READ_BUDGET_DETAILS))],
     read_model: ReadModel,
 ):
     """Income attached to no department (ticket sales...), newest first."""
-    return await GetBudgetItemsQuery(read_model).execute(occurrence_id, None)
+    return await GetBudgetItemsQuery(read_model).execute(edition_id, None)

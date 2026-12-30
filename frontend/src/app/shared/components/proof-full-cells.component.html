@@ -6,10 +6,10 @@
   />
 </td>
 <td>
-  @let occurrence = store.occurrencesById().get(proof().occurrence_id);
+  @let edition = store.editionsById().get(proof().edition_id);
   @let event = store.eventsById().get(proof().event_id);
   <div class="font-bold">{{ event?.emoji }} {{ event?.name }}</div>
-  <div class="text-xs font-italic">{{ occurrence?.name }}</div>
+  <div class="text-xs font-italic">{{ edition?.name }}</div>
 </td>
 @if (mode() === 'accountant') {
   <td>{{ store.userName(proof().user_id) }}</td>

@@ -34,9 +34,9 @@
       />
     </nav>
     <div class="flex-grow-1" style="min-width: 0">
-      @if (!occurrence()) {
+      @if (!edition()) {
         <div class="flex flex-column align-items-start gap-2">
-          <p class="font-italic m-0">Choisissez l'évènement et l'occurrence à gérer.</p>
+          <p class="font-italic m-0">Choisissez l'évènement et l'édition à gérer.</p>
           <p-button
             label="Choisir un évènement"
             icon="pi pi-calendar"
@@ -46,38 +46,38 @@
       } @else {
         @switch (widgetId()) {
           @case ('tickets-sold') {
-            <app-sales-widget [occurrence]="occurrence()!" />
+            <app-sales-widget [edition]="edition()!" />
           }
           @case ('departments') {
-            <app-departments-widget [occurrence]="occurrence()!" />
+            <app-departments-widget [edition]="edition()!" />
           }
           @case ('content') {
-            <app-content-widget [occurrence]="occurrence()!" />
+            <app-content-widget [edition]="edition()!" />
           }
           @case ('hello-asso') {
             <app-helloasso-widget
-              [occurrence]="occurrence()!"
-              (occurrenceChange)="store.upsertOccurrence($event)"
+              [edition]="edition()!"
+              (editionChange)="store.upsertEdition($event)"
             />
           }
           @case ('people') {
             <app-people-widget
-              [occurrence]="occurrence()!"
+              [edition]="edition()!"
               [templateId]="templateId()"
               (templateIdChange)="chooseTemplate($event)"
             />
           }
           @case ('planning') {
-            <app-planning-widget [occurrence]="occurrence()!" />
+            <app-planning-widget [edition]="edition()!" />
           }
           @case ('tasks') {
-            <app-tasks-widget [occurrence]="occurrence()!" />
+            <app-tasks-widget [edition]="edition()!" />
           }
           @case ('mailing') {
-            <app-mailing-widget [occurrence]="occurrence()!" />
+            <app-mailing-widget [edition]="edition()!" />
           }
           @case ('surveys') {
-            <app-surveys-widget [occurrence]="occurrence()!" />
+            <app-surveys-widget [edition]="edition()!" />
           }
         }
       }

@@ -48,13 +48,13 @@ class SurveyDefinition(BaseModel):
 class CreateSurveyRequest(BaseModel):
     slug: str = Field(min_length=1, max_length=255, pattern=r"^[a-z0-9][a-z0-9\-_]*$")
     title: str = Field(min_length=1, max_length=255)
-    occurrence_id: int
+    edition_id: int
     definition: SurveyDefinition
 
 
 class UpdateSurveyRequest(BaseModel):
     title: str = Field(min_length=1, max_length=255)
-    occurrence_id: int
+    edition_id: int
     definition: SurveyDefinition
 
 
@@ -82,7 +82,7 @@ class SurveyResponse(BaseModel):
     id: int
     slug: str
     title: str
-    occurrence_id: int
+    edition_id: int
     definition: SurveyDefinition
     answers_locked: bool
     is_deleted: bool

@@ -10,9 +10,9 @@ class SqlAlchemyAttendeeAssignmentRepository(AttendeeAssignmentRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_all_assignments(self, occurrence_id: int) -> list[AttendeeAssignment]:
+    async def get_all_assignments(self, edition_id: int) -> list[AttendeeAssignment]:
         result = await self._session.execute(
-            select(AttendeeAssignmentORM).where(AttendeeAssignmentORM.occurrence_id == occurrence_id)
+            select(AttendeeAssignmentORM).where(AttendeeAssignmentORM.edition_id == edition_id)
         )
         return [self._to_domain(row) for row in result.scalars()]
 
@@ -20,14 +20,12 @@ class SqlAlchemyAttendeeAssignmentRepository(AttendeeAssignmentRepository):
         result = await self._session.execute(
             select(AttendeeAssignmentORM).where(
                 AttendeeAssignmentORM.attendee_id == assignment.attendee_id,
-                AttendeeAssignmentORM.occurrence_id == assignment.occurrence_id,
+                AttendeeAssignmentORM.edition_id == assignment.edition_id,
             )
         )
         orm = result.scalar_one_or_none()
         if orm is None:
-            orm = AttendeeAssignmentORM(
-                attendee_id=assignment.attendee_id, occurrence_id=assignment.occurrence_id
-            )
+            orm = AttendeeAssignmentORM(attendee_id=assignment.attendee_id, edition_id=assignment.edition_id)
             self._session.add(orm)
         orm.is_staff = assignment.is_staff
         orm.team_id = assignment.team_id
@@ -40,9 +38,9 @@ class SqlAlchemyAttendeeAssignmentRepository(AttendeeAssignmentRepository):
         )
         await self._session.flush()
 
-    async def delete_assignments(self, occurrence_id: int) -> int:
+    async def delete_assignments(self, edition_id: int) -> int:
         result = await self._session.execute(
-            delete(AttendeeAssignmentORM).where(AttendeeAssignmentORM.occurrence_id == occurrence_id)
+            delete(AttendeeAssignmentORM).where(AttendeeAssignmentORM.edition_id == edition_id)
         )
         await self._session.flush()
         return result.rowcount or 0
@@ -53,7 +51,7 @@ class SqlAlchemyAttendeeAssignmentRepository(AttendeeAssignmentRepository):
         return AttendeeAssignment(
             id=orm.id,
             attendee_id=orm.attendee_id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             is_staff=orm.is_staff,
             team_id=orm.team_id,
         )
@@ -63,9 +61,9 @@ class SqlAlchemyTeamRepository(TeamRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_all_teams(self, occurrence_id: int) -> list[Team]:
+    async def get_all_teams(self, edition_id: int) -> list[Team]:
         result = await self._session.execute(
-            select(TeamORM).where(TeamORM.occurrence_id == occurrence_id).order_by(TeamORM.name)
+            select(TeamORM).where(TeamORM.edition_id == edition_id).order_by(TeamORM.name)
         )
         return [self._to_domain(row) for row in result.scalars()]
 
@@ -73,9 +71,9 @@ class SqlAlchemyTeamRepository(TeamRepository):
         row = await self._session.get(TeamORM, team_id)
         return self._to_domain(row) if row else None
 
-    async def find_team_by_name(self, occurrence_id: int, name: str) -> Team | None:
+    async def find_team_by_name(self, edition_id: int, name: str) -> Team | None:
         result = await self._session.execute(
-            select(TeamORM).where(TeamORM.occurrence_id == occurrence_id, TeamORM.name == name)
+            select(TeamORM).where(TeamORM.edition_id == edition_id, TeamORM.name == name)
         )
         row = result.scalar_one_or_none()
         return self._to_domain(row) if row else None
@@ -97,7 +95,7 @@ class SqlAlchemyTeamRepository(TeamRepository):
         if orm is None:
             orm = TeamORM()
             self._session.add(orm)
-        orm.occurrence_id = team.occurrence_id
+        orm.edition_id = team.edition_id
         orm.name = team.name
         orm.color = team.color
         orm.secondary_color = team.secondary_color
@@ -119,7 +117,7 @@ class SqlAlchemyTeamRepository(TeamRepository):
     def _to_domain(orm: TeamORM) -> Team:
         return Team(
             id=orm.id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             name=orm.name,
             color=orm.color,
             secondary_color=orm.secondary_color,

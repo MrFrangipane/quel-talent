@@ -3,9 +3,7 @@
   severity="contrast"
   styleClass="mt-3 w-full"
   [label]="reportLabel()"
-  [disabled]="
-    !queue.member() || !queue.occurrence() || ownReport() || queue.reportableCount() === 0
-  "
+  [disabled]="!queue.member() || !queue.edition() || ownReport() || queue.reportableCount() === 0"
   [loading]="generating()"
   (onClick)="generate()"
 />

@@ -69,21 +69,21 @@ def test_ticket_sales_are_cumulative_and_merge_carries_last_value():
 
 
 async def test_attendees_teams_and_csv(client, organizer, treasurer, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=organizer)).json()
+    edition_id = setup_data["edition_id"]
+    attendees = (await client.get(f"/api/v1/editions/{edition_id}/attendees", headers=organizer)).json()
     assert len(attendees) == 5  # the refunded ticket is excluded
     assert all(a["team_id"] is None and not a["is_staff"] for a in attendees)
 
     red = (
         await client.post(
-            f"/api/v1/occurrences/{occurrence_id}/teams",
+            f"/api/v1/editions/{edition_id}/teams",
             headers=organizer,
             json={"name": "Rouge", "color": "#ff0000"},
         )
     ).json()
     blue = (
         await client.post(
-            f"/api/v1/occurrences/{occurrence_id}/teams",
+            f"/api/v1/editions/{edition_id}/teams",
             headers=organizer,
             json={"name": "Bleue", "color": "0000ff"},
         )
@@ -92,36 +92,34 @@ async def test_attendees_teams_and_csv(client, organizer, treasurer, setup_data)
 
     staff = attendees[0]
     response = await client.put(
-        f"/api/v1/occurrences/{occurrence_id}/attendees/{staff['id']}",
+        f"/api/v1/editions/{edition_id}/attendees/{staff['id']}",
         headers=organizer,
         json={"is_staff": True, "team_id": red["id"]},
     )
     assert response.json()["is_staff"] is True
 
     assigned = (
-        await client.post(
-            f"/api/v1/occurrences/{occurrence_id}/attendees/assign-random-teams", headers=organizer
-        )
+        await client.post(f"/api/v1/editions/{edition_id}/attendees/assign-random-teams", headers=organizer)
     ).json()
     assert all(a["team_id"] in (red["id"], blue["id"]) for a in assigned)
-    teams = (await client.get(f"/api/v1/occurrences/{occurrence_id}/teams", headers=organizer)).json()
+    teams = (await client.get(f"/api/v1/editions/{edition_id}/teams", headers=organizer)).json()
     assert sum(t["headcount"] for t in teams) == 5
 
-    csv = await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees/csv", headers=treasurer)
+    csv = await client.get(f"/api/v1/editions/{edition_id}/attendees/csv", headers=treasurer)
     assert (
         csv.status_code == 200 and csv.text.splitlines()[0] == "email,name,surname,is_staff,team,paid_options"
     )
     assert "Festival-2026-participants.csv" in csv.headers["content-disposition"]
 
     assert (await client.delete(f"/api/v1/teams/{red['id']}", headers=organizer)).status_code == 204
-    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=organizer)).json()
+    attendees = (await client.get(f"/api/v1/editions/{edition_id}/attendees", headers=organizer)).json()
     assert red["id"] not in [a["team_id"] for a in attendees]
 
 
 async def test_reshuffle_rename_and_headcount_without_refunded_attendees(
     client, organizer, setup_data, session_factory
 ):
-    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    base = f"/api/v1/editions/{setup_data['edition_id']}"
     teams = [
         (
             await client.post(f"{base}/teams", headers=organizer, json={"name": name, "color": "#ff0000"})
@@ -131,7 +129,7 @@ async def test_reshuffle_rename_and_headcount_without_refunded_attendees(
     async with session_factory() as session, session.begin():
         session.add(
             AttendeeAssignmentORM(
-                attendee_id="refunded", occurrence_id=setup_data["occurrence_id"], team_id=teams[0]["id"]
+                attendee_id="refunded", edition_id=setup_data["edition_id"], team_id=teams[0]["id"]
             )
         )
     for attendee in (await client.get(f"{base}/attendees", headers=organizer)).json():
@@ -158,7 +156,7 @@ async def test_reshuffle_rename_and_headcount_without_refunded_attendees(
 
 
 async def test_bulk_update_changes_only_what_is_asked(client, organizer, setup_data):
-    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    base = f"/api/v1/editions/{setup_data['edition_id']}"
     team = (
         await client.post(f"{base}/teams", headers=organizer, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
@@ -188,10 +186,10 @@ async def test_helloasso_sales(client, organizer, treasurer, setup_data):
     events = (await client.get("/api/v1/helloasso/events", headers=organizer)).json()
     assert {e["slug"] for e in events} == {"demo-week-end", "demo-soiree"}
     sales = (
-        await client.get(f"/api/v1/occurrences/{setup_data['occurrence_id']}/ticket-sales", headers=treasurer)
+        await client.get(f"/api/v1/editions/{setup_data['edition_id']}/ticket-sales", headers=treasurer)
     ).json()
     assert sales["tickets_sold"] == 5 and sales["values"][-1] == 5
     options = (
-        await client.get(f"/api/v1/occurrences/{setup_data['occurrence_id']}/option-sales", headers=organizer)
+        await client.get(f"/api/v1/editions/{setup_data['edition_id']}/option-sales", headers=organizer)
     ).json()
     assert {o["title"]: o["count"] for o in options} == {"Repas du samedi": 4, "T-shirt": 1}

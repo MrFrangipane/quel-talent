@@ -30,10 +30,10 @@ class UploadMediaCommand:
         self._max_size = max_size
 
     async def execute(
-        self, occurrence_id: int, filename: str, content: bytes, author_email: str
+        self, edition_id: int, filename: str, content: bytes, author_email: str
     ) -> MediaFileResponse | None:
-        """None when the occurrence does not exist."""
-        if not await self._usage.occurrence_exists(occurrence_id):
+        """None when the edition does not exist."""
+        if not await self._usage.edition_exists(edition_id):
             return None
         if not content:
             raise BusinessRuleViolation("Le fichier est vide")
@@ -45,7 +45,7 @@ class UploadMediaCommand:
         address_name = address_filename(filename, prepared.extension)
         taken = {f.key for f in await self._repo.get_all_files()}
         file = MediaFile(
-            occurrence_id=occurrence_id,
+            edition_id=edition_id,
             key=new_media_key(address_name, taken),
             token=new_media_token(),
             filename=address_name,

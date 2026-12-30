@@ -36,7 +36,7 @@ class UpdateExpenseProofCommand:
             return None
         states = ProofStates(await self._state_repo.get_all_states())
         proof.check_editable_by(actor, states)
-        await check_allocation(self._directory, body.event_id, body.occurrence_id, body.department_id)
+        await check_allocation(self._directory, body.event_id, body.edition_id, body.department_id)
         if await self._type_repo.find_expense_type_by_id(body.expense_type_id) is None:
             raise BusinessRuleViolation("Type de dépense inconnu")
 

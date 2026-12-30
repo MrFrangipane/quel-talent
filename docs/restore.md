@@ -51,9 +51,9 @@ Finally, delete `../restore`: it contains personal data.
 For the association's move from its previous app only. An administrator imports that app's
 `backup-JJ-MM-AAAA.zip` (`git-commit.txt`, `database.sql`, `uploads.zip`) in *Configuration → Maintenance*.
 
-- **Replaced:** events, occurrences, departments, budgets, expense and income types, proofs, expense reports, teams,
+- **Replaced:** events, editions, departments, budgets, expense and income types, proofs, expense reports, teams,
   attendee assignments, surveys and their answers. Ids are kept, so survey links and report numbers still work.
-- **Deleted:** email campaigns and their history, and invite lists: they belong to the replaced occurrences.
+- **Deleted:** email campaigns and their history, and invite lists: they belong to the replaced editions.
 - **Kept:** users, proof states and email templates. A legacy proof state with no state of the same name here stops the import:
   create it first.
 - **Added:** the users the legacy data refers to. Their names, emails and roles are read from Auth0 if its

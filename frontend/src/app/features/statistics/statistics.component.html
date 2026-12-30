@@ -42,7 +42,7 @@
     <div class="panel empty">
       <i class="pi pi-chart-bar"></i>
       <p class="m-0 font-semibold">
-        Aucune occurrence
+        Aucune édition
         @if (mode() !== 'Par saison' && season()) {
           sur la saison {{ season()!.label }}
         }
@@ -73,7 +73,7 @@
         <header class="section-header">
           <div>
             <h2>Balance cumulée</h2>
-            <p class="note m-0">Chaque marche est une occurrence</p>
+            <p class="note m-0">Chaque marche est une édition</p>
           </div>
         </header>
         <div class="time-chart">
@@ -93,13 +93,7 @@
       <header class="section-header">
         <h2>
           Balance par
-          {{
-            mode() === 'Par occurrence'
-              ? 'occurrence'
-              : mode() === 'Par projet'
-                ? 'projet'
-                : 'saison'
-          }}
+          {{ mode() === 'Par édition' ? 'édition' : mode() === 'Par projet' ? 'projet' : 'saison' }}
         </h2>
         <p-selectbutton
           [options]="sorts"

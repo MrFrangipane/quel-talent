@@ -28,9 +28,9 @@
         @if (editionId(); as id) {
           <a
             routerLink="/event-dashboard"
-            [queryParams]="{ occurrence_id: id, dashboard_widget: 'tasks' }"
+            [queryParams]="{ edition_id: id, dashboard_widget: 'tasks' }"
             class="text-color-secondary"
-            >{{ store.occurrenceLabel(id) }}</a
+            >{{ store.editionLabel(id) }}</a
           >
         }
       </div>

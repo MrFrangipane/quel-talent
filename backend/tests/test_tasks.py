@@ -10,7 +10,7 @@ async def _create(client, headers, setup_data, **fields) -> dict:
 
 
 def _url(setup_data) -> str:
-    return f"/api/v1/occurrences/{setup_data['occurrence_id']}/tasks"
+    return f"/api/v1/editions/{setup_data['edition_id']}/tasks"
 
 
 async def _tasks(client, headers, setup_data) -> dict:
@@ -34,7 +34,7 @@ async def _me(client, headers) -> dict:
 
 async def _lead_bar(client, admin, setup_data, headers) -> None:
     response = await client.put(
-        f"/api/v1/occurrences/{setup_data['occurrence_id']}/department-budgets/{setup_data['bar_id']}",
+        f"/api/v1/editions/{setup_data['edition_id']}/department-budgets/{setup_data['bar_id']}",
         headers=admin,
         json={"allocated_budget": 0, "chief_user_id": (await _me(client, headers))["id"]},
     )
@@ -62,7 +62,7 @@ async def test_create_edit_and_delete(client, organizer, member, setup_data):
 
     assert (await client.delete(url, headers=organizer)).status_code == 204
     assert (await client.delete(url, headers=organizer)).status_code == 404
-    missing = "/api/v1/occurrences/999/tasks"
+    missing = "/api/v1/editions/999/tasks"
     assert (await client.get(missing, headers=organizer)).status_code == 404
     assert (await client.post(missing, headers=organizer, json={"title": "X"})).status_code == 404
 
@@ -164,10 +164,10 @@ async def test_my_tasks_are_mine_in_every_edition(client, admin, organizer, memb
     assert mine["is_linked"] is True
     assert [t["title"] for t in mine["tasks"]] == ["Camion", "Courses", "Un jour"]
     assert [bool(t["done_at"]) for t in mine["tasks"]] == [True, False, False]
-    assert all(t["occurrence_id"] == setup_data["occurrence_id"] for t in mine["tasks"])
+    assert all(t["edition_id"] == setup_data["edition_id"] for t in mine["tasks"])
     assert all(t["can_tick"] and not t["can_edit"] for t in mine["tasks"])
 
     # A deleted edition has nothing left to do.
-    deleted = f"/api/v1/occurrences/{setup_data['occurrence_id']}/mark-deleted"
+    deleted = f"/api/v1/editions/{setup_data['edition_id']}/mark-deleted"
     assert (await client.post(deleted, headers=admin)).status_code < 300
     assert (await client.get(url, headers=member)).json()["tasks"] == []

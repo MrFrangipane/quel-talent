@@ -5,7 +5,7 @@ from app.departments.infrastructure.persistence.sqlalchemy_department_orm import
     DepartmentBudgetORM,
     DepartmentORM,
 )
-from app.events.infrastructure.persistence.sqlalchemy_event_orm import EventORM, OccurrenceORM
+from app.events.infrastructure.persistence.sqlalchemy_event_orm import EditionORM, EventORM
 from app.finance.infrastructure.persistence.sqlalchemy_finance_orm import (
     ExpenseProofORM,
     IncomeProofORM,
@@ -15,8 +15,8 @@ from app.identity.infrastructure.persistence.sqlalchemy_user_orm import UserORM
 from app.reporting.domain.finance_report import (
     BudgetItem,
     DepartmentBalance,
-    OccurrenceBalance,
-    OccurrenceBudget,
+    EditionBalance,
+    EditionBudget,
     Season,
 )
 from app.reporting.domain.report_query import PeriodQuery
@@ -58,11 +58,11 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
         self._session = session
 
     async def get_seasons(self) -> list[Season]:
-        # Step 1: first and last season holding a non-deleted occurrence
-        season = season_start_year(OccurrenceORM.date)
+        # Step 1: first and last season holding a non-deleted edition
+        season = season_start_year(EditionORM.date)
         bounds = (
             await self._session.execute(
-                select(func.min(season), func.max(season)).where(OccurrenceORM.is_deleted.is_(False))
+                select(func.min(season), func.max(season)).where(EditionORM.is_deleted.is_(False))
             )
         ).one()
         if bounds[0] is None:
@@ -70,37 +70,37 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
         # Step 2: every season in between, newest first
         return [Season(year) for year in range(int(bounds[1]), int(bounds[0]) - 1, -1)]
 
-    async def get_occurrence_balances(self, query: PeriodQuery) -> list[OccurrenceBalance]:
-        # Step 1: totals per occurrence, aggregated separately to avoid double counting
-        spent = _spent_by(ExpenseProofORM.occurrence_id).subquery()
-        earned = _earned_by(IncomeProofORM.occurrence_id).subquery()
-        # Step 2: occurrences of the period joined to their totals
+    async def get_edition_balances(self, query: PeriodQuery) -> list[EditionBalance]:
+        # Step 1: totals per edition, aggregated separately to avoid double counting
+        spent = _spent_by(ExpenseProofORM.edition_id).subquery()
+        earned = _earned_by(IncomeProofORM.edition_id).subquery()
+        # Step 2: editions of the period joined to their totals
         rows = await self._session.execute(
             select(
-                OccurrenceORM.id,
-                OccurrenceORM.event_id,
+                EditionORM.id,
+                EditionORM.event_id,
                 EventORM.name,
-                OccurrenceORM.name,
-                OccurrenceORM.date,
+                EditionORM.name,
+                EditionORM.date,
                 func.coalesce(earned.c.earned, 0),
                 func.coalesce(spent.c.spent, 0),
             )
-            .join(EventORM, EventORM.id == OccurrenceORM.event_id)
-            .outerjoin(spent, spent.c.occurrence_id == OccurrenceORM.id)
-            .outerjoin(earned, earned.c.occurrence_id == OccurrenceORM.id)
+            .join(EventORM, EventORM.id == EditionORM.event_id)
+            .outerjoin(spent, spent.c.edition_id == EditionORM.id)
+            .outerjoin(earned, earned.c.edition_id == EditionORM.id)
             .where(
-                OccurrenceORM.is_deleted.is_(False),
-                OccurrenceORM.date >= query.start_date,
-                OccurrenceORM.date <= query.end_date,
+                EditionORM.is_deleted.is_(False),
+                EditionORM.date >= query.start_date,
+                EditionORM.date <= query.end_date,
             )
-            .order_by(OccurrenceORM.date.desc(), OccurrenceORM.id.desc())
+            .order_by(EditionORM.date.desc(), EditionORM.id.desc())
         )
         return [
-            OccurrenceBalance(
-                occurrence_id=row[0],
+            EditionBalance(
+                edition_id=row[0],
                 event_id=row[1],
                 event_name=row[2],
-                occurrence_name=row[3],
+                edition_name=row[3],
                 date=row[4],
                 earned=row[5],
                 spent=row[6],
@@ -108,23 +108,21 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
             for row in rows
         ]
 
-    async def get_occurrence_budget(self, occurrence_id: int) -> OccurrenceBudget:
-        # Step 1: totals per department for this occurrence
+    async def get_edition_budget(self, edition_id: int) -> EditionBudget:
+        # Step 1: totals per department for this edition
         spent = (
             _spent_by(ExpenseProofORM.department_id)
-            .where(ExpenseProofORM.occurrence_id == occurrence_id)
+            .where(ExpenseProofORM.edition_id == edition_id)
             .subquery()
         )
         earned = (
-            _earned_by(IncomeProofORM.department_id)
-            .where(IncomeProofORM.occurrence_id == occurrence_id)
-            .subquery()
+            _earned_by(IncomeProofORM.department_id).where(IncomeProofORM.edition_id == edition_id).subquery()
         )
         # Income attached to no department (ticket sales...): part of the result, of no budget
         general_earned = await self._session.scalar(
             select(func.sum(IncomeProofORM.amount)).where(
                 IncomeProofORM.is_deleted.is_(False),
-                IncomeProofORM.occurrence_id == occurrence_id,
+                IncomeProofORM.edition_id == edition_id,
                 IncomeProofORM.department_id.is_(None),
             )
         )
@@ -142,15 +140,15 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
                 DepartmentBudgetORM,
                 and_(
                     DepartmentBudgetORM.department_id == DepartmentORM.id,
-                    DepartmentBudgetORM.occurrence_id == occurrence_id,
+                    DepartmentBudgetORM.edition_id == edition_id,
                 ),
             )
             .outerjoin(spent, spent.c.department_id == DepartmentORM.id)
             .outerjoin(earned, earned.c.department_id == DepartmentORM.id)
             .order_by(DepartmentORM.name)
         )
-        return OccurrenceBudget(
-            occurrence_id=occurrence_id,
+        return EditionBudget(
+            edition_id=edition_id,
             general_earned=general_earned or ZERO,
             departments=[
                 DepartmentBalance(
@@ -165,7 +163,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
             ],
         )
 
-    async def get_budget_items(self, occurrence_id: int, department_id: int | None) -> list[BudgetItem]:
+    async def get_budget_items(self, edition_id: int, department_id: int | None) -> list[BudgetItem]:
         member_name = func.trim(UserORM.name + literal(" ") + UserORM.surname)
 
         # Step 1: incomes, always shown as internal
@@ -181,7 +179,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
             )
             .join(UserORM, UserORM.id == IncomeProofORM.user_id)
             .where(
-                IncomeProofORM.occurrence_id == occurrence_id,
+                IncomeProofORM.edition_id == edition_id,
                 IncomeProofORM.department_id.is_(None)
                 if department_id is None
                 else IncomeProofORM.department_id == department_id,
@@ -206,7 +204,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
                 .join(UserORM, UserORM.id == ExpenseProofORM.user_id)
                 .join(ProofStateORM, ProofStateORM.id == ExpenseProofORM.state_id)
                 .where(
-                    ExpenseProofORM.occurrence_id == occurrence_id,
+                    ExpenseProofORM.edition_id == edition_id,
                     ExpenseProofORM.department_id == department_id,
                     ProofStateORM.valid_for_budget.is_(True),
                 )

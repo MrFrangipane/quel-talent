@@ -70,28 +70,28 @@ async def update_department(
     return result
 
 
-# ── Budgets per occurrence ────────────────────────────────
+# ── Budgets per edition ────────────────────────────────
 @department_budgets_router.get(
-    "/occurrences/{occurrence_id}/department-budgets",
+    "/editions/{edition_id}/department-budgets",
     response_model=list[DepartmentBudgetResponse],
     operation_id="get_department_budgets",
 )
 async def get_department_budgets(
-    occurrence_id: int,
+    edition_id: int,
     _: Annotated[User, Depends(require_permission(Permission.READ_BUDGETS))],
     department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
     budget_repo: Annotated[DepartmentBudgetRepository, Depends(get_department_budget_repo)],
 ):
-    return await GetDepartmentBudgetsQuery(department_repo, budget_repo).execute(occurrence_id)
+    return await GetDepartmentBudgetsQuery(department_repo, budget_repo).execute(edition_id)
 
 
 @department_budgets_router.put(
-    "/occurrences/{occurrence_id}/department-budgets/{department_id}",
+    "/editions/{edition_id}/department-budgets/{department_id}",
     response_model=DepartmentBudgetResponse,
     operation_id="save_department_budget",
 )
 async def save_department_budget(
-    occurrence_id: int,
+    edition_id: int,
     department_id: int,
     body: DepartmentBudgetRequest,
     current_user: Annotated[User, Depends(require_permission(Permission.ASSIGN_CHIEFS))],
@@ -99,7 +99,7 @@ async def save_department_budget(
     budget_repo: Annotated[DepartmentBudgetRepository, Depends(get_department_budget_repo)],
 ):
     result = await SaveDepartmentBudgetCommand(department_repo, budget_repo).execute(
-        occurrence_id, department_id, body, can_allocate=current_user.can(Permission.ALLOCATE_BUDGETS)
+        edition_id, department_id, body, can_allocate=current_user.can(Permission.ALLOCATE_BUDGETS)
     )
     if result is None:
         raise _NOT_FOUND

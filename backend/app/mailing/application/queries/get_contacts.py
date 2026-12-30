@@ -14,18 +14,18 @@ from app.mailing.domain.services.mail_audience import MailAudience
 
 
 class GetMailSeriesQuery:
-    """The campaigns of an occurrence, one entry per series of passes, most recent first."""
+    """The campaigns of an edition, one entry per series of passes, most recent first."""
 
     def __init__(self, repo: MailCampaignRepository):
         self._repo = repo
 
-    async def execute(self, occurrence_id: int) -> list[MailSeriesResponse]:
-        campaigns = await self._repo.get_occurrence_campaigns(occurrence_id)
+    async def execute(self, edition_id: int) -> list[MailSeriesResponse]:
+        campaigns = await self._repo.get_edition_campaigns(edition_id)
         return [to_series_response(series) for series in group_series(campaigns)]
 
 
 class GetMailContactsQuery:
-    """Everyone an occurrence's campaigns can reach, with what each of them received."""
+    """Everyone an edition's campaigns can reach, with what each of them received."""
 
     def __init__(
         self,
@@ -37,12 +37,12 @@ class GetMailContactsQuery:
         self._repo = repo
         self._suppressions = suppressions
 
-    async def execute(self, occurrence_id: int) -> MailContactsResponse | None:
-        loaded = await self._audience.load(occurrence_id)
+    async def execute(self, edition_id: int) -> MailContactsResponse | None:
+        loaded = await self._audience.load(edition_id)
         if loaded is None:
             return None
-        campaigns = await self._repo.get_occurrence_campaigns(occurrence_id)
-        statuses = best_statuses(await self._repo.get_contact_deliveries(occurrence_id))
+        campaigns = await self._repo.get_edition_campaigns(edition_id)
+        statuses = best_statuses(await self._repo.get_contact_deliveries(edition_id))
         suppressed = await self._suppressions.find_suppressed({r.email for r in loaded.recipients})
 
         contacts = []

@@ -109,8 +109,8 @@ async def test_members_read_the_templates_but_do_not_change_them(client, organiz
 async def test_tasks_and_missions_are_added_together_or_not_at_all(
     client, admin, organizer, member, setup_data
 ):
-    occurrence, bar, tech = setup_data["occurrence_id"], setup_data["bar_id"], setup_data["tech_id"]
-    base = f"/api/v1/occurrences/{occurrence}"
+    edition, bar, tech = setup_data["edition_id"], setup_data["bar_id"], setup_data["tech_id"]
+    base = f"/api/v1/editions/{edition}"
 
     async def content() -> tuple[list, list]:
         tasks = (await client.get(f"{base}/tasks", headers=organizer)).json()["tasks"]
@@ -143,7 +143,7 @@ async def test_tasks_and_missions_are_added_together_or_not_at_all(
     assert await send(organizer, [good], [good, no_day]) == 400
     assert await send(organizer, [good, {"title": "Non", "department_id": 999}], [good]) == 400
     assert await send(organizer) == 422
-    assert await send(organizer, [good], url="/api/v1/occurrences/999") == 404
+    assert await send(organizer, [good], url="/api/v1/editions/999") == 404
 
     # A chief: only for their department.
     member_id = (await client.get("/api/v1/auth/me", headers=member)).json()["id"]

@@ -137,8 +137,8 @@ async def test_members_only_see_the_names_of_the_others(client, admin, member):
 
 
 async def test_communication_reaches_mailings_but_no_money_nor_users(client, communication, setup_data):
-    occurrence = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
-    for path in (f"{occurrence}/invitees", f"{occurrence}/mail-contacts", "/api/v1/mail-templates"):
+    edition = f"/api/v1/editions/{setup_data['edition_id']}"
+    for path in (f"{edition}/invitees", f"{edition}/mail-contacts", "/api/v1/mail-templates"):
         assert (await client.get(path, headers=communication)).status_code == 200, path
-    for path in ("/api/v1/users", "/api/v1/expense-proofs", f"{occurrence}/department-budgets"):
+    for path in ("/api/v1/users", "/api/v1/expense-proofs", f"{edition}/department-budgets"):
         assert (await client.get(path, headers=communication)).status_code == 403, path

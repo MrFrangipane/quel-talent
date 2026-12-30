@@ -23,22 +23,22 @@ from app.ticketing.application.dto.ticketing_dto import (
 from app.ticketing.domain.models.invitee import Invitee, normalize_email
 from app.ticketing.domain.repositories.attendee_repository import AttendeeAssignmentRepository
 from app.ticketing.domain.repositories.invitee_repository import InviteeRepository
+from app.ticketing.domain.services.edition_directory import EditionDirectory
 from app.ticketing.domain.services.invitee_import import is_valid_email, parse_invitees
 from app.ticketing.domain.services.invitee_matching import match_invitees
-from app.ticketing.domain.services.occurrence_directory import OccurrenceDirectory
 
 
 async def _invitee_response(
     invitee: Invitee,
-    directory: OccurrenceDirectory,
+    directory: EditionDirectory,
     catalog: TicketingCatalog,
     assignment_repo: AttendeeAssignmentRepository,
     repo: InviteeRepository,
 ) -> InviteeResponse:
     """The invitee with its ticket matching recomputed after a change."""
-    occurrence = await directory.find_occurrence(invitee.occurrence_id)
-    attendees = await load_attendees(occurrence, catalog, assignment_repo) if occurrence else []
-    matching = match_invitees(await repo.get_invitees(invitee.occurrence_id), attendees)
+    edition = await directory.find_edition(invitee.edition_id)
+    attendees = await load_attendees(edition, catalog, assignment_repo) if edition else []
+    matching = match_invitees(await repo.get_invitees(invitee.edition_id), attendees)
     match = matching.match_of(invitee.id or 0)
     assert match is not None
     return to_invitee_response(match, *matching.states()[invitee.id or 0])
@@ -47,7 +47,7 @@ async def _invitee_response(
 class _InviteeCommand:
     def __init__(
         self,
-        directory: OccurrenceDirectory,
+        directory: EditionDirectory,
         catalog: TicketingCatalog,
         assignment_repo: AttendeeAssignmentRepository,
         repo: InviteeRepository,
@@ -67,23 +67,23 @@ class _InviteeCommand:
 class ImportInviteesCommand:
     """Adds the pasted people to the invite list. Emails already on it are left as they are."""
 
-    def __init__(self, directory: OccurrenceDirectory, repo: InviteeRepository):
+    def __init__(self, directory: EditionDirectory, repo: InviteeRepository):
         self._directory = directory
         self._repo = repo
 
     async def execute(
-        self, occurrence_id: int, body: InviteeImportRequest, user_email: str
+        self, edition_id: int, body: InviteeImportRequest, user_email: str
     ) -> InviteeImportResponse | None:
-        if await self._directory.find_occurrence(occurrence_id) is None:
+        if await self._directory.find_edition(edition_id) is None:
             return None
         parsed = parse_invitees(body.text)
-        known = {invitee.email for invitee in await self._repo.get_invitees(occurrence_id)}
+        known = {invitee.email for invitee in await self._repo.get_invitees(edition_id)}
         new = [row for row in parsed.rows if row.email not in known]
         group = body.group.strip()
         await self._repo.add_invitees(
             [
                 Invitee(
-                    occurrence_id=occurrence_id,
+                    edition_id=edition_id,
                     email=row.email,
                     first_name=row.first_name,
                     last_name=row.last_name,
@@ -108,13 +108,13 @@ class InviteHoldersCommand(_InviteeCommand):
     One email is on the list once: the second ticket bought with an email is skipped."""
 
     async def execute(
-        self, occurrence_id: int, body: InviteHoldersRequest, user_email: str
+        self, edition_id: int, body: InviteHoldersRequest, user_email: str
     ) -> InviteHoldersResponse | None:
-        occurrence = await self._directory.find_occurrence(occurrence_id)
-        if occurrence is None:
+        edition = await self._directory.find_edition(edition_id)
+        if edition is None:
             return None
-        attendees = await load_attendees(occurrence, self._catalog, self._assignment_repo)
-        invitees = await self._repo.get_invitees(occurrence_id)
+        attendees = await load_attendees(edition, self._catalog, self._assignment_repo)
+        invitees = await self._repo.get_invitees(edition_id)
         uninvited = {holder.id: holder for holder in match_invitees(invitees, attendees).uninvited}
         known = {invitee.email for invitee in invitees}
         group = body.group.strip()
@@ -127,7 +127,7 @@ class InviteHoldersCommand(_InviteeCommand):
             known.add(email)
             new.append(
                 Invitee(
-                    occurrence_id=occurrence_id,
+                    edition_id=edition_id,
                     email=email,
                     first_name=holder.name.strip(),
                     last_name=holder.surname.strip(),
@@ -149,7 +149,7 @@ class UpdateInviteeCommand(_InviteeCommand):
         if not is_valid_email(email):
             raise BusinessRuleViolation("Adresse email invalide")
         if email != invitee.email:
-            other = await self._repo.find_by_email(invitee.occurrence_id, email)
+            other = await self._repo.find_by_email(invitee.edition_id, email)
             if other is not None:
                 raise AlreadyExists("Cette adresse est déjà sur la liste des invités")
         invitee.email = email
@@ -166,13 +166,11 @@ class LinkInviteeCommand(_InviteeCommand):
         if invitee is None:
             return None
         if body.attendee_id is not None:
-            occurrence = await self._directory.find_occurrence(invitee.occurrence_id)
-            attendees = (
-                await load_attendees(occurrence, self._catalog, self._assignment_repo) if occurrence else []
-            )
+            edition = await self._directory.find_edition(invitee.edition_id)
+            attendees = await load_attendees(edition, self._catalog, self._assignment_repo) if edition else []
             if all(attendee.id != body.attendee_id for attendee in attendees):
                 raise BusinessRuleViolation("Ce billet n'est pas un billet de cette édition")
-            other = await self._repo.find_by_linked_attendee(invitee.occurrence_id, body.attendee_id)
+            other = await self._repo.find_by_linked_attendee(invitee.edition_id, body.attendee_id)
             if other is not None and other.id != invitee.id:
                 raise StateConflict(f"Ce billet est déjà lié à {other.full_name or other.email}")
         invitee.linked_attendee_id = body.attendee_id
@@ -198,17 +196,17 @@ class DeleteInviteeCommand:
         return await self._repo.delete_invitee(invitee_id)
 
 
-class DeleteOccurrenceInviteesCommand:
-    """Empties the invite list of an occurrence (e.g. some time after the event)."""
+class DeleteEditionInviteesCommand:
+    """Empties the invite list of an edition (e.g. some time after the event)."""
 
-    def __init__(self, directory: OccurrenceDirectory, repo: InviteeRepository):
+    def __init__(self, directory: EditionDirectory, repo: InviteeRepository):
         self._directory = directory
         self._repo = repo
 
-    async def execute(self, occurrence_id: int) -> int | None:
-        if await self._directory.find_occurrence(occurrence_id) is None:
+    async def execute(self, edition_id: int) -> int | None:
+        if await self._directory.find_edition(edition_id) is None:
             return None
-        return await self._repo.delete_invitees(occurrence_id)
+        return await self._repo.delete_invitees(edition_id)
 
 
 # ── Waiting list ──────────────────────────────────────────
@@ -217,7 +215,7 @@ def _now() -> datetime.datetime:
 
 
 def _wanted_ids(invitees: list[Invitee], body: InviteeIdsRequest) -> list[int]:
-    """The requested ids, once each. Refused when one is not an invitee of the occurrence."""
+    """The requested ids, once each. Refused when one is not an invitee of the edition."""
     known = {invitee.id for invitee in invitees}
     wanted = list(dict.fromkeys(body.invitee_ids))
     if any(invitee_id not in known for invitee_id in wanted):
@@ -226,31 +224,31 @@ def _wanted_ids(invitees: list[Invitee], body: InviteeIdsRequest) -> list[int]:
 
 
 class DeleteInviteesCommand:
-    """Takes several invitees of one occurrence off the list. One unknown id and nothing is deleted."""
+    """Takes several invitees of one edition off the list. One unknown id and nothing is deleted."""
 
-    def __init__(self, directory: OccurrenceDirectory, repo: InviteeRepository):
+    def __init__(self, directory: EditionDirectory, repo: InviteeRepository):
         self._directory = directory
         self._repo = repo
 
-    async def execute(self, occurrence_id: int, body: InviteeIdsRequest) -> int | None:
-        if await self._directory.find_occurrence(occurrence_id) is None:
+    async def execute(self, edition_id: int, body: InviteeIdsRequest) -> int | None:
+        if await self._directory.find_edition(edition_id) is None:
             return None
-        wanted = _wanted_ids(await self._repo.get_invitees(occurrence_id), body)
+        wanted = _wanted_ids(await self._repo.get_invitees(edition_id), body)
         return await self._repo.delete_invitees_by_id(wanted)
 
 
 class _InviteesStateCommand(_InviteeCommand, ABC):
-    """Changes several invitees of one occurrence together (the waiting-list rules live in the `Invitee`
-    methods). Ids of another occurrence, or unknown, are refused: nothing is changed."""
+    """Changes several invitees of one edition together (the waiting-list rules live in the `Invitee`
+    methods). Ids of another edition, or unknown, are refused: nothing is changed."""
 
-    async def execute(self, occurrence_id: int, body: InviteeIdsRequest) -> InviteesChangedResponse | None:
-        occurrence = await self._directory.find_occurrence(occurrence_id)
-        if occurrence is None:
+    async def execute(self, edition_id: int, body: InviteeIdsRequest) -> InviteesChangedResponse | None:
+        edition = await self._directory.find_edition(edition_id)
+        if edition is None:
             return None
-        invitees = await self._repo.get_invitees(occurrence_id)
+        invitees = await self._repo.get_invitees(edition_id)
         by_id = {invitee.id: invitee for invitee in invitees}
         wanted = _wanted_ids(invitees, body)
-        attendees = await load_attendees(occurrence, self._catalog, self._assignment_repo)
+        attendees = await load_attendees(edition, self._catalog, self._assignment_repo)
         matching = match_invitees(invitees, attendees)
         now = _now()
         changed = []

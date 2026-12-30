@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from app.content.api.content_router import content_router
 from app.departments.api.departments_router import department_budgets_router, departments_router
-from app.events.api.events_router import events_router, occurrences_router
+from app.events.api.events_router import editions_router, events_router
 from app.finance.api.expense_proofs_router import router as expense_proofs_router
 from app.finance.api.expense_reports_router import router as expense_reports_router
 from app.finance.api.income_proofs_router import router as income_proofs_router
@@ -86,7 +86,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(users_router, prefix="/api/v1", tags=["Users"])
 app.include_router(events_router, prefix="/api/v1", tags=["Events"])
-app.include_router(occurrences_router, prefix="/api/v1", tags=["Occurrences"])
+app.include_router(editions_router, prefix="/api/v1", tags=["Editions"])
 app.include_router(departments_router, prefix="/api/v1", tags=["Departments"])
 app.include_router(department_budgets_router, prefix="/api/v1", tags=["DepartmentBudgets"])
 app.include_router(expense_types_router, prefix="/api/v1", tags=["ExpenseTypes"])

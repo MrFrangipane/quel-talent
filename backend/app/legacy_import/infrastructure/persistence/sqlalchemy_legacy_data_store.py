@@ -22,7 +22,7 @@ REPLACED_TABLES = (
     "events",
     "expense_types",
     "income_types",
-    "event_occurrences",
+    "event_editions",
     "department_budgets",
     "attendee_teams",
     "attendees",
@@ -33,9 +33,9 @@ REPLACED_TABLES = (
     "survey_responses",
 )
 
-# Emptied, never filled: they point to the occurrences the import replaces. Children first.
+# Emptied, never filled: they point to the editions the import replaces. Children first.
 # `invitees` is registered by `sqlalchemy_attendee_orm`, imported above.
-# `mail_templates`, `volunteers` and `event_templates` stay: they do not depend on an occurrence.
+# `mail_templates`, `volunteers` and `event_templates` stay: they do not depend on an edition.
 CLEARED_TABLES = (
     "mail_deliveries",
     "mail_campaigns",

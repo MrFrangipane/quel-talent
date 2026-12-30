@@ -20,20 +20,20 @@ import { ToastModule } from 'primeng/toast';
 import { filter, map } from 'rxjs';
 
 import { APP_VERSION } from '../../../environments/version';
-import { OccurrenceResponse } from '../../core/api/api-client';
+import { EditionResponse } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
-import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../core/current-edition.store';
 import { LayoutService } from '../../core/layout.service';
 import { PageHeaderService } from '../../core/page-header.service';
-import { OccurrenceSelectorComponent } from '../../shared/components/occurrence-selector.component';
+import { EditionSelectorComponent } from '../../shared/components/edition-selector.component';
 import { NAV_ITEMS, NavItem } from '../nav-items';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 
-/** Route `data.occurrenceContext` of the deepest active route. */
-function usesOccurrenceContext(route: ActivatedRouteSnapshot): boolean {
+/** Route `data.editionContext` of the deepest active route. */
+function usesEditionContext(route: ActivatedRouteSnapshot): boolean {
   while (route.firstChild) route = route.firstChild;
-  return route.data['occurrenceContext'] === true;
+  return route.data['editionContext'] === true;
 }
 
 @Component({
@@ -51,7 +51,7 @@ function usesOccurrenceContext(route: ActivatedRouteSnapshot): boolean {
     DrawerModule,
     MenuModule,
     ToastModule,
-    OccurrenceSelectorComponent,
+    EditionSelectorComponent,
     ProfileDialogComponent,
   ],
   templateUrl: './app-shell.component.html',
@@ -60,28 +60,28 @@ function usesOccurrenceContext(route: ActivatedRouteSnapshot): boolean {
 export class AppShellComponent {
   readonly authService = inject(AuthService);
   readonly layout = inject(LayoutService);
-  readonly current = inject(CurrentOccurrenceStore);
+  readonly current = inject(CurrentEditionStore);
   readonly header = inject(PageHeaderService);
   private readonly router = inject(Router);
 
   readonly drawerVisible = signal(false);
 
   /**
-   * The current-event bar is shown on the pages that work on one occurrence (route
-   * `data.occurrenceContext`); those pages load the reference data it displays.
+   * The current-event bar is shown on the pages that work on one edition (route
+   * `data.editionContext`); those pages load the reference data it displays.
    */
   readonly showContext = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map(() => usesOccurrenceContext(this.router.routerState.snapshot.root)),
+      map(() => usesEditionContext(this.router.routerState.snapshot.root)),
     ),
-    { initialValue: usesOccurrenceContext(this.router.routerState.snapshot.root) },
+    { initialValue: usesEditionContext(this.router.routerState.snapshot.root) },
   );
 
-  /** Picking an occurrence completes the choice: close the picker. */
-  onPickerOccurrence(occurrence: OccurrenceResponse | null): void {
-    this.current.selectOccurrence(occurrence);
-    if (occurrence) this.current.pickerVisible.set(false);
+  /** Picking an edition completes the choice: close the picker. */
+  onPickerEdition(edition: EditionResponse | null): void {
+    this.current.selectEdition(edition);
+    if (edition) this.current.pickerVisible.set(false);
   }
 
   /** Entries the user has access to. */

@@ -15,8 +15,8 @@ class Event:
 
 
 @dataclass
-class Occurrence:
-    """One edition of an event: the unit budgets, expenses, attendees and surveys are attached to."""
+class Edition:
+    """An event in a given year: the unit budgets, expenses, attendees and surveys are attached to."""
 
     event_id: int
     name: str
@@ -27,3 +27,8 @@ class Occurrence:
     budget_security_margin_percent: int = 10
     is_deleted: bool = False
     id: int | None = None
+
+
+def full_name(event: Event | None, edition: Edition) -> str:
+    """What to call an edition where its event is not shown: "Festival 2026"."""
+    return f"{event.name if event else ''} {edition.name}".strip()

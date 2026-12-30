@@ -46,6 +46,7 @@ import {
   isHexColor,
   MIN_TEXT_CONTRAST,
   Sheet,
+  sheetName,
   withHash,
 } from './content-model';
 import { ImageFieldComponent } from './image-field.component';
@@ -128,6 +129,11 @@ export class SheetDialogComponent {
   readonly preview = signal<MailPreviewResponse | null>(null);
 
   readonly isTeam = computed(() => this.sheet()?.scope === ContentScope.Team);
+  /** What emails call the edition when the name is left empty. */
+  readonly defaultName = computed(() => {
+    const content = this.sheet()?.content;
+    return content && 'default_name' in content ? content.default_name : '';
+  });
   private readonly request = computed(() => {
     const core = this.core();
     return new EditionContentRequest({
@@ -152,7 +158,7 @@ export class SheetDialogComponent {
   });
   readonly problem = computed(() => {
     const request = this.request();
-    if (!request.name) return 'Le nom est obligatoire';
+    if (this.isTeam() && !request.name) return 'Le nom est obligatoire';
     if (this.isTeam() && !request.color) return "La couleur de l'équipe est obligatoire";
     const wrong = CORE_COLORS.find(({ key }) => request[key] && !isHexColor(request[key]!));
     if (wrong) return `${wrong.label} : une couleur s'écrit #rrggbb, par exemple #fcda25`;
@@ -181,7 +187,7 @@ export class SheetDialogComponent {
     // While something is being typed the last correct email stays.
     if (this.problem()) return undefined;
     return new MailContentPreviewRequest({
-      occurrence_id: sheet.content.occurrence_id,
+      edition_id: sheet.content.edition_id,
       scope: sheet.scope,
       team_id: this.isTeam() ? (sheet.content as TeamResponse).id : undefined,
       content: this.request(),
@@ -222,15 +228,18 @@ export class SheetDialogComponent {
     const call: Observable<EditionContentResponse | TeamResponse> = this.isTeam()
       ? this.teamsClient.update_team(
           (sheet.content as TeamResponse).id,
-          new TeamRequest({ ...request, name: request.name, color: request.color! }),
+          new TeamRequest({ ...request, name: request.name!, color: request.color! }),
         )
-      : this.contentClient.save_edition_content(sheet.content.occurrence_id, request);
+      : this.contentClient.save_edition_content(sheet.content.edition_id, request);
     call.subscribe({
       next: (content) => {
         this.saving.set(false);
         this.sheet.set(null);
         this.saved.emit({ scope: sheet.scope, content });
-        this.messageService.add({ severity: 'success', summary: `${content.name} enregistré` });
+        this.messageService.add({
+          severity: 'success',
+          summary: `${sheetName(content)} enregistré`,
+        });
       },
       error: (error) => {
         this.saving.set(false);

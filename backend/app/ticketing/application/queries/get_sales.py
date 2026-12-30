@@ -9,7 +9,7 @@ from app.ticketing.application.dto.ticketing_dto import (
     to_sales_response,
     to_ticketed_event_response,
 )
-from app.ticketing.domain.services.occurrence_directory import OccurrenceDirectory
+from app.ticketing.domain.services.edition_directory import EditionDirectory
 from app.ticketing.domain.services.sales_statistics import (
     compute_ticket_sales,
     count_option_sales,
@@ -26,16 +26,16 @@ class GetTicketedEventsQuery:
 
 
 class GetTicketSalesQuery:
-    def __init__(self, directory: OccurrenceDirectory, catalog: TicketingCatalog):
+    def __init__(self, directory: EditionDirectory, catalog: TicketingCatalog):
         self._directory = directory
         self._catalog = catalog
 
-    async def execute(self, occurrence_id: int, today: date) -> TicketSalesResponse | None:
-        occurrence = await self._directory.find_occurrence(occurrence_id)
-        if occurrence is None:
+    async def execute(self, edition_id: int, today: date) -> TicketSalesResponse | None:
+        edition = await self._directory.find_edition(edition_id)
+        if edition is None:
             return None
         sales = []
-        for slug in occurrence.helloasso_slugs:
+        for slug in edition.helloasso_slugs:
             event = await self._catalog.get_event(slug)
             if event is not None:
                 sales.append(compute_ticket_sales(event, await self._catalog.list_payments(slug), today))
@@ -43,16 +43,16 @@ class GetTicketSalesQuery:
 
 
 class GetOptionSalesQuery:
-    def __init__(self, directory: OccurrenceDirectory, catalog: TicketingCatalog):
+    def __init__(self, directory: EditionDirectory, catalog: TicketingCatalog):
         self._directory = directory
         self._catalog = catalog
 
-    async def execute(self, occurrence_id: int) -> list[OptionSalesResponse] | None:
-        occurrence = await self._directory.find_occurrence(occurrence_id)
-        if occurrence is None:
+    async def execute(self, edition_id: int) -> list[OptionSalesResponse] | None:
+        edition = await self._directory.find_edition(edition_id)
+        if edition is None:
             return None
         result: list[OptionSalesResponse] = []
-        for slug in occurrence.helloasso_slugs:
+        for slug in edition.helloasso_slugs:
             event = await self._catalog.get_event(slug)
             if event is not None:
                 payments = await self._catalog.list_payments(slug)

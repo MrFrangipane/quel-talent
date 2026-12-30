@@ -10,7 +10,7 @@ import { Observable } from 'rxjs';
 
 import {
   AssignRequest,
-  OccurrenceResponse,
+  EditionResponse,
   TaskAssigneeRequest,
   TaskDoneRequest,
   TaskListResponse,
@@ -57,8 +57,8 @@ export class TasksWidgetComponent {
   private readonly volunteersClient = inject(VolunteersClient);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrence = input.required<OccurrenceResponse>();
-  private readonly occurrenceId = computed(() => this.occurrence().id);
+  readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
 
   readonly list = signal<TaskListResponse | null>(null);
   readonly loading = signal(false);
@@ -76,8 +76,8 @@ export class TasksWidgetComponent {
 
   readonly newTitle = signal('');
   readonly newDue = signal<Date | null>(null);
-  readonly occurrenceDate = computed(() => fromApiDate(this.occurrence().date));
-  readonly shortcuts = computed(() => dueShortcuts(this.occurrence().date));
+  readonly editionDate = computed(() => fromApiDate(this.edition().date));
+  readonly shortcuts = computed(() => dueShortcuts(this.edition().date));
   readonly chosenDepartment = signal<number | null>(null);
   /** Says where the new task went: its group may be out of sight. */
   readonly added = signal('');
@@ -128,7 +128,7 @@ export class TasksWidgetComponent {
 
   constructor() {
     effect(() => {
-      this.occurrenceId();
+      this.editionId();
       untracked(() => {
         this.list.set(null);
         this.departmentFilter.set(null);
@@ -143,17 +143,17 @@ export class TasksWidgetComponent {
   }
 
   load(): void {
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     this.loading.set(true);
-    this.client.get_tasks(occurrenceId).subscribe({
+    this.client.get_tasks(editionId).subscribe({
       next: (list) => {
-        if (occurrenceId !== this.occurrenceId()) return; // another edition was chosen since
+        if (editionId !== this.editionId()) return; // another edition was chosen since
         this.loading.set(false);
         this.list.set(list);
         if (this.canCreate() && !this.pool()) this.loadPool();
       },
       error: (error) => {
-        if (occurrenceId !== this.occurrenceId()) return;
+        if (editionId !== this.editionId()) return;
         this.loading.set(false);
         this.error(error);
       },
@@ -171,7 +171,7 @@ export class TasksWidgetComponent {
   add(): void {
     const title = this.newTitle().trim();
     if (!title) return;
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     const department = this.newDepartmentId();
     const due = this.newDue();
     this.newTitle.set('');
@@ -181,9 +181,9 @@ export class TasksWidgetComponent {
       department_id: department ?? undefined,
       due: due ? toApiDate(due) : undefined,
     });
-    this.client.create_task(occurrenceId, body).subscribe({
+    this.client.create_task(editionId, body).subscribe({
       next: (task) => {
-        if (occurrenceId !== this.occurrenceId()) return;
+        if (editionId !== this.editionId()) return;
         this.changeTasks((tasks) => [...tasks, task]);
         const filter = this.departmentFilter();
         if (filter && filter !== task.department_id) this.departmentFilter.set(null);

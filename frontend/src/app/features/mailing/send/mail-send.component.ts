@@ -35,7 +35,7 @@ import {
   RecipientFilterDto,
   SendTestMailRequest,
 } from '../../../core/api/api-client';
-import { CurrentOccurrenceStore } from '../../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../../core/current-edition.store';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
@@ -70,7 +70,7 @@ const enum Step {
   templateUrl: './mail-send.component.html',
 })
 export class MailSendComponent {
-  readonly current = inject(CurrentOccurrenceStore);
+  readonly current = inject(CurrentEditionStore);
   readonly references = inject(ReferenceDataStore);
   private readonly templatesClient = inject(MailTemplatesClient);
   private readonly campaignsClient = inject(MailCampaignsClient);
@@ -84,7 +84,7 @@ export class MailSendComponent {
   /** One per opened form: a double click or a retried request creates a single campaign. */
   private readonly requestId = newRequestId();
 
-  readonly occurrence = this.current.occurrence;
+  readonly edition = this.current.edition;
   readonly step = signal<number>(Step.Template);
 
   readonly templates = signal<MailTemplateSummaryResponse[]>([]);
@@ -105,7 +105,7 @@ export class MailSendComponent {
   /** Tells the template editor to come back here. */
   readonly fromSend = { from: 'send' };
   readonly inviteesParams = computed(() => ({
-    occurrence_id: this.occurrence()?.id,
+    edition_id: this.edition()?.id,
     dashboard_widget: 'people',
     template: this.templateId() ?? this.templateParam(),
   }));
@@ -146,15 +146,15 @@ export class MailSendComponent {
   constructor() {
     this.references.load();
     this.loadTemplates();
-    const startOccurrence = this.occurrence();
-    const opened = startOccurrence && this.selectionStore.open(startOccurrence.id);
+    const startEdition = this.edition();
+    const opened = startEdition && this.selectionStore.open(startEdition.id);
     if (opened) this.selection.set(opened);
 
-    // Another occurrence: what was chosen for the previous one no longer applies.
+    // Another edition: what was chosen for the previous one no longer applies.
     effect(() => {
-      const occurrence = this.occurrence();
+      const edition = this.edition();
       untracked(() => {
-        if (occurrence?.id !== this.selection()?.occurrenceId) this.selection.set(null);
+        if (edition?.id !== this.selection()?.editionId) this.selection.set(null);
         this.previewContactKey.set(null);
         this.step.set(Step.Template);
       });
@@ -205,12 +205,12 @@ export class MailSendComponent {
 
   sendTest(): void {
     const template = this.template();
-    const occurrence = this.occurrence();
-    if (!template || !occurrence) return;
+    const edition = this.edition();
+    if (!template || !edition) return;
     this.testing.set(true);
     const request = new SendTestMailRequest({
       template_id: template.id,
-      occurrence_id: occurrence.id,
+      edition_id: edition.id,
       contact_key: this.previewContactKey() ?? undefined,
     });
     this.campaignsClient.send_test_mail(request).subscribe({
@@ -281,11 +281,11 @@ export class MailSendComponent {
 
   /** The campaign exists: record the offers, and let the admin retry if that fails. */
   private recordOffers(campaignId: number, inviteeIds: number[]): void {
-    const occurrence = this.occurrence();
+    const edition = this.edition();
     const open = () => this.router.navigate(['/mailing/campaigns', campaignId]);
-    if (!occurrence) return void open();
+    if (!edition) return void open();
     this.inviteesClient
-      .mark_offered(occurrence.id, new InviteeIdsRequest({ invitee_ids: inviteeIds }))
+      .mark_offered(edition.id, new InviteeIdsRequest({ invitee_ids: inviteeIds }))
       .subscribe({
         next: () => open(),
         error: (error) =>
@@ -343,13 +343,13 @@ export class MailSendComponent {
   private watchPreview(): void {
     const request = computed(() => {
       const template = this.template();
-      const occurrence = this.occurrence();
-      if (!template || !occurrence || this.step() !== Step.Send) return null;
+      const edition = this.edition();
+      if (!template || !edition || this.step() !== Step.Send) return null;
       return new MailPreviewRequest({
         subject: template.subject,
         body_mjml: template.body_mjml,
         look: template.look,
-        occurrence_id: occurrence.id,
+        edition_id: edition.id,
         contact_key: this.previewContactKey() ?? undefined,
       });
     });

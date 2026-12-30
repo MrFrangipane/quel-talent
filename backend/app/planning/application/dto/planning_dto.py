@@ -110,11 +110,11 @@ class MissionResponse(BaseModel):
 
 
 class MyMissionResponse(MissionResponse):
-    occurrence_id: int
+    edition_id: int
 
 
 class MyMissionsResponse(BaseModel):
-    """The missions of the current user, in every occurrence."""
+    """The missions of the current user, in every edition."""
 
     # Which of the people on the missions is the user. None: no volunteer is linked to the account.
     volunteer_id: int | None

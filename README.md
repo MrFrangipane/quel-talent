@@ -42,7 +42,7 @@ Without Auth0 settings the backend uses a mock login. Every mock account has the
 | `tresorier@`, `organisateur@`, `communication@`, `membre@` and `nouveau@quel-talent.local` | No role until an admin grants one (Configuration → Utilisateurs). |
 
 Without HelloAsso settings, ticketing uses demo events `demo-week-end` and `demo-soiree` (orders 1001–1005).
-Associate one of them with an occurrence in *Gérer un évènement → HelloAsso*. Without SMTP settings, emails
+Associate one of them with an edition in *Gérer un évènement → HelloAsso*. Without SMTP settings, emails
 are written to the backend log.
 
 Email campaigns (*Mailing*, for the communication role) are sent through Brevo. Without `BREVO_API_KEY` they are only written to
@@ -87,7 +87,7 @@ cd ../frontend && npm run generate-api
 | `uv run migrate` / `uv run migrate-down` | Apply / roll back one Alembic migration. |
 | `uv run migrate-create "message"` | Autogenerate the next sequential migration (`000N_…`); review it before applying. |
 | `uv run backup out.zip` | Zip a database dump (pg_dump or the SQLite file) and the uploads folder. |
-| `uv run delete-attendees <occurrence_id>` | Forget staff flags, team assignments and the invite list of an occurrence. |
+| `uv run delete-attendees <edition_id>` | Forget staff flags, team assignments and the invite list of an edition. |
 
 ## Production
 

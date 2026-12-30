@@ -21,7 +21,7 @@ async def submit_expense(
         headers=headers,
         data={
             "event_id": data["event_id"],
-            "occurrence_id": data["occurrence_id"],
+            "edition_id": data["edition_id"],
             "department_id": data["bar_id"],
             "expense_type_id": data["expense_type_id"],
             "amount": amount,
@@ -55,8 +55,8 @@ async def test_internal_proofs_are_hidden_from_my_expenses(client, member, setup
 
 async def test_upload_validation(client, member, setup_data):
     assert (await submit_expense(client, member, setup_data, filename="virus.exe")).status_code == 400
-    bad_occurrence = dict(setup_data, occurrence_id=999)
-    assert (await submit_expense(client, member, bad_occurrence)).status_code == 400
+    bad_edition = dict(setup_data, edition_id=999)
+    assert (await submit_expense(client, member, bad_edition)).status_code == 400
 
 
 async def test_pdf_upload_renders_every_page(client, member, setup_data):
@@ -68,7 +68,7 @@ async def test_pdf_upload_renders_every_page(client, member, setup_data):
         headers=member,
         data={
             "event_id": setup_data["event_id"],
-            "occurrence_id": setup_data["occurrence_id"],
+            "edition_id": setup_data["edition_id"],
             "department_id": setup_data["bar_id"],
             "expense_type_id": setup_data["expense_type_id"],
             "amount": 30,
@@ -84,7 +84,7 @@ async def test_owner_or_accountant_edits_a_proof(client, admin, member, treasure
     proof = (await submit_expense(client, treasurer, setup_data)).json()
     body = {
         "event_id": setup_data["event_id"],
-        "occurrence_id": setup_data["occurrence_id"],
+        "edition_id": setup_data["edition_id"],
         "department_id": setup_data["tech_id"],
         "expense_type_id": setup_data["expense_type_id"],
         "amount": 20,
@@ -110,7 +110,7 @@ async def test_owner_edits_only_in_states_that_allow_it(client, member, treasure
     review = f"{url}/review"
     body = {
         "event_id": setup_data["event_id"],
-        "occurrence_id": setup_data["occurrence_id"],
+        "edition_id": setup_data["edition_id"],
         "department_id": setup_data["bar_id"],
         "expense_type_id": setup_data["expense_type_id"],
         "amount": 14,
@@ -161,7 +161,7 @@ async def test_generate_expense_report(client, member, treasurer, setup_data, em
         )
 
     me = (await client.get("/api/v1/auth/me", headers=member)).json()
-    request = {"user_id": me["id"], "occurrence_id": setup_data["occurrence_id"]}
+    request = {"user_id": me["id"], "edition_id": setup_data["edition_id"]}
     assert (await client.post("/api/v1/expense-reports", headers=member, json=request)).status_code == 403
     response = await client.post("/api/v1/expense-reports", headers=treasurer, json=request)
     assert response.status_code == 201, response.text
@@ -193,7 +193,7 @@ async def test_income_proofs(client, member, treasurer, setup_data):
     income_type = (await client.get("/api/v1/income-types", headers=treasurer)).json()[0]
     form = {
         "event_id": setup_data["event_id"],
-        "occurrence_id": setup_data["occurrence_id"],
+        "edition_id": setup_data["edition_id"],
         "department_id": setup_data["bar_id"],
         "income_type_id": income_type["id"],
         "amount": 300,
@@ -207,7 +207,7 @@ async def test_income_proofs(client, member, treasurer, setup_data):
     response = await client.post("/api/v1/income-proofs", headers=treasurer, data=form, files=files)
     assert response.status_code == 201, response.text
     listed = await client.get(
-        f"/api/v1/income-proofs?occurrence_id={setup_data['occurrence_id']}", headers=treasurer
+        f"/api/v1/income-proofs?edition_id={setup_data['edition_id']}", headers=treasurer
     )
     assert [p["amount"] for p in listed.json()] == [300]
 
@@ -232,10 +232,10 @@ async def test_original_file_is_served_to_owner_and_accountant(client, admin, me
 
 async def test_general_income_counts_in_result_not_in_department_budgets(client, treasurer, setup_data):
     income_type = (await client.get("/api/v1/income-types", headers=treasurer)).json()[0]
-    occurrence_id = setup_data["occurrence_id"]
+    edition_id = setup_data["edition_id"]
     base = {
         "event_id": setup_data["event_id"],
-        "occurrence_id": occurrence_id,
+        "edition_id": edition_id,
         "income_type_id": income_type["id"],
         "date": "2026-03-14",
     }
@@ -257,16 +257,12 @@ async def test_general_income_counts_in_result_not_in_department_budgets(client,
     )
     assert bar.status_code == 201, bar.text
 
-    budget = (
-        await client.get(f"/api/v1/reporting/occurrences/{occurrence_id}/budget", headers=treasurer)
-    ).json()
+    budget = (await client.get(f"/api/v1/reporting/editions/{edition_id}/budget", headers=treasurer)).json()
     assert budget["general_earned"] == 1000
     assert budget["earned"] == 1300
     assert sum(d["earned"] for d in budget["departments"]) == 300
     items = (
-        await client.get(
-            f"/api/v1/reporting/occurrences/{occurrence_id}/general-income-items", headers=treasurer
-        )
+        await client.get(f"/api/v1/reporting/editions/{edition_id}/general-income-items", headers=treasurer)
     ).json()
     assert [(i["amount"], i["description"]) for i in items] == [(1000, "Virement HelloAsso")]
 
@@ -306,7 +302,7 @@ async def _reportable(client, member, treasurer, setup_data) -> dict:
     proof = (await submit_expense(client, member, setup_data)).json()
     await client.put(f"/api/v1/expense-proofs/{proof['id']}/review", headers=treasurer, json={"state_id": 2})
     me = (await client.get("/api/v1/auth/me", headers=member)).json()
-    return {"user_id": me["id"], "occurrence_id": setup_data["occurrence_id"]}
+    return {"user_id": me["id"], "edition_id": setup_data["edition_id"]}
 
 
 class BrokenEmailSender:
@@ -404,7 +400,7 @@ async def test_nobody_approves_or_reimburses_their_own_expenses(client, admin, t
         # Once approved, the owner can no longer raise the amount.
         body = {
             "event_id": setup_data["event_id"],
-            "occurrence_id": setup_data["occurrence_id"],
+            "edition_id": setup_data["edition_id"],
             "department_id": setup_data["bar_id"],
             "expense_type_id": setup_data["expense_type_id"],
             "amount": 1000,
@@ -413,7 +409,7 @@ async def test_nobody_approves_or_reimburses_their_own_expenses(client, admin, t
         }
         assert (await client.put(url, headers=owner, json=body)).status_code == 423
 
-        request = {"user_id": owner_id, "occurrence_id": setup_data["occurrence_id"]}
+        request = {"user_id": owner_id, "edition_id": setup_data["edition_id"]}
         assert (await client.post("/api/v1/expense-reports", headers=owner, json=request)).status_code == 403
         paid = await client.post("/api/v1/expense-reports", headers=other, json=request)
         assert paid.status_code == 201 and paid.json()["amount"] == 12.5

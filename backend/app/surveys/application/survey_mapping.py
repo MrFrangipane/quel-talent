@@ -28,7 +28,7 @@ def to_survey_response(survey: Survey, answers_count: int) -> SurveyResponse:
         id=survey.id,
         slug=survey.slug,
         title=survey.title,
-        occurrence_id=survey.occurrence_id,
+        edition_id=survey.edition_id,
         definition=to_definition_dto(survey.definition),
         answers_locked=survey.answers_locked,
         is_deleted=survey.is_deleted,

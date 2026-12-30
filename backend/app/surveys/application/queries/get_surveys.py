@@ -7,10 +7,10 @@ class GetSurveysQuery:
     def __init__(self, repo: SurveyRepository):
         self._repo = repo
 
-    async def execute(self, occurrence_id: int, include_deleted: bool) -> list[SurveyResponse]:
+    async def execute(self, edition_id: int, include_deleted: bool) -> list[SurveyResponse]:
         return [
             to_survey_response(s, await self._repo.count_answers(s.id))
-            for s in await self._repo.find_all_surveys(occurrence_id, include_deleted)
+            for s in await self._repo.find_all_surveys(edition_id, include_deleted)
         ]
 
 

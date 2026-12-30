@@ -84,7 +84,7 @@ export class HomeOverviewComponent implements OnInit {
       .slice(0, SHOWN_PROOFS),
   );
   readonly items = computed(() =>
-    todoItems(this.tasks(), this.missions(), this.store.occurrencesById(), this.now),
+    todoItems(this.tasks(), this.missions(), this.store.editionsById(), this.now),
   );
   readonly nextItems = computed(() => this.items().slice(0, SHOWN_ITEMS));
   /** What is to be done, then the expenses. The other way round when there is nothing to do. */

@@ -24,12 +24,12 @@ class VolunteerRepository(ABC):
 
 class MissionRepository(ABC):
     @abstractmethod
-    async def get_all_missions(self, occurrence_id: int) -> list[Mission]:
-        """Missions of an occurrence with who is on them, in no particular order."""
+    async def get_all_missions(self, edition_id: int) -> list[Mission]:
+        """Missions of an edition with who is on them, in no particular order."""
 
     @abstractmethod
     async def get_missions_of(self, volunteer_id: int) -> list[Mission]:
-        """Missions a volunteer is on, in every occurrence, with everyone who is on them."""
+        """Missions a volunteer is on, in every edition, with everyone who is on them."""
 
     @abstractmethod
     async def find_mission_by_id(self, mission_id: int) -> Mission | None:

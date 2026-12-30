@@ -11,8 +11,8 @@ class SeasonResponse(BaseModel):
     end_date: datetime.date
 
 
-class OccurrenceBalanceResponse(BaseModel):
-    occurrence_id: int
+class EditionBalanceResponse(BaseModel):
+    edition_id: int
     event_id: int
     label: str
     date: datetime.date
@@ -32,8 +32,8 @@ class DepartmentBalanceResponse(BaseModel):
     allocated_balance: Money
 
 
-class OccurrenceBudgetResponse(BaseModel):
-    occurrence_id: int
+class EditionBudgetResponse(BaseModel):
+    edition_id: int
     allocated: Money
     # All income; general_earned is the part attached to no department (ticket sales...).
     earned: Money

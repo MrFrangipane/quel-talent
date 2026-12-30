@@ -8,7 +8,7 @@ from app.planning.domain.services.planning_directory import PlanningDirectory
 
 
 class TaskAccess:
-    """What someone may do with the tasks of an occurrence, and how these are shown to them: same rights as on
+    """What someone may do with the tasks of an edition, and how these are shown to them: same rights as on
     the missions, and whoever is in charge of a task may also tick it."""
 
     def __init__(self, user_id: uuid.UUID, editor: PlanningEditor, user_names: dict[uuid.UUID, str]):
@@ -18,9 +18,9 @@ class TaskAccess:
 
     @classmethod
     async def of(
-        cls, directory: PlanningDirectory, user_id: uuid.UUID, manages_planning: bool, occurrence_id: int
+        cls, directory: PlanningDirectory, user_id: uuid.UUID, manages_planning: bool, edition_id: int
     ) -> "TaskAccess":
-        editor = await planning_editor(directory, user_id, manages_planning, occurrence_id)
+        editor = await planning_editor(directory, user_id, manages_planning, edition_id)
         return cls(user_id, editor, await directory.get_user_names())
 
     def check_can_tick(self, task: Task) -> None:

@@ -477,13 +477,13 @@
         }
       }
     },
-    "/api/v1/occurrences": {
+    "/api/v1/editions": {
       "get": {
         "tags": [
-          "Occurrences"
+          "Editions"
         ],
-        "summary": "Get Occurrences",
-        "operationId": "get_occurrences",
+        "summary": "Get Editions",
+        "operationId": "get_editions",
         "security": [
           {
             "HTTPBearer": []
@@ -519,9 +519,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OccurrenceResponse"
+                    "$ref": "#/components/schemas/EditionResponse"
                   },
-                  "title": "Response Get Occurrences"
+                  "title": "Response Get Editions"
                 }
               }
             }
@@ -539,13 +539,13 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}": {
+    "/api/v1/editions/{edition_id}": {
       "get": {
         "tags": [
-          "Occurrences"
+          "Editions"
         ],
-        "summary": "Get Occurrence",
-        "operationId": "get_occurrence",
+        "summary": "Get Edition",
+        "operationId": "get_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -553,12 +553,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -568,7 +568,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OccurrenceResponse"
+                  "$ref": "#/components/schemas/EditionResponse"
                 }
               }
             }
@@ -587,10 +587,10 @@
       },
       "put": {
         "tags": [
-          "Occurrences"
+          "Editions"
         ],
-        "summary": "Update Occurrence",
-        "operationId": "update_occurrence",
+        "summary": "Update Edition",
+        "operationId": "update_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -598,12 +598,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -612,7 +612,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateOccurrenceRequest"
+                "$ref": "#/components/schemas/UpdateEditionRequest"
               }
             }
           }
@@ -623,7 +623,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OccurrenceResponse"
+                  "$ref": "#/components/schemas/EditionResponse"
                 }
               }
             }
@@ -641,13 +641,13 @@
         }
       }
     },
-    "/api/v1/events/{event_id}/occurrences": {
+    "/api/v1/events/{event_id}/editions": {
       "post": {
         "tags": [
-          "Occurrences"
+          "Editions"
         ],
-        "summary": "Create Occurrence",
-        "operationId": "create_occurrence",
+        "summary": "Create Edition",
+        "operationId": "create_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -669,7 +669,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateOccurrenceRequest"
+                "$ref": "#/components/schemas/CreateEditionRequest"
               }
             }
           }
@@ -680,7 +680,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OccurrenceResponse"
+                  "$ref": "#/components/schemas/EditionResponse"
                 }
               }
             }
@@ -698,13 +698,13 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/helloasso": {
+    "/api/v1/editions/{edition_id}/helloasso": {
       "put": {
         "tags": [
-          "Occurrences"
+          "Editions"
         ],
-        "summary": "Set Occurrence Helloasso Slugs",
-        "operationId": "set_occurrence_helloasso_slugs",
+        "summary": "Set Edition Helloasso Slugs",
+        "operationId": "set_edition_helloasso_slugs",
         "security": [
           {
             "HTTPBearer": []
@@ -712,12 +712,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -726,7 +726,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OccurrenceHelloAssoRequest"
+                "$ref": "#/components/schemas/EditionHelloAssoRequest"
               }
             }
           }
@@ -737,7 +737,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OccurrenceResponse"
+                  "$ref": "#/components/schemas/EditionResponse"
                 }
               }
             }
@@ -755,13 +755,13 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/mark-deleted": {
+    "/api/v1/editions/{edition_id}/mark-deleted": {
       "post": {
         "tags": [
-          "Occurrences"
+          "Editions"
         ],
-        "summary": "Mark Occurrence Deleted",
-        "operationId": "mark_occurrence_deleted",
+        "summary": "Mark Edition Deleted",
+        "operationId": "mark_edition_deleted",
         "security": [
           {
             "HTTPBearer": []
@@ -769,12 +769,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -784,7 +784,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OccurrenceResponse"
+                  "$ref": "#/components/schemas/EditionResponse"
                 }
               }
             }
@@ -802,13 +802,13 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/restore": {
+    "/api/v1/editions/{edition_id}/restore": {
       "post": {
         "tags": [
-          "Occurrences"
+          "Editions"
         ],
-        "summary": "Restore Occurrence",
-        "operationId": "restore_occurrence",
+        "summary": "Restore Edition",
+        "operationId": "restore_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -816,12 +816,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -831,7 +831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OccurrenceResponse"
+                  "$ref": "#/components/schemas/EditionResponse"
                 }
               }
             }
@@ -980,7 +980,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/department-budgets": {
+    "/api/v1/editions/{edition_id}/department-budgets": {
       "get": {
         "tags": [
           "DepartmentBudgets"
@@ -994,12 +994,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -1031,7 +1031,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/department-budgets/{department_id}": {
+    "/api/v1/editions/{edition_id}/department-budgets/{department_id}": {
       "put": {
         "tags": [
           "DepartmentBudgets"
@@ -1045,12 +1045,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           },
           {
@@ -1534,9 +1534,9 @@
                     "type": "integer",
                     "title": "Event Id"
                   },
-                  "occurrence_id": {
+                  "edition_id": {
                     "type": "integer",
-                    "title": "Occurrence Id"
+                    "title": "Edition Id"
                   },
                   "department_id": {
                     "type": "integer",
@@ -1577,7 +1577,7 @@
                 "type": "object",
                 "required": [
                   "event_id",
-                  "occurrence_id",
+                  "edition_id",
                   "department_id",
                   "expense_type_id",
                   "amount",
@@ -1626,11 +1626,11 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "query",
             "required": false,
             "schema": {
-              "title": "Occurrence Id",
+              "title": "Edition Id",
               "type": "integer",
               "nullable": true
             }
@@ -2044,9 +2044,9 @@
                     "type": "integer",
                     "title": "Event Id"
                   },
-                  "occurrence_id": {
+                  "edition_id": {
                     "type": "integer",
-                    "title": "Occurrence Id"
+                    "title": "Edition Id"
                   },
                   "income_type_id": {
                     "type": "integer",
@@ -2083,7 +2083,7 @@
                 "type": "object",
                 "required": [
                   "event_id",
-                  "occurrence_id",
+                  "edition_id",
                   "income_type_id",
                   "amount",
                   "date",
@@ -2131,11 +2131,11 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "query",
             "required": false,
             "schema": {
-              "title": "Occurrence Id",
+              "title": "Edition Id",
               "type": "integer",
               "nullable": true
             }
@@ -2487,11 +2487,11 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "query",
             "required": false,
             "schema": {
-              "title": "Occurrence Id",
+              "title": "Edition Id",
               "type": "integer",
               "nullable": true
             }
@@ -2627,7 +2627,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/attendees": {
+    "/api/v1/editions/{edition_id}/attendees": {
       "get": {
         "tags": [
           "Attendees"
@@ -2641,12 +2641,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -2690,12 +2690,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -2737,7 +2737,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/attendees/{attendee_id}": {
+    "/api/v1/editions/{edition_id}/attendees/{attendee_id}": {
       "put": {
         "tags": [
           "Attendees"
@@ -2751,12 +2751,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           },
           {
@@ -2803,7 +2803,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/attendees/assign-random-teams": {
+    "/api/v1/editions/{edition_id}/attendees/assign-random-teams": {
       "post": {
         "tags": [
           "Attendees"
@@ -2818,12 +2818,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           },
           {
@@ -2865,7 +2865,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/attendees/csv": {
+    "/api/v1/editions/{edition_id}/attendees/csv": {
       "get": {
         "tags": [
           "Attendees"
@@ -2879,12 +2879,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -2908,7 +2908,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/teams": {
+    "/api/v1/editions/{edition_id}/teams": {
       "get": {
         "tags": [
           "Teams"
@@ -2922,12 +2922,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -2971,12 +2971,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3139,7 +3139,7 @@
         ]
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/ticket-sales": {
+    "/api/v1/editions/{edition_id}/ticket-sales": {
       "get": {
         "tags": [
           "HelloAsso"
@@ -3153,12 +3153,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3186,7 +3186,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/option-sales": {
+    "/api/v1/editions/{edition_id}/option-sales": {
       "get": {
         "tags": [
           "HelloAsso"
@@ -3200,12 +3200,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3237,7 +3237,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees": {
+    "/api/v1/editions/{edition_id}/invitees": {
       "get": {
         "tags": [
           "Invitees"
@@ -3251,12 +3251,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3287,8 +3287,8 @@
         "tags": [
           "Invitees"
         ],
-        "summary": "Delete Occurrence Invitees",
-        "operationId": "delete_occurrence_invitees",
+        "summary": "Delete Edition Invitees",
+        "operationId": "delete_edition_invitees",
         "security": [
           {
             "HTTPBearer": []
@@ -3296,12 +3296,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3329,7 +3329,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/import": {
+    "/api/v1/editions/{edition_id}/invitees/import": {
       "post": {
         "tags": [
           "Invitees"
@@ -3343,12 +3343,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3386,7 +3386,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/from-holders": {
+    "/api/v1/editions/{edition_id}/invitees/from-holders": {
       "post": {
         "tags": [
           "Invitees"
@@ -3400,12 +3400,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3443,7 +3443,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/waitlist": {
+    "/api/v1/editions/{edition_id}/invitees/waitlist": {
       "post": {
         "tags": [
           "Invitees"
@@ -3458,12 +3458,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3501,7 +3501,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/waitlist/remove": {
+    "/api/v1/editions/{edition_id}/invitees/waitlist/remove": {
       "post": {
         "tags": [
           "Invitees"
@@ -3516,12 +3516,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3559,7 +3559,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/offered": {
+    "/api/v1/editions/{edition_id}/invitees/offered": {
       "post": {
         "tags": [
           "Invitees"
@@ -3574,12 +3574,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3617,7 +3617,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/declined": {
+    "/api/v1/editions/{edition_id}/invitees/declined": {
       "post": {
         "tags": [
           "Invitees"
@@ -3632,12 +3632,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3675,7 +3675,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/group": {
+    "/api/v1/editions/{edition_id}/invitees/group": {
       "post": {
         "tags": [
           "Invitees"
@@ -3690,12 +3690,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3733,7 +3733,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/invitees/remove": {
+    "/api/v1/editions/{edition_id}/invitees/remove": {
       "post": {
         "tags": [
           "Invitees"
@@ -3747,12 +3747,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -3999,7 +3999,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/surveys": {
+    "/api/v1/editions/{edition_id}/surveys": {
       "get": {
         "tags": [
           "Surveys"
@@ -4013,12 +4013,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           },
           {
@@ -4765,13 +4765,13 @@
         ]
       }
     },
-    "/api/v1/reporting/occurrence-balances": {
+    "/api/v1/reporting/edition-balances": {
       "get": {
         "tags": [
           "Reporting"
         ],
-        "summary": "Get Occurrence Balances",
-        "operationId": "get_occurrence_balances",
+        "summary": "Get Edition Balances",
+        "operationId": "get_edition_balances",
         "security": [
           {
             "HTTPBearer": []
@@ -4807,9 +4807,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OccurrenceBalanceResponse"
+                    "$ref": "#/components/schemas/EditionBalanceResponse"
                   },
-                  "title": "Response Get Occurrence Balances"
+                  "title": "Response Get Edition Balances"
                 }
               }
             }
@@ -4827,13 +4827,13 @@
         }
       }
     },
-    "/api/v1/reporting/occurrences/{occurrence_id}/budget": {
+    "/api/v1/reporting/editions/{edition_id}/budget": {
       "get": {
         "tags": [
           "Reporting"
         ],
-        "summary": "Get Occurrence Budget",
-        "operationId": "get_occurrence_budget",
+        "summary": "Get Edition Budget",
+        "operationId": "get_edition_budget",
         "security": [
           {
             "HTTPBearer": []
@@ -4841,12 +4841,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -4856,7 +4856,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OccurrenceBudgetResponse"
+                  "$ref": "#/components/schemas/EditionBudgetResponse"
                 }
               }
             }
@@ -4874,13 +4874,13 @@
         }
       }
     },
-    "/api/v1/reporting/occurrences/{occurrence_id}/budget/csv": {
+    "/api/v1/reporting/editions/{edition_id}/budget/csv": {
       "get": {
         "tags": [
           "Reporting"
         ],
-        "summary": "Export Occurrence Budget Csv",
-        "operationId": "export_occurrence_budget_csv",
+        "summary": "Export Edition Budget Csv",
+        "operationId": "export_edition_budget_csv",
         "security": [
           {
             "HTTPBearer": []
@@ -4888,12 +4888,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -4917,7 +4917,7 @@
         }
       }
     },
-    "/api/v1/reporting/occurrences/{occurrence_id}/departments/{department_id}/budget-items": {
+    "/api/v1/reporting/editions/{edition_id}/departments/{department_id}/budget-items": {
       "get": {
         "tags": [
           "Reporting"
@@ -4931,12 +4931,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           },
           {
@@ -4977,7 +4977,7 @@
         }
       }
     },
-    "/api/v1/reporting/occurrences/{occurrence_id}/general-income-items": {
+    "/api/v1/reporting/editions/{edition_id}/general-income-items": {
       "get": {
         "tags": [
           "Reporting"
@@ -4992,12 +4992,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -5055,7 +5055,7 @@
         ]
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/planning": {
+    "/api/v1/editions/{edition_id}/planning": {
       "get": {
         "tags": [
           "Planning"
@@ -5069,12 +5069,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -5102,7 +5102,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/missions": {
+    "/api/v1/editions/{edition_id}/missions": {
       "post": {
         "tags": [
           "Planning"
@@ -5116,12 +5116,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -5159,7 +5159,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/missions/series": {
+    "/api/v1/editions/{edition_id}/missions/series": {
       "post": {
         "tags": [
           "Planning"
@@ -5173,12 +5173,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -5315,7 +5315,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/template-items": {
+    "/api/v1/editions/{edition_id}/template-items": {
       "post": {
         "tags": [
           "Planning"
@@ -5329,12 +5329,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -5575,7 +5575,7 @@
         ]
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/tasks": {
+    "/api/v1/editions/{edition_id}/tasks": {
       "get": {
         "tags": [
           "Tasks"
@@ -5589,12 +5589,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -5634,12 +5634,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -6622,7 +6622,7 @@
           "MailTemplates"
         ],
         "summary": "Get Mail Variables",
-        "description": "With the fields of an occurrence, or of all of them.",
+        "description": "With the fields of an edition, or of all of them.",
         "operationId": "get_mail_variables",
         "security": [
           {
@@ -6631,11 +6631,11 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "query",
             "required": false,
             "schema": {
-              "title": "Occurrence Id",
+              "title": "Edition Id",
               "type": "integer",
               "nullable": true
             }
@@ -7234,7 +7234,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/mail-series": {
+    "/api/v1/editions/{edition_id}/mail-series": {
       "get": {
         "tags": [
           "MailCampaigns"
@@ -7248,12 +7248,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -7285,7 +7285,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/mail-contacts": {
+    "/api/v1/editions/{edition_id}/mail-contacts": {
       "get": {
         "tags": [
           "MailCampaigns"
@@ -7299,12 +7299,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -7529,7 +7529,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/content": {
+    "/api/v1/editions/{edition_id}/content": {
       "get": {
         "tags": [
           "Content"
@@ -7543,12 +7543,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -7588,12 +7588,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -7631,7 +7631,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/content-fields": {
+    "/api/v1/editions/{edition_id}/content-fields": {
       "get": {
         "tags": [
           "Content"
@@ -7645,12 +7645,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -7694,12 +7694,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -7741,7 +7741,7 @@
         }
       }
     },
-    "/api/v1/occurrences/{occurrence_id}/media": {
+    "/api/v1/editions/{edition_id}/media": {
       "get": {
         "tags": [
           "Media"
@@ -7755,12 +7755,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -7804,12 +7804,12 @@
         ],
         "parameters": [
           {
-            "name": "occurrence_id",
+            "name": "edition_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Occurrence Id"
+              "title": "Edition Id"
             }
           }
         ],
@@ -8387,6 +8387,27 @@
         ],
         "title": "ContentScope"
       },
+      "CreateEditionRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "date"
+        ],
+        "title": "CreateEditionRequest"
+      },
       "CreateFollowUpRequest": {
         "properties": {
           "expected_recipient_count": {
@@ -8438,27 +8459,6 @@
         ],
         "title": "CreateMailCampaignRequest"
       },
-      "CreateOccurrenceRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "date"
-        ],
-        "title": "CreateOccurrenceRequest"
-      },
       "CreateSurveyRequest": {
         "properties": {
           "slug": {
@@ -8474,9 +8474,9 @@
             "minLength": 1,
             "title": "Title"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "definition": {
             "$ref": "#/components/schemas/SurveyDefinition"
@@ -8486,7 +8486,7 @@
         "required": [
           "slug",
           "title",
-          "occurrence_id",
+          "edition_id",
           "definition"
         ],
         "title": "CreateSurveyRequest"
@@ -8588,9 +8588,9 @@
             "type": "integer",
             "title": "Department Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "allocated_budget": {
             "type": "number",
@@ -8618,7 +8618,7 @@
         "type": "object",
         "required": [
           "department_id",
-          "occurrence_id",
+          "edition_id",
           "allocated_budget",
           "chief_user_id",
           "deputy_chief_user_id",
@@ -8671,13 +8671,103 @@
         ],
         "title": "DepartmentResponse"
       },
+      "EditionBalanceResponse": {
+        "properties": {
+          "edition_id": {
+            "type": "integer",
+            "title": "Edition Id"
+          },
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edition_id",
+          "event_id",
+          "label",
+          "date",
+          "earned",
+          "spent",
+          "balance"
+        ],
+        "title": "EditionBalanceResponse"
+      },
+      "EditionBudgetResponse": {
+        "properties": {
+          "edition_id": {
+            "type": "integer",
+            "title": "Edition Id"
+          },
+          "allocated": {
+            "type": "number",
+            "title": "Allocated"
+          },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "general_earned": {
+            "type": "number",
+            "title": "General Earned"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentBalanceResponse"
+            },
+            "type": "array",
+            "title": "Departments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edition_id",
+          "allocated",
+          "earned",
+          "general_earned",
+          "spent",
+          "balance",
+          "departments"
+        ],
+        "title": "EditionBudgetResponse"
+      },
       "EditionContentRequest": {
         "properties": {
           "name": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
+            "title": "Name",
+            "default": ""
           },
           "secondary_color": {
             "type": "string",
@@ -8734,16 +8824,13 @@
           }
         },
         "type": "object",
-        "required": [
-          "name"
-        ],
         "title": "EditionContentRequest"
       },
       "EditionContentResponse": {
         "properties": {
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "name": {
             "type": "string",
@@ -8783,11 +8870,15 @@
             },
             "type": "object",
             "title": "Field Values"
+          },
+          "default_name": {
+            "type": "string",
+            "title": "Default Name"
           }
         },
         "type": "object",
         "required": [
-          "occurrence_id",
+          "edition_id",
           "name",
           "color",
           "secondary_color",
@@ -8796,9 +8887,83 @@
           "banner_url",
           "logo_url",
           "description",
-          "field_values"
+          "field_values",
+          "default_name"
         ],
         "title": "EditionContentResponse"
+      },
+      "EditionHelloAssoRequest": {
+        "properties": {
+          "helloasso_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Helloasso Slugs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "helloasso_slugs"
+        ],
+        "title": "EditionHelloAssoRequest"
+      },
+      "EditionResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "helloasso_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Helloasso Slugs"
+          },
+          "attendance_limit": {
+            "type": "integer",
+            "title": "Attendance Limit"
+          },
+          "ticket_price": {
+            "type": "number",
+            "title": "Ticket Price"
+          },
+          "budget_security_margin_percent": {
+            "type": "integer",
+            "title": "Budget Security Margin Percent"
+          },
+          "is_deleted": {
+            "type": "boolean",
+            "title": "Is Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_id",
+          "name",
+          "date",
+          "helloasso_slugs",
+          "attendance_limit",
+          "ticket_price",
+          "budget_security_margin_percent",
+          "is_deleted"
+        ],
+        "title": "EditionResponse"
       },
       "EventRequest": {
         "properties": {
@@ -8929,9 +9094,9 @@
             "type": "integer",
             "title": "Event Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "department_id": {
             "type": "integer",
@@ -9004,7 +9169,7 @@
           "id",
           "user_id",
           "event_id",
-          "occurrence_id",
+          "edition_id",
           "department_id",
           "expense_type_id",
           "amount",
@@ -9050,9 +9215,9 @@
             "format": "uuid",
             "title": "User Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "created_at": {
             "type": "string",
@@ -9068,7 +9233,7 @@
         "required": [
           "id",
           "user_id",
-          "occurrence_id",
+          "edition_id",
           "created_at",
           "total_amount"
         ],
@@ -9091,15 +9256,15 @@
             "format": "uuid",
             "title": "User Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           }
         },
         "type": "object",
         "required": [
           "user_id",
-          "occurrence_id"
+          "edition_id"
         ],
         "title": "GenerateExpenseReportRequest"
       },
@@ -9171,9 +9336,9 @@
             "type": "integer",
             "title": "Event Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "department_id": {
             "title": "Department Id",
@@ -9215,7 +9380,7 @@
           "id",
           "user_id",
           "event_id",
-          "occurrence_id",
+          "edition_id",
           "department_id",
           "income_type_id",
           "amount",
@@ -9323,7 +9488,7 @@
           "invitee_ids"
         ],
         "title": "InviteeIdsRequest",
-        "description": "Invitees of the occurrence in the URL, to change together."
+        "description": "Invitees of the edition in the URL, to change together."
       },
       "InviteeImportRequest": {
         "properties": {
@@ -9757,9 +9922,9 @@
             "type": "integer",
             "title": "Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "template_id": {
             "title": "Template Id",
@@ -9816,7 +9981,7 @@
         "type": "object",
         "required": [
           "id",
-          "occurrence_id",
+          "edition_id",
           "template_id",
           "template_name",
           "subject_source",
@@ -9838,9 +10003,9 @@
             "type": "integer",
             "title": "Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "template_id": {
             "title": "Template Id",
@@ -9886,7 +10051,7 @@
         "type": "object",
         "required": [
           "id",
-          "occurrence_id",
+          "edition_id",
           "template_id",
           "template_name",
           "subject_source",
@@ -10074,9 +10239,9 @@
       },
       "MailContentPreviewRequest": {
         "properties": {
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "scope": {
             "$ref": "#/components/schemas/ContentScope"
@@ -10092,7 +10257,7 @@
         },
         "type": "object",
         "required": [
-          "occurrence_id",
+          "edition_id",
           "scope",
           "content"
         ],
@@ -10324,9 +10489,9 @@
             "maxLength": 200000,
             "title": "Body Mjml"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "contact_key": {
             "title": "Contact Key",
@@ -10339,7 +10504,7 @@
         "required": [
           "subject",
           "body_mjml",
-          "occurrence_id"
+          "edition_id"
         ],
         "title": "MailPreviewRequest"
       },
@@ -10386,7 +10551,7 @@
           "missing"
         ],
         "title": "MailPreviewResponse",
-        "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the occurrence has no contact yet: the preview\nthen uses example values."
+        "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the edition has no contact yet: the preview\nthen uses example values."
       },
       "MailRecipientResponse": {
         "properties": {
@@ -10865,9 +11030,9 @@
             "type": "integer",
             "title": "Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "key": {
             "type": "string",
@@ -10916,7 +11081,7 @@
         "type": "object",
         "required": [
           "id",
-          "occurrence_id",
+          "edition_id",
           "key",
           "filename",
           "url",
@@ -11300,9 +11465,9 @@
             "type": "array",
             "title": "Assignments"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           }
         },
         "type": "object",
@@ -11317,7 +11482,7 @@
           "people_needed",
           "note",
           "assignments",
-          "occurrence_id"
+          "edition_id"
         ],
         "title": "MyMissionResponse"
       },
@@ -11342,7 +11507,7 @@
           "missions"
         ],
         "title": "MyMissionsResponse",
-        "description": "The missions of the current user, in every occurrence."
+        "description": "The missions of the current user, in every edition."
       },
       "MyTaskResponse": {
         "properties": {
@@ -11391,9 +11556,9 @@
             "type": "boolean",
             "title": "Can Tick"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           }
         },
         "type": "object",
@@ -11408,7 +11573,7 @@
           "done_by",
           "can_edit",
           "can_tick",
-          "occurrence_id"
+          "edition_id"
         ],
         "title": "MyTaskResponse"
       },
@@ -11432,170 +11597,7 @@
           "tasks"
         ],
         "title": "MyTasksResponse",
-        "description": "The tasks the current user is in charge of, in every occurrence, by due date."
-      },
-      "OccurrenceBalanceResponse": {
-        "properties": {
-          "occurrence_id": {
-            "type": "integer",
-            "title": "Occurrence Id"
-          },
-          "event_id": {
-            "type": "integer",
-            "title": "Event Id"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "earned": {
-            "type": "number",
-            "title": "Earned"
-          },
-          "spent": {
-            "type": "number",
-            "title": "Spent"
-          },
-          "balance": {
-            "type": "number",
-            "title": "Balance"
-          }
-        },
-        "type": "object",
-        "required": [
-          "occurrence_id",
-          "event_id",
-          "label",
-          "date",
-          "earned",
-          "spent",
-          "balance"
-        ],
-        "title": "OccurrenceBalanceResponse"
-      },
-      "OccurrenceBudgetResponse": {
-        "properties": {
-          "occurrence_id": {
-            "type": "integer",
-            "title": "Occurrence Id"
-          },
-          "allocated": {
-            "type": "number",
-            "title": "Allocated"
-          },
-          "earned": {
-            "type": "number",
-            "title": "Earned"
-          },
-          "general_earned": {
-            "type": "number",
-            "title": "General Earned"
-          },
-          "spent": {
-            "type": "number",
-            "title": "Spent"
-          },
-          "balance": {
-            "type": "number",
-            "title": "Balance"
-          },
-          "departments": {
-            "items": {
-              "$ref": "#/components/schemas/DepartmentBalanceResponse"
-            },
-            "type": "array",
-            "title": "Departments"
-          }
-        },
-        "type": "object",
-        "required": [
-          "occurrence_id",
-          "allocated",
-          "earned",
-          "general_earned",
-          "spent",
-          "balance",
-          "departments"
-        ],
-        "title": "OccurrenceBudgetResponse"
-      },
-      "OccurrenceHelloAssoRequest": {
-        "properties": {
-          "helloasso_slugs": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Helloasso Slugs"
-          }
-        },
-        "type": "object",
-        "required": [
-          "helloasso_slugs"
-        ],
-        "title": "OccurrenceHelloAssoRequest"
-      },
-      "OccurrenceResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "event_id": {
-            "type": "integer",
-            "title": "Event Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "helloasso_slugs": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Helloasso Slugs"
-          },
-          "attendance_limit": {
-            "type": "integer",
-            "title": "Attendance Limit"
-          },
-          "ticket_price": {
-            "type": "number",
-            "title": "Ticket Price"
-          },
-          "budget_security_margin_percent": {
-            "type": "integer",
-            "title": "Budget Security Margin Percent"
-          },
-          "is_deleted": {
-            "type": "boolean",
-            "title": "Is Deleted"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "event_id",
-          "name",
-          "date",
-          "helloasso_slugs",
-          "attendance_limit",
-          "ticket_price",
-          "budget_security_margin_percent",
-          "is_deleted"
-        ],
-        "title": "OccurrenceResponse"
+        "description": "The tasks the current user is in charge of, in every edition, by due date."
       },
       "OptionSalesResponse": {
         "properties": {
@@ -11900,9 +11902,9 @@
       },
       "RecipientFilterDto": {
         "properties": {
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "audience": {
             "$ref": "#/components/schemas/AudienceKind",
@@ -11969,7 +11971,7 @@
         },
         "type": "object",
         "required": [
-          "occurrence_id"
+          "edition_id"
         ],
         "title": "RecipientFilterDto",
         "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these\ncontacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite\nlist's status filter), empty keeps everyone."
@@ -12109,9 +12111,9 @@
             "type": "integer",
             "title": "Template Id"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "contact_key": {
             "title": "Contact Key",
@@ -12123,7 +12125,7 @@
         "type": "object",
         "required": [
           "template_id",
-          "occurrence_id"
+          "edition_id"
         ],
         "title": "SendTestMailRequest"
       },
@@ -12347,9 +12349,9 @@
             "type": "string",
             "title": "Title"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "definition": {
             "$ref": "#/components/schemas/SurveyDefinition"
@@ -12372,7 +12374,7 @@
           "id",
           "slug",
           "title",
-          "occurrence_id",
+          "edition_id",
           "definition",
           "answers_locked",
           "is_deleted",
@@ -12689,9 +12691,9 @@
       },
       "TeamResponse": {
         "properties": {
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "name": {
             "type": "string",
@@ -12743,7 +12745,7 @@
         },
         "type": "object",
         "required": [
-          "occurrence_id",
+          "edition_id",
           "name",
           "color",
           "secondary_color",
@@ -13056,128 +13058,7 @@
         ],
         "title": "UnsubscribeResponse"
       },
-      "UpdateExpenseProofRequest": {
-        "properties": {
-          "event_id": {
-            "type": "integer",
-            "title": "Event Id"
-          },
-          "occurrence_id": {
-            "type": "integer",
-            "title": "Occurrence Id"
-          },
-          "department_id": {
-            "type": "integer",
-            "title": "Department Id"
-          },
-          "expense_type_id": {
-            "type": "integer",
-            "title": "Expense Type Id"
-          },
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Amount"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Description"
-          },
-          "is_internal": {
-            "type": "boolean",
-            "title": "Is Internal",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "event_id",
-          "occurrence_id",
-          "department_id",
-          "expense_type_id",
-          "amount",
-          "date",
-          "description"
-        ],
-        "title": "UpdateExpenseProofRequest"
-      },
-      "UpdateIncomeProofRequest": {
-        "properties": {
-          "event_id": {
-            "type": "integer",
-            "title": "Event Id"
-          },
-          "occurrence_id": {
-            "type": "integer",
-            "title": "Occurrence Id"
-          },
-          "department_id": {
-            "title": "Department Id",
-            "type": "integer",
-            "nullable": true
-          },
-          "income_type_id": {
-            "type": "integer",
-            "title": "Income Type Id"
-          },
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Amount"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Description"
-          }
-        },
-        "type": "object",
-        "required": [
-          "event_id",
-          "occurrence_id",
-          "income_type_id",
-          "amount",
-          "date",
-          "description"
-        ],
-        "title": "UpdateIncomeProofRequest"
-      },
-      "UpdateMyProfileRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "surname": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Surname"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "surname"
-        ],
-        "title": "UpdateMyProfileRequest"
-      },
-      "UpdateOccurrenceRequest": {
+      "UpdateEditionRequest": {
         "properties": {
           "name": {
             "type": "string",
@@ -13223,7 +13104,128 @@
           "name",
           "date"
         ],
-        "title": "UpdateOccurrenceRequest"
+        "title": "UpdateEditionRequest"
+      },
+      "UpdateExpenseProofRequest": {
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "edition_id": {
+            "type": "integer",
+            "title": "Edition Id"
+          },
+          "department_id": {
+            "type": "integer",
+            "title": "Department Id"
+          },
+          "expense_type_id": {
+            "type": "integer",
+            "title": "Expense Type Id"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "is_internal": {
+            "type": "boolean",
+            "title": "Is Internal",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "edition_id",
+          "department_id",
+          "expense_type_id",
+          "amount",
+          "date",
+          "description"
+        ],
+        "title": "UpdateExpenseProofRequest"
+      },
+      "UpdateIncomeProofRequest": {
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "edition_id": {
+            "type": "integer",
+            "title": "Edition Id"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "income_type_id": {
+            "type": "integer",
+            "title": "Income Type Id"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "edition_id",
+          "income_type_id",
+          "amount",
+          "date",
+          "description"
+        ],
+        "title": "UpdateIncomeProofRequest"
+      },
+      "UpdateMyProfileRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "surname": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Surname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "surname"
+        ],
+        "title": "UpdateMyProfileRequest"
       },
       "UpdateSurveyRequest": {
         "properties": {
@@ -13233,9 +13235,9 @@
             "minLength": 1,
             "title": "Title"
           },
-          "occurrence_id": {
+          "edition_id": {
             "type": "integer",
-            "title": "Occurrence Id"
+            "title": "Edition Id"
           },
           "definition": {
             "$ref": "#/components/schemas/SurveyDefinition"
@@ -13244,7 +13246,7 @@
         "type": "object",
         "required": [
           "title",
-          "occurrence_id",
+          "edition_id",
           "definition"
         ],
         "title": "UpdateSurveyRequest"

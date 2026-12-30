@@ -15,7 +15,7 @@ from app.shared.domain.errors import PermissionDenied
 
 
 class GetExpenseProofsQuery:
-    """Expense proofs filtered by occurrence and/or member. `include_internal=False` is the
+    """Expense proofs filtered by edition and/or member. `include_internal=False` is the
     « Mes dépenses » view."""
 
     def __init__(self, repo: ExpenseProofRepository, state_repo: ProofStateRepository):
@@ -23,10 +23,10 @@ class GetExpenseProofsQuery:
         self._state_repo = state_repo
 
     async def execute(
-        self, occurrence_id: int | None, user_id: uuid.UUID | None, include_internal: bool = True
+        self, edition_id: int | None, user_id: uuid.UUID | None, include_internal: bool = True
     ) -> list[ExpenseProofResponse]:
         states = {s.id: s for s in await self._state_repo.get_all_states()}
-        proofs = await self._repo.find_all_expense_proofs(occurrence_id, user_id, include_internal)
+        proofs = await self._repo.find_all_expense_proofs(edition_id, user_id, include_internal)
         return [to_expense_proof_response(p, states[p.state_id]) for p in proofs]
 
 
@@ -34,8 +34,8 @@ class GetIncomeProofsQuery:
     def __init__(self, repo: IncomeProofRepository):
         self._repo = repo
 
-    async def execute(self, occurrence_id: int | None) -> list[IncomeProofResponse]:
-        return [to_income_proof_response(p) for p in await self._repo.find_all_income_proofs(occurrence_id)]
+    async def execute(self, edition_id: int | None) -> list[IncomeProofResponse]:
+        return [to_income_proof_response(p) for p in await self._repo.find_all_income_proofs(edition_id)]
 
 
 async def _page_or_placeholder(

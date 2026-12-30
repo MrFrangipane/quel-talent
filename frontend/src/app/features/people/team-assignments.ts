@@ -26,7 +26,7 @@ export class TeamAssignments {
 
   /** `summary` is null for a change that needs no message, or has its own. */
   update(
-    occurrenceId: number,
+    editionId: number,
     attendeeIds: string[],
     change: Omit<IBulkAssignmentRequest, 'attendee_ids'>,
     summary: string | null,
@@ -34,17 +34,17 @@ export class TeamAssignments {
   ): void {
     if (!attendeeIds.length) return;
     const body = new BulkAssignmentRequest({ attendee_ids: attendeeIds, ...change });
-    this.run(this.client.update_attendees(occurrenceId, body), summary, handlers);
+    this.run(this.client.update_attendees(editionId, body), summary, handlers);
   }
 
   /** Gives a team at random to those who have none, or to everyone again with `reshuffle`. */
   assignRandomly(
-    occurrenceId: number,
+    editionId: number,
     reshuffle: boolean,
     summary: string | null,
     handlers: Handlers,
   ): void {
-    this.run(this.client.assign_random_teams(occurrenceId, reshuffle), summary, handlers);
+    this.run(this.client.assign_random_teams(editionId, reshuffle), summary, handlers);
   }
 
   private run(

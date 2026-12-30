@@ -58,8 +58,8 @@ def backup() -> None:
 
 
 def delete_attendees() -> None:
-    """Forget staff flags, team assignments and the invite list of an occurrence:
-    `uv run delete-attendees <occurrence_id>`."""
+    """Forget staff flags, team assignments and the invite list of an edition:
+    `uv run delete-attendees <edition_id>`."""
     from app.shared.persistence.sqlalchemy_database import async_session_factory
     from app.ticketing.application.commands.assign_attendees import DeleteAttendeeAssignmentsCommand
     from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_repository import (
@@ -71,15 +71,15 @@ def delete_attendees() -> None:
 
     logging.basicConfig(level=logging.INFO)
     if len(sys.argv) < 2:
-        raise SystemExit("usage: delete-attendees <occurrence_id>")
+        raise SystemExit("usage: delete-attendees <edition_id>")
 
     async def run() -> tuple[int, int]:
-        occurrence_id = int(sys.argv[1])
+        edition_id = int(sys.argv[1])
         async with async_session_factory() as session, session.begin():
             assignments = await DeleteAttendeeAssignmentsCommand(
                 SqlAlchemyAttendeeAssignmentRepository(session)
-            ).execute(occurrence_id)
-            invitees = await SqlAlchemyInviteeRepository(session).delete_invitees(occurrence_id)
+            ).execute(edition_id)
+            invitees = await SqlAlchemyInviteeRepository(session).delete_invitees(edition_id)
             return assignments, invitees
 
     assignments, invitees = asyncio.run(run())

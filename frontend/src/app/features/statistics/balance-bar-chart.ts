@@ -15,7 +15,7 @@ export interface BarItem {
   earned: number;
   spent: number;
   balance: number;
-  /** Set when a click on the bar opens something (an occurrence's dashboard). */
+  /** Set when a click on the bar opens something (an edition's dashboard). */
   openable: boolean;
 }
 

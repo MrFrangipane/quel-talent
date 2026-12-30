@@ -36,7 +36,7 @@ class ProofSubmission(BaseModel):
     """Form fields of a proof upload (the file travels next to them in the multipart body)."""
 
     event_id: int
-    occurrence_id: int
+    edition_id: int
     # Required for expenses; optional for incomes (none: general income).
     department_id: int | None
     type_id: int
@@ -48,7 +48,7 @@ class ProofSubmission(BaseModel):
 
 class UpdateExpenseProofRequest(BaseModel):
     event_id: int
-    occurrence_id: int
+    edition_id: int
     department_id: int
     expense_type_id: int
     amount: PositiveMoney
@@ -64,7 +64,7 @@ class ReviewExpenseProofRequest(BaseModel):
 
 class UpdateIncomeProofRequest(BaseModel):
     event_id: int
-    occurrence_id: int
+    edition_id: int
     department_id: int | None = None
     income_type_id: int
     amount: PositiveMoney
@@ -74,7 +74,7 @@ class UpdateIncomeProofRequest(BaseModel):
 
 class GenerateExpenseReportRequest(BaseModel):
     user_id: uuid.UUID
-    occurrence_id: int
+    edition_id: int
 
 
 # ── Outbound ──────────────────────────────────────────────
@@ -103,7 +103,7 @@ class ExpenseProofResponse(BaseModel):
     id: int
     user_id: uuid.UUID
     event_id: int
-    occurrence_id: int
+    edition_id: int
     department_id: int
     expense_type_id: int
     amount: Money
@@ -125,7 +125,7 @@ class IncomeProofResponse(BaseModel):
     id: int
     user_id: uuid.UUID
     event_id: int
-    occurrence_id: int
+    edition_id: int
     department_id: int | None
     income_type_id: int
     amount: Money
@@ -139,7 +139,7 @@ class IncomeProofResponse(BaseModel):
 class ExpenseReportResponse(BaseModel):
     id: int
     user_id: uuid.UUID
-    occurrence_id: int
+    edition_id: int
     created_at: datetime.datetime
     total_amount: Money
 
@@ -184,7 +184,7 @@ def to_expense_proof_response(proof: ExpenseProof, state: ProofState) -> Expense
         id=proof.id,
         user_id=proof.user_id,
         event_id=proof.event_id,
-        occurrence_id=proof.occurrence_id,
+        edition_id=proof.edition_id,
         department_id=proof.department_id,
         expense_type_id=proof.expense_type_id,
         amount=proof.amount,
@@ -208,7 +208,7 @@ def to_income_proof_response(proof: IncomeProof) -> IncomeProofResponse:
         id=proof.id,
         user_id=proof.user_id,
         event_id=proof.event_id,
-        occurrence_id=proof.occurrence_id,
+        edition_id=proof.edition_id,
         department_id=proof.department_id,
         income_type_id=proof.income_type_id,
         amount=proof.amount,
@@ -224,7 +224,7 @@ def to_report_response(report: ExpenseReport) -> ExpenseReportResponse:
     return ExpenseReportResponse(
         id=report.id,
         user_id=report.user_id,
-        occurrence_id=report.occurrence_id,
+        edition_id=report.edition_id,
         created_at=report.created_at,
         total_amount=report.total_amount,
     )

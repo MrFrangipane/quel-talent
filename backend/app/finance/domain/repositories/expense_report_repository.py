@@ -7,7 +7,7 @@ from app.finance.domain.models.expense_report import ExpenseReport
 class ExpenseReportRepository(ABC):
     @abstractmethod
     async def find_all_expense_reports(
-        self, occurrence_id: int | None = None, user_id: uuid.UUID | None = None
+        self, edition_id: int | None = None, user_id: uuid.UUID | None = None
     ) -> list[ExpenseReport]:
         """Reports matching the filters, most recent first."""
 

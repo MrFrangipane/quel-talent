@@ -6,11 +6,11 @@ from app.finance.application.dto.finance_dto import GeneratedExpenseReportRespon
 from app.finance.application.expense_report_mailer import ExpenseReportMailer
 from app.finance.domain.models.actor import Actor
 from app.finance.domain.models.expense_report import (
+    EditionLabel,
     ExpenseReport,
     ExpenseReportDocument,
     ExpenseReportLine,
     Member,
-    OccurrenceLabel,
     proofs_to_reimburse,
     total_amount,
 )
@@ -29,7 +29,7 @@ _logger = logging.getLogger(__name__)
 
 
 class GenerateExpenseReportCommand:
-    """Build the « Note de frais » of a member for an occurrence.
+    """Build the « Note de frais » of a member for an edition.
 
     Takes every non-internal, non-deleted, unlocked proof whose state is valid for report and not yet
     paid; locks them into a new report and moves them to the "paid" state; renders the PDF; archives it;
@@ -60,14 +60,14 @@ class GenerateExpenseReportCommand:
         self._unit_of_work = unit_of_work
 
     async def execute(
-        self, actor: Actor, user_id: uuid.UUID, occurrence_id: int
+        self, actor: Actor, user_id: uuid.UUID, edition_id: int
     ) -> GeneratedExpenseReportResponse | None:
         if actor.owns(user_id):
             raise PermissionDenied(
                 "Vous ne pouvez pas générer votre propre note de frais : demandez à un autre trésorier"
             )
         member = await self._directory.find_member(user_id)
-        label = await self._directory.find_occurrence_label(occurrence_id)
+        label = await self._directory.find_edition_label(edition_id)
         if member is None or label is None:
             return None
 
@@ -75,7 +75,7 @@ class GenerateExpenseReportCommand:
         states = ProofStates(await self._state_repo.get_all_states())
         paid = states.paid
         proofs = proofs_to_reimburse(
-            await self._proof_repo.find_all_expense_proofs(occurrence_id, user_id, include_internal=False),
+            await self._proof_repo.find_all_expense_proofs(edition_id, user_id, include_internal=False),
             states,
         )
 
@@ -83,7 +83,7 @@ class GenerateExpenseReportCommand:
         report = await self._report_repo.save_expense_report(
             ExpenseReport(
                 user_id=user_id,
-                occurrence_id=occurrence_id,
+                edition_id=edition_id,
                 created_at=datetime.now(),
                 total_amount=total_amount(proofs),
             )
@@ -120,7 +120,7 @@ class GenerateExpenseReportCommand:
         )
 
     async def _document(
-        self, report: ExpenseReport, member: Member, label: OccurrenceLabel, proofs: list[ExpenseProof]
+        self, report: ExpenseReport, member: Member, label: EditionLabel, proofs: list[ExpenseProof]
     ) -> ExpenseReportDocument:
         departments = await self._directory.department_names()
         expense_types = {t.id: t.name for t in await self._type_repo.get_all_expense_types()}
@@ -146,7 +146,7 @@ class GenerateExpenseReportCommand:
             generated_at=report.created_at,
             member_name=member.display_name,
             event_name=label.event_name,
-            occurrence_name=label.occurrence_name,
+            edition_name=label.edition_name,
             lines=lines,
             logo=await self._storage.read_logo(),
         )

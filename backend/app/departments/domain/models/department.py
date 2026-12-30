@@ -16,13 +16,13 @@ class Department:
 
 @dataclass
 class DepartmentBudget:
-    """Budget allocated to a department for one occurrence, with its chief and deputies.
+    """Budget allocated to a department for one edition, with its chief and deputies.
 
     Not persisted until first edited: `id` is None for a department without a stored allocation.
     """
 
     department_id: int
-    occurrence_id: int
+    edition_id: int
     allocated_budget: Decimal = ZERO
     chief_user_id: uuid.UUID | None = None
     deputy_chief_user_id: uuid.UUID | None = None

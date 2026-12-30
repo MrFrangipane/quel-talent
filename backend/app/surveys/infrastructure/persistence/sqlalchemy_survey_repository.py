@@ -11,8 +11,8 @@ class SqlAlchemySurveyRepository(SurveyRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def find_all_surveys(self, occurrence_id: int, include_deleted: bool) -> list[Survey]:
-        query = select(SurveyORM).where(SurveyORM.occurrence_id == occurrence_id)
+    async def find_all_surveys(self, edition_id: int, include_deleted: bool) -> list[Survey]:
+        query = select(SurveyORM).where(SurveyORM.edition_id == edition_id)
         if not include_deleted:
             query = query.where(SurveyORM.is_deleted.is_(False))
         result = await self._session.execute(query.order_by(SurveyORM.title))
@@ -37,7 +37,7 @@ class SqlAlchemySurveyRepository(SurveyRepository):
         orm.slug = survey.slug
         orm.title = survey.title
         orm.definition = definition_to_dict(survey.definition)
-        orm.occurrence_id = survey.occurrence_id
+        orm.edition_id = survey.edition_id
         orm.answers_locked = survey.answers_locked
         orm.is_deleted = survey.is_deleted
         await self._session.flush()
@@ -83,7 +83,7 @@ class SqlAlchemySurveyRepository(SurveyRepository):
             slug=orm.slug,
             title=orm.title,
             definition=definition_from_dict(orm.definition),
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             answers_locked=orm.answers_locked,
             is_deleted=orm.is_deleted,
         )

@@ -13,12 +13,12 @@ class GetTasksQuery:
         self._directory = directory
 
     async def execute(
-        self, occurrence_id: int, user_id: uuid.UUID, manages_planning: bool
+        self, edition_id: int, user_id: uuid.UUID, manages_planning: bool
     ) -> TaskListResponse | None:
-        if not await self._directory.occurrence_exists(occurrence_id):
+        if not await self._directory.edition_exists(edition_id):
             return None
-        access = await TaskAccess.of(self._directory, user_id, manages_planning, occurrence_id)
-        tasks = await self._tasks.get_all_tasks(occurrence_id)
+        access = await TaskAccess.of(self._directory, user_id, manages_planning, edition_id)
+        tasks = await self._tasks.get_all_tasks(edition_id)
         return TaskListResponse(
             tasks=[access.to_response(task) for task in sorted(tasks, key=lambda t: t.order)],
             can_edit_all=access.editor.edits_all,
@@ -36,18 +36,18 @@ class GetMyTasksQuery:
         volunteer = await self._volunteers.find_volunteer_by_user(user_id)
         if volunteer is None:
             return MyTasksResponse(is_linked=False, tasks=[])
-        existing = await self._directory.get_occurrence_ids()
-        tasks = [t for t in await self._tasks.get_tasks_of(volunteer.id) if t.occurrence_id in existing]
+        existing = await self._directory.get_edition_ids()
+        tasks = [t for t in await self._tasks.get_tasks_of(volunteer.id) if t.edition_id in existing]
         access = {
-            occurrence_id: await TaskAccess.of(self._directory, user_id, manages_planning, occurrence_id)
-            for occurrence_id in {t.occurrence_id for t in tasks}
+            edition_id: await TaskAccess.of(self._directory, user_id, manages_planning, edition_id)
+            for edition_id in {t.edition_id for t in tasks}
         }
         return MyTasksResponse(
             is_linked=True,
             tasks=[
                 MyTaskResponse(
-                    **access[task.occurrence_id].to_response(task).model_dump(),
-                    occurrence_id=task.occurrence_id,
+                    **access[task.edition_id].to_response(task).model_dump(),
+                    edition_id=task.edition_id,
                 )
                 for task in sorted(tasks, key=lambda t: t.order)
             ],

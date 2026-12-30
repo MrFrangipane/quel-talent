@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from app.events.domain.models.event import Event, Occurrence
+from app.events.domain.models.event import Edition, Event
 
 
 class EventRepository(ABC):
@@ -21,19 +21,19 @@ class EventRepository(ABC):
         """Insert or update an event."""
 
 
-class OccurrenceRepository(ABC):
+class EditionRepository(ABC):
     @abstractmethod
-    async def get_all_occurrences(self, event_id: int | None, include_deleted: bool) -> list[Occurrence]:
-        """Occurrences (of one event when `event_id` is given), most recent first."""
+    async def get_all_editions(self, event_id: int | None, include_deleted: bool) -> list[Edition]:
+        """Editions (of one event when `event_id` is given), most recent first."""
 
     @abstractmethod
-    async def find_occurrence_by_id(self, occurrence_id: int) -> Occurrence | None:
-        """Return an occurrence by id."""
+    async def find_edition_by_id(self, edition_id: int) -> Edition | None:
+        """Return an edition by id."""
 
     @abstractmethod
-    async def find_occurrence_by_name(self, event_id: int, name: str) -> Occurrence | None:
-        """Return an occurrence by its natural key (event, name)."""
+    async def find_edition_by_name(self, event_id: int, name: str) -> Edition | None:
+        """Return an edition by its natural key (event, name)."""
 
     @abstractmethod
-    async def save_occurrence(self, occurrence: Occurrence) -> Occurrence:
-        """Insert or update an occurrence."""
+    async def save_edition(self, edition: Edition) -> Edition:
+        """Insert or update an edition."""

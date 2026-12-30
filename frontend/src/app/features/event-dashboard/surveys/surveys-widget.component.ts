@@ -8,7 +8,7 @@ import { Observable } from 'rxjs';
 
 import {
   FileResponse,
-  OccurrenceResponse,
+  EditionResponse,
   SurveyAnswersLockRequest,
   SurveyResponse,
   SurveysClient,
@@ -39,7 +39,7 @@ export class SurveysWidgetComponent {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
 
-  readonly occurrence = input.required<OccurrenceResponse>();
+  readonly edition = input.required<EditionResponse>();
   readonly surveys = signal<SurveyResponse[]>([]);
   readonly loading = signal(false);
   readonly busySlug = signal<string | null>(null);
@@ -52,7 +52,7 @@ export class SurveysWidgetComponent {
 
   constructor() {
     effect(() => {
-      this.occurrence();
+      this.edition();
       this.load();
     });
   }
@@ -92,7 +92,7 @@ export class SurveysWidgetComponent {
 
   load(): void {
     this.loading.set(true);
-    this.client.get_surveys(this.occurrence().id, true).subscribe({
+    this.client.get_surveys(this.edition().id, true).subscribe({
       next: (surveys) => {
         this.surveys.set(surveys);
         this.loading.set(false);

@@ -3,10 +3,10 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
 from app.events.infrastructure.persistence.sqlalchemy_event_repository import (
+    SqlAlchemyEditionRepository,
     SqlAlchemyEventRepository,
-    SqlAlchemyOccurrenceRepository,
 )
 from app.shared.dependencies import get_db_session
 
@@ -15,7 +15,7 @@ async def get_event_repo(session: Annotated[AsyncSession, Depends(get_db_session
     return SqlAlchemyEventRepository(session)
 
 
-async def get_occurrence_repo(
+async def get_edition_repo(
     session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> OccurrenceRepository:
-    return SqlAlchemyOccurrenceRepository(session)
+) -> EditionRepository:
+    return SqlAlchemyEditionRepository(session)

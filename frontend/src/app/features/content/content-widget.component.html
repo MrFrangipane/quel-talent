@@ -18,14 +18,14 @@
           icon="pi pi-list"
           severity="secondary"
           [outlined]="true"
-          [disabled]="!edition()"
+          [disabled]="!editionContent()"
           (onClick)="fieldsVisible.set(true)"
         />
       }
       <p-button
         label="Nouvelle équipe"
         icon="pi pi-plus"
-        [disabled]="!edition()"
+        [disabled]="!editionContent()"
         (onClick)="openNewTeam()"
       />
     </div>
@@ -51,7 +51,7 @@
               }
             </span>
             <span class="flex align-items-center justify-content-between gap-2 p-2">
-              <span class="font-semibold name">{{ item.sheet.content.name }}</span>
+              <span class="font-semibold name">{{ item.name }}</span>
               @if (item.empty.length) {
                 <span
                   class="text-sm text-color-secondary white-space-nowrap"
@@ -80,9 +80,9 @@
   (saved)="replace($event)"
   (deleted)="removeTeam($event)"
 />
-<app-media-library-dialog [occurrenceId]="occurrence().id" [(visible)]="libraryVisible" />
+<app-media-library-dialog [editionId]="edition().id" [(visible)]="libraryVisible" />
 <app-content-fields-dialog
-  [occurrenceId]="occurrence().id"
+  [editionId]="edition().id"
   [fields]="fields()"
   [(visible)]="fieldsVisible"
   (saved)="fields.set($event)"

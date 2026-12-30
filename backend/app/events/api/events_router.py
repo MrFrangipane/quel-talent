@@ -2,34 +2,34 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.events.application.commands.save_event import CreateEventCommand, UpdateEventCommand
-from app.events.application.commands.save_occurrence import (
-    CreateOccurrenceCommand,
-    SetOccurrenceDeletedCommand,
-    SetOccurrenceHelloAssoSlugsCommand,
-    UpdateOccurrenceCommand,
+from app.events.application.commands.save_edition import (
+    CreateEditionCommand,
+    SetEditionDeletedCommand,
+    SetEditionHelloAssoSlugsCommand,
+    UpdateEditionCommand,
 )
+from app.events.application.commands.save_event import CreateEventCommand, UpdateEventCommand
 from app.events.application.dto.events_dto import (
-    CreateOccurrenceRequest,
+    CreateEditionRequest,
+    EditionHelloAssoRequest,
+    EditionResponse,
     EventRequest,
     EventResponse,
-    OccurrenceHelloAssoRequest,
-    OccurrenceResponse,
-    UpdateOccurrenceRequest,
+    UpdateEditionRequest,
 )
+from app.events.application.queries.get_editions import GetEditionQuery, GetEditionsQuery
 from app.events.application.queries.get_events import GetEventsQuery
-from app.events.application.queries.get_occurrences import GetOccurrenceQuery, GetOccurrencesQuery
-from app.events.dependencies import get_event_repo, get_occurrence_repo
-from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
+from app.events.dependencies import get_edition_repo, get_event_repo
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
 from app.identity.dependencies import require_permission
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 
 events_router = APIRouter()
-occurrences_router = APIRouter()
+editions_router = APIRouter()
 
 _NOT_FOUND_EVENT = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
-_NOT_FOUND_OCCURRENCE = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+_NOT_FOUND_EDITION = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
 
 
 # ── Events ────────────────────────────────────────────────
@@ -65,111 +65,105 @@ async def update_event(
     return result
 
 
-# ── Occurrences ───────────────────────────────────────────
-@occurrences_router.get(
-    "/occurrences", response_model=list[OccurrenceResponse], operation_id="get_occurrences"
-)
-async def get_occurrences(
+# ── Editions ───────────────────────────────────────────
+@editions_router.get("/editions", response_model=list[EditionResponse], operation_id="get_editions")
+async def get_editions(
     _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
-    repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    repo: Annotated[EditionRepository, Depends(get_edition_repo)],
     event_id: Annotated[int | None, Query()] = None,
     include_deleted: Annotated[bool, Query()] = False,
 ):
-    return await GetOccurrencesQuery(repo).execute(event_id, include_deleted)
+    return await GetEditionsQuery(repo).execute(event_id, include_deleted)
 
 
-@occurrences_router.get(
-    "/occurrences/{occurrence_id}", response_model=OccurrenceResponse, operation_id="get_occurrence"
-)
-async def get_occurrence(
-    occurrence_id: int,
+@editions_router.get("/editions/{edition_id}", response_model=EditionResponse, operation_id="get_edition")
+async def get_edition(
+    edition_id: int,
     _: Annotated[User, Depends(require_permission(Permission.READ_EVENTS))],
-    repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await GetOccurrenceQuery(repo).execute(occurrence_id)
+    result = await GetEditionQuery(repo).execute(edition_id)
     if result is None:
-        raise _NOT_FOUND_OCCURRENCE
+        raise _NOT_FOUND_EDITION
     return result
 
 
-@occurrences_router.post(
-    "/events/{event_id}/occurrences",
-    response_model=OccurrenceResponse,
+@editions_router.post(
+    "/events/{event_id}/editions",
+    response_model=EditionResponse,
     status_code=status.HTTP_201_CREATED,
-    operation_id="create_occurrence",
+    operation_id="create_edition",
 )
-async def create_occurrence(
+async def create_edition(
     event_id: int,
-    body: CreateOccurrenceRequest,
+    body: CreateEditionRequest,
     _: Annotated[User, Depends(require_permission(Permission.CREATE_EVENTS))],
     event_repo: Annotated[EventRepository, Depends(get_event_repo)],
-    repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await CreateOccurrenceCommand(event_repo, repo).execute(event_id, body)
+    result = await CreateEditionCommand(event_repo, repo).execute(event_id, body)
     if result is None:
         raise _NOT_FOUND_EVENT
     return result
 
 
-@occurrences_router.put(
-    "/occurrences/{occurrence_id}", response_model=OccurrenceResponse, operation_id="update_occurrence"
-)
-async def update_occurrence(
-    occurrence_id: int,
-    body: UpdateOccurrenceRequest,
+@editions_router.put("/editions/{edition_id}", response_model=EditionResponse, operation_id="update_edition")
+async def update_edition(
+    edition_id: int,
+    body: UpdateEditionRequest,
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
-    repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await UpdateOccurrenceCommand(repo).execute(occurrence_id, body)
+    result = await UpdateEditionCommand(repo).execute(edition_id, body)
     if result is None:
-        raise _NOT_FOUND_OCCURRENCE
+        raise _NOT_FOUND_EDITION
     return result
 
 
-@occurrences_router.put(
-    "/occurrences/{occurrence_id}/helloasso",
-    response_model=OccurrenceResponse,
-    operation_id="set_occurrence_helloasso_slugs",
+@editions_router.put(
+    "/editions/{edition_id}/helloasso",
+    response_model=EditionResponse,
+    operation_id="set_edition_helloasso_slugs",
 )
-async def set_occurrence_helloasso_slugs(
-    occurrence_id: int,
-    body: OccurrenceHelloAssoRequest,
+async def set_edition_helloasso_slugs(
+    edition_id: int,
+    body: EditionHelloAssoRequest,
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
-    repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await SetOccurrenceHelloAssoSlugsCommand(repo).execute(occurrence_id, body.helloasso_slugs)
+    result = await SetEditionHelloAssoSlugsCommand(repo).execute(edition_id, body.helloasso_slugs)
     if result is None:
-        raise _NOT_FOUND_OCCURRENCE
+        raise _NOT_FOUND_EDITION
     return result
 
 
-@occurrences_router.post(
-    "/occurrences/{occurrence_id}/mark-deleted",
-    response_model=OccurrenceResponse,
-    operation_id="mark_occurrence_deleted",
+@editions_router.post(
+    "/editions/{edition_id}/mark-deleted",
+    response_model=EditionResponse,
+    operation_id="mark_edition_deleted",
 )
-async def mark_occurrence_deleted(
-    occurrence_id: int,
+async def mark_edition_deleted(
+    edition_id: int,
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
-    repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await SetOccurrenceDeletedCommand(repo).execute(occurrence_id, deleted=True)
+    result = await SetEditionDeletedCommand(repo).execute(edition_id, deleted=True)
     if result is None:
-        raise _NOT_FOUND_OCCURRENCE
+        raise _NOT_FOUND_EDITION
     return result
 
 
-@occurrences_router.post(
-    "/occurrences/{occurrence_id}/restore",
-    response_model=OccurrenceResponse,
-    operation_id="restore_occurrence",
+@editions_router.post(
+    "/editions/{edition_id}/restore",
+    response_model=EditionResponse,
+    operation_id="restore_edition",
 )
-async def restore_occurrence(
-    occurrence_id: int,
+async def restore_edition(
+    edition_id: int,
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_EDITIONS))],
-    repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    repo: Annotated[EditionRepository, Depends(get_edition_repo)],
 ):
-    result = await SetOccurrenceDeletedCommand(repo).execute(occurrence_id, deleted=False)
+    result = await SetEditionDeletedCommand(repo).execute(edition_id, deleted=False)
     if result is None:
-        raise _NOT_FOUND_OCCURRENCE
+        raise _NOT_FOUND_EDITION
     return result

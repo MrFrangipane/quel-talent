@@ -74,9 +74,9 @@ async def generate_expense_report(
         pdf_renderer,
         mailer,
         unit_of_work,
-    ).execute(actor_of(current_user), body.user_id, body.occurrence_id)
+    ).execute(actor_of(current_user), body.user_id, body.edition_id)
     if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member or occurrence not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member or edition not found")
     return result
 
 
@@ -106,10 +106,10 @@ async def send_expense_report_email(
 async def get_expense_reports(
     _: Annotated[User, Depends(require_permission(Permission.REVIEW_EXPENSES))],
     repo: ReportRepo,
-    occurrence_id: Annotated[int | None, Query()] = None,
+    edition_id: Annotated[int | None, Query()] = None,
     user_id: Annotated[uuid.UUID | None, Query()] = None,
 ):
-    return await GetExpenseReportsQuery(repo).execute(occurrence_id, user_id)
+    return await GetExpenseReportsQuery(repo).execute(edition_id, user_id)
 
 
 @router.get(

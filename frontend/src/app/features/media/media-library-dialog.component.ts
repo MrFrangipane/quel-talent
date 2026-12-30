@@ -68,7 +68,7 @@ export class MediaLibraryDialogComponent {
 
   readonly IMAGES = '.png,.jpg,.jpeg,.webp,.gif';
 
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   /** `image` offers to choose an image, `any` a file for a template (PDFs too); `manage` does not. */
   readonly mode = input<'manage' | 'image' | 'any'>('manage');
   readonly visible = model(false);
@@ -83,8 +83,8 @@ export class MediaLibraryDialogComponent {
 
   constructor() {
     effect(() => {
-      const occurrenceId = this.occurrenceId();
-      if (this.visible()) untracked(() => this.load(occurrenceId));
+      const editionId = this.editionId();
+      if (this.visible()) untracked(() => this.load(editionId));
     });
   }
 
@@ -101,15 +101,14 @@ export class MediaLibraryDialogComponent {
     const chosen = [...(field.files ?? [])];
     field.value = ''; // the same file can be chosen again
     if (!chosen.length || this.uploading()) return;
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     this.uploading.set(true);
     from(chosen)
       .pipe(
         concatMap((file) =>
-          this.client.upload_media_file(occurrenceId, { data: file, fileName: file.name }).pipe(
+          this.client.upload_media_file(editionId, { data: file, fileName: file.name }).pipe(
             tap((added) => {
-              if (this.occurrenceId() === occurrenceId)
-                this.files.update((files) => [added, ...files]);
+              if (this.editionId() === editionId) this.files.update((files) => [added, ...files]);
             }),
             catchError((error) => {
               this.error(error, file.name);
@@ -158,12 +157,12 @@ export class MediaLibraryDialogComponent {
     });
   }
 
-  private load(occurrenceId: number): void {
+  private load(editionId: number): void {
     this.files.set([]);
     this.loading.set(true);
-    this.client.get_media_files(occurrenceId).subscribe({
+    this.client.get_media_files(editionId).subscribe({
       next: (files) => {
-        if (this.occurrenceId() !== occurrenceId) return;
+        if (this.editionId() !== editionId) return;
         this.files.set(files);
         this.loading.set(false);
       },

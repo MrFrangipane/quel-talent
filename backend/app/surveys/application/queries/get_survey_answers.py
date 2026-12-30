@@ -39,7 +39,7 @@ class GetSurveyAnswersQuery:
         if survey is None:
             return None
         questions = survey.definition.questions
-        holders = {h.id: h for h in await self._audience.list_holders(survey.occurrence_id)}
+        holders = {h.id: h for h in await self._audience.list_holders(survey.edition_id)}
         rows = []
         for answer in await self._repo.find_all_answers(survey.id):
             holder = holders.get(answer.attendee_id)
@@ -61,7 +61,7 @@ class GetSurveyAnswersQuery:
 
 
 class GetMissingAnswersQuery:
-    """Ticket holders of the occurrence who have not answered yet."""
+    """Ticket holders of the edition who have not answered yet."""
 
     def __init__(self, repo: SurveyRepository, audience: SurveyAudience):
         self._repo = repo
@@ -73,7 +73,7 @@ class GetMissingAnswersQuery:
             return None
         answered = {a.attendee_id for a in await self._repo.find_all_answers(survey.id)}
         holders = sorted(
-            await self._audience.list_holders(survey.occurrence_id), key=lambda h: (h.name, h.surname)
+            await self._audience.list_holders(survey.edition_id), key=lambda h: (h.name, h.surname)
         )
         return AnswersTableResponse(
             columns=IDENTITY_COLUMNS,

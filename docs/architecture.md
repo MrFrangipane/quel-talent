@@ -13,17 +13,17 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `backend/app/…` | Owns |
 |---|---|
 | `identity` | Users, roles, login |
-| `events` | Events and their occurrences |
-| `content` | What an occurrence says about itself, and the fields it adds to its sheets and its teams' |
-| `departments` | Departments (« pôles ») and their budget per occurrence |
+| `events` | Events and their editions |
+| `content` | What an edition says about itself, and the fields it adds to its sheets and its teams' |
+| `departments` | Departments (« pôles ») and their budget per edition |
 | `finance` | Expense and income proofs, review, expense reports |
 | `ticketing` | HelloAsso sales, attendees, teams |
-| `planning` | Volunteers (« bénévoles »), the missions of an occurrence and who is on them, its tasks |
+| `planning` | Volunteers (« bénévoles »), the missions of an edition and who is on them, its tasks |
 | `surveys` | Questionnaires and the public answer page |
 | `reporting` | Read-only: budgets and statistics |
 | `maintenance` | Backup download |
 | `legacy_import` | One-off import from the legacy app |
-| `mailing` | Email campaigns to the attendees of an occurrence, sent through Brevo |
+| `mailing` | Email campaigns to the attendees of an edition, sent through Brevo |
 | `media` | Images and PDFs of an edition, shown by its emails |
 | `shared` | Database session, errors, email, templates, HelloAsso client |
 
@@ -109,13 +109,13 @@ the same tab with the ticket holders and their teams.
 
 ## Planning
 
-A **mission** belongs to an occurrence, with or without a day and a time. Its people are **volunteers**, not users: many
+A **mission** belongs to an edition, with or without a day and a time. Its people are **volunteers**, not users: many
 have no account. A volunteer belongs to the association, and may be linked to one account.
 
 - **Nights.** `day` is the day a mission is planned under. A start before 05:00 is in the night that follows it, and an end
   at or before the start is on the next day: use `Mission.starts_at` and `ends_at`, never `day` and `start` alone.
 - **Access.** Everyone with `read_events` reads the planning. `manage_planning` edits all of it; the chief and deputies of a
-  department edit its missions, for the occurrence they lead it in. As this depends on the mission, the commands check it
+  department edit its missions, for the edition they lead it in. As this depends on the mission, the commands check it
   (`PlanningEditor`), not the guard of the route.
 
 - **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
@@ -125,7 +125,7 @@ have no account. A volunteer belongs to the association, and may be linked to on
   *Configuration › Listes*. The frontend gives its lines their dates, shows them, and creates those that were kept
   (`add_template_items`: all or none). A mission line with `every_minutes` is cut into shifts then. Nothing links
   them afterwards. The screens are in `features/templates/`.
-- **On paper.** `planning/:occurrenceId/print` is the planning by moment or by person (with their open tasks), in A4. The
+- **On paper.** `planning/:editionId/print` is the planning by moment or by person (with their open tasks), in A4. The
   print rules that hide the app around a page are in `styles.scss`.
 - **Gaps and conflicts** are worked out by the frontend (`planning-model.ts`), from the missions it already has. They only
   inform: nothing is refused because of them.
@@ -141,27 +141,28 @@ have no account. A volunteer belongs to the association, and may be linked to on
 ## Email campaigns
 
 An admin writes a template (the whole email in MJML, with Jinja variables, rendered in a sandbox), picks the
-attendees of an occurrence, and confirms. The request renders every email and saves them as a queue in
+attendees of an edition, and confirms. The request renders every email and saves them as a queue in
 `mail_deliveries`; nothing is sent during the request.
 
-**Content.** An occurrence (`edition_contents`) and each of its teams (`attendee_teams`) have the same sheet: name,
+**Content.** An edition (`edition_contents`) and each of its teams (`attendee_teams`) have the same sheet: name,
 colors, banner, logo, description. An admin adds fields to it (`content_fields`: one list for the teams, one for the
-occurrence); the values are saved by field key, and the key is the variable's name, so it never changes. Staff and
+edition); the values are saved by field key, and the key is the variable's name, so it never changes. Staff and
 accountants fill the sheets in, in *Contenu*, which is also where teams are created.
 
 **Templates** read the sheets as `team` (the recipient's), `teams` (all of them) and `edition`. Nothing is filled in
 silently: a fallback is written in the template (`{{ team.banner or edition.banner }}`), and `|readable` gives the
 black or white that can be read on a color. An empty value writes nothing and is reported, with the number of people,
-before sending; it does not stop it. Someone without a team has an empty, false `team`. A field the occurrence does
+before sending; it does not stop it. Someone without a team has an empty, false `team`. A field the edition does
 not have does stop it. The unsubscribe footer (`resources/mailing-templates/footer.mjml`) ends every email.
 
 **Look of the emails.** Font, text size and colors come from, the first that says so: the template's own MJML, the
-occurrence's colors, the style an admin set for every email (`mail_style`), the app's own (`MailStyle`). The renderer
+edition's colors, the style an admin set for every email (`mail_style`), the app's own (`MailStyle`). The renderer
 writes them (`style.mjml`) at the start of the template's `<mj-head>`, so a template holds only what is different.
-They are the one exception to "nothing is filled in silently": `edition.color`, `edition.background_color` and
+With the edition's name (`edition.name`, its own unless *Contenu* gives another one for emails), they are the one
+exception to "nothing is filled in silently": `edition.color`, `edition.background_color` and
 `edition.text_color` always have a value. A team's colors are used only where the template writes them.
 
-One template can be chosen to show the teams' sheets, and one the occurrence's, while they are filled in
+One template can be chosen to show the teams' sheets, and one the edition's, while they are filled in
 (`mail_templates.preview_scope`); without one, `content-preview.mjml` does.
 
 **Media library** (`media`). Images and PDFs of an edition, in `uploads/media/`, shown by emails through
@@ -188,7 +189,7 @@ Without `BREVO_API_KEY`, emails are only written to the log, and the *Mailing* p
 
 | `frontend/src/app/…` | Contains |
 |---|---|
-| `core/` | API client, login, guards, and stores shared by the pages (current occurrence, reference data) |
+| `core/` | API client, login, guards, and stores shared by the pages (current edition, reference data) |
 | `layout/` | Menu and page shell |
 | `features/` | One folder per page, loaded on demand (`app.routes.ts`) |
 | `shared/` | Components used by several pages |

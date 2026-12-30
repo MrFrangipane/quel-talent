@@ -5,19 +5,19 @@ from app.ticketing.domain.models.invitee import Invitee
 
 class InviteeRepository(ABC):
     @abstractmethod
-    async def get_invitees(self, occurrence_id: int) -> list[Invitee]:
-        """Invitees of an occurrence, ordered by first name, last name, then email."""
+    async def get_invitees(self, edition_id: int) -> list[Invitee]:
+        """Invitees of an edition, ordered by first name, last name, then email."""
 
     @abstractmethod
     async def find_invitee(self, invitee_id: int) -> Invitee | None:
         """Return an invitee by id."""
 
     @abstractmethod
-    async def find_by_email(self, occurrence_id: int, email: str) -> Invitee | None:
-        """Return the invitee of an occurrence with this (normalized) email."""
+    async def find_by_email(self, edition_id: int, email: str) -> Invitee | None:
+        """Return the invitee of an edition with this (normalized) email."""
 
     @abstractmethod
-    async def find_by_linked_attendee(self, occurrence_id: int, attendee_id: str) -> Invitee | None:
+    async def find_by_linked_attendee(self, edition_id: int, attendee_id: str) -> Invitee | None:
         """Return the invitee an admin linked to this ticket holder."""
 
     @abstractmethod
@@ -41,5 +41,5 @@ class InviteeRepository(ABC):
         """Delete several invitees. Returns the number deleted."""
 
     @abstractmethod
-    async def delete_invitees(self, occurrence_id: int) -> int:
-        """Delete every invitee of an occurrence. Returns the number deleted."""
+    async def delete_invitees(self, edition_id: int) -> int:
+        """Delete every invitee of an edition. Returns the number deleted."""

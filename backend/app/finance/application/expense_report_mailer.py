@@ -1,6 +1,6 @@
 import logging
 
-from app.finance.domain.models.expense_report import ExpenseReport, Member, OccurrenceLabel
+from app.finance.domain.models.expense_report import EditionLabel, ExpenseReport, Member
 from app.shared.domain.services.email_sender import EmailAttachment, EmailMessage, EmailSender
 from app.shared.domain.services.template_renderer import TemplateRenderer
 
@@ -26,16 +26,14 @@ class ExpenseReportMailer:
         self._logo_url = logo_url
         self._subject_prefix = subject_prefix
 
-    def compose(
-        self, report: ExpenseReport, member: Member, label: OccurrenceLabel, pdf: bytes
-    ) -> EmailMessage:
+    def compose(self, report: ExpenseReport, member: Member, label: EditionLabel, pdf: bytes) -> EmailMessage:
         html = self._template_renderer.render(
             "expense-report-mail.html.j2",
             {
                 "user": member,
                 "report_number": report.id,
                 "event_name": label.event_name,
-                "occurrence_name": label.occurrence_name,
+                "edition_name": label.edition_name,
                 "total_amount": report.total_amount,
                 "home_url": self._home_url,
                 "logo_url": self._logo_url,
@@ -46,7 +44,7 @@ class ExpenseReportMailer:
         return EmailMessage(
             subject=(
                 f"{self._subject_prefix}Note de Frais {report.id} - {member.display_name} - "
-                f"{label.event_name} {label.occurrence_name}"
+                f"{label.event_name} {label.edition_name}"
             ),
             html=html,
             recipients=list(dict.fromkeys(recipients)),

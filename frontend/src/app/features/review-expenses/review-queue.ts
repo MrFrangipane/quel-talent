@@ -10,7 +10,7 @@ import {
   UserResponse,
 } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
-import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../core/current-edition.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** The expenses to review: loading, filters, the reviewed one and its neighbours. */
@@ -18,13 +18,13 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 export class ReviewQueue {
   private readonly proofsClient = inject(ExpenseProofsClient);
   private readonly messageService = inject(MessageService);
-  private readonly current = inject(CurrentOccurrenceStore);
+  private readonly current = inject(CurrentEditionStore);
   private readonly auth = inject(AuthService);
 
   /** Lifts the current-event filter on this page only (the shell's choice is kept). */
   readonly allEvents = signal(false);
   readonly event = computed(() => (this.allEvents() ? null : this.current.event()));
-  readonly occurrence = computed(() => (this.allEvents() ? null : this.current.occurrence()));
+  readonly edition = computed(() => (this.allEvents() ? null : this.current.edition()));
   readonly member = signal<UserResponse | null>(null);
   readonly showPaidRejected = signal(false);
   readonly showInternal = signal(false);
@@ -41,7 +41,7 @@ export class ReviewQueue {
   readonly proofs = computed(() =>
     this.allProofs().filter((proof) => {
       if (this.event() && proof.event_id !== this.event()!.id) return false;
-      if (this.occurrence() && proof.occurrence_id !== this.occurrence()!.id) return false;
+      if (this.edition() && proof.edition_id !== this.edition()!.id) return false;
       if (this.member() && proof.user_id !== this.member()!.id) return false;
       const closed = proof.state.mark_as_paid || !proof.state.valid_for_budget;
       if (closed && !proof.is_internal && !this.showPaidRejected()) return false;

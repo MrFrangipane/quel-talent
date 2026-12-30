@@ -8,8 +8,8 @@ import {
   EventsClient,
   ExpenseTypesClient,
   IncomeTypesClient,
-  OccurrenceResponse,
-  OccurrencesClient,
+  EditionResponse,
+  EditionsClient,
   Permission,
   ProofStateResponse,
   ProofStatesClient,
@@ -21,13 +21,13 @@ import {
 import { AuthService } from './auth/auth.service';
 
 /**
- * Small cache of the reference data used by most pages (events, occurrences, departments, types,
+ * Small cache of the reference data used by most pages (events, editions, departments, types,
  * states, users). Pages call `load()` on init and `refresh()` after they change one of these.
  */
 @Injectable({ providedIn: 'root' })
 export class ReferenceDataStore {
   private readonly eventsClient = inject(EventsClient);
-  private readonly occurrencesClient = inject(OccurrencesClient);
+  private readonly editionsClient = inject(EditionsClient);
   private readonly departmentsClient = inject(DepartmentsClient);
   private readonly expenseTypesClient = inject(ExpenseTypesClient);
   private readonly incomeTypesClient = inject(IncomeTypesClient);
@@ -36,7 +36,7 @@ export class ReferenceDataStore {
   private readonly authService = inject(AuthService);
 
   readonly events = signal<EventResponse[]>([]);
-  readonly occurrences = signal<OccurrenceResponse[]>([]);
+  readonly editions = signal<EditionResponse[]>([]);
   readonly departments = signal<DepartmentResponse[]>([]);
   readonly expenseTypes = signal<TypeResponse[]>([]);
   readonly incomeTypes = signal<TypeResponse[]>([]);
@@ -49,9 +49,7 @@ export class ReferenceDataStore {
   private loadedFor: string | undefined;
 
   readonly eventsById = computed(() => new Map(this.events().map((item) => [item.id, item])));
-  readonly occurrencesById = computed(
-    () => new Map(this.occurrences().map((item) => [item.id, item])),
-  );
+  readonly editionsById = computed(() => new Map(this.editions().map((item) => [item.id, item])));
   readonly departmentsById = computed(
     () => new Map(this.departments().map((item) => [item.id, item])),
   );
@@ -80,7 +78,7 @@ export class ReferenceDataStore {
     const userId = this.authService.currentUser()?.id;
     return forkJoin({
       events: this.eventsClient.get_events(),
-      occurrences: this.occurrencesClient.get_occurrences(undefined, false),
+      editions: this.editionsClient.get_editions(undefined, false),
       departments: this.departmentsClient.get_departments(),
       expenseTypes: this.expenseTypesClient.get_expense_types(),
       incomeTypes: this.incomeTypesClient.get_income_types(),
@@ -90,7 +88,7 @@ export class ReferenceDataStore {
     }).pipe(
       tap((data) => {
         this.events.set(data.events);
-        this.occurrences.set(data.occurrences);
+        this.editions.set(data.editions);
         this.departments.set(data.departments);
         this.expenseTypes.set(data.expenseTypes);
         this.incomeTypes.set(data.incomeTypes);
@@ -103,24 +101,24 @@ export class ReferenceDataStore {
     );
   }
 
-  /** Replace (or add) one occurrence after a page changed it. Same order as the API: latest first. */
-  upsertOccurrence(occurrence: OccurrenceResponse): void {
-    this.occurrences.update((items) =>
-      [...items.filter((item) => item.id !== occurrence.id), occurrence].sort(
+  /** Replace (or add) one edition after a page changed it. Same order as the API: latest first. */
+  upsertEdition(edition: EditionResponse): void {
+    this.editions.update((items) =>
+      [...items.filter((item) => item.id !== edition.id), edition].sort(
         (a, b) => b.date.localeCompare(a.date) || b.id - a.id,
       ),
     );
   }
 
-  occurrencesOf(eventId: number | null | undefined): OccurrenceResponse[] {
-    return eventId == null ? [] : this.occurrences().filter((item) => item.event_id === eventId);
+  editionsOf(eventId: number | null | undefined): EditionResponse[] {
+    return eventId == null ? [] : this.editions().filter((item) => item.event_id === eventId);
   }
 
-  occurrenceLabel(occurrenceId: number): string {
-    const occurrence = this.occurrencesById().get(occurrenceId);
-    if (!occurrence) return '';
-    const event = this.eventsById().get(occurrence.event_id);
-    return `${event ? `${event.emoji} ${event.name} - ` : ''}${occurrence.name}`;
+  editionLabel(editionId: number): string {
+    const edition = this.editionsById().get(editionId);
+    if (!edition) return '';
+    const event = this.eventsById().get(edition.event_id);
+    return `${event ? `${event.emoji} ${event.name} - ` : ''}${edition.name}`;
   }
 
   userName(userId: string | null | undefined): string {

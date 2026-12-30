@@ -6,7 +6,7 @@ import { ILegacyImportResponse } from '../../../../core/api/api-client';
 
 const TABLE_LABELS: Record<string, string> = {
   events: 'Évènements',
-  event_occurrences: 'Occurrences',
+  event_editions: 'Éditions',
   departments: 'Pôles',
   department_budgets: 'Budgets de pôle',
   expense_types: 'Types de dépense',

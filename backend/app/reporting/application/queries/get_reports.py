@@ -4,8 +4,8 @@ import io
 from app.reporting.application.dto.reporting_dto import (
     BudgetItemResponse,
     DepartmentBalanceResponse,
-    OccurrenceBalanceResponse,
-    OccurrenceBudgetResponse,
+    EditionBalanceResponse,
+    EditionBudgetResponse,
     SeasonResponse,
 )
 from app.reporting.domain.report_query import PeriodQuery
@@ -23,33 +23,33 @@ class GetSeasonsQuery:
         ]
 
 
-class GetOccurrenceBalancesQuery:
+class GetEditionBalancesQuery:
     def __init__(self, read_model: ReportingReadModel):
         self._read_model = read_model
 
-    async def execute(self, query: PeriodQuery) -> list[OccurrenceBalanceResponse]:
+    async def execute(self, query: PeriodQuery) -> list[EditionBalanceResponse]:
         return [
-            OccurrenceBalanceResponse(
-                occurrence_id=b.occurrence_id,
+            EditionBalanceResponse(
+                edition_id=b.edition_id,
                 event_id=b.event_id,
-                label=f"{b.event_name} - {b.occurrence_name}",
+                label=f"{b.event_name} - {b.edition_name}",
                 date=b.date,
                 earned=b.earned,
                 spent=b.spent,
                 balance=b.balance,
             )
-            for b in await self._read_model.get_occurrence_balances(query)
+            for b in await self._read_model.get_edition_balances(query)
         ]
 
 
-class GetOccurrenceBudgetQuery:
+class GetEditionBudgetQuery:
     def __init__(self, read_model: ReportingReadModel):
         self._read_model = read_model
 
-    async def execute(self, occurrence_id: int) -> OccurrenceBudgetResponse:
-        budget = await self._read_model.get_occurrence_budget(occurrence_id)
-        return OccurrenceBudgetResponse(
-            occurrence_id=budget.occurrence_id,
+    async def execute(self, edition_id: int) -> EditionBudgetResponse:
+        budget = await self._read_model.get_edition_budget(edition_id)
+        return EditionBudgetResponse(
+            edition_id=budget.edition_id,
             allocated=budget.allocated,
             earned=budget.earned,
             general_earned=budget.general_earned,
@@ -70,8 +70,8 @@ class GetOccurrenceBudgetQuery:
             ],
         )
 
-    async def execute_csv(self, occurrence_id: int) -> str:
-        budget = await self.execute(occurrence_id)
+    async def execute_csv(self, edition_id: int) -> str:
+        budget = await self.execute(edition_id)
         buffer = io.StringIO()
         buffer.write("﻿")
         writer = csv.writer(buffer, delimiter=";")
@@ -91,7 +91,7 @@ class GetBudgetItemsQuery:
     def __init__(self, read_model: ReportingReadModel):
         self._read_model = read_model
 
-    async def execute(self, occurrence_id: int, department_id: int | None) -> list[BudgetItemResponse]:
+    async def execute(self, edition_id: int, department_id: int | None) -> list[BudgetItemResponse]:
         return [
             BudgetItemResponse(
                 date=i.date,
@@ -102,5 +102,5 @@ class GetBudgetItemsQuery:
                 expense_proof_id=i.expense_proof_id,
                 income_proof_id=i.income_proof_id,
             )
-            for i in await self._read_model.get_budget_items(occurrence_id, department_id)
+            for i in await self._read_model.get_budget_items(edition_id, department_id)
         ]

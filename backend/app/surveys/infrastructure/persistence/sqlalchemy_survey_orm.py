@@ -13,7 +13,7 @@ class SurveyORM(Base):
     slug: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     definition: Mapped[dict] = mapped_column(JSON, nullable=False)
-    occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
+    edition_id: Mapped[int] = mapped_column(ForeignKey("event_editions.id"), nullable=False, index=True)
     answers_locked: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

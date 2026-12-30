@@ -779,7 +779,7 @@ export class EventsClient {
 }
 
 @Injectable()
-export class OccurrencesClient {
+export class EditionsClient {
     private http: HttpClient;
     private baseUrl: string;
     protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
@@ -790,13 +790,13 @@ export class OccurrencesClient {
     }
 
     /**
-     * Get Occurrences
+     * Get Editions
      * @param event_id (optional) 
      * @param include_deleted (optional) 
      * @return Successful Response
      */
-    get_occurrences(event_id?: number | null | undefined, include_deleted?: boolean | undefined): Observable<OccurrenceResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences?";
+    get_editions(event_id?: number | null | undefined, include_deleted?: boolean | undefined): Observable<EditionResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions?";
         if (event_id !== undefined && event_id !== null)
             url_ += "event_id=" + encodeURIComponent("" + event_id) + "&";
         if (include_deleted === null)
@@ -814,20 +814,20 @@ export class OccurrencesClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_occurrences(response_);
+            return this.processGet_editions(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGet_occurrences(response_ as any);
+                    return this.processGet_editions(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceResponse[]>;
+                    return _observableThrow(e) as any as Observable<EditionResponse[]>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceResponse[]>;
+                return _observableThrow(response_) as any as Observable<EditionResponse[]>;
         }));
     }
 
-    protected processGet_occurrences(response: HttpResponseBase): Observable<OccurrenceResponse[]> {
+    protected processGet_editions(response: HttpResponseBase): Observable<EditionResponse[]> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -841,7 +841,7 @@ export class OccurrencesClient {
             if (Array.isArray(resultData200)) {
                 result200 = [] as any;
                 for (let item of resultData200)
-                    result200!.push(OccurrenceResponse.fromJS(item));
+                    result200!.push(EditionResponse.fromJS(item));
             }
             else {
                 result200 = null as any;
@@ -864,14 +864,14 @@ export class OccurrencesClient {
     }
 
     /**
-     * Get Occurrence
+     * Get Edition
      * @return Successful Response
      */
-    get_occurrence(occurrence_id: number): Observable<OccurrenceResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_edition(edition_id: number): Observable<EditionResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -883,20 +883,20 @@ export class OccurrencesClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_occurrence(response_);
+            return this.processGet_edition(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGet_occurrence(response_ as any);
+                    return this.processGet_edition(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceResponse>;
+                    return _observableThrow(e) as any as Observable<EditionResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceResponse>;
+                return _observableThrow(response_) as any as Observable<EditionResponse>;
         }));
     }
 
-    protected processGet_occurrence(response: HttpResponseBase): Observable<OccurrenceResponse> {
+    protected processGet_edition(response: HttpResponseBase): Observable<EditionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -907,7 +907,7 @@ export class OccurrencesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = OccurrenceResponse.fromJS(resultData200);
+            result200 = EditionResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -926,14 +926,14 @@ export class OccurrencesClient {
     }
 
     /**
-     * Update Occurrence
+     * Update Edition
      * @return Successful Response
      */
-    update_occurrence(occurrence_id: number, body: UpdateOccurrenceRequest): Observable<OccurrenceResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    update_edition(edition_id: number, body: UpdateEditionRequest): Observable<EditionResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -949,20 +949,20 @@ export class OccurrencesClient {
         };
 
         return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdate_occurrence(response_);
+            return this.processUpdate_edition(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processUpdate_occurrence(response_ as any);
+                    return this.processUpdate_edition(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceResponse>;
+                    return _observableThrow(e) as any as Observable<EditionResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceResponse>;
+                return _observableThrow(response_) as any as Observable<EditionResponse>;
         }));
     }
 
-    protected processUpdate_occurrence(response: HttpResponseBase): Observable<OccurrenceResponse> {
+    protected processUpdate_edition(response: HttpResponseBase): Observable<EditionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -973,7 +973,7 @@ export class OccurrencesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = OccurrenceResponse.fromJS(resultData200);
+            result200 = EditionResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -992,11 +992,11 @@ export class OccurrencesClient {
     }
 
     /**
-     * Create Occurrence
+     * Create Edition
      * @return Successful Response
      */
-    create_occurrence(event_id: number, body: CreateOccurrenceRequest): Observable<OccurrenceResponse> {
-        let url_ = this.baseUrl + "/api/v1/events/{event_id}/occurrences";
+    create_edition(event_id: number, body: CreateEditionRequest): Observable<EditionResponse> {
+        let url_ = this.baseUrl + "/api/v1/events/{event_id}/editions";
         if (event_id === undefined || event_id === null)
             throw new globalThis.Error("The parameter 'event_id' must be defined.");
         url_ = url_.replace("{event_id}", encodeURIComponent("" + event_id));
@@ -1015,20 +1015,20 @@ export class OccurrencesClient {
         };
 
         return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processCreate_occurrence(response_);
+            return this.processCreate_edition(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processCreate_occurrence(response_ as any);
+                    return this.processCreate_edition(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceResponse>;
+                    return _observableThrow(e) as any as Observable<EditionResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceResponse>;
+                return _observableThrow(response_) as any as Observable<EditionResponse>;
         }));
     }
 
-    protected processCreate_occurrence(response: HttpResponseBase): Observable<OccurrenceResponse> {
+    protected processCreate_edition(response: HttpResponseBase): Observable<EditionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -1039,7 +1039,7 @@ export class OccurrencesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result201: any = null;
             let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result201 = OccurrenceResponse.fromJS(resultData201);
+            result201 = EditionResponse.fromJS(resultData201);
             return _observableOf(result201);
             }));
         } else if (status === 422) {
@@ -1058,14 +1058,14 @@ export class OccurrencesClient {
     }
 
     /**
-     * Set Occurrence Helloasso Slugs
+     * Set Edition Helloasso Slugs
      * @return Successful Response
      */
-    set_occurrence_helloasso_slugs(occurrence_id: number, body: OccurrenceHelloAssoRequest): Observable<OccurrenceResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/helloasso";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    set_edition_helloasso_slugs(edition_id: number, body: EditionHelloAssoRequest): Observable<EditionResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/helloasso";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -1081,20 +1081,20 @@ export class OccurrencesClient {
         };
 
         return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processSet_occurrence_helloasso_slugs(response_);
+            return this.processSet_edition_helloasso_slugs(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processSet_occurrence_helloasso_slugs(response_ as any);
+                    return this.processSet_edition_helloasso_slugs(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceResponse>;
+                    return _observableThrow(e) as any as Observable<EditionResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceResponse>;
+                return _observableThrow(response_) as any as Observable<EditionResponse>;
         }));
     }
 
-    protected processSet_occurrence_helloasso_slugs(response: HttpResponseBase): Observable<OccurrenceResponse> {
+    protected processSet_edition_helloasso_slugs(response: HttpResponseBase): Observable<EditionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -1105,7 +1105,7 @@ export class OccurrencesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = OccurrenceResponse.fromJS(resultData200);
+            result200 = EditionResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -1124,14 +1124,14 @@ export class OccurrencesClient {
     }
 
     /**
-     * Mark Occurrence Deleted
+     * Mark Edition Deleted
      * @return Successful Response
      */
-    mark_occurrence_deleted(occurrence_id: number): Observable<OccurrenceResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/mark-deleted";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    mark_edition_deleted(edition_id: number): Observable<EditionResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/mark-deleted";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -1143,20 +1143,20 @@ export class OccurrencesClient {
         };
 
         return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processMark_occurrence_deleted(response_);
+            return this.processMark_edition_deleted(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processMark_occurrence_deleted(response_ as any);
+                    return this.processMark_edition_deleted(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceResponse>;
+                    return _observableThrow(e) as any as Observable<EditionResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceResponse>;
+                return _observableThrow(response_) as any as Observable<EditionResponse>;
         }));
     }
 
-    protected processMark_occurrence_deleted(response: HttpResponseBase): Observable<OccurrenceResponse> {
+    protected processMark_edition_deleted(response: HttpResponseBase): Observable<EditionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -1167,7 +1167,7 @@ export class OccurrencesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = OccurrenceResponse.fromJS(resultData200);
+            result200 = EditionResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -1186,14 +1186,14 @@ export class OccurrencesClient {
     }
 
     /**
-     * Restore Occurrence
+     * Restore Edition
      * @return Successful Response
      */
-    restore_occurrence(occurrence_id: number): Observable<OccurrenceResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/restore";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    restore_edition(edition_id: number): Observable<EditionResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/restore";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -1205,20 +1205,20 @@ export class OccurrencesClient {
         };
 
         return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processRestore_occurrence(response_);
+            return this.processRestore_edition(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processRestore_occurrence(response_ as any);
+                    return this.processRestore_edition(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceResponse>;
+                    return _observableThrow(e) as any as Observable<EditionResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceResponse>;
+                return _observableThrow(response_) as any as Observable<EditionResponse>;
         }));
     }
 
-    protected processRestore_occurrence(response: HttpResponseBase): Observable<OccurrenceResponse> {
+    protected processRestore_edition(response: HttpResponseBase): Observable<EditionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -1229,7 +1229,7 @@ export class OccurrencesClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = OccurrenceResponse.fromJS(resultData200);
+            result200 = EditionResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -1463,11 +1463,11 @@ export class DepartmentBudgetsClient {
      * Get Department Budgets
      * @return Successful Response
      */
-    get_department_budgets(occurrence_id: number): Observable<DepartmentBudgetResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/department-budgets";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_department_budgets(edition_id: number): Observable<DepartmentBudgetResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/department-budgets";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -1532,11 +1532,11 @@ export class DepartmentBudgetsClient {
      * Save Department Budget
      * @return Successful Response
      */
-    save_department_budget(occurrence_id: number, department_id: number, body: DepartmentBudgetRequest): Observable<DepartmentBudgetResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/department-budgets/{department_id}";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    save_department_budget(edition_id: number, department_id: number, body: DepartmentBudgetRequest): Observable<DepartmentBudgetResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/department-budgets/{department_id}";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         if (department_id === undefined || department_id === null)
             throw new globalThis.Error("The parameter 'department_id' must be defined.");
         url_ = url_.replace("{department_id}", encodeURIComponent("" + department_id));
@@ -2224,7 +2224,7 @@ export class ExpenseProofsClient {
     /**
      * Submit Expense Proof
      * @param event_id (optional) 
-     * @param occurrence_id (optional) 
+     * @param edition_id (optional) 
      * @param department_id (optional) 
      * @param expense_type_id (optional) 
      * @param amount (optional) 
@@ -2234,7 +2234,7 @@ export class ExpenseProofsClient {
      * @param is_internal (optional) 
      * @return Successful Response
      */
-    submit_expense_proof(event_id?: number | undefined, occurrence_id?: number | undefined, department_id?: number | undefined, expense_type_id?: number | undefined, amount?: number | undefined, date?: string | undefined, description?: string | undefined, file?: FileParameter | undefined, is_internal?: boolean | undefined): Observable<ExpenseProofResponse> {
+    submit_expense_proof(event_id?: number | undefined, edition_id?: number | undefined, department_id?: number | undefined, expense_type_id?: number | undefined, amount?: number | undefined, date?: string | undefined, description?: string | undefined, file?: FileParameter | undefined, is_internal?: boolean | undefined): Observable<ExpenseProofResponse> {
         let url_ = this.baseUrl + "/api/v1/expense-proofs";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -2243,10 +2243,10 @@ export class ExpenseProofsClient {
             throw new globalThis.Error("The parameter 'event_id' cannot be null.");
         else
             content_.append("event_id", event_id.toString());
-        if (occurrence_id === null || occurrence_id === undefined)
-            throw new globalThis.Error("The parameter 'occurrence_id' cannot be null.");
+        if (edition_id === null || edition_id === undefined)
+            throw new globalThis.Error("The parameter 'edition_id' cannot be null.");
         else
-            content_.append("occurrence_id", occurrence_id.toString());
+            content_.append("edition_id", edition_id.toString());
         if (department_id === null || department_id === undefined)
             throw new globalThis.Error("The parameter 'department_id' cannot be null.");
         else
@@ -2330,14 +2330,14 @@ export class ExpenseProofsClient {
 
     /**
      * Get Expense Proofs
-     * @param occurrence_id (optional) 
+     * @param edition_id (optional) 
      * @param user_id (optional) 
      * @return Successful Response
      */
-    get_expense_proofs(occurrence_id?: number | null | undefined, user_id?: string | null | undefined): Observable<ExpenseProofResponse[]> {
+    get_expense_proofs(edition_id?: number | null | undefined, user_id?: string | null | undefined): Observable<ExpenseProofResponse[]> {
         let url_ = this.baseUrl + "/api/v1/expense-proofs?";
-        if (occurrence_id !== undefined && occurrence_id !== null)
-            url_ += "occurrence_id=" + encodeURIComponent("" + occurrence_id) + "&";
+        if (edition_id !== undefined && edition_id !== null)
+            url_ += "edition_id=" + encodeURIComponent("" + edition_id) + "&";
         if (user_id !== undefined && user_id !== null)
             url_ += "user_id=" + encodeURIComponent("" + user_id) + "&";
         url_ = url_.replace(/[?&]$/, "");
@@ -2870,7 +2870,7 @@ export class IncomeProofsClient {
     /**
      * Submit Income Proof
      * @param event_id (optional) 
-     * @param occurrence_id (optional) 
+     * @param edition_id (optional) 
      * @param income_type_id (optional) 
      * @param amount (optional) 
      * @param date (optional) 
@@ -2879,7 +2879,7 @@ export class IncomeProofsClient {
      * @param department_id (optional) 
      * @return Successful Response
      */
-    submit_income_proof(event_id?: number | undefined, occurrence_id?: number | undefined, income_type_id?: number | undefined, amount?: number | undefined, date?: string | undefined, description?: string | undefined, file?: FileParameter | undefined, department_id?: number | null | undefined): Observable<IncomeProofResponse> {
+    submit_income_proof(event_id?: number | undefined, edition_id?: number | undefined, income_type_id?: number | undefined, amount?: number | undefined, date?: string | undefined, description?: string | undefined, file?: FileParameter | undefined, department_id?: number | null | undefined): Observable<IncomeProofResponse> {
         let url_ = this.baseUrl + "/api/v1/income-proofs";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -2888,10 +2888,10 @@ export class IncomeProofsClient {
             throw new globalThis.Error("The parameter 'event_id' cannot be null.");
         else
             content_.append("event_id", event_id.toString());
-        if (occurrence_id === null || occurrence_id === undefined)
-            throw new globalThis.Error("The parameter 'occurrence_id' cannot be null.");
+        if (edition_id === null || edition_id === undefined)
+            throw new globalThis.Error("The parameter 'edition_id' cannot be null.");
         else
-            content_.append("occurrence_id", occurrence_id.toString());
+            content_.append("edition_id", edition_id.toString());
         if (income_type_id === null || income_type_id === undefined)
             throw new globalThis.Error("The parameter 'income_type_id' cannot be null.");
         else
@@ -2969,13 +2969,13 @@ export class IncomeProofsClient {
 
     /**
      * Get Income Proofs
-     * @param occurrence_id (optional) 
+     * @param edition_id (optional) 
      * @return Successful Response
      */
-    get_income_proofs(occurrence_id?: number | null | undefined): Observable<IncomeProofResponse[]> {
+    get_income_proofs(edition_id?: number | null | undefined): Observable<IncomeProofResponse[]> {
         let url_ = this.baseUrl + "/api/v1/income-proofs?";
-        if (occurrence_id !== undefined && occurrence_id !== null)
-            url_ += "occurrence_id=" + encodeURIComponent("" + occurrence_id) + "&";
+        if (edition_id !== undefined && edition_id !== null)
+            url_ += "edition_id=" + encodeURIComponent("" + edition_id) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -3443,14 +3443,14 @@ export class ExpenseReportsClient {
 
     /**
      * Get Expense Reports
-     * @param occurrence_id (optional) 
+     * @param edition_id (optional) 
      * @param user_id (optional) 
      * @return Successful Response
      */
-    get_expense_reports(occurrence_id?: number | null | undefined, user_id?: string | null | undefined): Observable<ExpenseReportResponse[]> {
+    get_expense_reports(edition_id?: number | null | undefined, user_id?: string | null | undefined): Observable<ExpenseReportResponse[]> {
         let url_ = this.baseUrl + "/api/v1/expense-reports?";
-        if (occurrence_id !== undefined && occurrence_id !== null)
-            url_ += "occurrence_id=" + encodeURIComponent("" + occurrence_id) + "&";
+        if (edition_id !== undefined && edition_id !== null)
+            url_ += "edition_id=" + encodeURIComponent("" + edition_id) + "&";
         if (user_id !== undefined && user_id !== null)
             url_ += "user_id=" + encodeURIComponent("" + user_id) + "&";
         url_ = url_.replace(/[?&]$/, "");
@@ -3657,11 +3657,11 @@ export class AttendeesClient {
      * Get Attendees
      * @return Successful Response
      */
-    get_attendees(occurrence_id: number): Observable<AttendeeResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_attendees(edition_id: number): Observable<AttendeeResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/attendees";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -3726,11 +3726,11 @@ export class AttendeesClient {
      * Update Attendees
      * @return Successful Response
      */
-    update_attendees(occurrence_id: number, body: BulkAssignmentRequest): Observable<AttendeeResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    update_attendees(edition_id: number, body: BulkAssignmentRequest): Observable<AttendeeResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/attendees";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -3799,11 +3799,11 @@ export class AttendeesClient {
      * Update Attendee
      * @return Successful Response
      */
-    update_attendee(occurrence_id: number, attendee_id: string, body: AttendeeAssignmentRequest): Observable<AttendeeResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees/{attendee_id}";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    update_attendee(edition_id: number, attendee_id: string, body: AttendeeAssignmentRequest): Observable<AttendeeResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/attendees/{attendee_id}";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         if (attendee_id === undefined || attendee_id === null)
             throw new globalThis.Error("The parameter 'attendee_id' must be defined.");
         url_ = url_.replace("{attendee_id}", encodeURIComponent("" + attendee_id));
@@ -3869,11 +3869,11 @@ export class AttendeesClient {
      * @param reshuffle (optional) 
      * @return Successful Response
      */
-    assign_random_teams(occurrence_id: number, reshuffle?: boolean | undefined): Observable<AttendeeResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees/assign-random-teams?";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    assign_random_teams(edition_id: number, reshuffle?: boolean | undefined): Observable<AttendeeResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/attendees/assign-random-teams?";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         if (reshuffle === null)
             throw new globalThis.Error("The parameter 'reshuffle' cannot be null.");
         else if (reshuffle !== undefined)
@@ -3942,11 +3942,11 @@ export class AttendeesClient {
      * Export Attendees Csv
      * @return Successful Response
      */
-    export_attendees_csv(occurrence_id: number): Observable<FileResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/attendees/csv";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    export_attendees_csv(edition_id: number): Observable<FileResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/attendees/csv";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -4020,11 +4020,11 @@ export class TeamsClient {
      * Get Teams
      * @return Successful Response
      */
-    get_teams(occurrence_id: number): Observable<TeamResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/teams";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_teams(edition_id: number): Observable<TeamResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/teams";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -4089,11 +4089,11 @@ export class TeamsClient {
      * Create Team
      * @return Successful Response
      */
-    create_team(occurrence_id: number, body: TeamRequest): Observable<TeamResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/teams";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    create_team(edition_id: number, body: TeamRequest): Observable<TeamResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/teams";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -4350,11 +4350,11 @@ export class HelloAssoClient {
      * Get Ticket Sales
      * @return Successful Response
      */
-    get_ticket_sales(occurrence_id: number): Observable<TicketSalesResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/ticket-sales";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_ticket_sales(edition_id: number): Observable<TicketSalesResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/ticket-sales";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -4412,11 +4412,11 @@ export class HelloAssoClient {
      * Get Option Sales
      * @return Successful Response
      */
-    get_option_sales(occurrence_id: number): Observable<OptionSalesResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/option-sales";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_option_sales(edition_id: number): Observable<OptionSalesResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/option-sales";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -4493,11 +4493,11 @@ export class InviteesClient {
      * Get Invitees
      * @return Successful Response
      */
-    get_invitees(occurrence_id: number): Observable<InviteesResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_invitees(edition_id: number): Observable<InviteesResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -4552,14 +4552,14 @@ export class InviteesClient {
     }
 
     /**
-     * Delete Occurrence Invitees
+     * Delete Edition Invitees
      * @return Successful Response
      */
-    delete_occurrence_invitees(occurrence_id: number): Observable<InviteesDeletedResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    delete_edition_invitees(edition_id: number): Observable<InviteesDeletedResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -4571,11 +4571,11 @@ export class InviteesClient {
         };
 
         return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processDelete_occurrence_invitees(response_);
+            return this.processDelete_edition_invitees(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processDelete_occurrence_invitees(response_ as any);
+                    return this.processDelete_edition_invitees(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<InviteesDeletedResponse>;
                 }
@@ -4584,7 +4584,7 @@ export class InviteesClient {
         }));
     }
 
-    protected processDelete_occurrence_invitees(response: HttpResponseBase): Observable<InviteesDeletedResponse> {
+    protected processDelete_edition_invitees(response: HttpResponseBase): Observable<InviteesDeletedResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -4617,11 +4617,11 @@ export class InviteesClient {
      * Import Invitees
      * @return Successful Response
      */
-    import_invitees(occurrence_id: number, body: InviteeImportRequest): Observable<InviteeImportResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/import";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    import_invitees(edition_id: number, body: InviteeImportRequest): Observable<InviteeImportResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/import";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -4683,11 +4683,11 @@ export class InviteesClient {
      * Invite Holders
      * @return Successful Response
      */
-    invite_holders(occurrence_id: number, body: InviteHoldersRequest): Observable<InviteHoldersResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/from-holders";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    invite_holders(edition_id: number, body: InviteHoldersRequest): Observable<InviteHoldersResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/from-holders";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -4749,11 +4749,11 @@ export class InviteesClient {
      * Join Waitlist
      * @return Successful Response
      */
-    join_waitlist(occurrence_id: number, body: InviteeIdsRequest): Observable<InviteesChangedResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/waitlist";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    join_waitlist(edition_id: number, body: InviteeIdsRequest): Observable<InviteesChangedResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/waitlist";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -4815,11 +4815,11 @@ export class InviteesClient {
      * Leave Waitlist
      * @return Successful Response
      */
-    leave_waitlist(occurrence_id: number, body: InviteeIdsRequest): Observable<InviteesChangedResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/waitlist/remove";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    leave_waitlist(edition_id: number, body: InviteeIdsRequest): Observable<InviteesChangedResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/waitlist/remove";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -4881,11 +4881,11 @@ export class InviteesClient {
      * Mark Offered
      * @return Successful Response
      */
-    mark_offered(occurrence_id: number, body: InviteeIdsRequest): Observable<InviteesChangedResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/offered";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    mark_offered(edition_id: number, body: InviteeIdsRequest): Observable<InviteesChangedResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/offered";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -4947,11 +4947,11 @@ export class InviteesClient {
      * Set Declined
      * @return Successful Response
      */
-    set_declined(occurrence_id: number, body: InviteesDeclinedRequest): Observable<InviteesChangedResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/declined";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    set_declined(edition_id: number, body: InviteesDeclinedRequest): Observable<InviteesChangedResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/declined";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -5013,11 +5013,11 @@ export class InviteesClient {
      * Set Group
      * @return Successful Response
      */
-    set_group(occurrence_id: number, body: InviteesGroupRequest): Observable<InviteesChangedResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/group";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    set_group(edition_id: number, body: InviteesGroupRequest): Observable<InviteesChangedResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/group";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -5079,11 +5079,11 @@ export class InviteesClient {
      * Delete Invitees
      * @return Successful Response
      */
-    delete_invitees(occurrence_id: number, body: InviteeIdsRequest): Observable<InviteesDeletedResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/invitees/remove";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    delete_invitees(edition_id: number, body: InviteeIdsRequest): Observable<InviteesDeletedResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/invitees/remove";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -5414,11 +5414,11 @@ export class SurveysClient {
      * @param include_deleted (optional) 
      * @return Successful Response
      */
-    get_surveys(occurrence_id: number, include_deleted?: boolean | undefined): Observable<SurveyResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/surveys?";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_surveys(edition_id: number, include_deleted?: boolean | undefined): Observable<SurveyResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/surveys?";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         if (include_deleted === null)
             throw new globalThis.Error("The parameter 'include_deleted' cannot be null.");
         else if (include_deleted !== undefined)
@@ -6464,11 +6464,11 @@ export class ReportingClient {
     }
 
     /**
-     * Get Occurrence Balances
+     * Get Edition Balances
      * @return Successful Response
      */
-    get_occurrence_balances(start_date: string, end_date: string): Observable<OccurrenceBalanceResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/reporting/occurrence-balances?";
+    get_edition_balances(start_date: string, end_date: string): Observable<EditionBalanceResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/reporting/edition-balances?";
         if (start_date === undefined || start_date === null)
             throw new globalThis.Error("The parameter 'start_date' must be defined and cannot be null.");
         else
@@ -6488,20 +6488,20 @@ export class ReportingClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_occurrence_balances(response_);
+            return this.processGet_edition_balances(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGet_occurrence_balances(response_ as any);
+                    return this.processGet_edition_balances(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceBalanceResponse[]>;
+                    return _observableThrow(e) as any as Observable<EditionBalanceResponse[]>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceBalanceResponse[]>;
+                return _observableThrow(response_) as any as Observable<EditionBalanceResponse[]>;
         }));
     }
 
-    protected processGet_occurrence_balances(response: HttpResponseBase): Observable<OccurrenceBalanceResponse[]> {
+    protected processGet_edition_balances(response: HttpResponseBase): Observable<EditionBalanceResponse[]> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -6515,7 +6515,7 @@ export class ReportingClient {
             if (Array.isArray(resultData200)) {
                 result200 = [] as any;
                 for (let item of resultData200)
-                    result200!.push(OccurrenceBalanceResponse.fromJS(item));
+                    result200!.push(EditionBalanceResponse.fromJS(item));
             }
             else {
                 result200 = null as any;
@@ -6538,14 +6538,14 @@ export class ReportingClient {
     }
 
     /**
-     * Get Occurrence Budget
+     * Get Edition Budget
      * @return Successful Response
      */
-    get_occurrence_budget(occurrence_id: number): Observable<OccurrenceBudgetResponse> {
-        let url_ = this.baseUrl + "/api/v1/reporting/occurrences/{occurrence_id}/budget";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_edition_budget(edition_id: number): Observable<EditionBudgetResponse> {
+        let url_ = this.baseUrl + "/api/v1/reporting/editions/{edition_id}/budget";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -6557,20 +6557,20 @@ export class ReportingClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_occurrence_budget(response_);
+            return this.processGet_edition_budget(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGet_occurrence_budget(response_ as any);
+                    return this.processGet_edition_budget(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<OccurrenceBudgetResponse>;
+                    return _observableThrow(e) as any as Observable<EditionBudgetResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<OccurrenceBudgetResponse>;
+                return _observableThrow(response_) as any as Observable<EditionBudgetResponse>;
         }));
     }
 
-    protected processGet_occurrence_budget(response: HttpResponseBase): Observable<OccurrenceBudgetResponse> {
+    protected processGet_edition_budget(response: HttpResponseBase): Observable<EditionBudgetResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -6581,7 +6581,7 @@ export class ReportingClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = OccurrenceBudgetResponse.fromJS(resultData200);
+            result200 = EditionBudgetResponse.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 422) {
@@ -6600,14 +6600,14 @@ export class ReportingClient {
     }
 
     /**
-     * Export Occurrence Budget Csv
+     * Export Edition Budget Csv
      * @return Successful Response
      */
-    export_occurrence_budget_csv(occurrence_id: number): Observable<FileResponse> {
-        let url_ = this.baseUrl + "/api/v1/reporting/occurrences/{occurrence_id}/budget/csv";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    export_edition_budget_csv(edition_id: number): Observable<FileResponse> {
+        let url_ = this.baseUrl + "/api/v1/reporting/editions/{edition_id}/budget/csv";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -6619,11 +6619,11 @@ export class ReportingClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processExport_occurrence_budget_csv(response_);
+            return this.processExport_edition_budget_csv(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processExport_occurrence_budget_csv(response_ as any);
+                    return this.processExport_edition_budget_csv(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<FileResponse>;
                 }
@@ -6632,7 +6632,7 @@ export class ReportingClient {
         }));
     }
 
-    protected processExport_occurrence_budget_csv(response: HttpResponseBase): Observable<FileResponse> {
+    protected processExport_edition_budget_csv(response: HttpResponseBase): Observable<FileResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -6669,11 +6669,11 @@ export class ReportingClient {
      * Get Budget Items
      * @return Successful Response
      */
-    get_budget_items(occurrence_id: number, department_id: number): Observable<BudgetItemResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/reporting/occurrences/{occurrence_id}/departments/{department_id}/budget-items";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_budget_items(edition_id: number, department_id: number): Observable<BudgetItemResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/reporting/editions/{edition_id}/departments/{department_id}/budget-items";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         if (department_id === undefined || department_id === null)
             throw new globalThis.Error("The parameter 'department_id' must be defined.");
         url_ = url_.replace("{department_id}", encodeURIComponent("" + department_id));
@@ -6741,11 +6741,11 @@ export class ReportingClient {
      * Get General Income Items
      * @return Successful Response
      */
-    get_general_income_items(occurrence_id: number): Observable<BudgetItemResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/reporting/occurrences/{occurrence_id}/general-income-items";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_general_income_items(edition_id: number): Observable<BudgetItemResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/reporting/editions/{edition_id}/general-income-items";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -6874,11 +6874,11 @@ export class PlanningClient {
      * Get Planning
      * @return Successful Response
      */
-    get_planning(occurrence_id: number): Observable<PlanningResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/planning";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_planning(edition_id: number): Observable<PlanningResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/planning";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -6936,11 +6936,11 @@ export class PlanningClient {
      * Create Mission
      * @return Successful Response
      */
-    create_mission(occurrence_id: number, body: MissionRequest): Observable<MissionResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/missions";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    create_mission(edition_id: number, body: MissionRequest): Observable<MissionResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/missions";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -7002,11 +7002,11 @@ export class PlanningClient {
      * Create Mission Series
      * @return Successful Response
      */
-    create_mission_series(occurrence_id: number, body: MissionSeriesRequest): Observable<MissionResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/missions/series";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    create_mission_series(edition_id: number, body: MissionSeriesRequest): Observable<MissionResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/missions/series";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -7199,11 +7199,11 @@ export class PlanningClient {
      * Add Template Items
      * @return Successful Response
      */
-    add_template_items(occurrence_id: number, body: TemplateItemsRequest): Observable<TemplateItemsResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/template-items";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    add_template_items(edition_id: number, body: TemplateItemsRequest): Observable<TemplateItemsResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/template-items";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -7529,11 +7529,11 @@ export class TasksClient {
      * Get Tasks
      * @return Successful Response
      */
-    get_tasks(occurrence_id: number): Observable<TaskListResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/tasks";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_tasks(edition_id: number): Observable<TaskListResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/tasks";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -7591,11 +7591,11 @@ export class TasksClient {
      * Create Task
      * @return Successful Response
      */
-    create_task(occurrence_id: number, body: TaskRequest): Observable<TaskResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/tasks";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    create_task(edition_id: number, body: TaskRequest): Observable<TaskResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/tasks";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -9019,13 +9019,13 @@ export class MailTemplatesClient {
 
     /**
      * Get Mail Variables
-     * @param occurrence_id (optional) 
+     * @param edition_id (optional) 
      * @return Successful Response
      */
-    get_mail_variables(occurrence_id?: number | null | undefined): Observable<MailVariableResponse[]> {
+    get_mail_variables(edition_id?: number | null | undefined): Observable<MailVariableResponse[]> {
         let url_ = this.baseUrl + "/api/v1/mail-variables?";
-        if (occurrence_id !== undefined && occurrence_id !== null)
-            url_ += "occurrence_id=" + encodeURIComponent("" + occurrence_id) + "&";
+        if (edition_id !== undefined && edition_id !== null)
+            url_ += "edition_id=" + encodeURIComponent("" + edition_id) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -9896,11 +9896,11 @@ export class MailCampaignsClient {
      * Get Mail Series
      * @return Successful Response
      */
-    get_mail_series(occurrence_id: number): Observable<MailSeriesResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/mail-series";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_mail_series(edition_id: number): Observable<MailSeriesResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/mail-series";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -9965,11 +9965,11 @@ export class MailCampaignsClient {
      * Get Mail Contacts
      * @return Successful Response
      */
-    get_mail_contacts(occurrence_id: number): Observable<MailContactsResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/mail-contacts";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_mail_contacts(edition_id: number): Observable<MailContactsResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/mail-contacts";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -10355,11 +10355,11 @@ export class ContentClient {
      * Get Edition Content
      * @return Successful Response
      */
-    get_edition_content(occurrence_id: number): Observable<EditionContentResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/content";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_edition_content(edition_id: number): Observable<EditionContentResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/content";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -10417,11 +10417,11 @@ export class ContentClient {
      * Save Edition Content
      * @return Successful Response
      */
-    save_edition_content(occurrence_id: number, body: EditionContentRequest): Observable<EditionContentResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/content";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    save_edition_content(edition_id: number, body: EditionContentRequest): Observable<EditionContentResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/content";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -10483,11 +10483,11 @@ export class ContentClient {
      * Get Content Fields
      * @return Successful Response
      */
-    get_content_fields(occurrence_id: number): Observable<ContentFieldResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/content-fields";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_content_fields(edition_id: number): Observable<ContentFieldResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/content-fields";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -10552,11 +10552,11 @@ export class ContentClient {
      * Save Content Fields
      * @return Successful Response
      */
-    save_content_fields(occurrence_id: number, body: ContentFieldsRequest): Observable<ContentFieldResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/content-fields";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    save_content_fields(edition_id: number, body: ContentFieldsRequest): Observable<ContentFieldResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/content-fields";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -10637,11 +10637,11 @@ export class MediaClient {
      * Get Media Files
      * @return Successful Response
      */
-    get_media_files(occurrence_id: number): Observable<MediaFileResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/media";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    get_media_files(edition_id: number): Observable<MediaFileResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/media";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -10707,11 +10707,11 @@ export class MediaClient {
      * @param file (optional) 
      * @return Successful Response
      */
-    upload_media_file(occurrence_id: number, file?: FileParameter | undefined): Observable<MediaFileResponse> {
-        let url_ = this.baseUrl + "/api/v1/occurrences/{occurrence_id}/media";
-        if (occurrence_id === undefined || occurrence_id === null)
-            throw new globalThis.Error("The parameter 'occurrence_id' must be defined.");
-        url_ = url_.replace("{occurrence_id}", encodeURIComponent("" + occurrence_id));
+    upload_media_file(edition_id: number, file?: FileParameter | undefined): Observable<MediaFileResponse> {
+        let url_ = this.baseUrl + "/api/v1/editions/{edition_id}/media";
+        if (edition_id === undefined || edition_id === null)
+            throw new globalThis.Error("The parameter 'edition_id' must be defined.");
+        url_ = url_.replace("{edition_id}", encodeURIComponent("" + edition_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = new FormData();
@@ -11905,6 +11905,58 @@ export enum ContentScope {
     Team = "team",
 }
 
+export class CreateEditionRequest implements ICreateEditionRequest {
+    name!: string;
+    date!: string;
+
+    [key: string]: any;
+
+    constructor(data?: ICreateEditionRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.date = _data["date"];
+        }
+    }
+
+    static fromJS(data: any): CreateEditionRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateEditionRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["date"] = this.date;
+        return data;
+    }
+}
+
+export interface ICreateEditionRequest {
+    name: string;
+    date: string;
+
+    [key: string]: any;
+}
+
 export class CreateFollowUpRequest implements ICreateFollowUpRequest {
     expected_recipient_count!: number;
     client_request_id!: string;
@@ -12020,62 +12072,10 @@ export interface ICreateMailCampaignRequest {
     [key: string]: any;
 }
 
-export class CreateOccurrenceRequest implements ICreateOccurrenceRequest {
-    name!: string;
-    date!: string;
-
-    [key: string]: any;
-
-    constructor(data?: ICreateOccurrenceRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.name = _data["name"];
-            this.date = _data["date"];
-        }
-    }
-
-    static fromJS(data: any): CreateOccurrenceRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new CreateOccurrenceRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["name"] = this.name;
-        data["date"] = this.date;
-        return data;
-    }
-}
-
-export interface ICreateOccurrenceRequest {
-    name: string;
-    date: string;
-
-    [key: string]: any;
-}
-
 export class CreateSurveyRequest implements ICreateSurveyRequest {
     slug!: string;
     title!: string;
-    occurrence_id!: number;
+    edition_id!: number;
     definition!: SurveyDefinition;
 
     [key: string]: any;
@@ -12100,7 +12100,7 @@ export class CreateSurveyRequest implements ICreateSurveyRequest {
             }
             this.slug = _data["slug"];
             this.title = _data["title"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.definition = _data["definition"] ? SurveyDefinition.fromJS(_data["definition"]) : new SurveyDefinition();
         }
     }
@@ -12120,7 +12120,7 @@ export class CreateSurveyRequest implements ICreateSurveyRequest {
         }
         data["slug"] = this.slug;
         data["title"] = this.title;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["definition"] = this.definition ? this.definition.toJSON() : undefined as any;
         return data;
     }
@@ -12129,7 +12129,7 @@ export class CreateSurveyRequest implements ICreateSurveyRequest {
 export interface ICreateSurveyRequest {
     slug: string;
     title: string;
-    occurrence_id: number;
+    edition_id: number;
     definition: SurveyDefinition;
 
     [key: string]: any;
@@ -12281,7 +12281,7 @@ export interface IDepartmentBudgetRequest {
 
 export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
     department_id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     allocated_budget!: number;
     chief_user_id!: string | undefined;
     deputy_chief_user_id!: string | undefined;
@@ -12305,7 +12305,7 @@ export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
                     this[property] = _data[property];
             }
             this.department_id = _data["department_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.allocated_budget = _data["allocated_budget"];
             this.chief_user_id = _data["chief_user_id"];
             this.deputy_chief_user_id = _data["deputy_chief_user_id"];
@@ -12327,7 +12327,7 @@ export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
                 data[property] = this[property];
         }
         data["department_id"] = this.department_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["allocated_budget"] = this.allocated_budget;
         data["chief_user_id"] = this.chief_user_id;
         data["deputy_chief_user_id"] = this.deputy_chief_user_id;
@@ -12338,7 +12338,7 @@ export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
 
 export interface IDepartmentBudgetResponse {
     department_id: number;
-    occurrence_id: number;
+    edition_id: number;
     allocated_budget: number;
     chief_user_id: string | undefined;
     deputy_chief_user_id: string | undefined;
@@ -12455,8 +12455,163 @@ export interface IDepartmentResponse {
     [key: string]: any;
 }
 
+export class EditionBalanceResponse implements IEditionBalanceResponse {
+    edition_id!: number;
+    event_id!: number;
+    label!: string;
+    date!: string;
+    earned!: number;
+    spent!: number;
+    balance!: number;
+
+    [key: string]: any;
+
+    constructor(data?: IEditionBalanceResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.edition_id = _data["edition_id"];
+            this.event_id = _data["event_id"];
+            this.label = _data["label"];
+            this.date = _data["date"];
+            this.earned = _data["earned"];
+            this.spent = _data["spent"];
+            this.balance = _data["balance"];
+        }
+    }
+
+    static fromJS(data: any): EditionBalanceResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new EditionBalanceResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["edition_id"] = this.edition_id;
+        data["event_id"] = this.event_id;
+        data["label"] = this.label;
+        data["date"] = this.date;
+        data["earned"] = this.earned;
+        data["spent"] = this.spent;
+        data["balance"] = this.balance;
+        return data;
+    }
+}
+
+export interface IEditionBalanceResponse {
+    edition_id: number;
+    event_id: number;
+    label: string;
+    date: string;
+    earned: number;
+    spent: number;
+    balance: number;
+
+    [key: string]: any;
+}
+
+export class EditionBudgetResponse implements IEditionBudgetResponse {
+    edition_id!: number;
+    allocated!: number;
+    earned!: number;
+    general_earned!: number;
+    spent!: number;
+    balance!: number;
+    departments!: DepartmentBalanceResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IEditionBudgetResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.departments = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.edition_id = _data["edition_id"];
+            this.allocated = _data["allocated"];
+            this.earned = _data["earned"];
+            this.general_earned = _data["general_earned"];
+            this.spent = _data["spent"];
+            this.balance = _data["balance"];
+            if (Array.isArray(_data["departments"])) {
+                this.departments = [] as any;
+                for (let item of _data["departments"])
+                    this.departments!.push(DepartmentBalanceResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): EditionBudgetResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new EditionBudgetResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["edition_id"] = this.edition_id;
+        data["allocated"] = this.allocated;
+        data["earned"] = this.earned;
+        data["general_earned"] = this.general_earned;
+        data["spent"] = this.spent;
+        data["balance"] = this.balance;
+        if (Array.isArray(this.departments)) {
+            data["departments"] = [];
+            for (let item of this.departments)
+                data["departments"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+export interface IEditionBudgetResponse {
+    edition_id: number;
+    allocated: number;
+    earned: number;
+    general_earned: number;
+    spent: number;
+    balance: number;
+    departments: DepartmentBalanceResponse[];
+
+    [key: string]: any;
+}
+
 export class EditionContentRequest implements IEditionContentRequest {
-    name!: string;
+    name?: string;
     secondary_color?: string;
     background_color?: string;
     text_color?: string;
@@ -12476,6 +12631,7 @@ export class EditionContentRequest implements IEditionContentRequest {
             }
         }
         if (!data) {
+            this.name = "";
             this.secondary_color = "";
             this.background_color = "";
             this.text_color = "";
@@ -12492,7 +12648,7 @@ export class EditionContentRequest implements IEditionContentRequest {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.name = _data["name"];
+            this.name = _data["name"] !== undefined ? _data["name"] : "";
             this.secondary_color = _data["secondary_color"] !== undefined ? _data["secondary_color"] : "";
             this.background_color = _data["background_color"] !== undefined ? _data["background_color"] : "";
             this.text_color = _data["text_color"] !== undefined ? _data["text_color"] : "";
@@ -12543,7 +12699,7 @@ export class EditionContentRequest implements IEditionContentRequest {
 }
 
 export interface IEditionContentRequest {
-    name: string;
+    name?: string;
     secondary_color?: string;
     background_color?: string;
     text_color?: string;
@@ -12557,7 +12713,7 @@ export interface IEditionContentRequest {
 }
 
 export class EditionContentResponse implements IEditionContentResponse {
-    occurrence_id!: number;
+    edition_id!: number;
     name!: string;
     color!: string;
     secondary_color!: string;
@@ -12567,6 +12723,7 @@ export class EditionContentResponse implements IEditionContentResponse {
     logo_url!: string;
     description!: string;
     field_values!: { [key: string]: string; };
+    default_name!: string;
 
     [key: string]: any;
 
@@ -12588,7 +12745,7 @@ export class EditionContentResponse implements IEditionContentResponse {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.name = _data["name"];
             this.color = _data["color"];
             this.secondary_color = _data["secondary_color"];
@@ -12604,6 +12761,7 @@ export class EditionContentResponse implements IEditionContentResponse {
                         (this.field_values as any)![key] = _data["field_values"][key];
                 }
             }
+            this.default_name = _data["default_name"];
         }
     }
 
@@ -12620,7 +12778,7 @@ export class EditionContentResponse implements IEditionContentResponse {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["name"] = this.name;
         data["color"] = this.color;
         data["secondary_color"] = this.secondary_color;
@@ -12636,12 +12794,13 @@ export class EditionContentResponse implements IEditionContentResponse {
                     (data["field_values"] as any)[key] = (this.field_values as any)[key];
             }
         }
+        data["default_name"] = this.default_name;
         return data;
     }
 }
 
 export interface IEditionContentResponse {
-    occurrence_id: number;
+    edition_id: number;
     name: string;
     color: string;
     secondary_color: string;
@@ -12651,6 +12810,157 @@ export interface IEditionContentResponse {
     logo_url: string;
     description: string;
     field_values: { [key: string]: string; };
+    default_name: string;
+
+    [key: string]: any;
+}
+
+export class EditionHelloAssoRequest implements IEditionHelloAssoRequest {
+    helloasso_slugs!: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IEditionHelloAssoRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.helloasso_slugs = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["helloasso_slugs"])) {
+                this.helloasso_slugs = [] as any;
+                for (let item of _data["helloasso_slugs"])
+                    this.helloasso_slugs!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): EditionHelloAssoRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new EditionHelloAssoRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.helloasso_slugs)) {
+            data["helloasso_slugs"] = [];
+            for (let item of this.helloasso_slugs)
+                data["helloasso_slugs"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IEditionHelloAssoRequest {
+    helloasso_slugs: string[];
+
+    [key: string]: any;
+}
+
+export class EditionResponse implements IEditionResponse {
+    id!: number;
+    event_id!: number;
+    name!: string;
+    date!: string;
+    helloasso_slugs!: string[];
+    attendance_limit!: number;
+    ticket_price!: number;
+    budget_security_margin_percent!: number;
+    is_deleted!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IEditionResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.helloasso_slugs = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.event_id = _data["event_id"];
+            this.name = _data["name"];
+            this.date = _data["date"];
+            if (Array.isArray(_data["helloasso_slugs"])) {
+                this.helloasso_slugs = [] as any;
+                for (let item of _data["helloasso_slugs"])
+                    this.helloasso_slugs!.push(item);
+            }
+            this.attendance_limit = _data["attendance_limit"];
+            this.ticket_price = _data["ticket_price"];
+            this.budget_security_margin_percent = _data["budget_security_margin_percent"];
+            this.is_deleted = _data["is_deleted"];
+        }
+    }
+
+    static fromJS(data: any): EditionResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new EditionResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["event_id"] = this.event_id;
+        data["name"] = this.name;
+        data["date"] = this.date;
+        if (Array.isArray(this.helloasso_slugs)) {
+            data["helloasso_slugs"] = [];
+            for (let item of this.helloasso_slugs)
+                data["helloasso_slugs"].push(item);
+        }
+        data["attendance_limit"] = this.attendance_limit;
+        data["ticket_price"] = this.ticket_price;
+        data["budget_security_margin_percent"] = this.budget_security_margin_percent;
+        data["is_deleted"] = this.is_deleted;
+        return data;
+    }
+}
+
+export interface IEditionResponse {
+    id: number;
+    event_id: number;
+    name: string;
+    date: string;
+    helloasso_slugs: string[];
+    attendance_limit: number;
+    ticket_price: number;
+    budget_security_margin_percent: number;
+    is_deleted: boolean;
 
     [key: string]: any;
 }
@@ -12923,7 +13233,7 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
     id!: number;
     user_id!: string;
     event_id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     department_id!: number;
     expense_type_id!: number;
     amount!: number;
@@ -12963,7 +13273,7 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
             this.id = _data["id"];
             this.user_id = _data["user_id"];
             this.event_id = _data["event_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.department_id = _data["department_id"];
             this.expense_type_id = _data["expense_type_id"];
             this.amount = _data["amount"];
@@ -12998,7 +13308,7 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
         data["id"] = this.id;
         data["user_id"] = this.user_id;
         data["event_id"] = this.event_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["department_id"] = this.department_id;
         data["expense_type_id"] = this.expense_type_id;
         data["amount"] = this.amount;
@@ -13022,7 +13332,7 @@ export interface IExpenseProofResponse {
     id: number;
     user_id: string;
     event_id: number;
-    occurrence_id: number;
+    edition_id: number;
     department_id: number;
     expense_type_id: number;
     amount: number;
@@ -13104,7 +13414,7 @@ export interface IExpenseReportEmailResponse {
 export class ExpenseReportResponse implements IExpenseReportResponse {
     id!: number;
     user_id!: string;
-    occurrence_id!: number;
+    edition_id!: number;
     created_at!: string;
     total_amount!: number;
 
@@ -13127,7 +13437,7 @@ export class ExpenseReportResponse implements IExpenseReportResponse {
             }
             this.id = _data["id"];
             this.user_id = _data["user_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.created_at = _data["created_at"];
             this.total_amount = _data["total_amount"];
         }
@@ -13148,7 +13458,7 @@ export class ExpenseReportResponse implements IExpenseReportResponse {
         }
         data["id"] = this.id;
         data["user_id"] = this.user_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["created_at"] = this.created_at;
         data["total_amount"] = this.total_amount;
         return data;
@@ -13158,7 +13468,7 @@ export class ExpenseReportResponse implements IExpenseReportResponse {
 export interface IExpenseReportResponse {
     id: number;
     user_id: string;
-    occurrence_id: number;
+    edition_id: number;
     created_at: string;
     total_amount: number;
 
@@ -13174,7 +13484,7 @@ export enum FieldType {
 
 export class GenerateExpenseReportRequest implements IGenerateExpenseReportRequest {
     user_id!: string;
-    occurrence_id!: number;
+    edition_id!: number;
 
     [key: string]: any;
 
@@ -13194,7 +13504,7 @@ export class GenerateExpenseReportRequest implements IGenerateExpenseReportReque
                     this[property] = _data[property];
             }
             this.user_id = _data["user_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
         }
     }
 
@@ -13212,14 +13522,14 @@ export class GenerateExpenseReportRequest implements IGenerateExpenseReportReque
                 data[property] = this[property];
         }
         data["user_id"] = this.user_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         return data;
     }
 }
 
 export interface IGenerateExpenseReportRequest {
     user_id: string;
-    occurrence_id: number;
+    edition_id: number;
 
     [key: string]: any;
 }
@@ -13364,7 +13674,7 @@ export class IncomeProofResponse implements IIncomeProofResponse {
     id!: number;
     user_id!: string;
     event_id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     department_id!: number | undefined;
     income_type_id!: number;
     amount!: number;
@@ -13394,7 +13704,7 @@ export class IncomeProofResponse implements IIncomeProofResponse {
             this.id = _data["id"];
             this.user_id = _data["user_id"];
             this.event_id = _data["event_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.department_id = _data["department_id"];
             this.income_type_id = _data["income_type_id"];
             this.amount = _data["amount"];
@@ -13422,7 +13732,7 @@ export class IncomeProofResponse implements IIncomeProofResponse {
         data["id"] = this.id;
         data["user_id"] = this.user_id;
         data["event_id"] = this.event_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["department_id"] = this.department_id;
         data["income_type_id"] = this.income_type_id;
         data["amount"] = this.amount;
@@ -13439,7 +13749,7 @@ export interface IIncomeProofResponse {
     id: number;
     user_id: string;
     event_id: number;
-    occurrence_id: number;
+    edition_id: number;
     department_id: number | undefined;
     income_type_id: number;
     amount: number;
@@ -13647,7 +13957,7 @@ export interface IInviteeCheckResponse {
     [key: string]: any;
 }
 
-/** Invitees of the occurrence in the URL, to change together. */
+/** Invitees of the edition in the URL, to change together. */
 export class InviteeIdsRequest implements IInviteeIdsRequest {
     invitee_ids!: number[];
 
@@ -13701,7 +14011,7 @@ export class InviteeIdsRequest implements IInviteeIdsRequest {
     }
 }
 
-/** Invitees of the occurrence in the URL, to change together. */
+/** Invitees of the edition in the URL, to change together. */
 export interface IInviteeIdsRequest {
     invitee_ids: number[];
 
@@ -14657,7 +14967,7 @@ export interface ILoginRequest {
 
 export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
     id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     template_id!: number | undefined;
     template_name!: string;
     subject_source!: string;
@@ -14694,7 +15004,7 @@ export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.template_id = _data["template_id"];
             this.template_name = _data["template_name"];
             this.subject_source = _data["subject_source"];
@@ -14728,7 +15038,7 @@ export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["template_id"] = this.template_id;
         data["template_name"] = this.template_name;
         data["subject_source"] = this.subject_source;
@@ -14751,7 +15061,7 @@ export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
 
 export interface IMailCampaignDetailResponse {
     id: number;
-    occurrence_id: number;
+    edition_id: number;
     template_id: number | undefined;
     template_name: string;
     subject_source: string;
@@ -14770,7 +15080,7 @@ export interface IMailCampaignDetailResponse {
 
 export class MailCampaignResponse implements IMailCampaignResponse {
     id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     template_id!: number | undefined;
     template_name!: string;
     subject_source!: string;
@@ -14804,7 +15114,7 @@ export class MailCampaignResponse implements IMailCampaignResponse {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.template_id = _data["template_id"];
             this.template_name = _data["template_name"];
             this.subject_source = _data["subject_source"];
@@ -14832,7 +15142,7 @@ export class MailCampaignResponse implements IMailCampaignResponse {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["template_id"] = this.template_id;
         data["template_name"] = this.template_name;
         data["subject_source"] = this.subject_source;
@@ -14849,7 +15159,7 @@ export class MailCampaignResponse implements IMailCampaignResponse {
 
 export interface IMailCampaignResponse {
     id: number;
-    occurrence_id: number;
+    edition_id: number;
     template_id: number | undefined;
     template_name: string;
     subject_source: string;
@@ -15140,7 +15450,7 @@ export interface IMailContactsResponse {
 
 /** A sheet being filled in, saved or not. `team_id`: the saved team it will replace. */
 export class MailContentPreviewRequest implements IMailContentPreviewRequest {
-    occurrence_id!: number;
+    edition_id!: number;
     scope!: ContentScope;
     team_id?: number | undefined;
     content!: EditionContentRequest;
@@ -15165,7 +15475,7 @@ export class MailContentPreviewRequest implements IMailContentPreviewRequest {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.scope = _data["scope"];
             this.team_id = _data["team_id"];
             this.content = _data["content"] ? EditionContentRequest.fromJS(_data["content"]) : new EditionContentRequest();
@@ -15185,7 +15495,7 @@ export class MailContentPreviewRequest implements IMailContentPreviewRequest {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["scope"] = this.scope;
         data["team_id"] = this.team_id;
         data["content"] = this.content ? this.content.toJSON() : undefined as any;
@@ -15195,7 +15505,7 @@ export class MailContentPreviewRequest implements IMailContentPreviewRequest {
 
 /** A sheet being filled in, saved or not. `team_id`: the saved team it will replace. */
 export interface IMailContentPreviewRequest {
-    occurrence_id: number;
+    edition_id: number;
     scope: ContentScope;
     team_id?: number | undefined;
     content: EditionContentRequest;
@@ -15562,7 +15872,7 @@ export interface IMailPreviewRecipientResponse {
 export class MailPreviewRequest implements IMailPreviewRequest {
     subject!: string;
     body_mjml!: string;
-    occurrence_id!: number;
+    edition_id!: number;
     contact_key?: string | undefined;
 
     [key: string]: any;
@@ -15584,7 +15894,7 @@ export class MailPreviewRequest implements IMailPreviewRequest {
             }
             this.subject = _data["subject"];
             this.body_mjml = _data["body_mjml"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.contact_key = _data["contact_key"];
         }
     }
@@ -15604,7 +15914,7 @@ export class MailPreviewRequest implements IMailPreviewRequest {
         }
         data["subject"] = this.subject;
         data["body_mjml"] = this.body_mjml;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["contact_key"] = this.contact_key;
         return data;
     }
@@ -15613,13 +15923,13 @@ export class MailPreviewRequest implements IMailPreviewRequest {
 export interface IMailPreviewRequest {
     subject: string;
     body_mjml: string;
-    occurrence_id: number;
+    edition_id: number;
     contact_key?: string | undefined;
 
     [key: string]: any;
 }
 
-/** The email as the recipient would get it. When `errors` is not empty the template cannot be rendered and the other fields are empty. `recipient` is None when the occurrence has no contact yet: the preview then uses example values. */
+/** The email as the recipient would get it. When `errors` is not empty the template cannot be rendered and the other fields are empty. `recipient` is None when the edition has no contact yet: the preview then uses example values. */
 export class MailPreviewResponse implements IMailPreviewResponse {
     subject!: string;
     html!: string;
@@ -15697,7 +16007,7 @@ export class MailPreviewResponse implements IMailPreviewResponse {
     }
 }
 
-/** The email as the recipient would get it. When `errors` is not empty the template cannot be rendered and the other fields are empty. `recipient` is None when the occurrence has no contact yet: the preview then uses example values. */
+/** The email as the recipient would get it. When `errors` is not empty the template cannot be rendered and the other fields are empty. `recipient` is None when the edition has no contact yet: the preview then uses example values. */
 export interface IMailPreviewResponse {
     subject: string;
     html: string;
@@ -16629,7 +16939,7 @@ export interface IMailVariableResponse {
 
 export class MediaFileResponse implements IMediaFileResponse {
     id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     key!: string;
     filename!: string;
     url!: string;
@@ -16659,7 +16969,7 @@ export class MediaFileResponse implements IMediaFileResponse {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.key = _data["key"];
             this.filename = _data["filename"];
             this.url = _data["url"];
@@ -16687,7 +16997,7 @@ export class MediaFileResponse implements IMediaFileResponse {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["key"] = this.key;
         data["filename"] = this.filename;
         data["url"] = this.url;
@@ -16704,7 +17014,7 @@ export class MediaFileResponse implements IMediaFileResponse {
 
 export interface IMediaFileResponse {
     id: number;
-    occurrence_id: number;
+    edition_id: number;
     key: string;
     filename: string;
     url: string;
@@ -17161,7 +17471,7 @@ export class MyMissionResponse implements IMyMissionResponse {
     people_needed!: number | undefined;
     note!: string;
     assignments!: AssignmentResponse[];
-    occurrence_id!: number;
+    edition_id!: number;
 
     [key: string]: any;
 
@@ -17197,7 +17507,7 @@ export class MyMissionResponse implements IMyMissionResponse {
                 for (let item of _data["assignments"])
                     this.assignments!.push(AssignmentResponse.fromJS(item));
             }
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
         }
     }
 
@@ -17228,7 +17538,7 @@ export class MyMissionResponse implements IMyMissionResponse {
             for (let item of this.assignments)
                 data["assignments"].push(item ? item.toJSON() : undefined as any);
         }
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         return data;
     }
 }
@@ -17244,12 +17554,12 @@ export interface IMyMissionResponse {
     people_needed: number | undefined;
     note: string;
     assignments: AssignmentResponse[];
-    occurrence_id: number;
+    edition_id: number;
 
     [key: string]: any;
 }
 
-/** The missions of the current user, in every occurrence. */
+/** The missions of the current user, in every edition. */
 export class MyMissionsResponse implements IMyMissionsResponse {
     volunteer_id!: number | undefined;
     missions!: MyMissionResponse[];
@@ -17306,7 +17616,7 @@ export class MyMissionsResponse implements IMyMissionsResponse {
     }
 }
 
-/** The missions of the current user, in every occurrence. */
+/** The missions of the current user, in every edition. */
 export interface IMyMissionsResponse {
     volunteer_id: number | undefined;
     missions: MyMissionResponse[];
@@ -17325,7 +17635,7 @@ export class MyTaskResponse implements IMyTaskResponse {
     done_by!: string;
     can_edit!: boolean;
     can_tick!: boolean;
-    occurrence_id!: number;
+    edition_id!: number;
 
     [key: string]: any;
 
@@ -17354,7 +17664,7 @@ export class MyTaskResponse implements IMyTaskResponse {
             this.done_by = _data["done_by"];
             this.can_edit = _data["can_edit"];
             this.can_tick = _data["can_tick"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
         }
     }
 
@@ -17381,7 +17691,7 @@ export class MyTaskResponse implements IMyTaskResponse {
         data["done_by"] = this.done_by;
         data["can_edit"] = this.can_edit;
         data["can_tick"] = this.can_tick;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         return data;
     }
 }
@@ -17397,12 +17707,12 @@ export interface IMyTaskResponse {
     done_by: string;
     can_edit: boolean;
     can_tick: boolean;
-    occurrence_id: number;
+    edition_id: number;
 
     [key: string]: any;
 }
 
-/** The tasks the current user is in charge of, in every occurrence, by due date. */
+/** The tasks the current user is in charge of, in every edition, by due date. */
 export class MyTasksResponse implements IMyTasksResponse {
     is_linked!: boolean;
     tasks!: MyTaskResponse[];
@@ -17459,315 +17769,10 @@ export class MyTasksResponse implements IMyTasksResponse {
     }
 }
 
-/** The tasks the current user is in charge of, in every occurrence, by due date. */
+/** The tasks the current user is in charge of, in every edition, by due date. */
 export interface IMyTasksResponse {
     is_linked: boolean;
     tasks: MyTaskResponse[];
-
-    [key: string]: any;
-}
-
-export class OccurrenceBalanceResponse implements IOccurrenceBalanceResponse {
-    occurrence_id!: number;
-    event_id!: number;
-    label!: string;
-    date!: string;
-    earned!: number;
-    spent!: number;
-    balance!: number;
-
-    [key: string]: any;
-
-    constructor(data?: IOccurrenceBalanceResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.occurrence_id = _data["occurrence_id"];
-            this.event_id = _data["event_id"];
-            this.label = _data["label"];
-            this.date = _data["date"];
-            this.earned = _data["earned"];
-            this.spent = _data["spent"];
-            this.balance = _data["balance"];
-        }
-    }
-
-    static fromJS(data: any): OccurrenceBalanceResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new OccurrenceBalanceResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["occurrence_id"] = this.occurrence_id;
-        data["event_id"] = this.event_id;
-        data["label"] = this.label;
-        data["date"] = this.date;
-        data["earned"] = this.earned;
-        data["spent"] = this.spent;
-        data["balance"] = this.balance;
-        return data;
-    }
-}
-
-export interface IOccurrenceBalanceResponse {
-    occurrence_id: number;
-    event_id: number;
-    label: string;
-    date: string;
-    earned: number;
-    spent: number;
-    balance: number;
-
-    [key: string]: any;
-}
-
-export class OccurrenceBudgetResponse implements IOccurrenceBudgetResponse {
-    occurrence_id!: number;
-    allocated!: number;
-    earned!: number;
-    general_earned!: number;
-    spent!: number;
-    balance!: number;
-    departments!: DepartmentBalanceResponse[];
-
-    [key: string]: any;
-
-    constructor(data?: IOccurrenceBudgetResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.departments = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.occurrence_id = _data["occurrence_id"];
-            this.allocated = _data["allocated"];
-            this.earned = _data["earned"];
-            this.general_earned = _data["general_earned"];
-            this.spent = _data["spent"];
-            this.balance = _data["balance"];
-            if (Array.isArray(_data["departments"])) {
-                this.departments = [] as any;
-                for (let item of _data["departments"])
-                    this.departments!.push(DepartmentBalanceResponse.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): OccurrenceBudgetResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new OccurrenceBudgetResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["occurrence_id"] = this.occurrence_id;
-        data["allocated"] = this.allocated;
-        data["earned"] = this.earned;
-        data["general_earned"] = this.general_earned;
-        data["spent"] = this.spent;
-        data["balance"] = this.balance;
-        if (Array.isArray(this.departments)) {
-            data["departments"] = [];
-            for (let item of this.departments)
-                data["departments"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-export interface IOccurrenceBudgetResponse {
-    occurrence_id: number;
-    allocated: number;
-    earned: number;
-    general_earned: number;
-    spent: number;
-    balance: number;
-    departments: DepartmentBalanceResponse[];
-
-    [key: string]: any;
-}
-
-export class OccurrenceHelloAssoRequest implements IOccurrenceHelloAssoRequest {
-    helloasso_slugs!: string[];
-
-    [key: string]: any;
-
-    constructor(data?: IOccurrenceHelloAssoRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.helloasso_slugs = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            if (Array.isArray(_data["helloasso_slugs"])) {
-                this.helloasso_slugs = [] as any;
-                for (let item of _data["helloasso_slugs"])
-                    this.helloasso_slugs!.push(item);
-            }
-        }
-    }
-
-    static fromJS(data: any): OccurrenceHelloAssoRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new OccurrenceHelloAssoRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        if (Array.isArray(this.helloasso_slugs)) {
-            data["helloasso_slugs"] = [];
-            for (let item of this.helloasso_slugs)
-                data["helloasso_slugs"].push(item);
-        }
-        return data;
-    }
-}
-
-export interface IOccurrenceHelloAssoRequest {
-    helloasso_slugs: string[];
-
-    [key: string]: any;
-}
-
-export class OccurrenceResponse implements IOccurrenceResponse {
-    id!: number;
-    event_id!: number;
-    name!: string;
-    date!: string;
-    helloasso_slugs!: string[];
-    attendance_limit!: number;
-    ticket_price!: number;
-    budget_security_margin_percent!: number;
-    is_deleted!: boolean;
-
-    [key: string]: any;
-
-    constructor(data?: IOccurrenceResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.helloasso_slugs = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.id = _data["id"];
-            this.event_id = _data["event_id"];
-            this.name = _data["name"];
-            this.date = _data["date"];
-            if (Array.isArray(_data["helloasso_slugs"])) {
-                this.helloasso_slugs = [] as any;
-                for (let item of _data["helloasso_slugs"])
-                    this.helloasso_slugs!.push(item);
-            }
-            this.attendance_limit = _data["attendance_limit"];
-            this.ticket_price = _data["ticket_price"];
-            this.budget_security_margin_percent = _data["budget_security_margin_percent"];
-            this.is_deleted = _data["is_deleted"];
-        }
-    }
-
-    static fromJS(data: any): OccurrenceResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new OccurrenceResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["id"] = this.id;
-        data["event_id"] = this.event_id;
-        data["name"] = this.name;
-        data["date"] = this.date;
-        if (Array.isArray(this.helloasso_slugs)) {
-            data["helloasso_slugs"] = [];
-            for (let item of this.helloasso_slugs)
-                data["helloasso_slugs"].push(item);
-        }
-        data["attendance_limit"] = this.attendance_limit;
-        data["ticket_price"] = this.ticket_price;
-        data["budget_security_margin_percent"] = this.budget_security_margin_percent;
-        data["is_deleted"] = this.is_deleted;
-        return data;
-    }
-}
-
-export interface IOccurrenceResponse {
-    id: number;
-    event_id: number;
-    name: string;
-    date: string;
-    helloasso_slugs: string[];
-    attendance_limit: number;
-    ticket_price: number;
-    budget_security_margin_percent: number;
-    is_deleted: boolean;
 
     [key: string]: any;
 }
@@ -18356,7 +18361,7 @@ export interface IPublicSurveyResponse {
 
 /** `audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these contacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite list's status filter), empty keeps everyone. */
 export class RecipientFilterDto implements IRecipientFilterDto {
-    occurrence_id!: number;
+    edition_id!: number;
     audience?: AudienceKind;
     groups?: string[];
     team_ids?: number[];
@@ -18389,7 +18394,7 @@ export class RecipientFilterDto implements IRecipientFilterDto {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.audience = _data["audience"] !== undefined ? _data["audience"] : AudienceKind.Ticket_holders;
             if (Array.isArray(_data["groups"])) {
                 this.groups = [] as any;
@@ -18439,7 +18444,7 @@ export class RecipientFilterDto implements IRecipientFilterDto {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["audience"] = this.audience;
         if (Array.isArray(this.groups)) {
             data["groups"] = [];
@@ -18479,7 +18484,7 @@ export class RecipientFilterDto implements IRecipientFilterDto {
 
 /** `audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these contacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite list's status filter), empty keeps everyone. */
 export interface IRecipientFilterDto {
-    occurrence_id: number;
+    edition_id: number;
     audience?: AudienceKind;
     groups?: string[];
     team_ids?: number[];
@@ -18783,7 +18788,7 @@ export interface ISeasonResponse {
 
 export class SendTestMailRequest implements ISendTestMailRequest {
     template_id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     contact_key?: string | undefined;
 
     [key: string]: any;
@@ -18804,7 +18809,7 @@ export class SendTestMailRequest implements ISendTestMailRequest {
                     this[property] = _data[property];
             }
             this.template_id = _data["template_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.contact_key = _data["contact_key"];
         }
     }
@@ -18823,7 +18828,7 @@ export class SendTestMailRequest implements ISendTestMailRequest {
                 data[property] = this[property];
         }
         data["template_id"] = this.template_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["contact_key"] = this.contact_key;
         return data;
     }
@@ -18831,7 +18836,7 @@ export class SendTestMailRequest implements ISendTestMailRequest {
 
 export interface ISendTestMailRequest {
     template_id: number;
-    occurrence_id: number;
+    edition_id: number;
     contact_key?: string | undefined;
 
     [key: string]: any;
@@ -19282,7 +19287,7 @@ export class SurveyResponse implements ISurveyResponse {
     id!: number;
     slug!: string;
     title!: string;
-    occurrence_id!: number;
+    edition_id!: number;
     definition!: SurveyDefinition;
     answers_locked!: boolean;
     is_deleted!: boolean;
@@ -19311,7 +19316,7 @@ export class SurveyResponse implements ISurveyResponse {
             this.id = _data["id"];
             this.slug = _data["slug"];
             this.title = _data["title"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.definition = _data["definition"] ? SurveyDefinition.fromJS(_data["definition"]) : new SurveyDefinition();
             this.answers_locked = _data["answers_locked"];
             this.is_deleted = _data["is_deleted"];
@@ -19335,7 +19340,7 @@ export class SurveyResponse implements ISurveyResponse {
         data["id"] = this.id;
         data["slug"] = this.slug;
         data["title"] = this.title;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["definition"] = this.definition ? this.definition.toJSON() : undefined as any;
         data["answers_locked"] = this.answers_locked;
         data["is_deleted"] = this.is_deleted;
@@ -19348,7 +19353,7 @@ export interface ISurveyResponse {
     id: number;
     slug: string;
     title: string;
-    occurrence_id: number;
+    edition_id: number;
     definition: SurveyDefinition;
     answers_locked: boolean;
     is_deleted: boolean;
@@ -19960,7 +19965,7 @@ export interface ITeamRequest {
 }
 
 export class TeamResponse implements ITeamResponse {
-    occurrence_id!: number;
+    edition_id!: number;
     name!: string;
     color!: string;
     secondary_color!: string;
@@ -19993,7 +19998,7 @@ export class TeamResponse implements ITeamResponse {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.name = _data["name"];
             this.color = _data["color"];
             this.secondary_color = _data["secondary_color"];
@@ -20027,7 +20032,7 @@ export class TeamResponse implements ITeamResponse {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["name"] = this.name;
         data["color"] = this.color;
         data["secondary_color"] = this.secondary_color;
@@ -20050,7 +20055,7 @@ export class TeamResponse implements ITeamResponse {
 }
 
 export interface ITeamResponse {
-    occurrence_id: number;
+    edition_id: number;
     name: string;
     color: string;
     secondary_color: string;
@@ -20775,9 +20780,90 @@ export interface IUnsubscribeResponse {
     [key: string]: any;
 }
 
+export class UpdateEditionRequest implements IUpdateEditionRequest {
+    name!: string;
+    date!: string;
+    helloasso_slugs?: string[];
+    attendance_limit?: number;
+    ticket_price?: number;
+    budget_security_margin_percent?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IUpdateEditionRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.attendance_limit = 0;
+            this.ticket_price = 0;
+            this.budget_security_margin_percent = 10;
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.date = _data["date"];
+            if (Array.isArray(_data["helloasso_slugs"])) {
+                this.helloasso_slugs = [] as any;
+                for (let item of _data["helloasso_slugs"])
+                    this.helloasso_slugs!.push(item);
+            }
+            this.attendance_limit = _data["attendance_limit"] !== undefined ? _data["attendance_limit"] : 0;
+            this.ticket_price = _data["ticket_price"] !== undefined ? _data["ticket_price"] : 0;
+            this.budget_security_margin_percent = _data["budget_security_margin_percent"] !== undefined ? _data["budget_security_margin_percent"] : 10;
+        }
+    }
+
+    static fromJS(data: any): UpdateEditionRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateEditionRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["date"] = this.date;
+        if (Array.isArray(this.helloasso_slugs)) {
+            data["helloasso_slugs"] = [];
+            for (let item of this.helloasso_slugs)
+                data["helloasso_slugs"].push(item);
+        }
+        data["attendance_limit"] = this.attendance_limit;
+        data["ticket_price"] = this.ticket_price;
+        data["budget_security_margin_percent"] = this.budget_security_margin_percent;
+        return data;
+    }
+}
+
+export interface IUpdateEditionRequest {
+    name: string;
+    date: string;
+    helloasso_slugs?: string[];
+    attendance_limit?: number;
+    ticket_price?: number;
+    budget_security_margin_percent?: number;
+
+    [key: string]: any;
+}
+
 export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
     event_id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     department_id!: number;
     expense_type_id!: number;
     amount!: number;
@@ -20806,7 +20892,7 @@ export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
                     this[property] = _data[property];
             }
             this.event_id = _data["event_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.department_id = _data["department_id"];
             this.expense_type_id = _data["expense_type_id"];
             this.amount = _data["amount"];
@@ -20830,7 +20916,7 @@ export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
                 data[property] = this[property];
         }
         data["event_id"] = this.event_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["department_id"] = this.department_id;
         data["expense_type_id"] = this.expense_type_id;
         data["amount"] = this.amount;
@@ -20843,7 +20929,7 @@ export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
 
 export interface IUpdateExpenseProofRequest {
     event_id: number;
-    occurrence_id: number;
+    edition_id: number;
     department_id: number;
     expense_type_id: number;
     amount: number;
@@ -20856,7 +20942,7 @@ export interface IUpdateExpenseProofRequest {
 
 export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
     event_id!: number;
-    occurrence_id!: number;
+    edition_id!: number;
     department_id?: number | undefined;
     income_type_id!: number;
     amount!: number;
@@ -20881,7 +20967,7 @@ export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
                     this[property] = _data[property];
             }
             this.event_id = _data["event_id"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.department_id = _data["department_id"];
             this.income_type_id = _data["income_type_id"];
             this.amount = _data["amount"];
@@ -20904,7 +20990,7 @@ export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
                 data[property] = this[property];
         }
         data["event_id"] = this.event_id;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["department_id"] = this.department_id;
         data["income_type_id"] = this.income_type_id;
         data["amount"] = this.amount;
@@ -20916,7 +21002,7 @@ export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
 
 export interface IUpdateIncomeProofRequest {
     event_id: number;
-    occurrence_id: number;
+    edition_id: number;
     department_id?: number | undefined;
     income_type_id: number;
     amount: number;
@@ -20978,90 +21064,9 @@ export interface IUpdateMyProfileRequest {
     [key: string]: any;
 }
 
-export class UpdateOccurrenceRequest implements IUpdateOccurrenceRequest {
-    name!: string;
-    date!: string;
-    helloasso_slugs?: string[];
-    attendance_limit?: number;
-    ticket_price?: number;
-    budget_security_margin_percent?: number;
-
-    [key: string]: any;
-
-    constructor(data?: IUpdateOccurrenceRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.attendance_limit = 0;
-            this.ticket_price = 0;
-            this.budget_security_margin_percent = 10;
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.name = _data["name"];
-            this.date = _data["date"];
-            if (Array.isArray(_data["helloasso_slugs"])) {
-                this.helloasso_slugs = [] as any;
-                for (let item of _data["helloasso_slugs"])
-                    this.helloasso_slugs!.push(item);
-            }
-            this.attendance_limit = _data["attendance_limit"] !== undefined ? _data["attendance_limit"] : 0;
-            this.ticket_price = _data["ticket_price"] !== undefined ? _data["ticket_price"] : 0;
-            this.budget_security_margin_percent = _data["budget_security_margin_percent"] !== undefined ? _data["budget_security_margin_percent"] : 10;
-        }
-    }
-
-    static fromJS(data: any): UpdateOccurrenceRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new UpdateOccurrenceRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["name"] = this.name;
-        data["date"] = this.date;
-        if (Array.isArray(this.helloasso_slugs)) {
-            data["helloasso_slugs"] = [];
-            for (let item of this.helloasso_slugs)
-                data["helloasso_slugs"].push(item);
-        }
-        data["attendance_limit"] = this.attendance_limit;
-        data["ticket_price"] = this.ticket_price;
-        data["budget_security_margin_percent"] = this.budget_security_margin_percent;
-        return data;
-    }
-}
-
-export interface IUpdateOccurrenceRequest {
-    name: string;
-    date: string;
-    helloasso_slugs?: string[];
-    attendance_limit?: number;
-    ticket_price?: number;
-    budget_security_margin_percent?: number;
-
-    [key: string]: any;
-}
-
 export class UpdateSurveyRequest implements IUpdateSurveyRequest {
     title!: string;
-    occurrence_id!: number;
+    edition_id!: number;
     definition!: SurveyDefinition;
 
     [key: string]: any;
@@ -21085,7 +21090,7 @@ export class UpdateSurveyRequest implements IUpdateSurveyRequest {
                     this[property] = _data[property];
             }
             this.title = _data["title"];
-            this.occurrence_id = _data["occurrence_id"];
+            this.edition_id = _data["edition_id"];
             this.definition = _data["definition"] ? SurveyDefinition.fromJS(_data["definition"]) : new SurveyDefinition();
         }
     }
@@ -21104,7 +21109,7 @@ export class UpdateSurveyRequest implements IUpdateSurveyRequest {
                 data[property] = this[property];
         }
         data["title"] = this.title;
-        data["occurrence_id"] = this.occurrence_id;
+        data["edition_id"] = this.edition_id;
         data["definition"] = this.definition ? this.definition.toJSON() : undefined as any;
         return data;
     }
@@ -21112,7 +21117,7 @@ export class UpdateSurveyRequest implements IUpdateSurveyRequest {
 
 export interface IUpdateSurveyRequest {
     title: string;
-    occurrence_id: number;
+    edition_id: number;
     definition: SurveyDefinition;
 
     [key: string]: any;

@@ -84,8 +84,8 @@ def test_decline_and_undecline_are_idempotent():
 
 async def _setup(client, admin, setup_data) -> dict:
     """Invited: Alice (ticket), Bruno (ticket), Yann, Zoé and Xavier (no ticket)."""
-    occurrence_id = setup_data["occurrence_id"]
-    base = f"/api/v1/occurrences/{occurrence_id}"
+    edition_id = setup_data["edition_id"]
+    base = f"/api/v1/editions/{edition_id}"
     text = "\n".join(
         [
             "alice@example.org",
@@ -106,7 +106,7 @@ async def _setup(client, admin, setup_data) -> dict:
             "body_mjml": mjml("<p>{{ first_name }} n°{{ waitlist_position }}</p>"),
         },
     )
-    return {"occurrence_id": occurrence_id, "base": base, "template_id": template.json()["id"]}
+    return {"edition_id": edition_id, "base": base, "template_id": template.json()["id"]}
 
 
 async def _listing(client, admin, ctx) -> dict[str, dict]:
@@ -131,7 +131,7 @@ async def _summary(client, admin, ctx, **filters) -> dict:
         "/api/v1/mail-campaigns/recipients-summary",
         headers=admin,
         json={
-            "recipient_filter": {"occurrence_id": ctx["occurrence_id"], **filters},
+            "recipient_filter": {"edition_id": ctx["edition_id"], **filters},
             "template_id": ctx["template_id"],
         },
     )
@@ -189,7 +189,7 @@ async def test_waiting_list_routes_refuse_other_ids(client, admin, setup_data):
     assert (await _listing(client, admin, ctx))["zoe"]["state"] == "invited"  # nothing changed
     assert (await _post(client, admin, ctx, "waitlist", [])).status_code == 422
     unknown = await client.post(
-        "/api/v1/occurrences/999999/invitees/waitlist", headers=admin, json={"invitee_ids": [1]}
+        "/api/v1/editions/999999/invitees/waitlist", headers=admin, json={"invitee_ids": [1]}
     )
     assert unknown.status_code == 404
 
@@ -212,7 +212,7 @@ async def test_campaigns_to_the_waiting_list(client, admin, setup_data):
     waiting = await _summary(client, admin, ctx, audience="waitlisted")
     assert _names(waiting) == ["Xavier", "Yann", "Zoé"]
 
-    contacts = await client.get(f"/api/v1/occurrences/{ctx['occurrence_id']}/mail-contacts", headers=admin)
+    contacts = await client.get(f"/api/v1/editions/{ctx['edition_id']}/mail-contacts", headers=admin)
     by_name = {c["full_name"]: c for c in contacts.json()["contacts"]}
     assert (by_name["Zoé"]["state"], by_name["Zoé"]["waitlist_position"]) == ("waitlisted", 1)
     assert by_name["Xavier"]["state"] == "offered"
@@ -224,7 +224,7 @@ async def test_campaigns_to_the_waiting_list(client, admin, setup_data):
         json={
             "subject": "x",
             "body_mjml": mjml("{{ waitlist_position }}"),
-            "occurrence_id": ctx["occurrence_id"],
+            "edition_id": ctx["edition_id"],
             "contact_key": f"invitee:{yann}",
         },
     )
@@ -261,7 +261,7 @@ async def test_a_selection_of_contacts(client, admin, setup_data):
         headers=admin,
         json={
             "recipient_filter": {
-                "occurrence_id": ctx["occurrence_id"],
+                "edition_id": ctx["edition_id"],
                 "audience": "everyone",
                 "contact_keys": keys,
             },
@@ -286,7 +286,7 @@ async def test_status_filter_of_the_invite_list(client, admin, setup_data):
     yann, zoe, xavier = await _ids(client, admin, ctx, "yann", "zoe", "xavier")
     await _post(client, admin, ctx, "waitlist", [zoe, yann])
     await _post(client, admin, ctx, "offered", [xavier])
-    contacts = await client.get(f"/api/v1/occurrences/{ctx['occurrence_id']}/mail-contacts", headers=admin)
+    contacts = await client.get(f"/api/v1/editions/{ctx['edition_id']}/mail-contacts", headers=admin)
     uninvited_names = set()
     for contact in contacts.json()["contacts"]:
         assert "team_id" in contact and isinstance(contact["options"], list)
@@ -303,7 +303,7 @@ async def test_status_filter_of_the_invite_list(client, admin, setup_data):
         headers=admin,
         json={
             "recipient_filter": {
-                "occurrence_id": ctx["occurrence_id"],
+                "edition_id": ctx["edition_id"],
                 "audience": "everyone",
                 "states": ["waitlisted", "offered"],
             },

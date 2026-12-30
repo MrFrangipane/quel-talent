@@ -19,7 +19,7 @@ import { StateBadgeComponent } from './state-badge.component';
     </td>
     <td style="max-width: 0">
       @let event = store.eventsById().get(proof().event_id);
-      @let occurrence = store.occurrencesById().get(proof().occurrence_id);
+      @let edition = store.editionsById().get(proof().edition_id);
       @if (mode() === 'accountant') {
         <div class="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
           {{ store.userName(proof().user_id) }}
@@ -38,7 +38,7 @@ import { StateBadgeComponent } from './state-badge.component';
         @if (proof().report_id) {
           <i class="pi pi-lock text-xs mr-1"></i>
         }
-        {{ event?.emoji }} {{ occurrence?.name }}
+        {{ event?.emoji }} {{ edition?.name }}
       </div>
     </td>
     <td class="text-right font-bold white-space-nowrap">

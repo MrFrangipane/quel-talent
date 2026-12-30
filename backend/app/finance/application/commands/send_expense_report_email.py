@@ -26,7 +26,7 @@ class SendExpenseReportEmailCommand:
         if report is None:
             return None
         member = await self._directory.find_member(report.user_id)
-        label = await self._directory.find_occurrence_label(report.occurrence_id)
+        label = await self._directory.find_edition_label(report.edition_id)
         if member is None or label is None:
             return None
         pdf = await self._storage.read_report(report.pdf_filename)

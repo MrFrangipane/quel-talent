@@ -22,8 +22,8 @@ import { longDate, missionTime, startsAtNight, nightHint } from '../planning/pla
         <a
           class="text-color-secondary"
           routerLink="/event-dashboard"
-          [queryParams]="{ occurrence_id: mission().occurrence_id, dashboard_widget: 'planning' }"
-          >{{ store.occurrenceLabel(mission().occurrence_id) }}</a
+          [queryParams]="{ edition_id: mission().edition_id, dashboard_widget: 'planning' }"
+          >{{ store.editionLabel(mission().edition_id) }}</a
         >
         @if (mission().place) {
           <span><i class="pi pi-map-marker text-xs mr-1"></i>{{ mission().place }}</span>

@@ -12,8 +12,8 @@ class SqlAlchemyTaskRepository(TaskRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_all_tasks(self, occurrence_id: int) -> list[Task]:
-        return await self._load(TaskORM.occurrence_id == occurrence_id)
+    async def get_all_tasks(self, edition_id: int) -> list[Task]:
+        return await self._load(TaskORM.edition_id == edition_id)
 
     async def get_tasks_of(self, volunteer_id: int) -> list[Task]:
         return await self._load(TaskORM.volunteer_id == volunteer_id)
@@ -25,7 +25,7 @@ class SqlAlchemyTaskRepository(TaskRepository):
     async def save_task(self, task: Task) -> Task:
         orm = await self._session.get(TaskORM, task.id) if task.id else None
         if orm is None:
-            orm = TaskORM(occurrence_id=task.occurrence_id)
+            orm = TaskORM(edition_id=task.edition_id)
             self._session.add(orm)
         orm.department_id = task.department_id
         orm.volunteer_id = task.assignee.id if task.assignee else None
@@ -55,7 +55,7 @@ class SqlAlchemyTaskRepository(TaskRepository):
     def _to_domain(orm: TaskORM, assignee: Volunteer | None) -> Task:
         return Task(
             id=orm.id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             department_id=orm.department_id,
             assignee=assignee,
             title=orm.title,

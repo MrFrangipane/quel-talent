@@ -50,13 +50,13 @@ export interface DayShortcut {
 }
 
 /** The days around the edition, as the planning names them. */
-export function dayShortcuts(occurrenceDate: Date): DayShortcut[] {
+export function dayShortcuts(editionDate: Date): DayShortcut[] {
   return [-1, 0, 1].map((offset) => ({
     label: RELATIVE_DAYS[offset],
     date: new Date(
-      occurrenceDate.getFullYear(),
-      occurrenceDate.getMonth(),
-      occurrenceDate.getDate() + offset,
+      editionDate.getFullYear(),
+      editionDate.getMonth(),
+      editionDate.getDate() + offset,
     ),
   }));
 }
@@ -72,7 +72,7 @@ function momentOf(mission: MissionResponse): string {
 /** The missions by day, then by moment. The API gives them in order. */
 export function planningDays<T extends MissionResponse>(
   missions: T[],
-  occurrenceDate: string,
+  editionDate: string,
 ): PlanningDay<T>[] {
   const days: PlanningDay<T>[] = [];
   for (const mission of missions) {
@@ -81,7 +81,7 @@ export function planningDays<T extends MissionResponse>(
     if (!day || day.key !== key) {
       day = {
         key,
-        name: key ? (RELATIVE_DAYS[daysBetween(occurrenceDate, key)] ?? '') : 'Sans horaire',
+        name: key ? (RELATIVE_DAYS[daysBetween(editionDate, key)] ?? '') : 'Sans horaire',
         date: key ? longDate(key) : '',
         moments: [],
       };
@@ -245,9 +245,9 @@ export function startsAtNight(start: string): boolean {
  */
 export function missionSpan(
   mission: MissionResponse,
-  occurrenceDate: string,
+  editionDate: string,
 ): { start: Date; end: Date } {
-  const day = fromApiDate(mission.day ?? occurrenceDate);
+  const day = fromApiDate(mission.day ?? editionDate);
   const at = (minutes: number) =>
     new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
   const endOfNight = DAY_MINUTES + minutesOf(NIGHT_ENDS_AT);

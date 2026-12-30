@@ -55,8 +55,8 @@ class SqlAlchemyMissionRepository(MissionRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_all_missions(self, occurrence_id: int) -> list[Mission]:
-        return await self._load(MissionORM.occurrence_id == occurrence_id)
+    async def get_all_missions(self, edition_id: int) -> list[Mission]:
+        return await self._load(MissionORM.edition_id == edition_id)
 
     async def get_missions_of(self, volunteer_id: int) -> list[Mission]:
         theirs = select(MissionAssignmentORM.mission_id).where(
@@ -71,7 +71,7 @@ class SqlAlchemyMissionRepository(MissionRepository):
     async def save_mission(self, mission: Mission) -> Mission:
         orm = await self._session.get(MissionORM, mission.id) if mission.id else None
         if orm is None:
-            orm = MissionORM(occurrence_id=mission.occurrence_id)
+            orm = MissionORM(edition_id=mission.edition_id)
             self._session.add(orm)
         orm.department_id = mission.department_id
         orm.title = mission.title
@@ -138,7 +138,7 @@ class SqlAlchemyMissionRepository(MissionRepository):
     def _to_domain(orm: MissionORM, assignments: list[Assignment]) -> Mission:
         return Mission(
             id=orm.id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             department_id=orm.department_id,
             title=orm.title,
             day=orm.day,

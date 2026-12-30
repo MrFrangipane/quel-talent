@@ -68,7 +68,7 @@
           class="add__due"
           [ngModel]="newDue()"
           (ngModelChange)="newDue.set($event)"
-          [defaultDate]="occurrenceDate()"
+          [defaultDate]="editionDate()"
           [readonlyInput]="true"
           [showButtonBar]="true"
           dateFormat="dd/mm/yy"
@@ -178,14 +178,14 @@
 @if (list(); as list) {
   <app-add-template-dialog
     [(visible)]="addingTemplate"
-    [occurrence]="occurrence()"
+    [edition]="edition()"
     (added)="onTemplateAdded($event)"
   />
 }
 
 <app-task-dialog
   [(task)]="edited"
-  [occurrence]="occurrence()"
+  [edition]="edition()"
   [departments]="editableDepartments()"
   [departmentRequired]="!list()?.can_edit_all"
   (saved)="replace($event)"

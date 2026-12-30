@@ -4,7 +4,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 
-export interface OccurrenceForm {
+export interface EditionForm {
   name: string;
   date: Date | null;
   attendanceLimit: number;
@@ -12,9 +12,9 @@ export interface OccurrenceForm {
   margin: number;
 }
 
-/** Fields of an occurrence; a new one only asks for its name and date. */
+/** Fields of an edition; a new one only asks for its name and date. */
 @Component({
-  selector: 'app-occurrence-fields',
+  selector: 'app-edition-fields',
   imports: [FormsModule, DatePickerModule, InputNumberModule, InputTextModule],
   host: { class: 'flex flex-column gap-3' },
   template: `
@@ -67,11 +67,11 @@ export interface OccurrenceForm {
     }
   `,
 })
-export class OccurrenceFieldsComponent {
-  readonly form = model.required<OccurrenceForm>();
+export class EditionFieldsComponent {
+  readonly form = model.required<EditionForm>();
   readonly isNew = input(false);
 
-  update<K extends keyof OccurrenceForm>(field: K, value: OccurrenceForm[K]): void {
+  update<K extends keyof EditionForm>(field: K, value: EditionForm[K]): void {
     this.form.update((form) => ({ ...form, [field]: value }));
   }
 }

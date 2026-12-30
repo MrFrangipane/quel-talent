@@ -29,7 +29,7 @@ export interface TaskTick {
               <app-task-row
                 [task]="task"
                 [today]="now"
-                [editionId]="task.occurrence_id"
+                [editionId]="task.edition_id"
                 (tick)="tick.emit({ task, isDone: $event })"
               />
             } @else if (item.mission; as mission) {
@@ -50,7 +50,7 @@ export interface TaskTick {
               <app-task-row
                 [task]="task"
                 [today]="now"
-                [editionId]="task.occurrence_id"
+                [editionId]="task.edition_id"
                 (tick)="tick.emit({ task, isDone: $event })"
               />
             }
@@ -84,13 +84,13 @@ export class MyTodoComponent {
   readonly volunteerId = computed(() => this.missions()?.volunteer_id ?? null);
   readonly groups = computed(() =>
     todoGroups(
-      todoItems(this.tasks(), this.missions(), this.store.occurrencesById(), this.now),
+      todoItems(this.tasks(), this.missions(), this.store.editionsById(), this.now),
       this.now,
     ),
   );
   readonly done = computed(() => doneTasks(this.tasks()?.tasks ?? []));
   readonly past = computed(() =>
-    pastMissions(this.missions()?.missions ?? [], this.store.occurrencesById(), this.now),
+    pastMissions(this.missions()?.missions ?? [], this.store.editionsById(), this.now),
   );
   readonly emptyMessage = computed(() => {
     if (this.tasks()?.is_linked === false) return NOT_LINKED;

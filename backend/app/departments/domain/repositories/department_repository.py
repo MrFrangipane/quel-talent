@@ -23,13 +23,13 @@ class DepartmentRepository(ABC):
 
 class DepartmentBudgetRepository(ABC):
     @abstractmethod
-    async def get_all_budgets(self, occurrence_id: int) -> list[DepartmentBudget]:
-        """Stored budgets of an occurrence."""
+    async def get_all_budgets(self, edition_id: int) -> list[DepartmentBudget]:
+        """Stored budgets of an edition."""
 
     @abstractmethod
-    async def find_budget(self, occurrence_id: int, department_id: int) -> DepartmentBudget | None:
-        """Return the stored budget of a department for an occurrence."""
+    async def find_budget(self, edition_id: int, department_id: int) -> DepartmentBudget | None:
+        """Return the stored budget of a department for an edition."""
 
     @abstractmethod
     async def save_budget(self, budget: DepartmentBudget) -> DepartmentBudget:
-        """Upsert on the natural key (occurrence, department)."""
+        """Upsert on the natural key (edition, department)."""

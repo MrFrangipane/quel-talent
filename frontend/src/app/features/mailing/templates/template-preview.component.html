@@ -1,8 +1,8 @@
 <div class="flex flex-column gap-2">
   <div class="flex flex-wrap align-items-center gap-2">
-    @if (occurrencePicker()) {
+    @if (editionPicker()) {
       <p-button
-        [label]="occurrenceLabel() || 'Choisir une édition'"
+        [label]="editionLabel() || 'Choisir une édition'"
         icon="pi pi-calendar"
         size="small"
         severity="secondary"
@@ -20,7 +20,7 @@
       filterBy="label"
       [showClear]="true"
       placeholder="Première personne"
-      [disabled]="!current.occurrence()"
+      [disabled]="!current.edition()"
       size="small"
       appendTo="body"
       styleClass="flex-1"
@@ -36,7 +36,7 @@
     />
   </div>
 
-  @if (!current.occurrence()) {
+  @if (!current.edition()) {
     <p class="font-italic text-color-secondary m-0">
       Choisissez une édition pour voir l'email tel qu'un participant le recevra.
     </p>

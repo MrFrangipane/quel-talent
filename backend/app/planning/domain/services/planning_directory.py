@@ -15,20 +15,20 @@ class PlanningDirectory(ABC):
     """What the planning needs from the events, departments and identity contexts."""
 
     @abstractmethod
-    async def occurrence_exists(self, occurrence_id: int) -> bool:
-        """Whether there is such an occurrence."""
+    async def edition_exists(self, edition_id: int) -> bool:
+        """Whether there is such an edition."""
 
     @abstractmethod
-    async def get_occurrence_ids(self) -> set[int]:
-        """The occurrences that are not deleted."""
+    async def get_edition_ids(self) -> set[int]:
+        """The editions that are not deleted."""
 
     @abstractmethod
     async def department_exists(self, department_id: int) -> bool:
         """Whether there is such a department."""
 
     @abstractmethod
-    async def departments_led_by(self, user_id: uuid.UUID, occurrence_id: int) -> frozenset[int]:
-        """Departments the user is the chief or a deputy of, for this occurrence."""
+    async def departments_led_by(self, user_id: uuid.UUID, edition_id: int) -> frozenset[int]:
+        """Departments the user is the chief or a deputy of, for this edition."""
 
     @abstractmethod
     async def get_members(self) -> list[Member]:

@@ -32,9 +32,9 @@ def _pdf() -> bytes:
         return document.tobytes()
 
 
-async def _upload(client, headers, occurrence_id, name="Équipe rouge.png", content=None):
+async def _upload(client, headers, edition_id, name="Équipe rouge.png", content=None):
     return await client.post(
-        f"/api/v1/occurrences/{occurrence_id}/media",
+        f"/api/v1/editions/{edition_id}/media",
         headers=headers,
         files={"file": (name, content or png_bytes())},
     )
@@ -138,16 +138,16 @@ async def test_other_files_are_refused(content):
 
 
 async def test_an_uploaded_file_is_listed_and_public(client, organizer, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    created = await _upload(client, organizer, occurrence_id)
+    edition_id = setup_data["edition_id"]
+    created = await _upload(client, organizer, edition_id)
     assert created.status_code == 201, created.text
     file = created.json()
     assert file["filename"] == "Equipe-rouge.png" and file["is_image"]
     assert (file["width"], file["height"]) == (40, 30)
-    pdf = (await _upload(client, organizer, occurrence_id, "Infos.pdf", _pdf())).json()
+    pdf = (await _upload(client, organizer, edition_id, "Infos.pdf", _pdf())).json()
     assert not pdf["is_image"] and pdf["width"] is None
 
-    listed = (await client.get(f"/api/v1/occurrences/{occurrence_id}/media", headers=organizer)).json()
+    listed = (await client.get(f"/api/v1/editions/{edition_id}/media", headers=organizer)).json()
     assert [f["id"] for f in listed] == [pdf["id"], file["id"]]
 
     shown = await client.get(_path(file["url"]))  # no account
@@ -160,24 +160,24 @@ async def test_an_uploaded_file_is_listed_and_public(client, organizer, setup_da
 
 
 async def test_the_same_file_twice_gets_two_addresses(client, organizer, setup_data):
-    first, second = [(await _upload(client, organizer, setup_data["occurrence_id"])).json() for _ in range(2)]
+    first, second = [(await _upload(client, organizer, setup_data["edition_id"])).json() for _ in range(2)]
     assert first["url"] != second["url"]
     assert (first["key"], second["key"]) == ("equipe_rouge", "equipe_rouge_2")
 
 
 async def test_a_template_shows_a_file_by_its_key(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
+    edition_id = setup_data["edition_id"]
     template = {"name": "Annonce", "subject": "x", "body_mjml": mjml('<img src="{{ media.equipe_rouge }}">')}
     refused = await client.post("/api/v1/mail-templates", headers=admin, json=template)
     assert refused.status_code == 400 and "media" in refused.json()["detail"]  # the library is empty
 
-    first, second = [(await _upload(client, admin, occurrence_id)).json() for _ in range(2)]
+    first, second = [(await _upload(client, admin, edition_id)).json() for _ in range(2)]
     misspelled = template | {"body_mjml": mjml("{{ media.equipe_roug }}")}
     refused = await client.post("/api/v1/mail-templates", headers=admin, json=misspelled)
     assert "equipe_rouge" in refused.json()["detail"]
     assert (await client.post("/api/v1/mail-templates", headers=admin, json=template)).status_code == 201
 
-    preview = {"subject": "x", "body_mjml": template["body_mjml"], "occurrence_id": occurrence_id}
+    preview = {"subject": "x", "body_mjml": template["body_mjml"], "edition_id": edition_id}
     shown = (await client.post("/api/v1/mail-templates/preview", headers=admin, json=preview)).json()
     assert shown["errors"] == [] and f'src="{first["url"]}"' in shown["html"]
 
@@ -188,23 +188,23 @@ async def test_a_template_shows_a_file_by_its_key(client, admin, setup_data):
 
 
 async def test_upload_refusals(client, organizer, setup_data, monkeypatch):
-    occurrence_id = setup_data["occurrence_id"]
-    assert (await _upload(client, {}, occurrence_id)).status_code == 401
-    assert (await client.get(f"/api/v1/occurrences/{occurrence_id}/media")).status_code == 401
+    edition_id = setup_data["edition_id"]
+    assert (await _upload(client, {}, edition_id)).status_code == 401
+    assert (await client.get(f"/api/v1/editions/{edition_id}/media")).status_code == 401
     assert (await _upload(client, organizer, 999)).status_code == 404
-    assert (await _upload(client, organizer, occurrence_id, "a.png", b"not an image")).status_code == 400
+    assert (await _upload(client, organizer, edition_id, "a.png", b"not an image")).status_code == 400
     monkeypatch.setattr("app.config.settings.max_upload_size_bytes", 10)
-    assert "volumineux" in (await _upload(client, organizer, occurrence_id)).json()["detail"]
+    assert "volumineux" in (await _upload(client, organizer, edition_id)).json()["detail"]
 
 
 async def test_a_used_file_cannot_be_deleted(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    file = (await _upload(client, admin, occurrence_id)).json()
+    edition_id = setup_data["edition_id"]
+    file = (await _upload(client, admin, edition_id)).json()
     team = {"name": "Rouge", "color": "#ff0000", "banner_url": file["url"]}
-    team_id = (
-        await client.post(f"/api/v1/occurrences/{occurrence_id}/teams", headers=admin, json=team)
-    ).json()["id"]
-    edition_url = f"/api/v1/occurrences/{occurrence_id}/content"
+    team_id = (await client.post(f"/api/v1/editions/{edition_id}/teams", headers=admin, json=team)).json()[
+        "id"
+    ]
+    edition_url = f"/api/v1/editions/{edition_id}/content"
     await client.put(edition_url, headers=admin, json={"name": "Festival 2026", "logo_url": file["url"]})
     template = {"name": "Annonce", "subject": "x", "body_mjml": mjml(f'<img src="{file["url"]}">')}
     template_id = (await client.post("/api/v1/mail-templates", headers=admin, json=template)).json()["id"]
@@ -220,7 +220,7 @@ async def test_a_used_file_cannot_be_deleted(client, admin, setup_data):
     await client.delete(f"/api/v1/mail-templates/{template_id}", headers=admin)
     assert (await client.delete(f"/api/v1/media/{file['id']}", headers=admin)).status_code == 204
     assert (await client.get(_path(file["url"]))).status_code == 404
-    assert (await client.get(f"/api/v1/occurrences/{occurrence_id}/media", headers=admin)).json() == []
+    assert (await client.get(f"/api/v1/editions/{edition_id}/media", headers=admin)).json() == []
     assert (await client.delete(f"/api/v1/media/{file['id']}", headers=admin)).status_code == 404
 
 
@@ -237,4 +237,4 @@ def test_the_legacy_import_empties_every_table_pointing_to_what_it_replaces():
 
 
 async def test_accountants_upload_images_too(client, treasurer, setup_data):
-    assert (await _upload(client, treasurer, setup_data["occurrence_id"])).status_code == 201
+    assert (await _upload(client, treasurer, setup_data["edition_id"])).status_code == 201

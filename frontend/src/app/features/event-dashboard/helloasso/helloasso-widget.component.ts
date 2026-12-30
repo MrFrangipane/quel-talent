@@ -7,9 +7,9 @@ import { MultiSelectModule } from 'primeng/multiselect';
 
 import {
   HelloAssoClient,
-  OccurrenceHelloAssoRequest,
-  OccurrenceResponse,
-  OccurrencesClient,
+  EditionHelloAssoRequest,
+  EditionResponse,
+  EditionsClient,
   TicketedEventResponse,
 } from '../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../core/reference-data.store';
@@ -47,18 +47,18 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 })
 export class HelloAssoWidgetComponent implements OnInit {
   private readonly helloAssoClient = inject(HelloAssoClient);
-  private readonly occurrencesClient = inject(OccurrencesClient);
+  private readonly editionsClient = inject(EditionsClient);
   private readonly store = inject(ReferenceDataStore);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrence = input.required<OccurrenceResponse>();
-  readonly occurrenceChange = output<OccurrenceResponse>();
+  readonly edition = input.required<EditionResponse>();
+  readonly editionChange = output<EditionResponse>();
   readonly events = signal<TicketedEventResponse[]>([]);
   readonly saving = signal(false);
   selected: TicketedEventResponse[] = [];
 
   constructor() {
-    effect(() => this.syncSelection(this.occurrence(), this.events()));
+    effect(() => this.syncSelection(this.edition(), this.events()));
   }
 
   ngOnInit(): void {
@@ -71,18 +71,18 @@ export class HelloAssoWidgetComponent implements OnInit {
 
   apply(): void {
     this.saving.set(true);
-    this.occurrencesClient
-      .set_occurrence_helloasso_slugs(
-        this.occurrence().id,
-        new OccurrenceHelloAssoRequest({
+    this.editionsClient
+      .set_edition_helloasso_slugs(
+        this.edition().id,
+        new EditionHelloAssoRequest({
           helloasso_slugs: this.selected.map((event) => event.slug),
         }),
       )
       .subscribe({
-        next: (occurrence) => {
+        next: (edition) => {
           this.saving.set(false);
-          this.store.upsertOccurrence(occurrence);
-          this.occurrenceChange.emit(occurrence);
+          this.store.upsertEdition(edition);
+          this.editionChange.emit(edition);
           this.messageService.add({ severity: 'success', summary: 'Association enregistrée' });
         },
         error: (error) => {
@@ -92,7 +92,7 @@ export class HelloAssoWidgetComponent implements OnInit {
       });
   }
 
-  private syncSelection(occurrence: OccurrenceResponse, events: TicketedEventResponse[]): void {
-    this.selected = events.filter((event) => occurrence.helloasso_slugs.includes(event.slug));
+  private syncSelection(edition: EditionResponse, events: TicketedEventResponse[]): void {
+    this.selected = events.filter((event) => edition.helloasso_slugs.includes(event.slug));
   }
 }

@@ -61,7 +61,7 @@ async def _create_campaign(
         )
 
     campaign = Campaign(
-        occurrence_id=recipient_filter.occurrence_id,
+        edition_id=recipient_filter.edition_id,
         template_id=plan.template.id,
         template_name=plan.template.name,
         subject_source=plan.template.subject,

@@ -124,8 +124,6 @@ def allowed_variable_names(
         f"{sheet}.details.{name}" for sheet in ("team", "teams", "edition") for name in ("label", "value")
     }
     names |= {f"media.{key}" for key in media_keys}
-    # Written by older templates; `edition.…` says the same.
-    names |= {"occurrence.name", "occurrence.date", "event.name"}
     return frozenset(names | {name.split(".")[0] for name in names})
 
 
@@ -135,14 +133,14 @@ class RecipientTeam(ContentSheet):
 
 
 @dataclass(frozen=True)
-class AudienceOccurrence:
+class AudienceEdition:
     id: int
     name: str
     date: date
     event_name: str
     ticket_url: str = ""  # the HelloAsso page of the first linked HelloAsso event
     teams: tuple[RecipientTeam, ...] = ()
-    edition: ContentSheet | None = None  # None: nothing was filled in
+    content: ContentSheet | None = None  # None: nothing was filled in
     fields: tuple[ContentField, ...] = ()
     media: Mapping[str, str] = field(default_factory=dict)  # addresses of the library's files, by key
     default_style: MailStyle = MailStyle()  # what the edition leaves empty
@@ -154,19 +152,20 @@ class AudienceOccurrence:
     @property
     def style(self) -> MailStyle:
         """The look of its emails."""
-        sheet = self.edition
+        sheet = self.content
         if sheet is None:
             return self.default_style
         return self.default_style.with_colors(sheet.color, sheet.background_color, sheet.text_color)
 
     @property
     def edition_sheet(self) -> ContentSheet:
-        """With the colors its emails have, chosen or not. Any other empty value is left empty."""
+        """With the name and colors its emails have, chosen or not. Any other empty value is left empty."""
         fields = tuple(f for f in self.fields if f.scope is ContentScope.EDITION)
-        sheet = self.edition or ContentSheet(f"{self.event_name} {self.name}".strip())
+        sheet = self.content or ContentSheet("")
         style = self.style
         return replace(
             sheet,
+            name=sheet.name or f"{self.event_name} {self.name}".strip(),
             color=style.color,
             background_color=style.background_color,
             text_color=style.text_color,
@@ -192,7 +191,7 @@ def attendee_contact_key(attendee_id: str) -> str:
 
 @dataclass(frozen=True)
 class RecipientContext:
-    """One contact of an occurrence, with everything a template may say about them. A contact is an
+    """One contact of an edition, with everything a template may say about them. A contact is an
     invitee (with or without a ticket) or a ticket holder nobody invited. `contact_key` identifies them
     across campaigns, before and after they buy: `invitee:<id>` or `attendee:<id>`.
 
@@ -209,7 +208,7 @@ class RecipientContext:
     email: str
     first_name: str
     last_name: str
-    occurrence: AudienceOccurrence
+    edition: AudienceEdition
     attendee_id: str | None = None
     invitee_id: int | None = None
     is_invited: bool = False
@@ -245,40 +244,38 @@ class RecipientContext:
         return f"{self.first_name} {self.last_name}".strip()
 
     def variables(self) -> dict[str, Any]:
-        held_on = self.occurrence.date.strftime("%d/%m/%Y")
+        held_on = self.edition.date.strftime("%d/%m/%Y")
         return {
             "email": self.email,
             "first_name": self.first_name,
             "last_name": self.last_name,
             "full_name": self.full_name,
             "has_ticket": self.has_ticket,
-            "ticket_url": self.occurrence.ticket_url,
+            "ticket_url": self.edition.ticket_url,
             "is_staff": self.is_staff,
-            "team": self.team.variables() if self.team else no_team_variables(self.occurrence.team_fields),
-            "edition": self.occurrence.edition_sheet.variables() | {"date": held_on},
-            "teams": [team.variables() for team in self.occurrence.teams],
-            "media": dict(self.occurrence.media),
+            "team": self.team.variables() if self.team else no_team_variables(self.edition.team_fields),
+            "edition": self.edition.edition_sheet.variables() | {"date": held_on},
+            "teams": [team.variables() for team in self.edition.teams],
+            "media": dict(self.edition.media),
             "options": list(self.options),
             "order_id": str(self.order_id) if self.order_id is not None else "",
             "waitlist_position": self.waitlist_position if self.waitlist_position is not None else "",
-            "occurrence": {"name": self.occurrence.name, "date": held_on},
-            "event": {"name": self.occurrence.event_name},
         }
 
 
-def example_recipient(occurrence: AudienceOccurrence) -> RecipientContext:
+def example_recipient(edition: AudienceEdition) -> RecipientContext:
     """Stands in for a contact to preview a template before anyone is invited or has a ticket."""
-    example_team = RecipientTeam("Rouge", "#e11d48", fields=occurrence.team_fields)
+    example_team = RecipientTeam("Rouge", "#e11d48", fields=edition.team_fields)
     return RecipientContext(
         contact_key="",
         email="alice@example.org",
         first_name="Alice",
         last_name="Martin",
-        occurrence=occurrence,
+        edition=edition,
         attendee_id="",
         is_invited=True,
         has_ticket=True,
-        team=occurrence.teams[0] if occurrence.teams else example_team,
+        team=edition.teams[0] if edition.teams else example_team,
         options=("Repas du samedi",),
         order_id=1001,
     )
@@ -286,9 +283,9 @@ def example_recipient(occurrence: AudienceOccurrence) -> RecipientContext:
 
 @dataclass(frozen=True)
 class Audience:
-    """The contacts of an occurrence: invitees, then ticket holders nobody invited."""
+    """The contacts of an edition: invitees, then ticket holders nobody invited."""
 
-    occurrence: AudienceOccurrence
+    edition: AudienceEdition
     recipients: list[RecipientContext] = field(default_factory=list)
 
     def find(self, contact_key: str) -> RecipientContext | None:

@@ -28,7 +28,7 @@ class DepartmentResponse(BaseModel):
 
 class DepartmentBudgetResponse(BaseModel):
     department_id: int
-    occurrence_id: int
+    edition_id: int
     allocated_budget: Money
     chief_user_id: uuid.UUID | None
     deputy_chief_user_id: uuid.UUID | None
@@ -42,7 +42,7 @@ def to_department_response(department: Department) -> DepartmentResponse:
 def to_budget_response(budget: DepartmentBudget) -> DepartmentBudgetResponse:
     return DepartmentBudgetResponse(
         department_id=budget.department_id,
-        occurrence_id=budget.occurrence_id,
+        edition_id=budget.edition_id,
         allocated_budget=budget.allocated_budget,
         chief_user_id=budget.chief_user_id,
         deputy_chief_user_id=budget.deputy_chief_user_id,

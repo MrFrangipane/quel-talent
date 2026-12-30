@@ -10,7 +10,7 @@ from app.finance.infrastructure.persistence.sqlalchemy_finance_orm import Expens
 _EXPENSE_FIELDS = (
     "user_id",
     "event_id",
-    "occurrence_id",
+    "edition_id",
     "department_id",
     "expense_type_id",
     "state_id",
@@ -27,7 +27,7 @@ _EXPENSE_FIELDS = (
 _INCOME_FIELDS = (
     "user_id",
     "event_id",
-    "occurrence_id",
+    "edition_id",
     "department_id",
     "income_type_id",
     "amount",
@@ -43,13 +43,13 @@ class SqlAlchemyExpenseProofRepository(ExpenseProofRepository):
 
     async def find_all_expense_proofs(
         self,
-        occurrence_id: int | None = None,
+        edition_id: int | None = None,
         user_id: uuid.UUID | None = None,
         include_internal: bool = True,
     ) -> list[ExpenseProof]:
         query = select(ExpenseProofORM)
-        if occurrence_id is not None:
-            query = query.where(ExpenseProofORM.occurrence_id == occurrence_id)
+        if edition_id is not None:
+            query = query.where(ExpenseProofORM.edition_id == edition_id)
         if user_id is not None:
             query = query.where(ExpenseProofORM.user_id == user_id)
         if not include_internal:
@@ -90,10 +90,10 @@ class SqlAlchemyIncomeProofRepository(IncomeProofRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def find_all_income_proofs(self, occurrence_id: int | None = None) -> list[IncomeProof]:
+    async def find_all_income_proofs(self, edition_id: int | None = None) -> list[IncomeProof]:
         query = select(IncomeProofORM)
-        if occurrence_id is not None:
-            query = query.where(IncomeProofORM.occurrence_id == occurrence_id)
+        if edition_id is not None:
+            query = query.where(IncomeProofORM.edition_id == edition_id)
         result = await self._session.execute(
             query.order_by(IncomeProofORM.date.desc(), IncomeProofORM.id.desc())
         )

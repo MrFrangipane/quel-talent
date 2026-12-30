@@ -48,7 +48,7 @@ export class PlanningPrintComponent implements OnInit {
   private readonly messageService = inject(MessageService);
 
   /** Route parameter. */
-  readonly occurrenceId = input.required({ transform: numberAttribute });
+  readonly editionId = input.required({ transform: numberAttribute });
 
   readonly layouts = [
     { id: 'moments', name: 'Par moment' },
@@ -61,8 +61,8 @@ export class PlanningPrintComponent implements OnInit {
   readonly tasks = signal<TaskResponse[]>([]);
   readonly today = new Date();
 
-  readonly occurrence = computed(() => this.store.occurrencesById().get(this.occurrenceId()));
-  readonly days = computed(() => planningDays(this.missions(), this.occurrence()?.date ?? ''));
+  readonly edition = computed(() => this.store.editionsById().get(this.editionId()));
+  readonly days = computed(() => planningDays(this.missions(), this.edition()?.date ?? ''));
   readonly people = computed(() => planningPeople(this.missions(), this.tasks()));
   readonly unassignedTasks = computed(() => this.tasks().filter((task) => !task.assignee));
   readonly gaps = computed(() => this.missions().filter(isUnderstaffed));
@@ -80,8 +80,8 @@ export class PlanningPrintComponent implements OnInit {
   ngOnInit(): void {
     this.store.load();
     forkJoin({
-      planning: this.client.get_planning(this.occurrenceId()),
-      list: this.tasksClient.get_tasks(this.occurrenceId()),
+      planning: this.client.get_planning(this.editionId()),
+      list: this.tasksClient.get_tasks(this.editionId()),
     }).subscribe({
       next: ({ planning, list }) => {
         this.missions.set(planning.missions);

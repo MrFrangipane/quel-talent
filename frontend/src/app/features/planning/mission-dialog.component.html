@@ -81,7 +81,7 @@
         name="day"
         [ngModel]="form().day"
         (ngModelChange)="update('day', $event)"
-        [defaultDate]="occurrenceDate()"
+        [defaultDate]="editionDate()"
         [readonlyInput]="true"
         [showButtonBar]="true"
         dateFormat="dd/mm/yy"

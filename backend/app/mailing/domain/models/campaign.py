@@ -67,7 +67,7 @@ class Campaign:
     sending one template again to people who did not receive it form a series (`series_id`, the id of the
     first pass)."""
 
-    occurrence_id: int
+    edition_id: int
     template_id: int | None  # None once the template is deleted
     template_name: str
     subject_source: str
@@ -161,7 +161,7 @@ class MailSeries:
 
 
 def group_series(campaigns: list[Campaign]) -> list[MailSeries]:
-    """Campaigns of an occurrence, grouped by series; the most recent series first."""
+    """Campaigns of an edition, grouped by series; the most recent series first."""
     passes: dict[int, list[Campaign]] = {}
     for campaign in sorted(campaigns, key=lambda c: c.id or 0):
         passes.setdefault(campaign.series_id or campaign.id or 0, []).append(campaign)

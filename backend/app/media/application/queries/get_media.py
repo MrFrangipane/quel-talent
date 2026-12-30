@@ -11,8 +11,8 @@ class GetMediaFilesQuery:
         self._repo = repo
         self._links = links
 
-    async def execute(self, occurrence_id: int) -> list[MediaFileResponse]:
-        return [to_media_response(f, self._links) for f in await self._repo.get_files(occurrence_id)]
+    async def execute(self, edition_id: int) -> list[MediaFileResponse]:
+        return [to_media_response(f, self._links) for f in await self._repo.get_files(edition_id)]
 
 
 @dataclass(frozen=True)

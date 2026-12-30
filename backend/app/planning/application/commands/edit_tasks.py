@@ -30,8 +30,8 @@ class _TaskCommand:
         self._user_id = user_id
         self._manages_planning = manages_planning
 
-    async def _access(self, occurrence_id: int) -> TaskAccess:
-        return await TaskAccess.of(self._directory, self._user_id, self._manages_planning, occurrence_id)
+    async def _access(self, edition_id: int) -> TaskAccess:
+        return await TaskAccess.of(self._directory, self._user_id, self._manages_planning, edition_id)
 
     async def _fill(self, task: Task, body: TaskRequest) -> None:
         if body.department_id is not None and not await self._directory.department_exists(body.department_id):
@@ -43,15 +43,15 @@ class _TaskCommand:
 
 
 class CreateTasksCommand(_TaskCommand):
-    async def execute(self, occurrence_id: int, items: list[TaskRequest]) -> list[TaskResponse] | None:
-        if not await self._directory.occurrence_exists(occurrence_id):
+    async def execute(self, edition_id: int, items: list[TaskRequest]) -> list[TaskResponse] | None:
+        if not await self._directory.edition_exists(edition_id):
             return None
-        access = await self._access(occurrence_id)
+        access = await self._access(edition_id)
         for item in items:
             access.editor.check_can_edit(item.department_id)
         created = []
         for item in items:
-            task = Task(occurrence_id=occurrence_id, title=item.title)
+            task = Task(edition_id=edition_id, title=item.title)
             await self._fill(task, item)
             created.append(access.to_response(await self._tasks.save_task(task)))
         return created
@@ -62,7 +62,7 @@ class UpdateTaskCommand(_TaskCommand):
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
             return None
-        access = await self._access(task.occurrence_id)
+        access = await self._access(task.edition_id)
         access.editor.check_can_edit(task.department_id)
         access.editor.check_can_edit(body.department_id)  # nor give it to a department they do not lead
         await self._fill(task, body)
@@ -74,7 +74,7 @@ class DeleteTaskCommand(_TaskCommand):
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
             return False
-        (await self._access(task.occurrence_id)).editor.check_can_edit(task.department_id)
+        (await self._access(task.edition_id)).editor.check_can_edit(task.department_id)
         await self._tasks.delete_task(task_id)
         return True
 
@@ -95,7 +95,7 @@ class SetTaskAssigneeCommand(_TaskCommand):
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
             return None
-        access = await self._access(task.occurrence_id)
+        access = await self._access(task.edition_id)
         access.editor.check_can_edit(task.department_id)
         task.assignee = (
             await find_assignee(self._volunteers, self._directory, body.assignee) if body.assignee else None
@@ -108,7 +108,7 @@ class SetTaskDoneCommand(_TaskCommand):
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
             return None
-        access = await self._access(task.occurrence_id)
+        access = await self._access(task.edition_id)
         access.check_can_tick(task)
         task.set_done(body.is_done, self._user_id)
         return access.to_response(await self._tasks.save_task(task))

@@ -6,9 +6,9 @@ import { SelectModule } from 'primeng/select';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
-/** Event then occurrence of a proof; another event selects its first occurrence. */
+/** Event then edition of a proof; another event selects its first edition. */
 @Component({
-  selector: 'app-proof-occurrence-fields',
+  selector: 'app-proof-edition-fields',
   imports: [NoTouchAutofocusDirective, FormsModule, IftaLabelModule, SelectModule],
   host: { class: 'flex flex-column gap-2' },
   template: `
@@ -30,30 +30,30 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
     </p-iftalabel>
     <p-iftalabel>
       <p-select
-        [inputId]="idPrefix() + '-occurrence'"
-        [options]="occurrences()"
+        [inputId]="idPrefix() + '-edition'"
+        [options]="editions()"
         optionLabel="name"
         optionValue="id"
-        [(ngModel)]="occurrenceId"
+        [(ngModel)]="editionId"
         [disabled]="disabled()"
         appendTo="body"
         styleClass="w-full"
       />
-      <label [for]="idPrefix() + '-occurrence'">Occurrence</label>
+      <label [for]="idPrefix() + '-edition'">Édition</label>
     </p-iftalabel>
   `,
 })
-export class ProofOccurrenceFieldsComponent {
+export class ProofEditionFieldsComponent {
   readonly store = inject(ReferenceDataStore);
 
   readonly idPrefix = input.required<string>();
   readonly eventId = model.required<number | null>();
-  readonly occurrenceId = model.required<number | null>();
+  readonly editionId = model.required<number | null>();
   readonly disabled = input(false);
-  readonly occurrences = computed(() => this.store.occurrencesOf(this.eventId()));
+  readonly editions = computed(() => this.store.editionsOf(this.eventId()));
 
   onEventChange(eventId: number): void {
     this.eventId.set(eventId);
-    this.occurrenceId.set(this.store.occurrencesOf(eventId)[0]?.id ?? null);
+    this.editionId.set(this.store.editionsOf(eventId)[0]?.id ?? null);
   }
 }

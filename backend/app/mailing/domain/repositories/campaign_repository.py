@@ -59,16 +59,16 @@ class MailCampaignRepository(ABC):
         already lets one writer at a time)."""
 
     @abstractmethod
-    async def get_occurrence_campaigns(self, occurrence_id: int) -> list[Campaign]:
-        """Every campaign of an occurrence, oldest first."""
+    async def get_edition_campaigns(self, edition_id: int) -> list[Campaign]:
+        """Every campaign of an edition, oldest first."""
 
     @abstractmethod
     async def pass_numbers(self, campaigns: list[Campaign]) -> dict[int, int]:
         """Per campaign id, its rank in its series (1 for the first pass)."""
 
     @abstractmethod
-    async def get_contact_deliveries(self, occurrence_id: int) -> list[ContactDelivery]:
-        """Every delivery of the occurrence's campaigns, without content."""
+    async def get_contact_deliveries(self, edition_id: int) -> list[ContactDelivery]:
+        """Every delivery of the edition's campaigns, without content."""
 
     @abstractmethod
     async def find_delivery_by_unsubscribe_token(self, token: str) -> Delivery | None:

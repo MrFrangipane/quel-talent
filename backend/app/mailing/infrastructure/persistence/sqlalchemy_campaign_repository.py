@@ -29,7 +29,7 @@ class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
 
     async def create_campaign(self, campaign: Campaign) -> Campaign:
         orm = MailCampaignORM(
-            occurrence_id=campaign.occurrence_id,
+            edition_id=campaign.edition_id,
             template_id=campaign.template_id,
             template_name=campaign.template_name,
             subject_source=campaign.subject_source,
@@ -167,10 +167,10 @@ class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
                 .with_for_update()
             )
 
-    async def get_occurrence_campaigns(self, occurrence_id: int) -> list[Campaign]:
+    async def get_edition_campaigns(self, edition_id: int) -> list[Campaign]:
         query = (
             select(MailCampaignORM)
-            .where(MailCampaignORM.occurrence_id == occurrence_id)
+            .where(MailCampaignORM.edition_id == edition_id)
             .order_by(MailCampaignORM.id)
         )
         return [_to_campaign(orm) for orm in (await self._session.execute(query)).scalars()]
@@ -191,7 +191,7 @@ class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
             numbers[campaign_id] = seen[series_id]
         return numbers
 
-    async def get_contact_deliveries(self, occurrence_id: int) -> list[ContactDelivery]:
+    async def get_contact_deliveries(self, edition_id: int) -> list[ContactDelivery]:
         result = await self._session.execute(
             select(
                 MailCampaignORM.series_id,
@@ -200,7 +200,7 @@ class SqlAlchemyMailCampaignRepository(MailCampaignRepository):
                 MailDeliveryORM.status,
             )
             .join(MailCampaignORM, MailCampaignORM.id == MailDeliveryORM.campaign_id)
-            .where(MailCampaignORM.occurrence_id == occurrence_id)
+            .where(MailCampaignORM.edition_id == edition_id)
         )
         return [
             ContactDelivery(series_id, contact_key, attendee_id, DeliveryStatus(status))
@@ -232,9 +232,9 @@ def _filter_to_dict(recipient_filter: RecipientFilter) -> dict:
     }
 
 
-def _filter_from_dict(occurrence_id: int, data: dict) -> RecipientFilter:
+def _filter_from_dict(edition_id: int, data: dict) -> RecipientFilter:
     return RecipientFilter(
-        occurrence_id=occurrence_id,
+        edition_id=edition_id,
         team_ids=frozenset(data.get("team_ids", [])),
         include_no_team=bool(data.get("include_no_team", False)),
         staff=StaffFilter(data.get("staff", StaffFilter.ALL.value)),
@@ -251,12 +251,12 @@ def _filter_from_dict(occurrence_id: int, data: dict) -> RecipientFilter:
 def _to_campaign(orm: MailCampaignORM) -> Campaign:
     return Campaign(
         id=orm.id,
-        occurrence_id=orm.occurrence_id,
+        edition_id=orm.edition_id,
         template_id=orm.template_id,
         template_name=orm.template_name,
         subject_source=orm.subject_source,
         body_source=orm.body_source,
-        recipient_filter=_filter_from_dict(orm.occurrence_id, orm.recipient_filter),
+        recipient_filter=_filter_from_dict(orm.edition_id, orm.recipient_filter),
         created_by_email=orm.created_by_email,
         client_request_id=orm.client_request_id,
         status=CampaignStatus(orm.status),

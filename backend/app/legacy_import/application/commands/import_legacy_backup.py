@@ -10,7 +10,7 @@ _logger = logging.getLogger(__name__)
 class ImportLegacyBackupCommand:
     """Replace the application's data with a backup of the legacy app.
 
-    Every event, occurrence, department, budget, type, proof, expense report, team, attendee and
+    Every event, edition, department, budget, type, proof, expense report, team, attendee and
     survey is deleted, then the backup's rows are inserted with their ids. Users are kept: the legacy
     app's users are matched by IdP subject, and created when missing. Proof states are kept too.
     Upload folders are copied next to the existing ones.

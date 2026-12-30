@@ -12,9 +12,9 @@ const AUDIENCE_LABEL: Record<AudienceKind, string> = {
 };
 
 /** People picked in the invite list: everyone of them, minus who cannot come or unsubscribed. */
-export function toSelectionFilter(occurrenceId: number, contactKeys: string[]): RecipientFilterDto {
+export function toSelectionFilter(editionId: number, contactKeys: string[]): RecipientFilterDto {
   return new RecipientFilterDto({
-    occurrence_id: occurrenceId,
+    edition_id: editionId,
     audience: AudienceKind.Everyone,
     contact_keys: contactKeys,
     states: [],

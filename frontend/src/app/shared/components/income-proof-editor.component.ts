@@ -18,7 +18,7 @@ import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { IconSelectComponent } from './icon-select.component';
 import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
-import { ProofOccurrenceFieldsComponent } from './proof-occurrence-fields.component';
+import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
 
 /** Edit an income proof: the income counterpart of `app-proof-editor`. */
 @Component({
@@ -32,7 +32,7 @@ import { ProofOccurrenceFieldsComponent } from './proof-occurrence-fields.compon
     IconSelectComponent,
     ProofEditorActionsComponent,
     ProofEditorFrameComponent,
-    ProofOccurrenceFieldsComponent,
+    ProofEditionFieldsComponent,
   ],
   templateUrl: './income-proof-editor.component.html',
 })
@@ -46,7 +46,7 @@ export class IncomeProofEditorComponent {
 
   readonly eventId = signal<number | null>(null);
   readonly saving = signal(false);
-  occurrenceId: number | null = null;
+  editionId: number | null = null;
   departmentId: number | null = null;
   incomeTypeId: number | null = null;
   amount = 0;
@@ -57,7 +57,7 @@ export class IncomeProofEditorComponent {
     effect(() => {
       const proof = this.proof();
       this.eventId.set(proof.event_id);
-      this.occurrenceId = proof.occurrence_id;
+      this.editionId = proof.edition_id;
       this.departmentId = proof.department_id ?? null;
       this.incomeTypeId = proof.income_type_id;
       this.amount = proof.amount;
@@ -69,7 +69,7 @@ export class IncomeProofEditorComponent {
   save(): void {
     const request = new UpdateIncomeProofRequest({
       event_id: this.eventId()!,
-      occurrence_id: this.occurrenceId!,
+      edition_id: this.editionId!,
       department_id: this.departmentId ?? undefined,
       income_type_id: this.incomeTypeId!,
       amount: this.amount ?? 0,

@@ -3,7 +3,7 @@ import {
   MyMissionsResponse,
   MyTaskResponse,
   MyTasksResponse,
-  OccurrenceResponse,
+  EditionResponse,
 } from '../../core/api/api-client';
 import { toApiDate } from '../../core/utils/dates';
 import { missionSpan } from '../planning/planning-model';
@@ -28,15 +28,15 @@ export const NOTHING = "Rien à faire pour l'instant.";
 export const NOT_LINKED =
   "Rien à faire pour l'instant. Si c'est une erreur, demandez à un organisateur de relier votre compte.";
 
-type Occurrences = Map<number, OccurrenceResponse>;
+type Editions = Map<number, EditionResponse>;
 
-function missionsWithSpan(missions: MyMissionResponse[], occurrences: Occurrences) {
+function missionsWithSpan(missions: MyMissionResponse[], editions: Editions) {
   return missions.flatMap((mission) => {
-    const occurrence = occurrences.get(mission.occurrence_id);
-    if (!occurrence) return [];
+    const edition = editions.get(mission.edition_id);
+    if (!edition) return [];
     // Without a day, it is somewhere around that of its edition.
-    const day = mission.day ?? occurrence.date;
-    return [{ mission, day, span: missionSpan(mission, occurrence.date) }];
+    const day = mission.day ?? edition.date;
+    return [{ mission, day, span: missionSpan(mission, edition.date) }];
   });
 }
 
@@ -44,10 +44,10 @@ function missionsWithSpan(missions: MyMissionResponse[], occurrences: Occurrence
 export function todoItems(
   tasks: MyTasksResponse | null,
   missions: MyMissionsResponse | null,
-  occurrences: Occurrences,
+  editions: Editions,
   now: Date,
 ): TodoItem[] {
-  const coming = missionsWithSpan(missions?.missions ?? [], occurrences)
+  const coming = missionsWithSpan(missions?.missions ?? [], editions)
     .filter(({ span }) => span.end > now)
     .sort((a, b) => a.span.start.getTime() - b.span.start.getTime());
   const items: TodoItem[] = [
@@ -80,10 +80,10 @@ export function todoGroups(items: TodoItem[], now: Date): TodoGroup[] {
 /** The latest first. */
 export function pastMissions(
   missions: MyMissionResponse[],
-  occurrences: Occurrences,
+  editions: Editions,
   now: Date,
 ): MyMissionResponse[] {
-  return missionsWithSpan(missions, occurrences)
+  return missionsWithSpan(missions, editions)
     .filter(({ span }) => span.end <= now)
     .sort((a, b) => b.span.start.getTime() - a.span.start.getTime())
     .map(({ mission }) => mission);

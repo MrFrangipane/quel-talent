@@ -36,7 +36,7 @@
           size="small"
           severity="secondary"
           ariaLabel="Imprimer le planning"
-          [routerLink]="['/planning', occurrence().id, 'print']"
+          [routerLink]="['/planning', edition().id, 'print']"
         />
       }
       @if (planning()?.can_edit_all) {
@@ -117,7 +117,7 @@
 
 <app-mission-dialog
   [(visible)]="dialogVisible"
-  [occurrence]="occurrence()"
+  [edition]="edition()"
   [mission]="editedMission()"
   [departments]="editableDepartments()"
   [departmentRequired]="!planning()?.can_edit_all"
@@ -127,7 +127,7 @@
 @if (planning(); as planning) {
   <app-add-template-dialog
     [(visible)]="addingTemplate"
-    [occurrence]="occurrence()"
+    [edition]="edition()"
     (added)="onTemplateAdded()"
   />
 }

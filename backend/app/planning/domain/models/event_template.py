@@ -33,7 +33,7 @@ class MissionTemplateLine:
     def check(self) -> None:
         """Same rules as for the missions it will become."""
         day = None if self.days_before is None else _SOME_DAY
-        mission = Mission(occurrence_id=0, title=self.title, day=day, start=self.start, end=self.end)
+        mission = Mission(edition_id=0, title=self.title, day=day, start=self.start, end=self.end)
         mission.check()
         if self.every_minutes is not None:
             mission.split(datetime.timedelta(minutes=self.every_minutes))

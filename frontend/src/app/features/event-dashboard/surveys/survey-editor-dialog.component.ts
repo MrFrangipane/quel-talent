@@ -44,7 +44,7 @@ const DEFAULT_DEFINITION = {
 export class SurveyEditorDialogComponent {
   private readonly client = inject(SurveysClient);
 
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   /** The survey to edit; null for a new one. */
   readonly survey = input<SurveyResponse | null>(null);
   readonly visible = model(false);
@@ -91,7 +91,7 @@ export class SurveyEditorDialogComponent {
           slug,
           new UpdateSurveyRequest({
             title: this.title.trim(),
-            occurrence_id: this.occurrenceId(),
+            edition_id: this.editionId(),
             definition,
           }),
         )
@@ -99,7 +99,7 @@ export class SurveyEditorDialogComponent {
           new CreateSurveyRequest({
             slug: this.slug.trim(),
             title: this.title.trim(),
-            occurrence_id: this.occurrenceId(),
+            edition_id: this.editionId(),
             definition,
           }),
         );

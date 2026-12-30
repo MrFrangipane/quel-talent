@@ -60,7 +60,7 @@ export class ContentFieldsDialogComponent {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
 
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   readonly fields = input.required<ContentFieldResponse[]>();
   readonly visible = model(false);
   readonly saved = output<ContentFieldResponse[]>();
@@ -146,7 +146,7 @@ export class ContentFieldsDialogComponent {
     const request = new ContentFieldsRequest({
       fields: this.rows().map((row) => new ContentFieldRequest({ ...row })),
     });
-    this.client.save_content_fields(this.occurrenceId(), request).subscribe({
+    this.client.save_content_fields(this.editionId(), request).subscribe({
       next: (fields) => {
         this.saving.set(false);
         this.visible.set(false);

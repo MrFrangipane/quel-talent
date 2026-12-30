@@ -12,8 +12,8 @@ from app.config import settings
 from app.content.domain.models.content import ContentField, ContentScope, FieldType
 from app.content.infrastructure.persistence.sqlalchemy_content_repository import SqlAlchemyContentRepository
 from app.events.infrastructure.persistence.sqlalchemy_event_repository import (
+    SqlAlchemyEditionRepository,
     SqlAlchemyEventRepository,
-    SqlAlchemyOccurrenceRepository,
 )
 from app.mailing.application.commands.process_delivery_queue import ProcessDeliveryQueueCommand
 from app.mailing.dependencies import get_mail_sender
@@ -21,7 +21,7 @@ from app.mailing.domain.models.content_sheet import NO_TEAM, ContentSheet, Missi
 from app.mailing.domain.models.mail_style import MailFont, MailStyle
 from app.mailing.domain.models.recipient import (
     MAIL_VARIABLES,
-    AudienceOccurrence,
+    AudienceEdition,
     RecipientContext,
     RecipientTeam,
     allowed_variable_names,
@@ -187,17 +187,25 @@ def test_an_empty_head_does_not_hide_the_default_style(real_renderer):
     assert "Trebuchet MS" in real_renderer.render("x", "<mj-head />" + mjml("a"), {}, style=STYLE).html
 
 
+def test_emails_call_an_edition_by_its_own_name_unless_told_otherwise():
+    def name(content: ContentSheet | None) -> str:
+        return replace(EDITION, content=content).edition_sheet.variables()["name"]
+
+    assert name(None) == name(ContentSheet("", color="#00ff00")) == "Festival 2026"
+    assert name(ContentSheet("TMRLD 26")) == "TMRLD 26"
+
+
 def test_an_edition_changes_the_colors_it_chose():
     def style(**colors) -> MailStyle:
-        return replace(OCCURRENCE, default_style=STYLE, edition=ContentSheet("E", **colors)).style
+        return replace(EDITION, default_style=STYLE, content=ContentSheet("E", **colors)).style
 
     assert style() == STYLE
     assert style(color="#00ff00") == replace(STYLE, color="#00ff00")
     # The default text would be unreadable on this background, unless it was asked for.
     assert style(background_color="#ffffff").text_color == "#18181b"
     assert style(background_color="#ffffff", text_color="#fafafa").text_color == "#fafafa"
-    edition = replace(OCCURRENCE, default_style=STYLE).edition_sheet.variables()
-    assert edition["color"] == "#ffff00" and not edition["secondary_color"]
+    sheet = replace(EDITION, default_style=STYLE).edition_sheet.variables()
+    assert sheet["color"] == "#ffff00" and not sheet["secondary_color"]
 
 
 async def test_the_style_is_saved_and_used(client, admin, organizer, setup_data):
@@ -211,7 +219,7 @@ async def test_the_style_is_saved_and_used(client, admin, organizer, setup_data)
     preview = {
         "subject": "x",
         "body_mjml": mjml("{{ edition.color }}"),
-        "occurrence_id": setup_data["occurrence_id"],
+        "edition_id": setup_data["edition_id"],
     }
     shown = (await client.post("/api/v1/mail-templates/preview", headers=admin, json=preview)).json()
     assert "Georgia, serif" in shown["html"] and "18px" in shown["html"] and "#00ff00" in shown["text"]
@@ -375,7 +383,7 @@ async def test_brevo_unreachable_becomes_a_sending_error(monkeypatch):
 
 # ── Variables ─────────────────────────────────────────────
 
-OCCURRENCE = AudienceOccurrence(
+EDITION = AudienceEdition(
     id=1, name="2026", date=date(2026, 3, 14), event_name="Festival", ticket_url="https://tickets.example.org"
 )
 RED = RecipientTeam("Rouge", "#ff0000", id=1)
@@ -387,7 +395,7 @@ def _recipient(attendee_id="a", team=RED, is_staff=False, options=("Repas",)) ->
         email=f"{attendee_id}@example.org",
         first_name="Alice",
         last_name="Martin",
-        occurrence=OCCURRENCE,
+        edition=EDITION,
         attendee_id=attendee_id,
         has_ticket=True,
         is_staff=is_staff,
@@ -403,7 +411,7 @@ def _invitee(invitee_id: int, group: str = "", has_ticket: bool = False) -> Reci
         email=f"i{invitee_id}@example.org",
         first_name="Zoé",
         last_name="",
-        occurrence=OCCURRENCE,
+        edition=EDITION,
         invitee_id=invitee_id,
         is_invited=True,
         has_ticket=has_ticket,
@@ -416,7 +424,7 @@ def test_every_listed_variable_is_provided_and_renders(renderer):
     body = mjml(" | ".join(f"{{{{ {v.name} }}}}" for v in variables))
     allowed = allowed_variable_names(FIELDS)
     assert renderer.check("x", body, allowed) == []
-    recipient = replace(_recipient(team=LORE), occurrence=replace(OCCURRENCE, fields=FIELDS))
+    recipient = replace(_recipient(team=LORE), edition=replace(EDITION, fields=FIELDS))
     text = renderer.render("x", body, recipient.variables()).text
     assert "a@example.org | Alice | Martin | Alice Martin | True | False | 1001 |" in text
     assert "| Festival 2026 |" in text and "| 14/03/2026 | https://tickets.example.org |" in text
@@ -455,9 +463,9 @@ LORE = RecipientTeam(
 
 
 def test_the_checked_names_are_the_provided_ones():
-    edition = ContentSheet("Festival 2026", field_values={"lieu": "Lille"})
-    occurrence = replace(OCCURRENCE, teams=(LORE,), edition=edition, fields=FIELDS, media={"plan": "x"})
-    recipient = replace(_recipient(team=LORE), occurrence=occurrence)
+    content = ContentSheet("Festival 2026", field_values={"lieu": "Lille"})
+    edition = replace(EDITION, teams=(LORE,), content=content, fields=FIELDS, media={"plan": "x"})
+    recipient = replace(_recipient(team=LORE), edition=edition)
     assert _names(recipient.variables()) == allowed_variable_names(FIELDS, ["plan"])
 
 
@@ -474,17 +482,17 @@ def test_what_an_email_writes_and_nobody_filled_in_is_noted(renderer):
             "{{ team.banner or edition.banner or 'rien' }} {{ edition.secondary_color or edition.lieu }}"
         ),
     )
-    occurrence = replace(OCCURRENCE, fields=FIELDS)
+    edition = replace(EDITION, fields=FIELDS)
     team = replace(RED, fields=FIELDS[:3])
     mail = renderer.render(
-        "{{ team.biome }}", body, replace(_recipient(team=team), occurrence=occurrence).variables()
+        "{{ team.biome }}", body, replace(_recipient(team=team), edition=edition).variables()
     )
     assert mail.missing == (
         MissingValue("Rouge", "Biome"),
         MissingValue("Rouge", "description"),
         MissingValue("Festival 2026", "Lieu"),
     )
-    nobody = replace(_recipient(team=None), occurrence=occurrence)
+    nobody = replace(_recipient(team=None), edition=edition)
     without_team = renderer.render("x", body.replace(" or edition.lieu", ""), nobody.variables())
     assert without_team.missing == (NO_TEAM, MissingValue("Festival 2026", "couleur secondaire"))
     assert renderer.render("x", mjml("a"), nobody.variables()).missing == ()
@@ -531,7 +539,7 @@ def test_a_template_can_present_every_team(renderer):
       <mj-text>{{ t.name }}{% for d in t.details %}<br />{{ d.label }} : {{ d.value }}{% endfor %}</mj-text>
     </mj-column></mj-section>{% endfor %}""")
     assert renderer.check("x", body, allowed_variable_names(FIELDS)) == []
-    recipient = replace(_recipient(), occurrence=replace(OCCURRENCE, teams=(LORE, RED)))
+    recipient = replace(_recipient(), edition=replace(EDITION, teams=(LORE, RED)))
     mail = renderer.render("x", body, recipient.variables())
     assert mail.html.count("<img") == 1 and "https://x.example.org/a.png?a=1&amp;b=2" in mail.html
     assert "Biome : métropole\nRéférences : Blade Runner & co" in mail.text and "Rouge" in mail.text
@@ -599,8 +607,8 @@ def _ids(recipient_filter: RecipientFilter, people=PEOPLE) -> list[str]:
 
 
 def test_empty_filter_keeps_every_ticket_holder():
-    assert _ids(RecipientFilter(occurrence_id=1)) == ["red", "blue-staff", "none"]
-    assert _ids(RecipientFilter(occurrence_id=1), PEOPLE + INVITED) == ["red", "blue-staff", "none"]
+    assert _ids(RecipientFilter(edition_id=1)) == ["red", "blue-staff", "none"]
+    assert _ids(RecipientFilter(edition_id=1), PEOPLE + INVITED) == ["red", "blue-staff", "none"]
 
 
 def test_filter_by_audience():
@@ -644,11 +652,11 @@ def test_criteria_combine():
 # ── Audience from ticketing ───────────────────────────────
 
 
-async def _load_audience(session_factory, occurrence_id: int):
+async def _load_audience(session_factory, edition_id: int):
     async with session_factory() as session:
         return await TicketingMailAudience(
             SqlAlchemyEventRepository(session),
-            SqlAlchemyOccurrenceRepository(session),
+            SqlAlchemyEditionRepository(session),
             DemoHelloAssoCatalog(),
             SqlAlchemyAttendeeAssignmentRepository(session),
             SqlAlchemyTeamRepository(session),
@@ -656,13 +664,13 @@ async def _load_audience(session_factory, occurrence_id: int):
             SqlAlchemyContentRepository(session),
             LibraryMailMedia(SqlAlchemyMediaRepository(session), MediaLinks("https://qt.example.org")),
             SqlAlchemyMailStyleRepository(session),
-        ).load(occurrence_id)
+        ).load(edition_id)
 
 
 async def test_audience_carries_the_content_of_the_edition_and_of_every_team(
     client, admin, organizer, setup_data, session_factory
 ):
-    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    base = f"/api/v1/editions/{setup_data['edition_id']}"
     fields = [
         {"scope": "team", "label": "Biome", "type": "text"},
         {"scope": "edition", "label": "Lieu", "type": "text"},
@@ -676,23 +684,23 @@ async def test_audience_carries_the_content_of_the_edition_and_of_every_team(
     }
     for body in (lore, {"name": "Rouge", "color": "#ff0000"}):
         assert (await client.post(f"{base}/teams", headers=organizer, json=body)).status_code == 201
-    before = (await _load_audience(session_factory, setup_data["occurrence_id"])).occurrence
+    before = (await _load_audience(session_factory, setup_data["edition_id"])).edition
     assert before.edition_sheet.variables()["name"] == "Festival 2026"
     await client.put(
         f"{base}/content", headers=organizer, json={"name": "TMRLD", "field_values": {"lieu": "Lille"}}
     )
-    occurrence = (await _load_audience(session_factory, setup_data["occurrence_id"])).occurrence
-    edition, team = occurrence.edition_sheet.variables(), occurrence.teams[0].variables()
-    assert (edition["name"], edition["lieu"], edition["banner"]) == ("TMRLD", "Lille", "")
+    edition = (await _load_audience(session_factory, setup_data["edition_id"])).edition
+    sheet, team = edition.edition_sheet.variables(), edition.teams[0].variables()
+    assert (sheet["name"], sheet["lieu"], sheet["banner"]) == ("TMRLD", "Lille", "")
     assert (team["biome"], team["banner"], team["logo"]) == ("métropole", "https://x.example.org/b.png", "")
-    assert occurrence.teams[1].name == "Rouge"  # every team, even without members
+    assert edition.teams[1].name == "Rouge"  # every team, even without members
 
 
 async def test_audience_is_the_attendees_with_team_staff_options_and_order(
     client, organizer, setup_data, session_factory
 ):
-    occurrence_id = setup_data["occurrence_id"]
-    base = f"/api/v1/occurrences/{occurrence_id}"
+    edition_id = setup_data["edition_id"]
+    base = f"/api/v1/editions/{edition_id}"
     red = (
         await client.post(f"{base}/teams", headers=organizer, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
@@ -702,10 +710,10 @@ async def test_audience_is_the_attendees_with_team_staff_options_and_order(
         f"{base}/attendees/{bruno['id']}", headers=organizer, json={"is_staff": True, "team_id": red["id"]}
     )
 
-    audience = await _load_audience(session_factory, occurrence_id)
+    audience = await _load_audience(session_factory, edition_id)
 
-    assert audience.occurrence == AudienceOccurrence(
-        occurrence_id,
+    assert audience.edition == AudienceEdition(
+        edition_id,
         "2026",
         date(2026, 3, 14),
         "Festival",
@@ -723,7 +731,7 @@ async def test_audience_is_the_attendees_with_team_staff_options_and_order(
     assert [r.email for r in audience.recipients if r.order_id == 1003] == ["chloe@example.org"] * 2
 
 
-async def test_audience_of_an_unknown_occurrence_is_none(client, admin, session_factory):
+async def test_audience_of_an_unknown_edition_is_none(client, admin, session_factory):
     assert await _load_audience(session_factory, 999) is None
 
 
@@ -731,7 +739,7 @@ async def test_audience_of_an_unknown_occurrence_is_none(client, admin, session_
 
 TEMPLATE = {
     "name": "Équipes",
-    "subject": "{{ event.name }} : ton équipe",
+    "subject": "{{ edition.name }} : ton équipe",
     "body_mjml": mjml(
         "<p>Salut {{ first_name }}, {% if team %}tu es chez les {{ team.name }}"
         "{% else %}pas d'équipe{% endif %}.</p>"
@@ -814,28 +822,28 @@ async def test_only_admins_reach_templates(client, member, treasurer):
 # ── Preview API ───────────────────────────────────────────
 
 
-def _preview(occurrence_id: int, **overrides) -> dict:
+def _preview(edition_id: int, **overrides) -> dict:
     return {
         "subject": TEMPLATE["subject"],
         "body_mjml": TEMPLATE["body_mjml"],
-        "occurrence_id": occurrence_id,
+        "edition_id": edition_id,
     } | (overrides)
 
 
 async def test_preview_renders_for_the_first_attendee_by_default(client, admin, setup_data):
     response = await client.post(
-        "/api/v1/mail-templates/preview", headers=admin, json=_preview(setup_data["occurrence_id"])
+        "/api/v1/mail-templates/preview", headers=admin, json=_preview(setup_data["edition_id"])
     )
     assert response.status_code == 200, response.text
     preview = response.json()
-    assert preview["errors"] == [] and preview["subject"] == "Festival : ton équipe"
+    assert preview["errors"] == [] and preview["subject"] == "Festival 2026 : ton équipe"
     assert preview["recipient"]["full_name"] == "Alice Martin"
     assert "<p>Salut Alice, pas d'équipe.</p>" in preview["html"]  # template text is not escaped
     assert "Salut Alice, pas d'équipe." in preview["text"]
 
 
 async def test_preview_for_a_chosen_attendee_shows_their_team(client, admin, setup_data):
-    base = f"/api/v1/occurrences/{setup_data['occurrence_id']}"
+    base = f"/api/v1/editions/{setup_data['edition_id']}"
     red = (
         await client.post(f"{base}/teams", headers=admin, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
@@ -850,7 +858,7 @@ async def test_preview_for_a_chosen_attendee_shows_their_team(client, admin, set
         await client.post(
             "/api/v1/mail-templates/preview",
             headers=admin,
-            json=_preview(setup_data["occurrence_id"], contact_key=f"attendee:{emma['id']}"),
+            json=_preview(setup_data["edition_id"], contact_key=f"attendee:{emma['id']}"),
         )
     ).json()
     assert preview["recipient"] == {
@@ -862,12 +870,12 @@ async def test_preview_for_a_chosen_attendee_shows_their_team(client, admin, set
 
 
 async def test_preview_returns_template_problems_instead_of_failing(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
+    edition_id = setup_data["edition_id"]
     unknown = (
         await client.post(
             "/api/v1/mail-templates/preview",
             headers=admin,
-            json=_preview(occurrence_id, body_mjml=mjml("{{ nope }}")),
+            json=_preview(edition_id, body_mjml=mjml("{{ nope }}")),
         )
     ).json()
     assert unknown["errors"] == ["Contenu : variable inconnue « nope »"] and unknown["html"] == ""
@@ -875,38 +883,38 @@ async def test_preview_returns_template_problems_instead_of_failing(client, admi
         await client.post(
             "/api/v1/mail-templates/preview",
             headers=admin,
-            json=_preview(occurrence_id, body_mjml=mjml("{{ team.name[0] }}")),
+            json=_preview(edition_id, body_mjml=mjml("{{ team.name[0] }}")),
         )
     ).json()
     assert len(no_team["errors"]) == 1 and no_team["recipient"]["full_name"] == "Alice Martin"
 
 
 async def test_preview_without_attendees_uses_example_values(client, admin, setup_data):
-    occurrence = (
+    edition = (
         await client.post(
-            f"/api/v1/events/{setup_data['event_id']}/occurrences",
+            f"/api/v1/events/{setup_data['event_id']}/editions",
             headers=admin,
             json={"name": "2027", "date": "2027-03-13"},
         )
     ).json()
     preview = (
-        await client.post("/api/v1/mail-templates/preview", headers=admin, json=_preview(occurrence["id"]))
+        await client.post("/api/v1/mail-templates/preview", headers=admin, json=_preview(edition["id"]))
     ).json()
     assert preview["recipient"] is None and "tu es chez les Rouge" in preview["text"]
 
 
-async def test_preview_of_unknown_occurrence_or_attendee(client, admin, setup_data):
+async def test_preview_of_unknown_edition_or_attendee(client, admin, setup_data):
     url = "/api/v1/mail-templates/preview"
     assert (await client.post(url, headers=admin, json=_preview(999))).status_code == 404
     response = await client.post(
-        url, headers=admin, json=_preview(setup_data["occurrence_id"], contact_key="attendee:x")
+        url, headers=admin, json=_preview(setup_data["edition_id"], contact_key="attendee:x")
     )
     assert response.status_code == 400
 
 
 async def test_only_admins_preview(client, member, setup_data):
     response = await client.post(
-        "/api/v1/mail-templates/preview", headers=member, json=_preview(setup_data["occurrence_id"])
+        "/api/v1/mail-templates/preview", headers=member, json=_preview(setup_data["edition_id"])
     )
     assert response.status_code == 403
 
@@ -923,8 +931,8 @@ def mail_sender():
 
 async def _campaign_setup(client, admin, setup_data) -> dict:
     """A template, a team "Rouge" with Bruno (staff) and Emma in it."""
-    occurrence_id = setup_data["occurrence_id"]
-    base = f"/api/v1/occurrences/{occurrence_id}"
+    edition_id = setup_data["edition_id"]
+    base = f"/api/v1/editions/{edition_id}"
     red = (
         await client.post(f"{base}/teams", headers=admin, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
@@ -936,12 +944,12 @@ async def _campaign_setup(client, admin, setup_data) -> dict:
             json={"is_staff": is_staff, "team_id": red["id"]},
         )
     template = (await client.post("/api/v1/mail-templates", headers=admin, json=TEMPLATE)).json()
-    return {"occurrence_id": occurrence_id, "red": red["id"], "people": people, "template_id": template["id"]}
+    return {"edition_id": edition_id, "red": red["id"], "people": people, "template_id": template["id"]}
 
 
 def _campaign(ctx: dict, expected: int, request_id: str = "request-0001", **filters) -> dict:
     return {
-        "recipient_filter": {"occurrence_id": ctx["occurrence_id"], **filters},
+        "recipient_filter": {"edition_id": ctx["edition_id"], **filters},
         "template_id": ctx["template_id"],
         "expected_recipient_count": expected,
         "client_request_id": request_id,
@@ -953,7 +961,7 @@ async def _summary(client, admin, ctx, template_id=None, **filters):
         "/api/v1/mail-campaigns/recipients-summary",
         headers=admin,
         json={
-            "recipient_filter": {"occurrence_id": ctx["occurrence_id"], **filters},
+            "recipient_filter": {"edition_id": ctx["edition_id"], **filters},
             "template_id": template_id or ctx["template_id"],
         },
     )
@@ -999,10 +1007,10 @@ async def test_summary_lists_who_the_template_cannot_be_written_for(client, admi
     ]
 
 
-async def test_summary_of_unknown_template_or_occurrence(client, admin, setup_data):
+async def test_summary_of_unknown_template_or_edition(client, admin, setup_data):
     ctx = await _campaign_setup(client, admin, setup_data)
     assert (await _summary(client, admin, ctx, template_id=999)).status_code == 404
-    assert (await _summary(client, admin, {**ctx, "occurrence_id": 999})).status_code == 404
+    assert (await _summary(client, admin, {**ctx, "edition_id": 999})).status_code == 404
 
 
 async def test_admins_see_which_service_sends_the_emails(client, admin, mail_sender):
@@ -1023,12 +1031,12 @@ async def test_test_mail_goes_only_to_the_admin(client, admin, setup_data, mail_
         headers=admin,
         json={
             "template_id": ctx["template_id"],
-            "occurrence_id": ctx["occurrence_id"],
+            "edition_id": ctx["edition_id"],
             "contact_key": f"attendee:{ctx['people']['Emma']['id']}",
         },
     )
     assert response.status_code == 200, response.text
-    assert response.json() == {"sent_to": ADMIN, "subject": "[TEST] Festival : ton équipe"}
+    assert response.json() == {"sent_to": ADMIN, "subject": "[TEST] Festival 2026 : ton équipe"}
     [mail] = mail_sender.sent
     assert mail.to == ADMIN and "tu es chez les Rouge" in mail.text
     assert mail.from_email == settings.mailing_from_email
@@ -1044,7 +1052,7 @@ async def test_test_mail_refused_by_the_service_is_a_502(client, admin, setup_da
     response = await client.post(
         "/api/v1/mail-campaigns/test",
         headers=admin,
-        json={"template_id": ctx["template_id"], "occurrence_id": ctx["occurrence_id"]},
+        json={"template_id": ctx["template_id"], "edition_id": ctx["edition_id"]},
     )
     assert response.status_code == 502 and "sender not verified" in response.json()["detail"]
 
@@ -1066,7 +1074,7 @@ async def test_campaign_freezes_the_rendered_emails(client, admin, setup_data, m
         "total": 2,
     }
     assert campaign["recipient_filter"] == {
-        "occurrence_id": ctx["occurrence_id"],
+        "edition_id": ctx["edition_id"],
         "audience": "ticket_holders",
         "groups": [],
         "team_ids": [ctx["red"]],
@@ -1096,7 +1104,7 @@ async def test_campaign_freezes_the_rendered_emails(client, admin, setup_data, m
     content = (
         await client.get(f"/api/v1/mail-campaigns/{campaign['id']}/deliveries/{emma['id']}", headers=admin)
     ).json()
-    assert content["subject"] == "Festival : ton équipe" and "tu es chez les Rouge" in content["text"]
+    assert content["subject"] == "Festival 2026 : ton équipe" and "tu es chez les Rouge" in content["text"]
     assert "tu es chez les Rouge" in content["html"]
 
 
@@ -1221,7 +1229,7 @@ async def test_only_admins_reach_campaigns(client, admin, member, setup_data):
         await client.post("/api/v1/mail-campaigns", headers=member, json=_campaign(ctx, 5))
     ).status_code == 403
     assert (await _summary(client, member, ctx)).status_code == 403
-    test_mail = {"template_id": ctx["template_id"], "occurrence_id": ctx["occurrence_id"]}
+    test_mail = {"template_id": ctx["template_id"], "edition_id": ctx["edition_id"]}
     assert (
         await client.post("/api/v1/mail-campaigns/test", headers=member, json=test_mail)
     ).status_code == 403
@@ -1285,7 +1293,7 @@ async def test_queue_sends_every_email_then_closes_the_campaign(client, admin, s
         "emma@example.org",
     ]
     emma = next(m for m in sender.sent if m.to == "emma@example.org")
-    assert emma.from_email == "asso@example.org" and emma.subject == "Festival : ton équipe"
+    assert emma.from_email == "asso@example.org" and emma.subject == "Festival 2026 : ton équipe"
     assert "tu es chez les Rouge" in emma.text and "tu es chez les Rouge" in emma.html
     detail = await _detail(client, admin, ctx["campaign"]["id"])
     assert detail["status"] == "done" and detail["counts"]["sent"] == 5

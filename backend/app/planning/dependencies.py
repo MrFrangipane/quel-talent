@@ -8,8 +8,8 @@ from app.departments.domain.repositories.department_repository import (
     DepartmentBudgetRepository,
     DepartmentRepository,
 )
-from app.events.dependencies import get_occurrence_repo
-from app.events.domain.repositories.event_repository import OccurrenceRepository
+from app.events.dependencies import get_edition_repo
+from app.events.domain.repositories.event_repository import EditionRepository
 from app.identity.dependencies import get_user_repo
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.planning.domain.repositories.event_template_repository import EventTemplateRepository
@@ -49,9 +49,9 @@ async def get_event_template_repo(
 
 
 async def get_planning_directory(
-    occurrence_repo: Annotated[OccurrenceRepository, Depends(get_occurrence_repo)],
+    edition_repo: Annotated[EditionRepository, Depends(get_edition_repo)],
     department_repo: Annotated[DepartmentRepository, Depends(get_department_repo)],
     budget_repo: Annotated[DepartmentBudgetRepository, Depends(get_department_budget_repo)],
     user_repo: Annotated[UserRepository, Depends(get_user_repo)],
 ) -> PlanningDirectory:
-    return AppPlanningDirectory(occurrence_repo, department_repo, budget_repo, user_repo)
+    return AppPlanningDirectory(edition_repo, department_repo, budget_repo, user_repo)

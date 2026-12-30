@@ -158,16 +158,16 @@ def test_a_link_to_a_ticket_that_is_gone_is_ignored():
 # ── API ───────────────────────────────────────────────────
 
 
-async def _import(client, admin, occurrence_id: int, text: str, group: str = ""):
+async def _import(client, admin, edition_id: int, text: str, group: str = ""):
     return await client.post(
-        f"/api/v1/occurrences/{occurrence_id}/invitees/import",
+        f"/api/v1/editions/{edition_id}/invitees/import",
         headers=admin,
         json={"text": text, "group": group},
     )
 
 
-async def _invitees(client, admin, occurrence_id: int) -> dict:
-    response = await client.get(f"/api/v1/occurrences/{occurrence_id}/invitees", headers=admin)
+async def _invitees(client, admin, edition_id: int) -> dict:
+    response = await client.get(f"/api/v1/editions/{edition_id}/invitees", headers=admin)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -177,14 +177,14 @@ def _by_email(listing: dict) -> dict[str, dict]:
 
 
 async def test_import_adds_new_people_only(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    first = await _import(client, admin, occurrence_id, "alice@example.org;Alice;Martin\n", " Vague 1 ")
+    edition_id = setup_data["edition_id"]
+    first = await _import(client, admin, edition_id, "alice@example.org;Alice;Martin\n", " Vague 1 ")
     assert first.json() == {"added": 1, "already_invited": 0, "rejected": []}
 
     second = await _import(
         client,
         admin,
-        occurrence_id,
+        edition_id,
         "email\nALICE@example.org;Autre;Nom\nzoe@example.org\nzoe@example.org\nx",
     )
     assert second.status_code == 200, second.text
@@ -196,18 +196,18 @@ async def test_import_adds_new_people_only(client, admin, setup_data):
             {"line": 5, "text": "x", "reason": "pas d'adresse email"},
         ],
     }
-    invitees = _by_email(await _invitees(client, admin, occurrence_id))
+    invitees = _by_email(await _invitees(client, admin, edition_id))
     assert invitees["alice@example.org"]["first_name"] == "Alice"  # left unchanged
     assert invitees["alice@example.org"]["group"] == "Vague 1"
     assert invitees["alice@example.org"]["added_by_email"] == "admin@quel-talent.local"
 
 
 async def test_list_shows_tickets_and_uninvited_holders(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "alice@example.org\nchloe@example.org;Chloé;Petit", "Vague 1")
-    await _import(client, admin, occurrence_id, "zoe@example.org;Zoé;Lefèvre", "Ajouts")
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "alice@example.org\nchloe@example.org;Chloé;Petit", "Vague 1")
+    await _import(client, admin, edition_id, "zoe@example.org;Zoé;Lefèvre", "Ajouts")
 
-    listing = await _invitees(client, admin, occurrence_id)
+    listing = await _invitees(client, admin, edition_id)
     invitees = _by_email(listing)
     alice, chloe, zoe = (invitees[f"{name}@example.org"] for name in ("alice", "chloe", "zoe"))
     assert alice["has_ticket"] and alice["person_attendee_id"] == alice["tickets"][0]["attendee_id"]
@@ -226,9 +226,9 @@ async def test_list_shows_tickets_and_uninvited_holders(client, admin, setup_dat
 
 
 async def test_update_an_invitee(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "alice@example.org\nzoe@example.org", group="Staff")
-    zoe = _by_email(await _invitees(client, admin, occurrence_id))["zoe@example.org"]
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "alice@example.org\nzoe@example.org", group="Staff")
+    zoe = _by_email(await _invitees(client, admin, edition_id))["zoe@example.org"]
 
     def update(body: dict):
         payload = {"email": "zoe@example.org", "first_name": "", "last_name": "", **body}
@@ -247,9 +247,9 @@ async def test_update_an_invitee(client, admin, setup_data):
 
 
 async def test_link_an_invitee_to_a_ticket(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "zoe@example.org;Zoé\nchloe@example.org;Coco")
-    listing = await _invitees(client, admin, occurrence_id)
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "zoe@example.org;Zoé\nchloe@example.org;Coco")
+    listing = await _invitees(client, admin, edition_id)
     invitees = _by_email(listing)
     emma = next(h for h in listing["uninvited_holders"] if h["full_name"] == "Emma Moreau")
 
@@ -265,7 +265,7 @@ async def test_link_an_invitee_to_a_ticket(client, admin, setup_data):
     taken = await link(invitees["chloe@example.org"], emma["attendee_id"])
     assert taken.status_code == 409 and "Zoé" in taken.json()["detail"]
 
-    listing = await _invitees(client, admin, occurrence_id)
+    listing = await _invitees(client, admin, edition_id)
     assert "Emma Moreau" not in {h["full_name"] for h in listing["uninvited_holders"]}
     unlinked = await link(invitees["zoe@example.org"], None)
     assert unlinked.json()["has_ticket"] is False and unlinked.json()["linked_by_hand"] is False
@@ -273,24 +273,24 @@ async def test_link_an_invitee_to_a_ticket(client, admin, setup_data):
 
 async def test_invite_ticket_holders(client, admin, setup_data):
     """Chloé bought her ticket and David's with her email: only the first of the two joins the list."""
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "alice@example.org")
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "alice@example.org")
     holders = {
         h["full_name"]: h["attendee_id"]
-        for h in (await _invitees(client, admin, occurrence_id))["uninvited_holders"]
+        for h in (await _invitees(client, admin, edition_id))["uninvited_holders"]
     }
     assert set(holders) == {"Bruno Durand", "Chloé Petit", "David Leroy", "Emma Moreau"}
 
     ids = [holders[name] for name in ("Chloé Petit", "David Leroy", "Bruno Durand")]
     response = await client.post(
-        f"/api/v1/occurrences/{occurrence_id}/invitees/from-holders",
+        f"/api/v1/editions/{edition_id}/invitees/from-holders",
         headers=admin,
         json={"attendee_ids": [*ids, "not-a-ticket"], "group": " Billetterie "},
     )
     assert response.status_code == 200, response.text
     assert response.json() == {"added": 2, "skipped": 2}
 
-    listing = await _invitees(client, admin, occurrence_id)
+    listing = await _invitees(client, admin, edition_id)
     invitees = _by_email(listing)
     chloe, bruno = invitees["chloe@example.org"], invitees["bruno@example.org"]
     assert (chloe["first_name"], chloe["last_name"], chloe["group"]) == ("Chloé", "Petit", "Billetterie")
@@ -299,39 +299,39 @@ async def test_invite_ticket_holders(client, admin, setup_data):
     assert {h["full_name"] for h in listing["uninvited_holders"]} == {"David Leroy", "Emma Moreau"}
 
     again = await client.post(
-        f"/api/v1/occurrences/{occurrence_id}/invitees/from-holders",
+        f"/api/v1/editions/{edition_id}/invitees/from-holders",
         headers=admin,
         json={"attendee_ids": [holders["Bruno Durand"]]},
     )
     assert again.json() == {"added": 0, "skipped": 1}
     missing = await client.post(
-        "/api/v1/occurrences/999/invitees/from-holders", headers=admin, json={"attendee_ids": ["x"]}
+        "/api/v1/editions/999/invitees/from-holders", headers=admin, json={"attendee_ids": ["x"]}
     )
     assert missing.status_code == 404
 
 
 async def test_delete_invitees(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "alice@example.org\nzoe@example.org\nbob@example.org")
-    zoe = _by_email(await _invitees(client, admin, occurrence_id))["zoe@example.org"]
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "alice@example.org\nzoe@example.org\nbob@example.org")
+    zoe = _by_email(await _invitees(client, admin, edition_id))["zoe@example.org"]
 
     assert (await client.delete(f"/api/v1/invitees/{zoe['id']}", headers=admin)).status_code == 204
     assert (await client.delete(f"/api/v1/invitees/{zoe['id']}", headers=admin)).status_code == 404
-    emptied = await client.delete(f"/api/v1/occurrences/{occurrence_id}/invitees", headers=admin)
+    emptied = await client.delete(f"/api/v1/editions/{edition_id}/invitees", headers=admin)
     assert emptied.json() == {"deleted": 2}
-    assert (await _invitees(client, admin, occurrence_id))["invitees"] == []
+    assert (await _invitees(client, admin, edition_id))["invitees"] == []
 
 
 async def test_change_the_group_of_several_invitees(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "alice@example.org\nzoe@example.org", group="Vague 1")
-    await _import(client, admin, occurrence_id, "bob@example.org")
-    invitees = _by_email(await _invitees(client, admin, occurrence_id))
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "alice@example.org\nzoe@example.org", group="Vague 1")
+    await _import(client, admin, edition_id, "bob@example.org")
+    invitees = _by_email(await _invitees(client, admin, edition_id))
     alice, zoe, bob = (invitees[f"{name}@example.org"]["id"] for name in ("alice", "zoe", "bob"))
 
     def set_group(ids: list[int], group: str):
         return client.post(
-            f"/api/v1/occurrences/{occurrence_id}/invitees/group",
+            f"/api/v1/editions/{edition_id}/invitees/group",
             headers=admin,
             json={"invitee_ids": ids, "group": group},
         )
@@ -339,11 +339,11 @@ async def test_change_the_group_of_several_invitees(client, admin, setup_data):
     # Alice, with a ticket, moves as Bob does; Zoé is not asked for.
     assert (await set_group([alice, bob], " Vague 2 ")).json() == {"changed": 2}
     assert (await set_group([alice, zoe], "Vague 2")).json() == {"changed": 1}
-    assert (await _invitees(client, admin, occurrence_id))["groups"] == ["Vague 2"]
+    assert (await _invitees(client, admin, edition_id))["groups"] == ["Vague 2"]
     assert (await set_group([bob], "")).json() == {"changed": 1}
     assert (await set_group([bob, 999_999], "Vague 3")).status_code == 400
     assert (await set_group([bob], "x" * 65)).status_code == 422
-    invitees = _by_email(await _invitees(client, admin, occurrence_id))
+    invitees = _by_email(await _invitees(client, admin, edition_id))
     assert [invitees[f"{n}@example.org"]["group"] for n in ("alice", "zoe", "bob")] == [
         "Vague 2",
         "Vague 2",
@@ -352,35 +352,33 @@ async def test_change_the_group_of_several_invitees(client, admin, setup_data):
 
 
 async def test_delete_several_invitees(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "alice@example.org\nzoe@example.org\nbob@example.org")
-    invitees = _by_email(await _invitees(client, admin, occurrence_id))
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "alice@example.org\nzoe@example.org\nbob@example.org")
+    invitees = _by_email(await _invitees(client, admin, edition_id))
     ids = [invitees["alice@example.org"]["id"], invitees["zoe@example.org"]["id"]]
-    url = f"/api/v1/occurrences/{occurrence_id}/invitees/remove"
+    url = f"/api/v1/editions/{edition_id}/invitees/remove"
 
     refused = await client.post(url, headers=admin, json={"invitee_ids": [*ids, 999_999]})
     assert refused.status_code == 400
-    assert len((await _invitees(client, admin, occurrence_id))["invitees"]) == 3  # nothing deleted
+    assert len((await _invitees(client, admin, edition_id))["invitees"]) == 3  # nothing deleted
     removed = await client.post(url, headers=admin, json={"invitee_ids": [*ids, ids[0]]})
     assert removed.json() == {"deleted": 2}
-    assert list(_by_email(await _invitees(client, admin, occurrence_id))) == ["bob@example.org"]
+    assert list(_by_email(await _invitees(client, admin, edition_id))) == ["bob@example.org"]
 
 
-async def test_unknown_occurrence(client, admin):
-    assert (await client.get("/api/v1/occurrences/999/invitees", headers=admin)).status_code == 404
+async def test_unknown_edition(client, admin):
+    assert (await client.get("/api/v1/editions/999/invitees", headers=admin)).status_code == 404
     assert (await _import(client, admin, 999, "a@example.org")).status_code == 404
-    assert (await client.delete("/api/v1/occurrences/999/invitees", headers=admin)).status_code == 404
+    assert (await client.delete("/api/v1/editions/999/invitees", headers=admin)).status_code == 404
 
 
 async def test_only_admins_manage_invitees(client, admin, member, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    assert (
-        await client.get(f"/api/v1/occurrences/{occurrence_id}/invitees", headers=member)
-    ).status_code == 403
-    assert (await _import(client, member, occurrence_id, "a@example.org")).status_code == 403
+    edition_id = setup_data["edition_id"]
+    assert (await client.get(f"/api/v1/editions/{edition_id}/invitees", headers=member)).status_code == 403
+    assert (await _import(client, member, edition_id, "a@example.org")).status_code == 403
     for path, extra in (("group", {"group": "Staff"}), ("remove", {})):
         response = await client.post(
-            f"/api/v1/occurrences/{occurrence_id}/invitees/{path}",
+            f"/api/v1/editions/{edition_id}/invitees/{path}",
             headers=member,
             json={"invitee_ids": [1], **extra},
         )
@@ -388,9 +386,9 @@ async def test_only_admins_manage_invitees(client, admin, member, setup_data):
 
 
 async def test_answering_which_ticket_is_whose(client, admin, member, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    await _import(client, admin, occurrence_id, "autre@example.org;David;Leroy\nchloe@example.org;Zoé;Autre")
-    checks = {c["email"]: c for c in (await _invitees(client, admin, occurrence_id))["to_check"]}
+    edition_id = setup_data["edition_id"]
+    await _import(client, admin, edition_id, "autre@example.org;David;Leroy\nchloe@example.org;Zoé;Autre")
+    checks = {c["email"]: c for c in (await _invitees(client, admin, edition_id))["to_check"]}
     assert checks["autre@example.org"]["reason"] == "same_name"
     assert [t["full_name"] for t in checks["autre@example.org"]["tickets"]] == ["David Leroy"]
     buyer = checks["chloe@example.org"]
@@ -404,14 +402,14 @@ async def test_answering_which_ticket_is_whose(client, admin, member, setup_data
         await client.post("/api/v1/invitees/9999/not-holders", headers=admin, json=body)
     ).status_code == 404
     assert (await client.post(url, headers=admin, json=body)).status_code == 200
-    left = (await _invitees(client, admin, occurrence_id))["to_check"]
+    left = (await _invitees(client, admin, edition_id))["to_check"]
     assert [check["email"] for check in left] == ["autre@example.org"]
 
 
 async def test_tickets_bought_together_share_their_order(client, admin, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
-    attendees = (await client.get(f"/api/v1/occurrences/{occurrence_id}/attendees", headers=admin)).json()
-    contacts = (await client.get(f"/api/v1/occurrences/{occurrence_id}/mail-contacts", headers=admin)).json()[
+    edition_id = setup_data["edition_id"]
+    attendees = (await client.get(f"/api/v1/editions/{edition_id}/attendees", headers=admin)).json()
+    contacts = (await client.get(f"/api/v1/editions/{edition_id}/mail-contacts", headers=admin)).json()[
         "contacts"
     ]
     orders = {a["name"]: a["order_id"] for a in attendees}

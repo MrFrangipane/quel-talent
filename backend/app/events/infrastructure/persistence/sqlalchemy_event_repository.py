@@ -1,9 +1,9 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.events.domain.models.event import Event, Occurrence
-from app.events.domain.repositories.event_repository import EventRepository, OccurrenceRepository
-from app.events.infrastructure.persistence.sqlalchemy_event_orm import EventORM, OccurrenceORM
+from app.events.domain.models.event import Edition, Event
+from app.events.domain.repositories.event_repository import EditionRepository, EventRepository
+from app.events.infrastructure.persistence.sqlalchemy_event_orm import EditionORM, EventORM
 
 
 class SqlAlchemyEventRepository(EventRepository):
@@ -39,52 +39,50 @@ class SqlAlchemyEventRepository(EventRepository):
         return Event(id=orm.id, name=orm.name, emoji=orm.emoji)
 
 
-class SqlAlchemyOccurrenceRepository(OccurrenceRepository):
+class SqlAlchemyEditionRepository(EditionRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_all_occurrences(self, event_id: int | None, include_deleted: bool) -> list[Occurrence]:
-        query = select(OccurrenceORM)
+    async def get_all_editions(self, event_id: int | None, include_deleted: bool) -> list[Edition]:
+        query = select(EditionORM)
         if event_id is not None:
-            query = query.where(OccurrenceORM.event_id == event_id)
+            query = query.where(EditionORM.event_id == event_id)
         if not include_deleted:
-            query = query.where(OccurrenceORM.is_deleted.is_(False))
-        result = await self._session.execute(
-            query.order_by(OccurrenceORM.date.desc(), OccurrenceORM.id.desc())
-        )
+            query = query.where(EditionORM.is_deleted.is_(False))
+        result = await self._session.execute(query.order_by(EditionORM.date.desc(), EditionORM.id.desc()))
         return [self._to_domain(row) for row in result.scalars()]
 
-    async def find_occurrence_by_id(self, occurrence_id: int) -> Occurrence | None:
-        row = await self._session.get(OccurrenceORM, occurrence_id)
+    async def find_edition_by_id(self, edition_id: int) -> Edition | None:
+        row = await self._session.get(EditionORM, edition_id)
         return self._to_domain(row) if row else None
 
-    async def find_occurrence_by_name(self, event_id: int, name: str) -> Occurrence | None:
+    async def find_edition_by_name(self, event_id: int, name: str) -> Edition | None:
         result = await self._session.execute(
-            select(OccurrenceORM).where(OccurrenceORM.event_id == event_id, OccurrenceORM.name == name)
+            select(EditionORM).where(EditionORM.event_id == event_id, EditionORM.name == name)
         )
         row = result.scalar_one_or_none()
         return self._to_domain(row) if row else None
 
-    async def save_occurrence(self, occurrence: Occurrence) -> Occurrence:
-        orm = await self._session.get(OccurrenceORM, occurrence.id) if occurrence.id else None
+    async def save_edition(self, edition: Edition) -> Edition:
+        orm = await self._session.get(EditionORM, edition.id) if edition.id else None
         if orm is None:
-            orm = OccurrenceORM()
+            orm = EditionORM()
             self._session.add(orm)
-        orm.event_id = occurrence.event_id
-        orm.name = occurrence.name
-        orm.date = occurrence.date
-        orm.helloasso_slugs = list(occurrence.helloasso_slugs)
-        orm.attendance_limit = occurrence.attendance_limit
-        orm.ticket_price = occurrence.ticket_price
-        orm.budget_security_margin_percent = occurrence.budget_security_margin_percent
-        orm.is_deleted = occurrence.is_deleted
+        orm.event_id = edition.event_id
+        orm.name = edition.name
+        orm.date = edition.date
+        orm.helloasso_slugs = list(edition.helloasso_slugs)
+        orm.attendance_limit = edition.attendance_limit
+        orm.ticket_price = edition.ticket_price
+        orm.budget_security_margin_percent = edition.budget_security_margin_percent
+        orm.is_deleted = edition.is_deleted
         await self._session.flush()
         return self._to_domain(orm)
 
     # ── Mappers ───────────────────────────────────────────
     @staticmethod
-    def _to_domain(orm: OccurrenceORM) -> Occurrence:
-        return Occurrence(
+    def _to_domain(orm: EditionORM) -> Edition:
+        return Edition(
             id=orm.id,
             event_id=orm.event_id,
             name=orm.name,

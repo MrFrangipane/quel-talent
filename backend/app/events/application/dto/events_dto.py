@@ -2,7 +2,7 @@ import datetime
 
 from pydantic import BaseModel, Field
 
-from app.events.domain.models.event import Event, Occurrence
+from app.events.domain.models.event import Edition, Event
 from app.shared.application.money import Money, PositiveOrZeroMoney
 
 
@@ -12,12 +12,12 @@ class EventRequest(BaseModel):
     emoji: str = Field(min_length=1, max_length=16)
 
 
-class CreateOccurrenceRequest(BaseModel):
+class CreateEditionRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     date: datetime.date
 
 
-class UpdateOccurrenceRequest(BaseModel):
+class UpdateEditionRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     date: datetime.date
     helloasso_slugs: list[str] = []
@@ -26,7 +26,7 @@ class UpdateOccurrenceRequest(BaseModel):
     budget_security_margin_percent: int = Field(default=10, ge=0, le=100)
 
 
-class OccurrenceHelloAssoRequest(BaseModel):
+class EditionHelloAssoRequest(BaseModel):
     helloasso_slugs: list[str]
 
 
@@ -37,7 +37,7 @@ class EventResponse(BaseModel):
     emoji: str
 
 
-class OccurrenceResponse(BaseModel):
+class EditionResponse(BaseModel):
     id: int
     event_id: int
     name: str
@@ -53,15 +53,15 @@ def to_event_response(event: Event) -> EventResponse:
     return EventResponse(id=event.id, name=event.name, emoji=event.emoji)
 
 
-def to_occurrence_response(occurrence: Occurrence) -> OccurrenceResponse:
-    return OccurrenceResponse(
-        id=occurrence.id,
-        event_id=occurrence.event_id,
-        name=occurrence.name,
-        date=occurrence.date,
-        helloasso_slugs=occurrence.helloasso_slugs,
-        attendance_limit=occurrence.attendance_limit,
-        ticket_price=occurrence.ticket_price,
-        budget_security_margin_percent=occurrence.budget_security_margin_percent,
-        is_deleted=occurrence.is_deleted,
+def to_edition_response(edition: Edition) -> EditionResponse:
+    return EditionResponse(
+        id=edition.id,
+        event_id=edition.event_id,
+        name=edition.name,
+        date=edition.date,
+        helloasso_slugs=edition.helloasso_slugs,
+        attendance_limit=edition.attendance_limit,
+        ticket_price=edition.ticket_price,
+        budget_security_margin_percent=edition.budget_security_margin_percent,
+        is_deleted=edition.is_deleted,
     )

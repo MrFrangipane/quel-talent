@@ -16,7 +16,7 @@ export function proofSearchText(proof: ExpenseProofResponse, store: ReferenceDat
     amount.replace('.', ','),
     fixed,
     fixed.replace('.', ','),
-    store.occurrenceLabel(proof.occurrence_id),
+    store.editionLabel(proof.edition_id),
     proof.description,
     proof.comment,
     proof.state.name,

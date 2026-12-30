@@ -18,7 +18,7 @@ def _mission(start: str | None = None, end: str | None = None, day: datetime.dat
     def time(value: str | None) -> datetime.time | None:
         return datetime.time.fromisoformat(value) if value else None
 
-    return Mission(occurrence_id=1, title="Caisse", day=day, start=time(start), end=time(end))
+    return Mission(edition_id=1, title="Caisse", day=day, start=time(start), end=time(end))
 
 
 @pytest.mark.parametrize(
@@ -60,7 +60,7 @@ def test_a_series_covers_the_whole_period():
 
 async def _create(client, headers, setup_data, **fields) -> dict:
     response = await client.post(
-        f"/api/v1/occurrences/{setup_data['occurrence_id']}/missions",
+        f"/api/v1/editions/{setup_data['edition_id']}/missions",
         headers=headers,
         json={"title": "Caisse", **fields},
     )
@@ -69,9 +69,7 @@ async def _create(client, headers, setup_data, **fields) -> dict:
 
 
 async def _planning(client, headers, setup_data) -> dict:
-    response = await client.get(
-        f"/api/v1/occurrences/{setup_data['occurrence_id']}/planning", headers=headers
-    )
+    response = await client.get(f"/api/v1/editions/{setup_data['edition_id']}/planning", headers=headers)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -83,7 +81,7 @@ async def _assign(client, headers, mission: dict, **who):
 async def _lead_bar(client, admin, setup_data, headers, field: str = "chief_user_id") -> None:
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
     response = await client.put(
-        f"/api/v1/occurrences/{setup_data['occurrence_id']}/department-budgets/{setup_data['bar_id']}",
+        f"/api/v1/editions/{setup_data['edition_id']}/department-budgets/{setup_data['bar_id']}",
         headers=admin,
         json={"allocated_budget": 0, field: me["id"]},
     )
@@ -129,7 +127,7 @@ async def test_missions_are_listed_in_order(client, organizer, member, setup_dat
     ],
 )
 async def test_a_mission_must_make_sense(client, organizer, setup_data, fields, status):
-    url = f"/api/v1/occurrences/{setup_data['occurrence_id']}/missions"
+    url = f"/api/v1/editions/{setup_data['edition_id']}/missions"
     response = await client.post(url, headers=organizer, json={"title": "Caisse", **fields})
     assert response.status_code == status, response.text
 
@@ -176,7 +174,7 @@ async def test_a_member_only_reads(client, organizer, member, setup_data):
     person = f"{url}/assignments/{jadou['volunteer_id']}"
     refused = [
         await client.post(
-            f"/api/v1/occurrences/{setup_data['occurrence_id']}/missions",
+            f"/api/v1/editions/{setup_data['edition_id']}/missions",
             headers=member,
             json={"title": "X", "department_id": setup_data["bar_id"]},
         ),
@@ -223,13 +221,13 @@ async def test_a_chief_has_no_right_on_another_edition(client, admin, member, se
     await _lead_bar(client, admin, setup_data, member)
     other = (
         await client.post(
-            f"/api/v1/events/{setup_data['event_id']}/occurrences",
+            f"/api/v1/events/{setup_data['event_id']}/editions",
             headers=admin,
             json={"name": "2027", "date": "2027-03-14"},
         )
     ).json()
     response = await client.post(
-        f"/api/v1/occurrences/{other['id']}/missions",
+        f"/api/v1/editions/{other['id']}/missions",
         headers=member,
         json={"title": "Bar", "department_id": setup_data["bar_id"]},
     )
@@ -238,7 +236,7 @@ async def test_a_chief_has_no_right_on_another_edition(client, admin, member, se
 
 async def test_create_a_series(client, admin, member, setup_data):
     await _lead_bar(client, admin, setup_data, member)
-    url = f"/api/v1/occurrences/{setup_data['occurrence_id']}/missions/series"
+    url = f"/api/v1/editions/{setup_data['edition_id']}/missions/series"
     body = {
         "title": "Caisse",
         "department_id": setup_data["bar_id"],
@@ -264,7 +262,7 @@ async def test_create_a_series(client, admin, member, setup_data):
         response = await client.post(url, headers=member, json={**body, **change})
         assert response.status_code == expected, response.text
     assert len((await _planning(client, member, setup_data))["missions"]) == 5  # none half created
-    other = await client.post("/api/v1/occurrences/999/missions/series", headers=admin, json=body)
+    other = await client.post("/api/v1/editions/999/missions/series", headers=admin, json=body)
     assert other.status_code == 404
 
 
@@ -302,13 +300,13 @@ async def test_my_missions(client, admin, member, setup_data):
     result = await mine()
     assert [m["title"] for m in result["missions"]] == ["Caisse", "Bar"]
     bar = result["missions"][1]
-    assert bar["occurrence_id"] == setup_data["occurrence_id"]
+    assert bar["edition_id"] == setup_data["edition_id"]
     assert bar["assignments"][0]["volunteer_id"] == result["volunteer_id"]
     assert bar["assignments"][1]["name"] == "Jadou"  # and who is with them
     assert (await client.get("/api/v1/my-missions", headers=admin)).json()["missions"] == []
 
     # Those of a deleted edition are no longer to do.
-    url = f"/api/v1/occurrences/{setup_data['occurrence_id']}/mark-deleted"
+    url = f"/api/v1/editions/{setup_data['edition_id']}/mark-deleted"
     deleted = await client.post(url, headers=admin)
     assert deleted.status_code == 200, deleted.text
     assert (await mine())["missions"] == []
@@ -353,9 +351,9 @@ async def test_delete_a_mission_keeps_its_volunteers(client, organizer, setup_da
     assert [v["name"] for v in pool["volunteers"]] == ["Jadou"]
 
 
-async def test_unknown_occurrence(client, organizer):
-    assert (await client.get("/api/v1/occurrences/999/planning", headers=organizer)).status_code == 404
-    response = await client.post("/api/v1/occurrences/999/missions", headers=organizer, json={"title": "X"})
+async def test_unknown_edition(client, organizer):
+    assert (await client.get("/api/v1/editions/999/planning", headers=organizer)).status_code == 404
+    response = await client.post("/api/v1/editions/999/missions", headers=organizer, json={"title": "X"})
     assert response.status_code == 404
 
 

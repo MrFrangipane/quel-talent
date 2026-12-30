@@ -1,4 +1,4 @@
-<p-card header="Occurrences">
+<p-card header="Éditions">
   <div class="flex justify-content-between align-items-center gap-2 mb-3">
     <p-select
       [options]="store.events()"
@@ -13,7 +13,7 @@
     </p-select>
     @if (authService.can(Permission.Create_events)) {
       <p-button
-        label="Nouvelle occurrence"
+        label="Nouvelle édition"
         icon="pi pi-plus"
         size="small"
         [disabled]="!event()"
@@ -67,7 +67,7 @@
     </ng-template>
     <ng-template #emptymessage>
       <tr>
-        <td colspan="6">{{ event() ? 'Aucune occurrence' : 'Sélectionnez un évènement' }}</td>
+        <td colspan="6">{{ event() ? 'Aucune édition' : 'Sélectionnez un évènement' }}</td>
       </tr>
     </ng-template>
   </p-table>
@@ -81,5 +81,5 @@
   [valid]="!!form().name.trim() && !!form().date"
   (save)="save()"
 >
-  <app-occurrence-fields [(form)]="form" [isNew]="!editing()" />
+  <app-edition-fields [(form)]="form" [isNew]="!editing()" />
 </app-edit-dialog>

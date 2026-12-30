@@ -48,7 +48,7 @@ export class VariableChipsComponent {
   private readonly client = inject(MailTemplatesClient);
 
   /** Shows the fields of this edition; without one, those of every edition. */
-  readonly occurrenceId = input<number>();
+  readonly editionId = input<number>();
   readonly insert = output<string>();
   private readonly variables = signal<MailVariableResponse[]>([]);
   readonly groups = computed(() =>
@@ -61,7 +61,7 @@ export class VariableChipsComponent {
   constructor() {
     effect((onCleanup) => {
       const loading = this.client
-        .get_mail_variables(this.occurrenceId())
+        .get_mail_variables(this.editionId())
         .subscribe((variables) => this.variables.set(variables));
       onCleanup(() => loading.unsubscribe());
     });

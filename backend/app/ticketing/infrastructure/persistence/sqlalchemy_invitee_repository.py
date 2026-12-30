@@ -10,10 +10,10 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_invitees(self, occurrence_id: int) -> list[Invitee]:
+    async def get_invitees(self, edition_id: int) -> list[Invitee]:
         result = await self._session.execute(
             select(InviteeORM)
-            .where(InviteeORM.occurrence_id == occurrence_id)
+            .where(InviteeORM.edition_id == edition_id)
             .order_by(InviteeORM.first_name, InviteeORM.last_name, InviteeORM.email)
         )
         return [self._to_domain(row) for row in result.scalars()]
@@ -22,17 +22,17 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
         orm = await self._session.get(InviteeORM, invitee_id)
         return self._to_domain(orm) if orm else None
 
-    async def find_by_email(self, occurrence_id: int, email: str) -> Invitee | None:
+    async def find_by_email(self, edition_id: int, email: str) -> Invitee | None:
         result = await self._session.execute(
-            select(InviteeORM).where(InviteeORM.occurrence_id == occurrence_id, InviteeORM.email == email)
+            select(InviteeORM).where(InviteeORM.edition_id == edition_id, InviteeORM.email == email)
         )
         orm = result.scalar_one_or_none()
         return self._to_domain(orm) if orm else None
 
-    async def find_by_linked_attendee(self, occurrence_id: int, attendee_id: str) -> Invitee | None:
+    async def find_by_linked_attendee(self, edition_id: int, attendee_id: str) -> Invitee | None:
         result = await self._session.execute(
             select(InviteeORM).where(
-                InviteeORM.occurrence_id == occurrence_id, InviteeORM.linked_attendee_id == attendee_id
+                InviteeORM.edition_id == edition_id, InviteeORM.linked_attendee_id == attendee_id
             )
         )
         orm = result.scalars().first()
@@ -41,7 +41,7 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
     async def save_invitee(self, invitee: Invitee) -> Invitee:
         orm = await self._session.get(InviteeORM, invitee.id) if invitee.id is not None else None
         if orm is None:
-            orm = InviteeORM(occurrence_id=invitee.occurrence_id)
+            orm = InviteeORM(edition_id=invitee.edition_id)
             self._session.add(orm)
         self._apply(orm, invitee)
         await self._session.flush()
@@ -57,7 +57,7 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
 
     async def add_invitees(self, invitees: list[Invitee]) -> None:
         for invitee in invitees:
-            orm = InviteeORM(occurrence_id=invitee.occurrence_id)
+            orm = InviteeORM(edition_id=invitee.edition_id)
             self._apply(orm, invitee)
             self._session.add(orm)
         await self._session.flush()
@@ -72,8 +72,8 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
         await self._session.flush()
         return result.rowcount or 0
 
-    async def delete_invitees(self, occurrence_id: int) -> int:
-        query = delete(InviteeORM).where(InviteeORM.occurrence_id == occurrence_id)
+    async def delete_invitees(self, edition_id: int) -> int:
+        query = delete(InviteeORM).where(InviteeORM.edition_id == edition_id)
         result = await self._session.execute(query)
         await self._session.flush()
         return result.rowcount or 0
@@ -96,7 +96,7 @@ class SqlAlchemyInviteeRepository(InviteeRepository):
     def _to_domain(orm: InviteeORM) -> Invitee:
         return Invitee(
             id=orm.id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             email=orm.email,
             first_name=orm.first_name,
             last_name=orm.last_name,

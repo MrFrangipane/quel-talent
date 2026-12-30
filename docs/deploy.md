@@ -72,7 +72,7 @@ after that waits until an administrator gives them a role in *Configuration → 
 
 A new installation is empty. Before anyone can submit an expense, create in *Configuration*:
 
-1. an event and an occurrence of it (*Évènements*);
+1. an event and an edition of it (*Évènements*);
 2. at least one department (*Pôles*);
 3. at least one expense type (*Données comptables*).
 

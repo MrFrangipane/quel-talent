@@ -3,11 +3,11 @@ from dataclasses import dataclass, field
 
 @dataclass
 class AttendeeAssignment:
-    """Local data about a ticket holder for one occurrence: staff flag and team. The person itself
+    """Local data about a ticket holder for one edition: staff flag and team. The person itself
     lives in the ticketing platform; `attendee_id` is its stable hash."""
 
     attendee_id: str
-    occurrence_id: int
+    edition_id: int
     is_staff: bool = False
     team_id: int | None = None
     id: int | None = None
@@ -18,7 +18,7 @@ class Team:
     """`name` and `color` are used everywhere; the rest is for the emails (empty when unused), the same as an
     edition's `EditionContent`. In `description`, `**…**` is bold and `__…__` italic."""
 
-    occurrence_id: int
+    edition_id: int
     name: str
     color: str
     secondary_color: str = ""

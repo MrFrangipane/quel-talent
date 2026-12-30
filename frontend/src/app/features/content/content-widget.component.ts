@@ -12,7 +12,7 @@ import {
   ContentFieldResponse,
   ContentScope,
   EditionContentResponse,
-  OccurrenceResponse,
+  EditionResponse,
   TeamRequest,
   TeamResponse,
   TeamsClient,
@@ -24,7 +24,7 @@ import { BackClosesDialogDirective } from '../../shared/directives/back-closes-d
 import { MediaLibraryDialogComponent } from '../media/media-library-dialog.component';
 import { ColorFieldComponent } from './color-field.component';
 import { ContentFieldsDialogComponent } from './content-fields-dialog.component';
-import { emptyLabels, fieldsOf, isHexColor, Sheet, withHash } from './content-model';
+import { emptyLabels, fieldsOf, isHexColor, Sheet, sheetName, withHash } from './content-model';
 import { SheetDialogComponent } from './sheet-dialog.component';
 
 const NEW_TEAM_COLOR = '#ec4899';
@@ -98,10 +98,10 @@ export class ContentWidgetComponent {
   private readonly teamsClient = inject(TeamsClient);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrence = input.required<OccurrenceResponse>();
-  private readonly occurrenceId = computed(() => this.occurrence().id);
+  readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
 
-  readonly edition = signal<EditionContentResponse | null>(null);
+  readonly editionContent = signal<EditionContentResponse | null>(null);
   readonly teams = signal<TeamResponse[]>([]);
   readonly fields = signal<ContentFieldResponse[]>([]);
   readonly loading = signal(false);
@@ -114,12 +114,12 @@ export class ContentWidgetComponent {
   );
 
   readonly groups = computed(() => {
-    const edition = this.edition();
-    if (!edition) return [];
+    const content = this.editionContent();
+    if (!content) return [];
     return [
       {
         title: 'Édition',
-        items: [this.item({ scope: ContentScope.Edition, content: edition }, 0)],
+        items: [this.item({ scope: ContentScope.Edition, content }, 0)],
       },
       {
         title: 'Équipes',
@@ -139,8 +139,8 @@ export class ContentWidgetComponent {
   constructor() {
     // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
-      const occurrenceId = this.occurrenceId();
-      untracked(() => this.load(occurrenceId));
+      const editionId = this.editionId();
+      untracked(() => this.load(editionId));
     });
   }
 
@@ -157,7 +157,7 @@ export class ContentWidgetComponent {
       name: this.newName().trim(),
       color: withHash(this.newColor()),
     });
-    this.teamsClient.create_team(this.occurrenceId(), request).subscribe({
+    this.teamsClient.create_team(this.editionId(), request).subscribe({
       next: (team) => {
         this.creating.set(false);
         this.newTeamVisible.set(false);
@@ -173,7 +173,7 @@ export class ContentWidgetComponent {
 
   replace({ scope, content }: Sheet): void {
     if (scope === ContentScope.Edition) {
-      this.edition.set(content as EditionContentResponse);
+      this.editionContent.set(content as EditionContentResponse);
       return;
     }
     const saved = content as TeamResponse;
@@ -188,24 +188,25 @@ export class ContentWidgetComponent {
     return {
       id,
       sheet,
+      name: sheetName(sheet.content),
       empty: emptyLabels(sheet.scope, sheet.content, fieldsOf(sheet.scope, this.fields())),
     };
   }
 
-  private load(occurrenceId: number): void {
-    this.edition.set(null);
+  private load(editionId: number): void {
+    this.editionContent.set(null);
     this.opened.set(null);
     this.loading.set(true);
     forkJoin({
-      edition: this.contentClient.get_edition_content(occurrenceId),
-      teams: this.teamsClient.get_teams(occurrenceId),
-      fields: this.contentClient.get_content_fields(occurrenceId),
+      content: this.contentClient.get_edition_content(editionId),
+      teams: this.teamsClient.get_teams(editionId),
+      fields: this.contentClient.get_content_fields(editionId),
     }).subscribe({
-      next: ({ edition, teams, fields }) => {
-        if (this.occurrenceId() !== occurrenceId) return;
+      next: ({ content, teams, fields }) => {
+        if (this.editionId() !== editionId) return;
         this.teams.set(teams);
         this.fields.set(fields);
-        this.edition.set(edition);
+        this.editionContent.set(content);
         this.loading.set(false);
       },
       error: (error) => {

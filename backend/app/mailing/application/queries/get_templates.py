@@ -34,10 +34,10 @@ class GetMailVariablesQuery:
     def __init__(self, contents: ContentRepository):
         self._contents = contents
 
-    async def execute(self, occurrence_id: int | None) -> list[MailVariableResponse]:
+    async def execute(self, edition_id: int | None) -> list[MailVariableResponse]:
         fields = (
             await self._contents.get_all_fields()
-            if occurrence_id is None
-            else await self._contents.get_fields(occurrence_id)
+            if edition_id is None
+            else await self._contents.get_fields(edition_id)
         )
         return [to_variable_response(v) for v in (*MAIL_VARIABLES, *field_variables(fields))]

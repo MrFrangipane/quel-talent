@@ -23,7 +23,7 @@ class ExpenseProof:
 
     user_id: uuid.UUID
     event_id: int
-    occurrence_id: int
+    edition_id: int
     department_id: int
     expense_type_id: int
     amount: Decimal
@@ -70,7 +70,7 @@ class ExpenseProof:
         states: ProofStates,
         *,
         event_id: int,
-        occurrence_id: int,
+        edition_id: int,
         department_id: int,
         expense_type_id: int,
         amount: Decimal,
@@ -82,7 +82,7 @@ class ExpenseProof:
         it goes back to the default state."""
         self.check_editable_by(actor, states)
         self.event_id = event_id
-        self.occurrence_id = occurrence_id
+        self.edition_id = edition_id
         self.department_id = department_id
         self.expense_type_id = expense_type_id
         self.amount = amount
@@ -134,16 +134,16 @@ class ExpenseProof:
 
 @dataclass
 class IncomeProof:
-    """Money received for an occurrence, recorded by an accountant.
+    """Money received for an edition, recorded by an accountant.
 
     Without a department it is general income (ticket sales, grants...): it counts in the
-    occurrence's result but in no department's budget. With a department it is income that
+    edition's result but in no department's budget. With a department it is income that
     department may spend again (merch sales, bar...), so it adds to that department's budget.
     """
 
     user_id: uuid.UUID
     event_id: int
-    occurrence_id: int
+    edition_id: int
     department_id: int | None
     income_type_id: int
     amount: Decimal

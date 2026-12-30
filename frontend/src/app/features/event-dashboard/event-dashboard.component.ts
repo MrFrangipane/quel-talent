@@ -17,7 +17,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../core/current-edition.store';
 import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
@@ -66,7 +66,7 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
 })
 export class EventDashboardComponent implements OnInit {
   readonly layout = inject(LayoutService);
-  readonly current = inject(CurrentOccurrenceStore);
+  readonly current = inject(CurrentEditionStore);
   readonly store = inject(ReferenceDataStore);
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
@@ -78,7 +78,7 @@ export class EventDashboardComponent implements OnInit {
   readonly template = input<string>();
   readonly templateId = computed(() => Number(this.template()) || null);
 
-  readonly occurrence = this.current.occurrence;
+  readonly edition = this.current.edition;
   readonly sidebarOpen = signal(true);
   readonly widgets = computed(() =>
     WIDGETS.filter((widget) => this.authService.can(widget.permission)),
@@ -87,13 +87,13 @@ export class EventDashboardComponent implements OnInit {
 
   constructor() {
     // Keep the URL in sync so the page can be shared / reopened. The raw id is used so a
-    // link's occurrence survives until the reference data has loaded.
+    // link's edition survives until the reference data has loaded.
     effect(() => {
-      const occurrenceId = this.current.occurrenceId();
+      const editionId = this.current.editionId();
       const widget = this.widgetId();
       this.router.navigate([], {
         queryParams: {
-          occurrence_id: occurrenceId,
+          edition_id: editionId,
           dashboard_widget: widget,
           template: widget === 'people' ? untracked(this.templateId) : null,
         },
@@ -112,9 +112,9 @@ export class EventDashboardComponent implements OnInit {
   ngOnInit(): void {
     this.store.load();
     const params = this.route.snapshot.queryParamMap;
-    // A link to a given occurrence (statistics, shared URL) becomes the current one.
-    const occurrenceId = Number(params.get('occurrence_id'));
-    if (occurrenceId) this.current.selectOccurrenceById(occurrenceId);
+    // A link to a given edition (statistics, shared URL) becomes the current one.
+    const editionId = Number(params.get('edition_id'));
+    if (editionId) this.current.selectEditionById(editionId);
     if (!this.showWidget(params.get('dashboard_widget')) && this.widgets().length) {
       this.widgetId.set(this.widgets()[0].id);
     }

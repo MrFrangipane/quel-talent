@@ -45,7 +45,7 @@ class SubmitExpenseProofCommand:
         check_upload(filename, content, self._max_upload_size)
         if form.department_id is None:
             raise BusinessRuleViolation("Pôle obligatoire pour une dépense")
-        await check_allocation(self._directory, form.event_id, form.occurrence_id, form.department_id)
+        await check_allocation(self._directory, form.event_id, form.edition_id, form.department_id)
         if await self._type_repo.find_expense_type_by_id(form.type_id) is None:
             raise BusinessRuleViolation("Type de dépense inconnu")
         state = ProofStates(await self._state_repo.get_all_states()).initial
@@ -55,7 +55,7 @@ class SubmitExpenseProofCommand:
             ExpenseProof(
                 user_id=user_id,
                 event_id=form.event_id,
-                occurrence_id=form.occurrence_id,
+                edition_id=form.edition_id,
                 department_id=form.department_id,
                 expense_type_id=form.type_id,
                 amount=form.amount,
@@ -88,7 +88,7 @@ class SubmitIncomeProofCommand:
         self, user_id: uuid.UUID, form: ProofSubmission, filename: str, content: bytes
     ) -> IncomeProofResponse:
         check_upload(filename, content, self._max_upload_size)
-        await check_allocation(self._directory, form.event_id, form.occurrence_id, form.department_id)
+        await check_allocation(self._directory, form.event_id, form.edition_id, form.department_id)
         if await self._type_repo.find_income_type_by_id(form.type_id) is None:
             raise BusinessRuleViolation("Type de recette inconnu")
 
@@ -97,7 +97,7 @@ class SubmitIncomeProofCommand:
             IncomeProof(
                 user_id=user_id,
                 event_id=form.event_id,
-                occurrence_id=form.occurrence_id,
+                edition_id=form.edition_id,
                 department_id=form.department_id,
                 income_type_id=form.type_id,
                 amount=form.amount,

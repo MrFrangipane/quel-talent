@@ -1,35 +1,35 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 
-import { EventResponse, OccurrenceResponse } from './api/api-client';
+import { EventResponse, EditionResponse } from './api/api-client';
 import { ReferenceDataStore } from './reference-data.store';
 
-const STORAGE_KEY = 'current_occurrence';
+const STORAGE_KEY = 'current_edition';
 
 interface StoredSelection {
   eventId: number | null;
-  occurrenceId: number | null;
+  editionId: number | null;
 }
 
 /**
- * The event occurrence the user is working on, shared by every page that needs one (event
+ * The event edition the user is working on, shared by every page that needs one (event
  * dashboard, expense review, proof submission) and shown in the shell's context bar.
- * Kept in localStorage; a link carrying `occurrence_id` replaces it (`selectOccurrenceById`).
+ * Kept in localStorage; a link carrying `edition_id` replaces it (`selectEditionById`).
  */
 @Injectable({ providedIn: 'root' })
-export class CurrentOccurrenceStore {
+export class CurrentEditionStore {
   private readonly referenceData = inject(ReferenceDataStore);
 
   private readonly eventId = signal<number | null>(null);
   /** Raw id: may be set (from storage or a link) before the reference data is loaded. */
-  readonly occurrenceId = signal<number | null>(null);
+  readonly editionId = signal<number | null>(null);
 
-  readonly occurrence = computed<OccurrenceResponse | null>(() => {
-    const id = this.occurrenceId();
-    return id === null ? null : (this.referenceData.occurrencesById().get(id) ?? null);
+  readonly edition = computed<EditionResponse | null>(() => {
+    const id = this.editionId();
+    return id === null ? null : (this.referenceData.editionsById().get(id) ?? null);
   });
-  /** The occurrence's event, or the event picked on its own (no occurrence yet). */
+  /** The edition's event, or the event picked on its own (no edition yet). */
   readonly event = computed<EventResponse | null>(() => {
-    const eventId = this.occurrence()?.event_id ?? this.eventId();
+    const eventId = this.edition()?.event_id ?? this.eventId();
     return eventId === null ? null : (this.referenceData.eventsById().get(eventId) ?? null);
   });
 
@@ -39,38 +39,38 @@ export class CurrentOccurrenceStore {
   constructor() {
     const stored = this.read();
     this.eventId.set(stored.eventId);
-    this.occurrenceId.set(stored.occurrenceId);
+    this.editionId.set(stored.editionId);
     effect(() => {
       const selection: StoredSelection = {
         eventId: this.eventId(),
-        occurrenceId: this.occurrenceId(),
+        editionId: this.editionId(),
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
     });
   }
 
-  /** Picks an event; its occurrence is preselected when it has only one. */
+  /** Picks an event; its edition is preselected when it has only one. */
   selectEvent(event: EventResponse | null): void {
     this.eventId.set(event?.id ?? null);
-    const occurrences = this.referenceData.occurrencesOf(event?.id);
-    this.occurrenceId.set(occurrences.length === 1 ? occurrences[0].id : null);
+    const editions = this.referenceData.editionsOf(event?.id);
+    this.editionId.set(editions.length === 1 ? editions[0].id : null);
   }
 
-  selectOccurrence(occurrence: OccurrenceResponse | null): void {
-    if (occurrence) this.eventId.set(occurrence.event_id);
-    this.occurrenceId.set(occurrence?.id ?? null);
+  selectEdition(edition: EditionResponse | null): void {
+    if (edition) this.eventId.set(edition.event_id);
+    this.editionId.set(edition?.id ?? null);
   }
 
-  /** From a link (`?occurrence_id=`): the event follows once the reference data is loaded. */
-  selectOccurrenceById(occurrenceId: number): void {
+  /** From a link (`?edition_id=`): the event follows once the reference data is loaded. */
+  selectEditionById(editionId: number): void {
     this.eventId.set(null);
-    this.occurrenceId.set(occurrenceId);
+    this.editionId.set(editionId);
   }
 
   /** Forgets the selection, e.g. once a legacy import replaced the events it pointed to. */
   clear(): void {
     this.eventId.set(null);
-    this.occurrenceId.set(null);
+    this.editionId.set(null);
   }
 
   openPicker(): void {
@@ -82,10 +82,10 @@ export class CurrentOccurrenceStore {
       const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
       return {
         eventId: typeof value?.eventId === 'number' ? value.eventId : null,
-        occurrenceId: typeof value?.occurrenceId === 'number' ? value.occurrenceId : null,
+        editionId: typeof value?.editionId === 'number' ? value.editionId : null,
       };
     } catch {
-      return { eventId: null, occurrenceId: null };
+      return { eventId: null, editionId: null };
     }
   }
 }

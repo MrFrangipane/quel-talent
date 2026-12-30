@@ -29,7 +29,7 @@ class SendTestMailCommand:
 
     async def execute(self, body: SendTestMailRequest, admin_email: str) -> SendTestMailResponse | None:
         template = await self._templates.find_template_by_id(body.template_id)
-        loaded = await self._audience.load(body.occurrence_id)
+        loaded = await self._audience.load(body.edition_id)
         if template is None or loaded is None:
             return None
         if body.contact_key is not None:
@@ -37,14 +37,14 @@ class SendTestMailCommand:
             if recipient is None:
                 raise BusinessRuleViolation("Cette personne n'est ni invitée ni inscrite à cette édition")
         else:
-            recipient = loaded.recipients[0] if loaded.recipients else example_recipient(loaded.occurrence)
+            recipient = loaded.recipients[0] if loaded.recipients else example_recipient(loaded.edition)
 
         mail = self._renderer.render(
             template.subject,
             template.body_mjml,
             recipient.variables(),
             self._links.page_url(EXAMPLE_TOKEN),
-            recipient.occurrence.style,
+            recipient.edition.style,
         )
         subject = f"[TEST] {mail.subject}"
         try:

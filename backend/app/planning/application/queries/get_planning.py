@@ -20,12 +20,12 @@ class GetPlanningQuery:
         self._directory = directory
 
     async def execute(
-        self, occurrence_id: int, user_id: uuid.UUID, manages_planning: bool
+        self, edition_id: int, user_id: uuid.UUID, manages_planning: bool
     ) -> PlanningResponse | None:
-        if not await self._directory.occurrence_exists(occurrence_id):
+        if not await self._directory.edition_exists(edition_id):
             return None
-        editor = await planning_editor(self._directory, user_id, manages_planning, occurrence_id)
-        missions = await self._missions.get_all_missions(occurrence_id)
+        editor = await planning_editor(self._directory, user_id, manages_planning, edition_id)
+        missions = await self._missions.get_all_missions(edition_id)
         return PlanningResponse(
             missions=[to_mission_response(m) for m in sorted(missions, key=lambda m: m.order)],
             can_edit_all=editor.edits_all,
@@ -45,16 +45,14 @@ class GetMyMissionsQuery:
         volunteer = await self._volunteers.find_volunteer_by_user(user_id)
         if volunteer is None:
             return MyMissionsResponse(volunteer_id=None, missions=[])
-        occurrence_ids = await self._directory.get_occurrence_ids()
+        edition_ids = await self._directory.get_edition_ids()
         missions = await self._missions.get_missions_of(volunteer.id)
         return MyMissionsResponse(
             volunteer_id=volunteer.id,
             missions=[
-                MyMissionResponse(
-                    **to_mission_response(mission).model_dump(), occurrence_id=mission.occurrence_id
-                )
+                MyMissionResponse(**to_mission_response(mission).model_dump(), edition_id=mission.edition_id)
                 for mission in sorted(missions, key=lambda m: m.order)
-                if mission.occurrence_id in occurrence_ids
+                if mission.edition_id in edition_ids
             ],
         )
 

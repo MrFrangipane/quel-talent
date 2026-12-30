@@ -9,7 +9,7 @@ import { TextareaModule } from 'primeng/textarea';
 
 import {
   DepartmentResponse,
-  OccurrenceResponse,
+  EditionResponse,
   TaskRequest,
   TaskResponse,
   TasksClient,
@@ -52,7 +52,7 @@ export class TaskDialogComponent {
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly task = model.required<TaskResponse | null>();
-  readonly occurrence = input.required<OccurrenceResponse>();
+  readonly edition = input.required<EditionResponse>();
   /** Those the user may put the task in. */
   readonly departments = input.required<DepartmentResponse[]>();
   /** Chiefs always choose one of their departments. */
@@ -65,9 +65,9 @@ export class TaskDialogComponent {
   readonly saving = signal(false);
 
   readonly changed = computed(() => JSON.stringify(this.form()) !== this.initial());
-  readonly occurrenceDate = computed(() => fromApiDate(this.occurrence().date));
+  readonly editionDate = computed(() => fromApiDate(this.edition().date));
   readonly shortcuts = computed(() =>
-    dueShortcuts(this.occurrence().date).map((item) => ({
+    dueShortcuts(this.edition().date).map((item) => ({
       ...item,
       chosen: this.form().due?.getTime() === item.date.getTime(),
     })),

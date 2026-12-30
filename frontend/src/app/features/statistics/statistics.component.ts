@@ -9,11 +9,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
 import { forkJoin, map, Observable, of, Subscription } from 'rxjs';
 
-import {
-  OccurrenceBalanceResponse,
-  ReportingClient,
-  SeasonResponse,
-} from '../../core/api/api-client';
+import { EditionBalanceResponse, ReportingClient, SeasonResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { PageFrameComponent } from '../../shared/components/page-frame.component';
@@ -24,7 +20,7 @@ import { KpiTilesComponent } from './kpi-tiles.component';
 import {
   isInProgress,
   Mode,
-  occurrenceItems,
+  editionItems,
   projectItems,
   seasonItem,
   seasonLabel,
@@ -64,7 +60,7 @@ export class StatisticsComponent implements OnInit {
   protected readonly barValueLabels = [barValueLabels];
 
   readonly modes: { label: string; value: Mode }[] = [
-    { label: 'Occurrences', value: 'Par occurrence' },
+    { label: 'Éditions', value: 'Par édition' },
     { label: 'Projets', value: 'Par projet' },
     { label: 'Saisons', value: 'Par saison' },
   ];
@@ -73,16 +69,16 @@ export class StatisticsComponent implements OnInit {
     { label: 'Chronologique', value: 'date' },
   ];
 
-  readonly mode = signal<Mode>('Par occurrence');
+  readonly mode = signal<Mode>('Par édition');
   readonly sort = signal<Sort>('balance');
   readonly seasons = signal<SeasonResponse[]>([]);
   readonly season = signal<SeasonResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
-  /** Occurrences of the selected season, and of the season before it (for the comparisons). */
-  private readonly rows = signal<OccurrenceBalanceResponse[]>([]);
-  private readonly previousRows = signal<OccurrenceBalanceResponse[] | null>(null);
+  /** Editions of the selected season, and of the season before it (for the comparisons). */
+  private readonly rows = signal<EditionBalanceResponse[]>([]);
+  private readonly previousRows = signal<EditionBalanceResponse[] | null>(null);
   /** One item per season, in the "Saisons" mode. */
   private readonly seasonItems = signal<StatItem[]>([]);
 
@@ -100,8 +96,8 @@ export class StatisticsComponent implements OnInit {
 
   readonly items = computed<StatItem[]>(() => {
     switch (this.mode()) {
-      case 'Par occurrence':
-        return occurrenceItems(this.rows());
+      case 'Par édition':
+        return editionItems(this.rows());
       case 'Par projet':
         return projectItems(this.rows(), this.store.eventsById());
       default:
@@ -127,8 +123,8 @@ export class StatisticsComponent implements OnInit {
   readonly barChart = computed(() => {
     const items = this.sortedItems();
     return balanceBarChart(
-      items.map((item) => ({ ...item, openable: item.occurrenceId !== null })),
-      (index, newTab) => this.openOccurrence(items[index].occurrenceId!, newTab),
+      items.map((item) => ({ ...item, openable: item.editionId !== null })),
+      (index, newTab) => this.openEdition(items[index].editionId!, newTab),
     );
   });
 
@@ -149,7 +145,7 @@ export class StatisticsComponent implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
-    // Back from an occurrence: the charts and the table arrive after the page opens.
+    // Back from an edition: the charts and the table arrive after the page opens.
     restoreScrollWhenReady(computed(() => !this.loading()));
   }
 
@@ -235,9 +231,9 @@ export class StatisticsComponent implements OnInit {
   }
 
   /** A bar of the chart: in place like a link, in a new tab on Ctrl/Cmd-click. */
-  openOccurrence(occurrenceId: number, newTab: boolean): void {
+  openEdition(editionId: number, newTab: boolean): void {
     const tree = this.router.createUrlTree(['/event-dashboard'], {
-      queryParams: { occurrence_id: occurrenceId },
+      queryParams: { edition_id: editionId },
     });
     if (newTab) window.open(this.router.serializeUrl(tree), '_blank');
     else this.router.navigateByUrl(tree);
@@ -254,7 +250,7 @@ export class StatisticsComponent implements OnInit {
     });
   }
 
-  private balances(season: SeasonResponse): Observable<OccurrenceBalanceResponse[]> {
-    return this.client.get_occurrence_balances(season.start_date, season.end_date);
+  private balances(season: SeasonResponse): Observable<EditionBalanceResponse[]> {
+    return this.client.get_edition_balances(season.start_date, season.end_date);
   }
 }

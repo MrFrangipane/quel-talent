@@ -49,29 +49,29 @@ class SqlAlchemyDepartmentBudgetRepository(DepartmentBudgetRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_all_budgets(self, occurrence_id: int) -> list[DepartmentBudget]:
+    async def get_all_budgets(self, edition_id: int) -> list[DepartmentBudget]:
         result = await self._session.execute(
-            select(DepartmentBudgetORM).where(DepartmentBudgetORM.occurrence_id == occurrence_id)
+            select(DepartmentBudgetORM).where(DepartmentBudgetORM.edition_id == edition_id)
         )
         return [self._to_domain(row) for row in result.scalars()]
 
-    async def _find_orm(self, occurrence_id: int, department_id: int) -> DepartmentBudgetORM | None:
+    async def _find_orm(self, edition_id: int, department_id: int) -> DepartmentBudgetORM | None:
         result = await self._session.execute(
             select(DepartmentBudgetORM).where(
-                DepartmentBudgetORM.occurrence_id == occurrence_id,
+                DepartmentBudgetORM.edition_id == edition_id,
                 DepartmentBudgetORM.department_id == department_id,
             )
         )
         return result.scalar_one_or_none()
 
-    async def find_budget(self, occurrence_id: int, department_id: int) -> DepartmentBudget | None:
-        row = await self._find_orm(occurrence_id, department_id)
+    async def find_budget(self, edition_id: int, department_id: int) -> DepartmentBudget | None:
+        row = await self._find_orm(edition_id, department_id)
         return self._to_domain(row) if row else None
 
     async def save_budget(self, budget: DepartmentBudget) -> DepartmentBudget:
-        orm = await self._find_orm(budget.occurrence_id, budget.department_id)
+        orm = await self._find_orm(budget.edition_id, budget.department_id)
         if orm is None:
-            orm = DepartmentBudgetORM(occurrence_id=budget.occurrence_id, department_id=budget.department_id)
+            orm = DepartmentBudgetORM(edition_id=budget.edition_id, department_id=budget.department_id)
             self._session.add(orm)
         orm.allocated_budget = budget.allocated_budget
         orm.chief_user_id = budget.chief_user_id
@@ -86,7 +86,7 @@ class SqlAlchemyDepartmentBudgetRepository(DepartmentBudgetRepository):
         return DepartmentBudget(
             id=orm.id,
             department_id=orm.department_id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             allocated_budget=orm.allocated_budget,
             chief_user_id=orm.chief_user_id,
             deputy_chief_user_id=orm.deputy_chief_user_id,

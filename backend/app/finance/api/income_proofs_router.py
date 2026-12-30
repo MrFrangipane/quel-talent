@@ -56,7 +56,7 @@ ProofRepo = Annotated[IncomeProofRepository, Depends(get_income_proof_repo)]
 )
 async def submit_income_proof(
     event_id: Annotated[int, Form()],
-    occurrence_id: Annotated[int, Form()],
+    edition_id: Annotated[int, Form()],
     income_type_id: Annotated[int, Form()],
     amount: Annotated[PositiveMoney, Form()],
     date: Annotated[datetime.date, Form()],
@@ -72,7 +72,7 @@ async def submit_income_proof(
 ):
     form = ProofSubmission(
         event_id=event_id,
-        occurrence_id=occurrence_id,
+        edition_id=edition_id,
         department_id=department_id,
         type_id=income_type_id,
         amount=amount,
@@ -89,9 +89,9 @@ async def submit_income_proof(
 async def get_income_proofs(
     _: Annotated[User, Depends(require_permission(Permission.MANAGE_INCOMES))],
     repo: ProofRepo,
-    occurrence_id: Annotated[int | None, Query()] = None,
+    edition_id: Annotated[int | None, Query()] = None,
 ):
-    return await GetIncomeProofsQuery(repo).execute(occurrence_id)
+    return await GetIncomeProofsQuery(repo).execute(edition_id)
 
 
 @router.put(

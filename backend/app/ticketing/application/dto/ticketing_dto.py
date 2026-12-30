@@ -167,7 +167,7 @@ class InviteeNotHoldersRequest(BaseModel):
 
 
 class InviteeIdsRequest(BaseModel):
-    """Invitees of the occurrence in the URL, to change together."""
+    """Invitees of the edition in the URL, to change together."""
 
     invitee_ids: list[int] = Field(min_length=1, max_length=5000)
 

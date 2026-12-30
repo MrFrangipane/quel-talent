@@ -20,19 +20,19 @@
     </p-accordion-content>
   </p-accordion-panel>
 
-  <p-accordion-panel value="occurrence">
+  <p-accordion-panel value="edition">
     <p-accordion-header>
       <div class="flex justify-content-between align-items-center gap-3 w-full mr-2">
-        <span>Occurrence</span>
-        <span class="text-color-secondary text-right">{{ occurrence()?.name }}</span>
+        <span>Édition</span>
+        <span class="text-color-secondary text-right">{{ edition()?.name }}</span>
       </div>
     </p-accordion-header>
     <p-accordion-content>
       <p-listbox
-        [options]="occurrences()"
+        [options]="editions()"
         optionLabel="name"
-        [ngModel]="occurrence()"
-        (ngModelChange)="onOccurrenceChange($event)"
+        [ngModel]="edition()"
+        (ngModelChange)="onEditionChange($event)"
         emptyMessage="Choisissez d'abord un évènement"
         styleClass="w-full"
       />

@@ -104,12 +104,12 @@ class _Mapper:
             ],
             "expense_types": self._types("expense_types"),
             "income_types": self._types("income_types"),
-            "event_occurrences": [self._occurrence(row) for row in self._rows("event_occurrences")],
+            "event_editions": [self._edition(row) for row in self._rows("event_occurrences")],
             "department_budgets": [self._budget(row) for row in self._rows("departments_occurrences")],
             "attendee_teams": [
                 {
                     "id": row["id"],
-                    "occurrence_id": row["occurrence_id"],
+                    "edition_id": row["occurrence_id"],
                     "name": row["name"] or f"Équipe {row['id']}",
                     "color": row["color"] or "#3b82f6",
                 }
@@ -119,7 +119,7 @@ class _Mapper:
                 {
                     "id": row["prim"],
                     "attendee_id": row["id"],
-                    "occurrence_id": row["occurrence_id"],
+                    "edition_id": row["occurrence_id"],
                     "is_staff": bool(row["is_staff"]),
                     "team_id": row["team_id"] if row["team_id"] in team_ids else None,
                 }
@@ -171,8 +171,8 @@ class _Mapper:
         return state_ids
 
     # ── Events and departments ────────────────────────────
-    def _occurrence(self, row: dict[str, Any]) -> dict[str, Any]:
-        label = f"occurrence {row['id']}"
+    def _edition(self, row: dict[str, Any]) -> dict[str, Any]:
+        label = f"édition {row['id']}"
         slugs = _json(row.get("helloasso_slug")) if row.get("helloasso_slug") else []
         return {
             "id": row["id"],
@@ -191,7 +191,7 @@ class _Mapper:
         return {
             "id": row["id"],
             "department_id": self._required(row, "department_id", label),
-            "occurrence_id": self._required(row, "occurrence_id", label),
+            "edition_id": self._required(row, "occurrence_id", label),
             "allocated_budget": to_cents(row.get("allocated_budget") or 0),
             "chief_user_id": self._optional_user(row.get("chief_user_id")),
             "deputy_chief_user_id": self._optional_user(row.get("deputy_chief_user_id")),
@@ -212,7 +212,7 @@ class _Mapper:
                 {
                     "id": row["id"],
                     "user_id": self._user(row.get("user_id"), f"note de frais {row['id']}"),
-                    "occurrence_id": row["occurrence_id"],
+                    "edition_id": row["occurrence_id"],
                     "created_at": _timestamp(row["date"]),
                     "total_amount": total or ZERO,
                     "pdf_filename": file.filename if file else "",
@@ -225,7 +225,7 @@ class _Mapper:
             "id": row["id"],
             "user_id": self._user(row.get("user_id"), label),
             "event_id": self._required(row, "event_id", label),
-            "occurrence_id": self._required(row, "occurrence_id", label),
+            "edition_id": self._required(row, "occurrence_id", label),
             "department_id": self._required(row, "department_id", label),
             "amount": to_cents(self._required(row, "amount", label) or 0),
             "date": _date(self._required(row, "date", label)),
@@ -262,7 +262,7 @@ class _Mapper:
             "slug": row["slug"],
             "title": row["title"],
             "definition": _json(row["definition"]),
-            "occurrence_id": row["occurrence_id"],
+            "edition_id": row["occurrence_id"],
             "answers_locked": bool(row.get("answers_locked")),
             "is_deleted": bool(row.get("marked_as_deleted")),
             "created_at": _timestamp(row.get("created_at")),

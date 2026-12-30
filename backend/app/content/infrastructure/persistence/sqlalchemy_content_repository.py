@@ -15,21 +15,21 @@ class SqlAlchemyContentRepository(ContentRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def find_edition(self, occurrence_id: int) -> EditionContent | None:
-        row = await self._session.get(EditionContentORM, occurrence_id)
+    async def find_edition_content(self, edition_id: int) -> EditionContent | None:
+        row = await self._session.get(EditionContentORM, edition_id)
         return self._to_domain(row) if row else None
 
-    async def save_edition(self, content: EditionContent) -> None:
-        orm = await self._session.get(EditionContentORM, content.occurrence_id)
+    async def save_edition_content(self, content: EditionContent) -> None:
+        orm = await self._session.get(EditionContentORM, content.edition_id)
         if orm is None:
-            orm = EditionContentORM(occurrence_id=content.occurrence_id)
+            orm = EditionContentORM(edition_id=content.edition_id)
             self._session.add(orm)
         for column in _COLUMNS:
             setattr(orm, column, getattr(content, column))
         orm.field_values = dict(content.field_values)
         await self._session.flush()
 
-    async def find_editions_by_image(self, url_part: str) -> list[EditionContent]:
+    async def find_edition_contents_by_image(self, url_part: str) -> list[EditionContent]:
         columns = (
             EditionContentORM.banner_url,
             EditionContentORM.logo_url,
@@ -39,27 +39,25 @@ class SqlAlchemyContentRepository(ContentRepository):
         for column in columns[1:]:
             found = found | column.contains(url_part, autoescape=True)
         result = await self._session.execute(
-            select(EditionContentORM).where(found).order_by(EditionContentORM.name)
+            select(EditionContentORM).where(found).order_by(EditionContentORM.edition_id)
         )
         return [self._to_domain(row) for row in result.scalars()]
 
-    async def get_fields(self, occurrence_id: int) -> list[ContentField]:
+    async def get_fields(self, edition_id: int) -> list[ContentField]:
         return await self._fields(
             select(ContentFieldORM)
-            .where(ContentFieldORM.occurrence_id == occurrence_id)
+            .where(ContentFieldORM.edition_id == edition_id)
             .order_by(ContentFieldORM.position, ContentFieldORM.id)
         )
 
     async def get_all_fields(self) -> list[ContentField]:
         return await self._fields(select(ContentFieldORM).order_by(ContentFieldORM.id))
 
-    async def replace_fields(self, occurrence_id: int, fields: list[ContentField]) -> None:
-        await self._session.execute(
-            delete(ContentFieldORM).where(ContentFieldORM.occurrence_id == occurrence_id)
-        )
+    async def replace_fields(self, edition_id: int, fields: list[ContentField]) -> None:
+        await self._session.execute(delete(ContentFieldORM).where(ContentFieldORM.edition_id == edition_id))
         self._session.add_all(
             ContentFieldORM(
-                occurrence_id=occurrence_id,
+                edition_id=edition_id,
                 scope=f.scope.value,
                 key=f.key,
                 label=f.label,
@@ -77,7 +75,7 @@ class SqlAlchemyContentRepository(ContentRepository):
     @staticmethod
     def _to_domain(orm: EditionContentORM) -> EditionContent:
         return EditionContent(
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             field_values=dict(orm.field_values),
             **{column: getattr(orm, column) for column in _COLUMNS},
         )

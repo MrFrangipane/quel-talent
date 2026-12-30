@@ -61,7 +61,7 @@ StateRepo = Annotated[ProofStateRepository, Depends(get_proof_state_repo)]
 )
 async def submit_expense_proof(
     event_id: Annotated[int, Form()],
-    occurrence_id: Annotated[int, Form()],
+    edition_id: Annotated[int, Form()],
     department_id: Annotated[int, Form()],
     expense_type_id: Annotated[int, Form()],
     amount: Annotated[PositiveMoney, Form()],
@@ -78,7 +78,7 @@ async def submit_expense_proof(
 ):
     form = ProofSubmission(
         event_id=event_id,
-        occurrence_id=occurrence_id,
+        edition_id=edition_id,
         department_id=department_id,
         type_id=expense_type_id,
         amount=amount,
@@ -110,10 +110,10 @@ async def get_expense_proofs(
     _: Annotated[User, Depends(require_permission(Permission.REVIEW_EXPENSES))],
     repo: ProofRepo,
     state_repo: StateRepo,
-    occurrence_id: Annotated[int | None, Query()] = None,
+    edition_id: Annotated[int | None, Query()] = None,
     user_id: Annotated[uuid.UUID | None, Query()] = None,
 ):
-    return await GetExpenseProofsQuery(repo, state_repo).execute(occurrence_id, user_id)
+    return await GetExpenseProofsQuery(repo, state_repo).execute(edition_id, user_id)
 
 
 @router.put(

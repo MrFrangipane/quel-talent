@@ -47,7 +47,7 @@ class MailCampaignORM(Base):
     __tablename__ = "mail_campaigns"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    occurrence_id: Mapped[int] = mapped_column(ForeignKey("event_occurrences.id"), nullable=False, index=True)
+    edition_id: Mapped[int] = mapped_column(ForeignKey("event_editions.id"), nullable=False, index=True)
     template_id: Mapped[int | None] = mapped_column(
         ForeignKey("mail_templates.id", ondelete="SET NULL"), nullable=True
     )

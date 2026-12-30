@@ -12,7 +12,7 @@ class Task:
 
     One person is in charge, not several: otherwise each thinks the other is on it."""
 
-    occurrence_id: int
+    edition_id: int
     title: str
     department_id: int | None = None
     assignee: Volunteer | None = None

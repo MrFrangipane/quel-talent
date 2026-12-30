@@ -179,12 +179,12 @@ async def test_import_replaces_data_with_the_legacy_backup(
     assert pdf.status_code == 200
     assert pdf.content.startswith(b"%PDF")
 
-    budgets = (await client.get("/api/v1/occurrences/20/department-budgets", headers=admin)).json()
+    budgets = (await client.get("/api/v1/editions/20/department-budgets", headers=admin)).json()
     catering = next(b for b in budgets if b["department_id"] == 3)
     assert catering["allocated_budget"] == 500
     assert catering["chief_user_id"] == legacy_user["id"]
 
-    teams = (await client.get("/api/v1/occurrences/20/teams", headers=admin)).json()
+    teams = (await client.get("/api/v1/editions/20/teams", headers=admin)).json()
     assert [(t["id"], t["name"]) for t in teams] == [(5, "Amperion")]
     async with session_factory() as session:
         assignments = await SqlAlchemyAttendeeAssignmentRepository(session).get_all_assignments(20)
@@ -202,9 +202,9 @@ async def test_import_replaces_data_with_the_legacy_backup(
 async def test_import_deletes_campaigns_and_invitees_and_keeps_templates(
     client, admin, setup_data, upload_root, session_factory
 ):
-    """Campaigns and invite lists belong to occurrences the import replaces; templates do not depend on one."""
+    """Campaigns and invite lists belong to editions the import replaces; templates do not depend on one."""
     invited = await client.post(
-        f"/api/v1/occurrences/{setup_data['occurrence_id']}/invitees/import",
+        f"/api/v1/editions/{setup_data['edition_id']}/invitees/import",
         headers=admin,
         json={"text": "zoe@example.org"},
     )
@@ -214,7 +214,7 @@ async def test_import_deletes_campaigns_and_invitees_and_keeps_templates(
         session.add(template)
         await session.flush()
         campaign = MailCampaignORM(
-            occurrence_id=setup_data["occurrence_id"],
+            edition_id=setup_data["edition_id"],
             template_id=template.id,
             template_name="Équipes",
             subject_source="Objet",

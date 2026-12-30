@@ -66,11 +66,11 @@ class CampaignPlanner:
         self._links = links
 
     async def plan(self, template_id: int, recipient_filter: RecipientFilter) -> CampaignPlan | None:
-        """None when the template or the occurrence does not exist."""
+        """None when the template or the edition does not exist."""
         template = await self._templates.find_template_by_id(template_id)
         if template is None:
             return None
-        loaded = await self._audience.load(recipient_filter.occurrence_id)
+        loaded = await self._audience.load(recipient_filter.edition_id)
         if loaded is None:
             return None
         plan = CampaignPlan(template=template)
@@ -89,7 +89,7 @@ class CampaignPlanner:
         problems = self._renderer.check(
             template.subject,
             template.body_mjml,
-            allowed_variable_names(loaded.occurrence.fields, loaded.occurrence.media),
+            allowed_variable_names(loaded.edition.fields, loaded.edition.media),
         )
         if problems:
             plan.failures = [RenderingFailure(recipient, "\n".join(problems)) for recipient in recipients]
@@ -102,7 +102,7 @@ class CampaignPlanner:
                     template.body_mjml,
                     recipient.variables(),
                     self._links.page_url(token),
-                    loaded.occurrence.style,
+                    loaded.edition.style,
                 )
                 plan.rendered.append(PlannedMail(recipient, mail, token))
             except MailRenderingError as error:

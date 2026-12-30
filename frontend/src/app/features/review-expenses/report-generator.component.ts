@@ -18,7 +18,7 @@ import { ReportEmailButtonComponent } from '../../shared/components/report-email
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { ReviewQueue } from './review-queue';
 
-/** « Générer la note de frais » for the filtered member and occurrence, and its result. */
+/** « Générer la note de frais » for the filtered member and edition, and its result. */
 @Component({
   selector: 'app-report-generator',
   imports: [
@@ -45,8 +45,8 @@ export class ReportGeneratorComponent {
   readonly ownReport = computed(() => this.queue.isMe(this.queue.member()?.id));
 
   readonly reportLabel = computed(() => {
-    if (!this.queue.member() || !this.queue.occurrence()) {
-      return 'Veuillez sélectionner une occurrence et un membre';
+    if (!this.queue.member() || !this.queue.edition()) {
+      return 'Veuillez sélectionner une édition et un membre';
     }
     if (this.ownReport()) return 'Un autre trésorier doit générer votre note de frais';
     const count = this.queue.reportableCount();
@@ -57,14 +57,14 @@ export class ReportGeneratorComponent {
 
   generate(): void {
     const member = this.queue.member();
-    const occurrence = this.queue.occurrence();
-    if (!member || !occurrence) return;
+    const edition = this.queue.edition();
+    if (!member || !edition) return;
     this.generating.set(true);
     this.report.set(null);
     this.dialogVisible.set(true);
     this.reportsClient
       .generate_expense_report(
-        new GenerateExpenseReportRequest({ user_id: member.id, occurrence_id: occurrence.id }),
+        new GenerateExpenseReportRequest({ user_id: member.id, edition_id: edition.id }),
       )
       .subscribe({
         next: (response) => {

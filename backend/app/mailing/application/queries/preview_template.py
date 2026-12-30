@@ -23,7 +23,7 @@ from app.shared.domain.errors import BusinessRuleViolation
 
 
 class PreviewMailTemplateQuery:
-    """Renders a template being edited (saved or not) for one contact of an occurrence. Template problems are
+    """Renders a template being edited (saved or not) for one contact of an edition. Template problems are
     returned, not raised, so the editor can show them while the user types."""
 
     def __init__(self, audience: MailAudience, renderer: MailRenderer, links: UnsubscribeLinks):
@@ -32,7 +32,7 @@ class PreviewMailTemplateQuery:
         self._links = links
 
     async def execute(self, body: MailPreviewRequest) -> MailPreviewResponse | None:
-        audience = await self._audience.load(body.occurrence_id)
+        audience = await self._audience.load(body.edition_id)
         if audience is None:
             return None
         if body.contact_key is not None:
@@ -54,7 +54,7 @@ class PreviewMailTemplateQuery:
             self._links,
             body.subject,
             body.body_mjml,
-            recipient or example_recipient(audience.occurrence),
+            recipient or example_recipient(audience.edition),
             shown,
         )
 
@@ -78,8 +78,8 @@ class PreviewContentQuery:
         self._default_template = default_template
 
     async def execute(self, body: MailContentPreviewRequest) -> MailPreviewResponse | None:
-        occurrence = await self._audience.load_occurrence(body.occurrence_id)
-        if occurrence is None:
+        edition = await self._audience.load_edition(body.edition_id)
+        if edition is None:
             return None
         draft = body.content
         sheet = {
@@ -94,18 +94,20 @@ class PreviewContentQuery:
             "field_values": {key: value.strip() for key, value in draft.field_values.items()},
         }
         if body.scope is ContentScope.EDITION:
-            occurrence = replace(occurrence, edition=ContentSheet(**sheet))
-            recipient = replace(example_recipient(occurrence), team=None)
+            edition = replace(edition, content=ContentSheet(**sheet))
+            recipient = replace(example_recipient(edition), team=None)
+            name = edition.edition_sheet.name
         else:
-            team = RecipientTeam(**sheet, fields=occurrence.team_fields, id=body.team_id or 0)
-            others = tuple(team if t.id == body.team_id else t for t in occurrence.teams)
-            occurrence = replace(occurrence, teams=others)
-            recipient = replace(example_recipient(occurrence), team=team)
+            team = RecipientTeam(**sheet, fields=edition.team_fields, id=body.team_id or 0)
+            others = tuple(team if t.id == body.team_id else t for t in edition.teams)
+            edition = replace(edition, teams=others)
+            recipient = replace(example_recipient(edition), team=team)
+            name = team.name
         template = await self._templates.find_template_by_preview_scope(body.scope)
         return _render(
             self._renderer,
             self._links,
-            template.subject if template else draft.name,
+            template.subject if template else name,
             template.body_mjml if template else self._default_template,
             recipient,
             None,
@@ -120,8 +122,8 @@ def _render(
     recipient: RecipientContext,
     shown: MailPreviewRecipientResponse | None,
 ) -> MailPreviewResponse:
-    occurrence = recipient.occurrence
-    errors = renderer.check(subject, body_mjml, allowed_variable_names(occurrence.fields, occurrence.media))
+    edition = recipient.edition
+    errors = renderer.check(subject, body_mjml, allowed_variable_names(edition.fields, edition.media))
     if not errors:
         try:
             mail = renderer.render(
@@ -129,7 +131,7 @@ def _render(
                 body_mjml,
                 recipient.variables(),
                 links.page_url(EXAMPLE_TOKEN),
-                occurrence.style,
+                edition.style,
             )
             return MailPreviewResponse(
                 subject=mail.subject,

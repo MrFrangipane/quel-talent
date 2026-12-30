@@ -33,13 +33,13 @@ class _MissionCommand:
         self._user_id = user_id
         self._manages_planning = manages_planning
 
-    async def _editor(self, occurrence_id: int) -> PlanningEditor:
-        return await planning_editor(self._directory, self._user_id, self._manages_planning, occurrence_id)
+    async def _editor(self, edition_id: int) -> PlanningEditor:
+        return await planning_editor(self._directory, self._user_id, self._manages_planning, edition_id)
 
     async def _find_editable(self, mission_id: int) -> Mission | None:
         mission = await self._missions.find_mission_by_id(mission_id)
         if mission:
-            (await self._editor(mission.occurrence_id)).check_can_edit(mission.department_id)
+            (await self._editor(mission.edition_id)).check_can_edit(mission.department_id)
         return mission
 
     async def _fill(self, mission: Mission, body: MissionRequest) -> None:
@@ -62,17 +62,15 @@ class _MissionCommand:
 class CreateMissionsCommand(_MissionCommand):
     """The missions that are asked for; those with `every_minutes` are cut into shifts."""
 
-    async def execute(
-        self, occurrence_id: int, items: list[MissionPlanRequest]
-    ) -> list[MissionResponse] | None:
-        if not await self._directory.occurrence_exists(occurrence_id):
+    async def execute(self, edition_id: int, items: list[MissionPlanRequest]) -> list[MissionResponse] | None:
+        if not await self._directory.edition_exists(edition_id):
             return None
-        editor = await self._editor(occurrence_id)
+        editor = await self._editor(edition_id)
         for item in items:
             editor.check_can_edit(item.department_id)
         created = []
         for item in items:
-            mission = Mission(occurrence_id=occurrence_id, title=item.title)
+            mission = Mission(edition_id=edition_id, title=item.title)
             await self._fill(mission, item)
             if item.every_minutes is None:
                 shifts = [mission]
@@ -89,7 +87,7 @@ class UpdateMissionCommand(_MissionCommand):
         if mission is None:
             return None
         # A chief cannot give the mission away either: they could not take it back.
-        (await self._editor(mission.occurrence_id)).check_can_edit(body.department_id)
+        (await self._editor(mission.edition_id)).check_can_edit(body.department_id)
         await self._fill(mission, body)
         return to_mission_response(await self._missions.save_mission(mission))
 

@@ -32,11 +32,12 @@ class ContentRequest(BaseModel):
 
 
 class EditionContentRequest(ContentRequest):
+    name: str = Field(default="", max_length=255)  # empty: emails use the edition's own name
     color: OptionalColor = ""
 
 
 class ContentResponse(BaseModel):
-    occurrence_id: int
+    edition_id: int
     name: str
     color: str
     secondary_color: str
@@ -49,7 +50,7 @@ class ContentResponse(BaseModel):
 
 
 class EditionContentResponse(ContentResponse):
-    pass
+    default_name: str  # the edition's own name, for emails when `name` is empty
 
 
 class ContentFieldRequest(BaseModel):
@@ -73,7 +74,7 @@ class ContentFieldResponse(BaseModel):
     variable: str  # what a template writes: `team.biome`
 
 
-def to_edition_response(content: EditionContent) -> EditionContentResponse:
+def to_edition_content_response(content: EditionContent) -> EditionContentResponse:
     return EditionContentResponse(**vars(content))
 
 

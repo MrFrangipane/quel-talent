@@ -9,10 +9,10 @@
 <ng-template #fields>
   @let locked = proof().is_locked || ownerLocked();
   <div class="flex flex-column gap-2 w-full">
-    <app-proof-occurrence-fields
+    <app-proof-edition-fields
       idPrefix="editor"
       [(eventId)]="form.eventId"
-      [(occurrenceId)]="form.occurrenceId"
+      [(editionId)]="form.editionId"
       [disabled]="locked"
     />
     <p-iftalabel>

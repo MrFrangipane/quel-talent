@@ -172,19 +172,19 @@ async def treasurer(client, admin) -> dict[str, str]:
 
 @pytest.fixture
 async def setup_data(client, admin) -> dict[str, int]:
-    """An event with one occurrence linked to the demo HelloAsso event, two departments, one expense type."""
+    """An event with one edition linked to the demo HelloAsso event, two departments, one expense type."""
     event = (
         await client.post("/api/v1/events", headers=admin, json={"name": "Festival", "emoji": "🎪"})
     ).json()
-    occurrence = (
+    edition = (
         await client.post(
-            f"/api/v1/events/{event['id']}/occurrences",
+            f"/api/v1/events/{event['id']}/editions",
             headers=admin,
             json={"name": "2026", "date": "2026-03-14"},
         )
     ).json()
     await client.put(
-        f"/api/v1/occurrences/{occurrence['id']}/helloasso",
+        f"/api/v1/editions/{edition['id']}/helloasso",
         headers=admin,
         json={"helloasso_slugs": ["demo-week-end"]},
     )
@@ -203,7 +203,7 @@ async def setup_data(client, admin) -> dict[str, int]:
     ).json()
     return {
         "event_id": event["id"],
-        "occurrence_id": occurrence["id"],
+        "edition_id": edition["id"],
         "bar_id": bar["id"],
         "tech_id": tech["id"],
         "expense_type_id": food["id"],

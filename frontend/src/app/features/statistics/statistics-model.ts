@@ -1,19 +1,19 @@
-import { OccurrenceBalanceResponse, SeasonResponse } from '../../core/api/api-client';
+import { EditionBalanceResponse, SeasonResponse } from '../../core/api/api-client';
 import { dayMs, todayMs } from './chart-format';
 
 /** Values kept as they were: they live in bookmarked URLs (?aggregate_mode=…). */
-export type Mode = 'Par occurrence' | 'Par projet' | 'Par saison';
+export type Mode = 'Par édition' | 'Par projet' | 'Par saison';
 
-/** One line of the comparison: an occurrence, a project or a season. */
+/** One line of the comparison: an edition, a project or a season. */
 export interface StatItem {
   key: string;
   label: string;
-  /** Occurrence date, first occurrence of a project, or season start: the chronological order. */
+  /** Edition date, first edition of a project, or season start: the chronological order. */
   date: string;
   earned: number;
   spent: number;
   balance: number;
-  occurrenceId: number | null;
+  editionId: number | null;
 }
 
 export interface Totals {
@@ -31,23 +31,23 @@ export function totalsOf(items: { earned: number; spent: number }[]): Totals {
   return { earned, spent, balance, margin: earned > 0 ? balance / earned : null };
 }
 
-export function occurrenceItems(rows: OccurrenceBalanceResponse[]): StatItem[] {
+export function editionItems(rows: EditionBalanceResponse[]): StatItem[] {
   return rows.map((row) => ({
-    key: `o${row.occurrence_id}`,
+    key: `o${row.edition_id}`,
     label: row.label,
     date: row.date,
     earned: row.earned,
     spent: row.spent,
     balance: row.balance,
-    occurrenceId: row.occurrence_id,
+    editionId: row.edition_id,
   }));
 }
 
 export function projectItems(
-  rows: OccurrenceBalanceResponse[],
+  rows: EditionBalanceResponse[],
   events: ReadonlyMap<number, { emoji: string; name: string }>,
 ): StatItem[] {
-  const groups = new Map<number, OccurrenceBalanceResponse[]>();
+  const groups = new Map<number, EditionBalanceResponse[]>();
   for (const row of rows) groups.set(row.event_id, [...(groups.get(row.event_id) ?? []), row]);
   return [...groups.entries()].map(([eventId, items]) => {
     const event = events.get(eventId);
@@ -59,12 +59,12 @@ export function projectItems(
       earned: totals.earned,
       spent: totals.spent,
       balance: totals.balance,
-      occurrenceId: null,
+      editionId: null,
     };
   });
 }
 
-export function seasonItem(season: SeasonResponse, rows: OccurrenceBalanceResponse[]): StatItem {
+export function seasonItem(season: SeasonResponse, rows: EditionBalanceResponse[]): StatItem {
   const { earned, spent, balance } = totalsOf(rows);
   return {
     key: season.start_date,
@@ -73,7 +73,7 @@ export function seasonItem(season: SeasonResponse, rows: OccurrenceBalanceRespon
     earned,
     spent,
     balance,
-    occurrenceId: null,
+    editionId: null,
   };
 }
 

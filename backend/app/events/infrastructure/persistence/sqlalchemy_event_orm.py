@@ -16,9 +16,9 @@ class EventORM(Base):
     emoji: Mapped[str] = mapped_column(String(16), nullable=False)
 
 
-class OccurrenceORM(Base):
-    __tablename__ = "event_occurrences"
-    __table_args__ = (UniqueConstraint("event_id", "name", name="uq_event_occurrences_event_name"),)
+class EditionORM(Base):
+    __tablename__ = "event_editions"
+    __table_args__ = (UniqueConstraint("event_id", "name", name="uq_event_editions_event_name"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), nullable=False, index=True)

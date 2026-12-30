@@ -23,39 +23,39 @@ class Member:
 
 
 @dataclass(frozen=True)
-class OccurrenceLabel:
+class EditionLabel:
     event_id: int
     event_name: str
-    occurrence_name: str
+    edition_name: str
 
 
 @dataclass
 class ExpenseReport:
-    """« Note de frais »: groups a member's validated proofs of one occurrence for reimbursement."""
+    """« Note de frais »: groups a member's validated proofs of one edition for reimbursement."""
 
     user_id: uuid.UUID
-    occurrence_id: int
+    edition_id: int
     created_at: datetime
     total_amount: Decimal = ZERO
     pdf_filename: str = ""
     id: int | None = None
 
-    def pdf_name(self, member: Member, label: OccurrenceLabel) -> str:
+    def pdf_name(self, member: Member, label: EditionLabel) -> str:
         return (
-            f"Note de Frais {self.id:04d}-{label.event_name}-{label.occurrence_name}-"
+            f"Note de Frais {self.id:04d}-{label.event_name}-{label.edition_name}-"
             f"{member.display_name}-{self.created_at.strftime('%Y%m%d%H%M%S')}.pdf"
         )
 
-    def money_transfer_label(self, member: Member, label: OccurrenceLabel) -> str:
+    def money_transfer_label(self, member: Member, label: EditionLabel) -> str:
         """What the treasurer writes on the bank transfer."""
-        return f"NdF {self.id}: {label.event_name} {label.occurrence_name} - {member.name} {member.surname}"
+        return f"NdF {self.id}: {label.event_name} {label.edition_name} - {member.name} {member.surname}"
 
 
 def proofs_to_reimburse(proofs: Iterable[ExpenseProof], states: ProofStates) -> list[ExpenseProof]:
     """The proofs that go into a member's next report, oldest first."""
     selected = [proof for proof in proofs if proof.is_reimbursable(states)]
     if not selected:
-        raise BusinessRuleViolation("Aucune dépense validée à rembourser pour ce membre et cette occurrence")
+        raise BusinessRuleViolation("Aucune dépense validée à rembourser pour ce membre et cette édition")
     return sorted(selected, key=lambda proof: (proof.date, proof.id))
 
 
@@ -82,7 +82,7 @@ class ExpenseReportDocument:
     generated_at: datetime
     member_name: str
     event_name: str
-    occurrence_name: str
+    edition_name: str
     lines: list[ExpenseReportLine]
     logo: bytes | None = None
 

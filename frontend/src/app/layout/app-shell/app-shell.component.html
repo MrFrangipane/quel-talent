@@ -62,7 +62,7 @@
   <p-menu #menu [model]="userMenu()" [popup]="true" appendTo="body" />
 </header>
 
-<!-- Current event (pages working on one occurrence): opens the picker. -->
+<!-- Current event (pages working on one edition): opens the picker. -->
 <ng-template #eventChip>
   <button
     type="button"
@@ -71,17 +71,17 @@
     title="Changer d'évènement"
     (click)="current.openPicker()"
   >
-    @if (current.occurrence(); as occurrence) {
+    @if (current.edition(); as edition) {
       <span class="event-chip__label">
         {{ current.event()?.emoji }} {{ current.event()?.name }}
         <span class="event-chip__separator">·</span>
-        {{ occurrence.name }}
+        {{ edition.name }}
       </span>
     } @else if (current.event(); as event) {
       <span class="event-chip__label">
         {{ event.emoji }} {{ event.name }}
         <span class="event-chip__separator">·</span>
-        <span class="event-chip__placeholder">choisir une occurrence</span>
+        <span class="event-chip__placeholder">choisir une édition</span>
       </span>
     } @else {
       <span class="event-chip__label event-chip__placeholder">
@@ -122,11 +122,11 @@
   (visibleChange)="current.pickerVisible.set($event)"
   [style]="{ width: 'min(24rem, 95vw)' }"
 >
-  <app-occurrence-selector
+  <app-edition-selector
     [event]="current.event()"
     (eventChange)="current.selectEvent($event)"
-    [occurrence]="current.occurrence()"
-    (occurrenceChange)="onPickerOccurrence($event)"
+    [edition]="current.edition()"
+    (editionChange)="onPickerEdition($event)"
   />
 </p-dialog>
 

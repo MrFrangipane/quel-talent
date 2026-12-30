@@ -23,11 +23,11 @@ class UpdateIncomeProofCommand:
         proof = await self._repo.find_income_proof_by_id(proof_id)
         if proof is None:
             return None
-        await check_allocation(self._directory, body.event_id, body.occurrence_id, body.department_id)
+        await check_allocation(self._directory, body.event_id, body.edition_id, body.department_id)
         if await self._type_repo.find_income_type_by_id(body.income_type_id) is None:
             raise BusinessRuleViolation("Type de recette inconnu")
         proof.event_id = body.event_id
-        proof.occurrence_id = body.occurrence_id
+        proof.edition_id = body.edition_id
         proof.department_id = body.department_id
         proof.income_type_id = body.income_type_id
         proof.amount = body.amount

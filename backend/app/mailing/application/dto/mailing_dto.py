@@ -77,14 +77,14 @@ class MailVariableResponse(BaseModel):
 class MailPreviewRequest(BaseModel):
     subject: str = Field(max_length=500)
     body_mjml: str = Field(max_length=MAX_BODY_LENGTH)
-    occurrence_id: int
+    edition_id: int
     contact_key: str | None = Field(default=None, max_length=80)  # default: the first contact
 
 
 class MailContentPreviewRequest(BaseModel):
     """A sheet being filled in, saved or not. `team_id`: the saved team it will replace."""
 
-    occurrence_id: int
+    edition_id: int
     scope: ContentScope
     team_id: int | None = None
     content: EditionContentRequest
@@ -107,7 +107,7 @@ class MailPreviewRecipientResponse(BaseModel):
 
 class MailPreviewResponse(BaseModel):
     """The email as the recipient would get it. When `errors` is not empty the template cannot be rendered
-    and the other fields are empty. `recipient` is None when the occurrence has no contact yet: the preview
+    and the other fields are empty. `recipient` is None when the edition has no contact yet: the preview
     then uses example values."""
 
     subject: str
@@ -140,7 +140,7 @@ class RecipientFilterDto(BaseModel):
     contacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite
     list's status filter), empty keeps everyone."""
 
-    occurrence_id: int
+    edition_id: int
     audience: AudienceKind = AudienceKind.TICKET_HOLDERS
     groups: list[str] = []
     team_ids: list[int] = []
@@ -192,7 +192,7 @@ class MailRecipientsSummaryResponse(BaseModel):
 
 class SendTestMailRequest(BaseModel):
     template_id: int
-    occurrence_id: int
+    edition_id: int
     contact_key: str | None = Field(default=None, max_length=80)  # whose values to use; default: the first
 
 
@@ -233,7 +233,7 @@ class MailDeliveryCountsResponse(BaseModel):
 
 class MailCampaignResponse(BaseModel):
     id: int
-    occurrence_id: int
+    edition_id: int
     template_id: int | None
     template_name: str
     subject_source: str
@@ -338,7 +338,7 @@ def to_missing_response(value: MissingValue, recipient_count: int) -> MailMissin
 
 def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
     return RecipientFilter(
-        occurrence_id=dto.occurrence_id,
+        edition_id=dto.edition_id,
         team_ids=frozenset(dto.team_ids),
         include_no_team=dto.include_no_team,
         staff=dto.staff,
@@ -353,7 +353,7 @@ def to_recipient_filter(dto: RecipientFilterDto) -> RecipientFilter:
 
 def to_recipient_filter_dto(recipient_filter: RecipientFilter) -> RecipientFilterDto:
     return RecipientFilterDto(
-        occurrence_id=recipient_filter.occurrence_id,
+        edition_id=recipient_filter.edition_id,
         team_ids=sorted(recipient_filter.team_ids),
         include_no_team=recipient_filter.include_no_team,
         staff=recipient_filter.staff,
@@ -371,7 +371,7 @@ def to_campaign_response(
 ) -> MailCampaignResponse:
     return MailCampaignResponse(
         id=campaign.id,
-        occurrence_id=campaign.occurrence_id,
+        edition_id=campaign.edition_id,
         template_id=campaign.template_id,
         template_name=campaign.template_name,
         subject_source=campaign.subject_source,

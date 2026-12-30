@@ -8,9 +8,9 @@ import pytest
 
 from app.finance.domain.models.actor import Actor
 from app.finance.domain.models.expense_report import (
+    EditionLabel,
     ExpenseReport,
     Member,
-    OccurrenceLabel,
     proofs_to_reimburse,
     total_amount,
 )
@@ -39,7 +39,7 @@ def expense(state_id=PENDING, amount="12.50", **fields) -> ExpenseProof:
         **{
             "user_id": OWNER.user_id,
             "event_id": 1,
-            "occurrence_id": 1,
+            "edition_id": 1,
             "department_id": 1,
             "expense_type_id": 1,
             "amount": Decimal(amount),
@@ -58,7 +58,7 @@ def edit(proof: ExpenseProof, actor: Actor) -> None:
         actor,
         STATES,
         event_id=1,
-        occurrence_id=2,
+        edition_id=2,
         department_id=3,
         expense_type_id=4,
         amount=Decimal("20.00"),
@@ -161,7 +161,7 @@ def test_state_roles():
 
 def test_report_names():
     report = ExpenseReport(OWNER.user_id, 1, datetime(2026, 3, 14, 15, 9, 26), id=12)
-    member, label = Member(OWNER.user_id, "m@x.fr", "Mona", "Membre"), OccurrenceLabel(1, "Festival", "2026")
+    member, label = Member(OWNER.user_id, "m@x.fr", "Mona", "Membre"), EditionLabel(1, "Festival", "2026")
     assert report.pdf_name(member, label) == (
         "Note de Frais 0012-Festival-2026-Mona Membre-20260314150926.pdf"
     )

@@ -19,7 +19,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import {
   MailCampaignResponse,
   MailCampaignsClient,
-  OccurrenceResponse,
+  EditionResponse,
   TeamsClient,
 } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -44,10 +44,10 @@ const REFRESH_MS = 5000;
   templateUrl: './mailing-widget.component.html',
 })
 export class MailingWidgetComponent implements OnDestroy {
-  readonly occurrence = input.required<OccurrenceResponse>();
-  private readonly occurrenceId = computed(() => this.occurrence().id);
+  readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
   readonly inviteesParams = computed(() => ({
-    occurrence_id: this.occurrenceId(),
+    edition_id: this.editionId(),
     dashboard_widget: 'people',
   }));
   private readonly client = inject(MailCampaignsClient);
@@ -68,7 +68,7 @@ export class MailingWidgetComponent implements OnDestroy {
   constructor() {
     // Keyed on the id: the edition object is replaced when the reference data reloads.
     effect(() => {
-      this.occurrenceId();
+      this.editionId();
       untracked(() => {
         this.campaigns.set([]);
         this.teamNames.set(new Map());
@@ -101,11 +101,11 @@ export class MailingWidgetComponent implements OnDestroy {
 
   private load(): void {
     this.loading.set(true);
-    const occurrenceId = this.occurrence().id;
+    const editionId = this.edition().id;
     this.client.get_mail_campaigns().subscribe({
       next: (campaigns) => {
-        if (this.occurrence().id !== occurrenceId) return;
-        this.campaigns.set(campaigns.filter((c) => c.occurrence_id === occurrenceId));
+        if (this.edition().id !== editionId) return;
+        this.campaigns.set(campaigns.filter((c) => c.edition_id === editionId));
         this.loading.set(false);
         this.scheduleRefresh();
       },
@@ -117,10 +117,10 @@ export class MailingWidgetComponent implements OnDestroy {
   }
 
   private loadTeams(): void {
-    const occurrenceId = this.occurrence().id;
-    this.teamsClient.get_teams(occurrenceId).subscribe({
+    const editionId = this.edition().id;
+    this.teamsClient.get_teams(editionId).subscribe({
       next: (teams) => {
-        if (this.occurrence().id === occurrenceId) {
+        if (this.edition().id === editionId) {
           this.teamNames.set(new Map(teams.map((team) => [team.id, team.name])));
         }
       },

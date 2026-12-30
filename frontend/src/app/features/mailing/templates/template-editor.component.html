@@ -92,7 +92,7 @@
         <span class="font-semibold text-color">{{ targetLabel() }}</span>
         (le dernier champ utilisé).
       </span>
-      <app-variable-chips [occurrenceId]="occurrence()?.id" (insert)="insert($event)" />
+      <app-variable-chips [editionId]="edition()?.id" (insert)="insert($event)" />
     </div>
 
     @if (isNew()) {
@@ -136,7 +136,7 @@
               (onClick)="addBlock(block.code)"
             />
           }
-          @if (occurrence(); as occurrence) {
+          @if (edition(); as edition) {
             <p-button
               label="Médiathèque"
               icon="pi pi-images"
@@ -148,7 +148,7 @@
             />
             <app-media-library-dialog
               mode="any"
-              [occurrenceId]="occurrence.id"
+              [editionId]="edition.id"
               [(visible)]="libraryVisible"
               (picked)="addMedia($event)"
             />

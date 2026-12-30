@@ -46,11 +46,11 @@ class TaskResponse(BaseModel):
 
 
 class MyTaskResponse(TaskResponse):
-    occurrence_id: int
+    edition_id: int
 
 
 class MyTasksResponse(BaseModel):
-    """The tasks the current user is in charge of, in every occurrence, by due date."""
+    """The tasks the current user is in charge of, in every edition, by due date."""
 
     # Whether a volunteer is linked to the account: without one, nobody can put the user in charge.
     is_linked: bool

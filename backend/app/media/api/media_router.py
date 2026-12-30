@@ -33,22 +33,22 @@ Links = Annotated[MediaLinks, Depends(get_media_links)]
 
 
 @media_router.get(
-    "/occurrences/{occurrence_id}/media",
+    "/editions/{edition_id}/media",
     response_model=list[MediaFileResponse],
     operation_id="get_media_files",
 )
-async def get_media_files(occurrence_id: int, _: ContentWriter, repo: Repo, links: Links):
-    return await GetMediaFilesQuery(repo, links).execute(occurrence_id)
+async def get_media_files(edition_id: int, _: ContentWriter, repo: Repo, links: Links):
+    return await GetMediaFilesQuery(repo, links).execute(edition_id)
 
 
 @media_router.post(
-    "/occurrences/{occurrence_id}/media",
+    "/editions/{edition_id}/media",
     response_model=MediaFileResponse,
     status_code=status.HTTP_201_CREATED,
     operation_id="upload_media_file",
 )
 async def upload_media_file(
-    occurrence_id: int,
+    edition_id: int,
     file: Annotated[UploadFile, File()],
     user: ContentWriter,
     repo: Repo,
@@ -59,9 +59,9 @@ async def upload_media_file(
 ):
     content = await file.read(settings.max_upload_size_bytes + 1)
     command = UploadMediaCommand(repo, preparer, storage, usage, links, settings.max_upload_size_bytes)
-    result = await command.execute(occurrence_id, file.filename or "", content, user.email)
+    result = await command.execute(edition_id, file.filename or "", content, user.email)
     if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
     return result
 
 

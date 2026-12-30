@@ -12,7 +12,7 @@ import {
   AssignmentResponse,
   AssignRequest,
   MissionResponse,
-  OccurrenceResponse,
+  EditionResponse,
   PlanningClient,
   PlanningResponse,
   VolunteerPoolResponse,
@@ -60,8 +60,8 @@ export class PlanningWidgetComponent {
   private readonly volunteersClient = inject(VolunteersClient);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrence = input.required<OccurrenceResponse>();
-  private readonly occurrenceId = computed(() => this.occurrence().id);
+  readonly edition = input.required<EditionResponse>();
+  private readonly editionId = computed(() => this.edition().id);
 
   readonly planning = signal<PlanningResponse | null>(null);
   readonly loading = signal(false);
@@ -102,7 +102,7 @@ export class PlanningWidgetComponent {
   });
   /** Over the whole edition: the other mission may be filtered out. */
   readonly conflicts = computed(() => planningConflicts(this.missions()));
-  readonly days = computed(() => planningDays(this.shownMissions(), this.occurrence().date));
+  readonly days = computed(() => planningDays(this.shownMissions(), this.edition().date));
   readonly editableDepartments = computed(() =>
     this.store.departments().filter((item) => canEdit(this.planning(), item.id)),
   );
@@ -112,7 +112,7 @@ export class PlanningWidgetComponent {
 
   constructor() {
     effect(() => {
-      this.occurrenceId();
+      this.editionId();
       untracked(() => {
         this.planning.set(null);
         this.departmentFilter.set(null);
@@ -124,11 +124,11 @@ export class PlanningWidgetComponent {
   }
 
   load(): void {
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     this.loading.set(true);
-    this.client.get_planning(occurrenceId).subscribe({
+    this.client.get_planning(editionId).subscribe({
       next: (planning) => {
-        if (occurrenceId !== this.occurrenceId()) return; // another edition was chosen since
+        if (editionId !== this.editionId()) return; // another edition was chosen since
         this.loading.set(false);
         this.planning.set(planning);
         // A mission that moved out of the filter would seem lost.
@@ -139,7 +139,7 @@ export class PlanningWidgetComponent {
         if (this.canCreate() && !this.pool()) this.loadPool();
       },
       error: (error) => {
-        if (occurrenceId !== this.occurrenceId()) return;
+        if (editionId !== this.editionId()) return;
         this.loading.set(false);
         this.error(error);
       },

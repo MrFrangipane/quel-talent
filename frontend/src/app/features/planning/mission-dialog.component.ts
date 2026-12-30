@@ -16,7 +16,7 @@ import {
   MissionRequest,
   MissionResponse,
   MissionSeriesRequest,
-  OccurrenceResponse,
+  EditionResponse,
   PlanningClient,
 } from '../../core/api/api-client';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -85,7 +85,7 @@ export class MissionDialogComponent {
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly visible = model.required<boolean>();
-  readonly occurrence = input.required<OccurrenceResponse>();
+  readonly edition = input.required<EditionResponse>();
   /** Null for a new one. */
   readonly mission = input<MissionResponse | null>(null);
   /** Those the user may put the mission in. */
@@ -113,9 +113,9 @@ export class MissionDialogComponent {
       (!!this.start() && this.end() === null && this.typing() !== 'end'),
   );
   /** The month the calendar opens on when no day is chosen. */
-  readonly occurrenceDate = computed(() => fromApiDate(this.occurrence().date));
+  readonly editionDate = computed(() => fromApiDate(this.edition().date));
   readonly dayShortcuts = computed(() =>
-    dayShortcuts(this.occurrenceDate()).map((item) => ({
+    dayShortcuts(this.editionDate()).map((item) => ({
       ...item,
       chosen: this.form().day?.getTime() === item.date.getTime(),
     })),
@@ -196,7 +196,7 @@ export class MissionDialogComponent {
     this.form.update((form) => ({
       ...form,
       start,
-      day: parseTime(start) && !form.day ? this.occurrenceDate() : form.day,
+      day: parseTime(start) && !form.day ? this.editionDate() : form.day,
     }));
   }
 
@@ -230,11 +230,11 @@ export class MissionDialogComponent {
 
   private request(mission: MissionResponse | null, fields: IMissionRequest): Observable<unknown> {
     if (mission) return this.client.update_mission(mission.id, new MissionRequest(fields));
-    const occurrenceId = this.occurrence().id;
+    const editionId = this.edition().id;
     const { isSeries, everyMinutes } = this.form();
-    if (!isSeries) return this.client.create_mission(occurrenceId, new MissionRequest(fields));
+    if (!isSeries) return this.client.create_mission(editionId, new MissionRequest(fields));
     const series = new MissionSeriesRequest({ ...fields, every_minutes: everyMinutes! });
-    return this.client.create_mission_series(occurrenceId, series);
+    return this.client.create_mission_series(editionId, series);
   }
 
   remove(): void {

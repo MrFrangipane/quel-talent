@@ -114,7 +114,7 @@ Sender = Annotated[MailSender, Depends(get_mail_sender)]
 Identity = Annotated[MailIdentity, Depends(get_mail_identity)]
 
 _TEMPLATE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
-_OCCURRENCE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+_EDITION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
 
 
 def _found(result, error: HTTPException = _TEMPLATE_NOT_FOUND):
@@ -189,7 +189,7 @@ async def preview_mail_template(
 ):
     return _found(
         await PreviewMailTemplateQuery(audience, renderer, get_unsubscribe_links()).execute(body),
-        _OCCURRENCE_NOT_FOUND,
+        _EDITION_NOT_FOUND,
     )
 
 
@@ -206,15 +206,15 @@ async def preview_mail_content(
     query = PreviewContentQuery(
         audience, templates, renderer, get_unsubscribe_links(), get_content_preview_template()
     )
-    return _found(await query.execute(body), _OCCURRENCE_NOT_FOUND)
+    return _found(await query.execute(body), _EDITION_NOT_FOUND)
 
 
 @templates_router.get(
     "/mail-variables", response_model=list[MailVariableResponse], operation_id="get_mail_variables"
 )
-async def get_mail_variables(_: MailingManager, contents: Contents, occurrence_id: int | None = None):
-    """With the fields of an occurrence, or of all of them."""
-    return await GetMailVariablesQuery(contents).execute(occurrence_id)
+async def get_mail_variables(_: MailingManager, contents: Contents, edition_id: int | None = None):
+    """With the fields of an edition, or of all of them."""
+    return await GetMailVariablesQuery(contents).execute(edition_id)
 
 
 @templates_router.get("/mail-style", response_model=MailStyleResponse, operation_id="get_mail_style")
@@ -230,11 +230,11 @@ async def save_mail_style(body: MailStyleRequest, _: MailingManager, styles: Sty
 
 # ── Campaigns ─────────────────────────────────────────────
 _CAMPAIGN_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-_CAMPAIGN_OR_OCCURRENCE_NOT_FOUND = HTTPException(
-    status_code=status.HTTP_404_NOT_FOUND, detail="Campaign or occurrence not found"
+_CAMPAIGN_OR_EDITION_NOT_FOUND = HTTPException(
+    status_code=status.HTTP_404_NOT_FOUND, detail="Campaign or edition not found"
 )
-_TEMPLATE_OR_OCCURRENCE_NOT_FOUND = HTTPException(
-    status_code=status.HTTP_404_NOT_FOUND, detail="Template or occurrence not found"
+_TEMPLATE_OR_EDITION_NOT_FOUND = HTTPException(
+    status_code=status.HTTP_404_NOT_FOUND, detail="Template or edition not found"
 )
 
 
@@ -250,7 +250,7 @@ async def get_mail_recipients_summary(
 ):
     return _found(
         await GetMailRecipientsSummaryQuery(planner).execute(body),
-        _TEMPLATE_OR_OCCURRENCE_NOT_FOUND,
+        _TEMPLATE_OR_EDITION_NOT_FOUND,
     )
 
 
@@ -274,7 +274,7 @@ async def send_test_mail(
     identity: Identity,
 ):
     command = SendTestMailCommand(audience, templates, renderer, sender, identity, get_unsubscribe_links())
-    return _found(await command.execute(body, user.email), _TEMPLATE_OR_OCCURRENCE_NOT_FOUND)
+    return _found(await command.execute(body, user.email), _TEMPLATE_OR_EDITION_NOT_FOUND)
 
 
 @campaigns_router.post(
@@ -290,7 +290,7 @@ async def create_mail_campaign(
     planner: Planner,
 ):
     command = CreateMailCampaignCommand(repo, planner)
-    return _found(await command.execute(body, user.email), _TEMPLATE_OR_OCCURRENCE_NOT_FOUND)
+    return _found(await command.execute(body, user.email), _TEMPLATE_OR_EDITION_NOT_FOUND)
 
 
 @campaigns_router.get(
@@ -350,7 +350,7 @@ async def get_mail_follow_up_summary(
 ):
     """Who a new pass of the campaign's series would reach: its filter, minus who already received it."""
     return _found(
-        await GetFollowUpSummaryQuery(repo, planner).execute(campaign_id), _CAMPAIGN_OR_OCCURRENCE_NOT_FOUND
+        await GetFollowUpSummaryQuery(repo, planner).execute(campaign_id), _CAMPAIGN_OR_EDITION_NOT_FOUND
     )
 
 
@@ -364,33 +364,33 @@ async def create_mail_follow_up(
     campaign_id: int, body: CreateFollowUpRequest, user: MailingManager, repo: CampaignRepo, planner: Planner
 ):
     command = CreateFollowUpCampaignCommand(repo, planner)
-    return _found(await command.execute(campaign_id, body, user.email), _CAMPAIGN_OR_OCCURRENCE_NOT_FOUND)
+    return _found(await command.execute(campaign_id, body, user.email), _CAMPAIGN_OR_EDITION_NOT_FOUND)
 
 
 @campaigns_router.get(
-    "/occurrences/{occurrence_id}/mail-series",
+    "/editions/{edition_id}/mail-series",
     response_model=list[MailSeriesResponse],
     operation_id="get_mail_series",
 )
-async def get_mail_series(occurrence_id: int, _: MailingManager, repo: CampaignRepo):
-    return await GetMailSeriesQuery(repo).execute(occurrence_id)
+async def get_mail_series(edition_id: int, _: MailingManager, repo: CampaignRepo):
+    return await GetMailSeriesQuery(repo).execute(edition_id)
 
 
 @campaigns_router.get(
-    "/occurrences/{occurrence_id}/mail-contacts",
+    "/editions/{edition_id}/mail-contacts",
     response_model=MailContactsResponse,
     operation_id="get_mail_contacts",
 )
 async def get_mail_contacts(
-    occurrence_id: int,
+    edition_id: int,
     _: MailingManager,
     audience: Audience,
     repo: CampaignRepo,
     suppressions: SuppressionRepo,
 ):
     return _found(
-        await GetMailContactsQuery(audience, repo, suppressions).execute(occurrence_id),
-        HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found"),
+        await GetMailContactsQuery(audience, repo, suppressions).execute(edition_id),
+        HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found"),
     )
 
 

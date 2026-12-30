@@ -31,45 +31,45 @@ Contents = Annotated[EditionContents, Depends(get_edition_contents)]
 
 def _found(result):
     if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
     return result
 
 
 @content_router.get(
-    "/occurrences/{occurrence_id}/content",
+    "/editions/{edition_id}/content",
     response_model=EditionContentResponse,
     operation_id="get_edition_content",
 )
-async def get_edition_content(occurrence_id: int, _: ContentWriter, contents: Contents):
-    return _found(await GetEditionContentQuery(contents).execute(occurrence_id))
+async def get_edition_content(edition_id: int, _: ContentWriter, contents: Contents):
+    return _found(await GetEditionContentQuery(contents).execute(edition_id))
 
 
 @content_router.put(
-    "/occurrences/{occurrence_id}/content",
+    "/editions/{edition_id}/content",
     response_model=EditionContentResponse,
     operation_id="save_edition_content",
 )
 async def save_edition_content(
-    occurrence_id: int, body: EditionContentRequest, _: ContentWriter, repo: Repo, contents: Contents
+    edition_id: int, body: EditionContentRequest, _: ContentWriter, repo: Repo, contents: Contents
 ):
-    return _found(await SaveEditionContentCommand(repo, contents).execute(occurrence_id, body))
+    return _found(await SaveEditionContentCommand(repo, contents).execute(edition_id, body))
 
 
 @content_router.get(
-    "/occurrences/{occurrence_id}/content-fields",
+    "/editions/{edition_id}/content-fields",
     response_model=list[ContentFieldResponse],
     operation_id="get_content_fields",
 )
-async def get_content_fields(occurrence_id: int, _: ContentWriter, repo: Repo):
-    return [to_field_response(field) for field in await repo.get_fields(occurrence_id)]
+async def get_content_fields(edition_id: int, _: ContentWriter, repo: Repo):
+    return [to_field_response(field) for field in await repo.get_fields(edition_id)]
 
 
 @content_router.put(
-    "/occurrences/{occurrence_id}/content-fields",
+    "/editions/{edition_id}/content-fields",
     response_model=list[ContentFieldResponse],
     operation_id="save_content_fields",
 )
 async def save_content_fields(
-    occurrence_id: int, body: ContentFieldsRequest, _: Configurator, repo: Repo, contents: Contents
+    edition_id: int, body: ContentFieldsRequest, _: Configurator, repo: Repo, contents: Contents
 ):
-    return _found(await SaveContentFieldsCommand(repo, contents).execute(occurrence_id, body))
+    return _found(await SaveContentFieldsCommand(repo, contents).execute(edition_id, body))

@@ -6,9 +6,9 @@ from app.surveys.domain.repositories.survey_repository import SurveyRepository
 from app.surveys.domain.services.survey_audience import SurveyAudience
 
 
-async def _check_occurrence(audience: SurveyAudience, occurrence_id: int) -> None:
-    if not await audience.occurrence_exists(occurrence_id):
-        raise BusinessRuleViolation("Occurrence inconnue")
+async def _check_edition(audience: SurveyAudience, edition_id: int) -> None:
+    if not await audience.edition_exists(edition_id):
+        raise BusinessRuleViolation("Édition inconnue")
 
 
 class CreateSurveyCommand:
@@ -19,12 +19,12 @@ class CreateSurveyCommand:
     async def execute(self, body: CreateSurveyRequest) -> SurveyResponse:
         if await self._repo.find_survey_by_slug(body.slug, include_deleted=True):
             raise AlreadyExists("Un questionnaire utilise déjà cet identifiant")
-        await _check_occurrence(self._audience, body.occurrence_id)
+        await _check_edition(self._audience, body.edition_id)
         survey = await self._repo.save_survey(
             Survey(
                 slug=body.slug,
                 title=body.title.strip(),
-                occurrence_id=body.occurrence_id,
+                edition_id=body.edition_id,
                 definition=to_domain_definition(body.definition),
             )
         )
@@ -40,9 +40,9 @@ class UpdateSurveyCommand:
         survey = await self._repo.find_survey_by_slug(slug, include_deleted=True)
         if survey is None:
             return None
-        await _check_occurrence(self._audience, body.occurrence_id)
+        await _check_edition(self._audience, body.edition_id)
         survey.title = body.title.strip()
-        survey.occurrence_id = body.occurrence_id
+        survey.edition_id = body.edition_id
         survey.definition = to_domain_definition(body.definition)
         survey = await self._repo.save_survey(survey)
         return to_survey_response(survey, await self._repo.count_answers(survey.id))

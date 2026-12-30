@@ -13,6 +13,11 @@ export interface Sheet {
   content: EditionContentResponse | TeamResponse;
 }
 
+/** What emails call it: an edition has its own name unless another was chosen. */
+export function sheetName(content: Sheet['content']): string {
+  return content.name || ('default_name' in content ? content.default_name : '');
+}
+
 /** Below this, body text is hard to read (WCAG AA). */
 export const MIN_TEXT_CONTRAST = 4.5;
 

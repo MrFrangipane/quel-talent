@@ -61,7 +61,7 @@ export class BudgetItemsDialogComponent {
   private readonly incomeClient = inject(IncomeProofsClient);
   private readonly messageService = inject(MessageService);
 
-  readonly occurrenceId = input.required<number>();
+  readonly editionId = input.required<number>();
   readonly listing = input<BudgetListing | null>(null);
   readonly closed = output<void>();
   /** A line was edited, deleted or restored: the budget figures are out of date. */
@@ -89,13 +89,13 @@ export class BudgetItemsDialogComponent {
   loadItems(): void {
     const listing = this.listing();
     if (!listing) return;
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     this.items.set([]);
     this.itemsLoading.set(true);
     const request =
       listing.departmentId === null
-        ? this.reportingClient.get_general_income_items(occurrenceId)
-        : this.reportingClient.get_budget_items(occurrenceId, listing.departmentId);
+        ? this.reportingClient.get_general_income_items(editionId)
+        : this.reportingClient.get_budget_items(editionId, listing.departmentId);
     request.subscribe({
       next: (items) => {
         this.items.set(items);
@@ -135,9 +135,9 @@ export class BudgetItemsDialogComponent {
     return item.expense_proof_id ? `e${item.expense_proof_id}` : `i${item.income_proof_id}`;
   }
 
-  /** There is no get-by-id endpoint: fetch the occurrence's proofs and pick the line's one. */
+  /** There is no get-by-id endpoint: fetch the edition's proofs and pick the line's one. */
   editItem(item: BudgetItemResponse): void {
-    const occurrenceId = this.occurrenceId();
+    const editionId = this.editionId();
     const fail = (summary: string) => {
       this.editLoadingKey.set(null);
       this.messageService.add({ severity: 'error', summary });
@@ -145,7 +145,7 @@ export class BudgetItemsDialogComponent {
     this.editLoadingKey.set(this.itemKey(item));
     if (item.expense_proof_id) {
       const id = item.expense_proof_id;
-      this.expenseClient.get_expense_proofs(occurrenceId, undefined).subscribe({
+      this.expenseClient.get_expense_proofs(editionId, undefined).subscribe({
         next: (proofs) => {
           const proof = proofs.find((p) => p.id === id);
           if (!proof) return fail('Dépense introuvable');
@@ -156,7 +156,7 @@ export class BudgetItemsDialogComponent {
       });
     } else if (item.income_proof_id) {
       const id = item.income_proof_id;
-      this.incomeClient.get_income_proofs(occurrenceId).subscribe({
+      this.incomeClient.get_income_proofs(editionId).subscribe({
         next: (proofs) => {
           const proof = proofs.find((p) => p.id === id);
           if (!proof) return fail('Recette introuvable');

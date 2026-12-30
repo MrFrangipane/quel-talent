@@ -73,12 +73,12 @@ def _csv_response(export: CsvExport) -> StreamingResponse:
 
 # ── Management (members) ──────────────────────────────────
 @surveys_router.get(
-    "/occurrences/{occurrence_id}/surveys", response_model=list[SurveyResponse], operation_id="get_surveys"
+    "/editions/{edition_id}/surveys", response_model=list[SurveyResponse], operation_id="get_surveys"
 )
 async def get_surveys(
-    occurrence_id: int, _: SurveyReader, repo: Repo, include_deleted: Annotated[bool, Query()] = False
+    edition_id: int, _: SurveyReader, repo: Repo, include_deleted: Annotated[bool, Query()] = False
 ):
-    return await GetSurveysQuery(repo).execute(occurrence_id, include_deleted)
+    return await GetSurveysQuery(repo).execute(edition_id, include_deleted)
 
 
 @surveys_router.post(

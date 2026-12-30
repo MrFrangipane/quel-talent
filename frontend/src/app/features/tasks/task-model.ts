@@ -69,8 +69,8 @@ export function dueLabel(due: string, today: Date): string {
 }
 
 /** Deadlines are thought of from the day of the event. */
-export function dueShortcuts(occurrenceDate: string): DayShortcut[] {
-  const day = fromApiDate(occurrenceDate);
+export function dueShortcuts(editionDate: string): DayShortcut[] {
+  const day = fromApiDate(editionDate);
   return [
     { label: 'J-30', date: plusDays(day, -30) },
     { label: 'J-14', date: plusDays(day, -14) },

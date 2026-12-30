@@ -20,11 +20,11 @@ import {
   EventResponse,
   ExpenseProofsClient,
   IncomeProofsClient,
-  OccurrenceResponse,
+  EditionResponse,
 } from '../../core/api/api-client';
 import { Observable } from 'rxjs';
 
-import { CurrentOccurrenceStore } from '../../core/current-occurrence.store';
+import { CurrentEditionStore } from '../../core/current-edition.store';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { showAlert } from '../../core/utils/alert';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -34,7 +34,7 @@ import { ProofDraftFieldsComponent } from './proof-draft-fields.component';
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
-/** Expense or income submission in three steps (event → occurrence → details + file). */
+/** Expense or income submission in three steps (event → edition → details + file). */
 @Component({
   selector: 'app-proof-submit-form',
   imports: [
@@ -50,7 +50,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 })
 export class ProofSubmitFormComponent implements OnInit {
   readonly store = inject(ReferenceDataStore);
-  private readonly current = inject(CurrentOccurrenceStore);
+  private readonly current = inject(CurrentEditionStore);
   private readonly expenseClient = inject(ExpenseProofsClient);
   private readonly incomeClient = inject(IncomeProofsClient);
   private readonly confirmationService = inject(ConfirmationService);
@@ -59,10 +59,10 @@ export class ProofSubmitFormComponent implements OnInit {
   readonly fileUpload = viewChild<FileUpload>('fileUpload');
 
   readonly maxFileSize = MAX_FILE_SIZE;
-  /** The current event / occurrence (context bar): changing them here changes it everywhere. */
+  /** The current event / edition (context bar): changing them here changes it everywhere. */
   readonly event = this.current.event;
-  readonly occurrence = this.current.occurrence;
-  readonly occurrences = computed(() => this.store.occurrencesOf(this.event()?.id));
+  readonly edition = this.current.edition;
+  readonly editions = computed(() => this.store.editionsOf(this.event()?.id));
   readonly sending = signal(false);
 
   activePanel: string | number | null = 'event';
@@ -70,10 +70,10 @@ export class ProofSubmitFormComponent implements OnInit {
   file: File | null = null;
 
   constructor() {
-    // With a current occurrence, both choice steps stay collapsed (their headers show the
+    // With a current edition, both choice steps stay collapsed (their headers show the
     // choice) and the form opens on the details.
     effect(() => {
-      if (this.current.occurrence()) this.activePanel = 'details';
+      if (this.current.edition()) this.activePanel = 'details';
     });
   }
 
@@ -82,14 +82,14 @@ export class ProofSubmitFormComponent implements OnInit {
   }
 
   onEventChange(event: EventResponse | null): void {
-    // Preselects the occurrence when the event has only one.
+    // Preselects the edition when the event has only one.
     this.current.selectEvent(event);
-    if (event) this.activePanel = this.occurrence() ? 'details' : 'occurrence';
+    if (event) this.activePanel = this.edition() ? 'details' : 'edition';
   }
 
-  onOccurrenceChange(occurrence: OccurrenceResponse | null): void {
-    this.current.selectOccurrence(occurrence);
-    if (occurrence) this.activePanel = 'details';
+  onEditionChange(edition: EditionResponse | null): void {
+    this.current.selectEdition(edition);
+    if (edition) this.activePanel = 'details';
   }
 
   onFileSelect(event: FileSelectEvent): void {
@@ -99,7 +99,7 @@ export class ProofSubmitFormComponent implements OnInit {
   send(): void {
     const missing = [
       !this.event() && 'Évènement',
-      !this.occurrence() && 'Occurrence',
+      !this.edition() && 'Édition',
       !this.draft().isComplete(this.kind()) && 'Détails',
       !this.file && 'Fichier justificatif',
     ].filter(Boolean);
@@ -119,7 +119,7 @@ export class ProofSubmitFormComponent implements OnInit {
       this.kind() === 'expense'
         ? this.expenseClient.submit_expense_proof(
             this.event()!.id,
-            this.occurrence()!.id,
+            this.edition()!.id,
             draft.departmentId!,
             draft.typeId!,
             draft.amount!,
@@ -130,7 +130,7 @@ export class ProofSubmitFormComponent implements OnInit {
           )
         : this.incomeClient.submit_income_proof(
             this.event()!.id,
-            this.occurrence()!.id,
+            this.edition()!.id,
             draft.typeId!,
             draft.amount!,
             date,
@@ -158,9 +158,9 @@ export class ProofSubmitFormComponent implements OnInit {
     });
   }
 
-  /** Ready for the next proof of the same occurrence. */
+  /** Ready for the next proof of the same edition. */
   private reset(): void {
-    this.activePanel = this.occurrence() ? 'details' : 'event';
+    this.activePanel = this.edition() ? 'details' : 'event';
     this.draft.set(new ProofDraft());
     this.file = null;
     this.fileUpload()?.clear();

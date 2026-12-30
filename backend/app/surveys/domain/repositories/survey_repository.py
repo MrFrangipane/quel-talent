@@ -5,8 +5,8 @@ from app.surveys.domain.models.survey import Survey, SurveyAnswer
 
 class SurveyRepository(ABC):
     @abstractmethod
-    async def find_all_surveys(self, occurrence_id: int, include_deleted: bool) -> list[Survey]:
-        """Surveys of an occurrence, ordered by title."""
+    async def find_all_surveys(self, edition_id: int, include_deleted: bool) -> list[Survey]:
+        """Surveys of an edition, ordered by title."""
 
     @abstractmethod
     async def find_survey_by_slug(self, slug: str, include_deleted: bool = False) -> Survey | None:

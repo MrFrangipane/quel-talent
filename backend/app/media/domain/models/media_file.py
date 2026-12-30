@@ -18,7 +18,7 @@ class MediaFile:
     the address impossible to guess. A file never changes: a new version is another file, at another address,
     so the emails already sent keep showing the old one."""
 
-    occurrence_id: int
+    edition_id: int
     key: str  # what templates call it, whatever the edition: `{{ media.equipe_rouge }}`. Never changes.
     token: str
     filename: str  # part of the address: ASCII letters, digits, `-`, `_` and the extension

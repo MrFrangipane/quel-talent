@@ -66,11 +66,11 @@ EXPECTED_ACCESS = {
     Permission.READ_BUDGETS: {
         "get_department_budgets",
         "get_seasons",
-        "get_occurrence_balances",
-        "get_occurrence_budget",
+        "get_edition_balances",
+        "get_edition_budget",
     },
     Permission.READ_BUDGET_DETAILS: {
-        "export_occurrence_budget_csv",
+        "export_edition_budget_csv",
         "get_budget_items",
         "get_general_income_items",
     },
@@ -79,8 +79,8 @@ EXPECTED_ACCESS = {
     },
     Permission.READ_EVENTS: {
         "get_events",
-        "get_occurrences",
-        "get_occurrence",
+        "get_editions",
+        "get_edition",
         "get_departments",
         "get_expense_types",
         "get_income_types",
@@ -113,13 +113,13 @@ EXPECTED_ACCESS = {
     Permission.CREATE_EVENTS: {
         "create_event",
         "update_event",
-        "create_occurrence",
+        "create_edition",
     },
     Permission.MANAGE_EDITIONS: {
-        "update_occurrence",
-        "set_occurrence_helloasso_slugs",
-        "mark_occurrence_deleted",
-        "restore_occurrence",
+        "update_edition",
+        "set_edition_helloasso_slugs",
+        "mark_edition_deleted",
+        "restore_edition",
     },
     Permission.MANAGE_PLANNING: {
         "create_volunteer",
@@ -181,7 +181,7 @@ EXPECTED_ACCESS = {
         "set_declined",
         "set_group",
         "delete_invitees",
-        "delete_occurrence_invitees",
+        "delete_edition_invitees",
         "update_invitee",
         "link_invitee",
         "set_invitee_not_holders",

@@ -28,7 +28,7 @@ from app.planning.domain.services.planning_directory import PlanningDirectory
 
 tasks_router = APIRouter()
 
-_OCCURRENCE_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Occurrence not found")
+_EDITION_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Edition not found")
 _TASK_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
 
 # As for the missions, this guard is only the first check: who may change a task depends on its department and
@@ -48,29 +48,25 @@ async def get_my_tasks(user: Reader, tasks: Tasks, volunteers: Volunteers, direc
     return await GetMyTasksQuery(tasks, volunteers, directory).execute(user.id, _manages(user))
 
 
-@tasks_router.get(
-    "/occurrences/{occurrence_id}/tasks", response_model=TaskListResponse, operation_id="get_tasks"
-)
-async def get_tasks(occurrence_id: int, user: Reader, tasks: Tasks, directory: Directory):
-    result = await GetTasksQuery(tasks, directory).execute(occurrence_id, user.id, _manages(user))
+@tasks_router.get("/editions/{edition_id}/tasks", response_model=TaskListResponse, operation_id="get_tasks")
+async def get_tasks(edition_id: int, user: Reader, tasks: Tasks, directory: Directory):
+    result = await GetTasksQuery(tasks, directory).execute(edition_id, user.id, _manages(user))
     if result is None:
-        raise _OCCURRENCE_NOT_FOUND
+        raise _EDITION_NOT_FOUND
     return result
 
 
 @tasks_router.post(
-    "/occurrences/{occurrence_id}/tasks",
+    "/editions/{edition_id}/tasks",
     response_model=TaskResponse,
     status_code=status.HTTP_201_CREATED,
     operation_id="create_task",
 )
-async def create_task(
-    occurrence_id: int, body: TaskRequest, user: Reader, tasks: Tasks, directory: Directory
-):
+async def create_task(edition_id: int, body: TaskRequest, user: Reader, tasks: Tasks, directory: Directory):
     command = CreateTasksCommand(tasks, directory, user.id, _manages(user))
-    result = await command.execute(occurrence_id, [body])
+    result = await command.execute(edition_id, [body])
     if result is None:
-        raise _OCCURRENCE_NOT_FOUND
+        raise _EDITION_NOT_FOUND
     return result[0]
 
 

@@ -58,7 +58,7 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
         )
         page.insert_text(
             (MARGIN, MARGIN + 50),
-            f"Projet : {document.event_name} - {document.occurrence_name}",
+            f"Projet : {document.event_name} - {document.edition_name}",
             fontname=BOLD,
             fontsize=11,
         )
@@ -185,7 +185,7 @@ class PyMuPdfExpenseReportRenderer(ExpenseReportRenderer):
         top = PAGE_HEIGHT - MARGIN - FOOTER_HEIGHT + 12
         generated = document.generated_at.strftime("%d/%m/%Y")
         left = f"Note de frais n°{document.report_number}\nGénérée le {generated}"
-        right = f"{document.member_name}\n{document.event_name} - {document.occurrence_name}"
+        right = f"{document.member_name}\n{document.event_name} - {document.edition_name}"
         third = (PAGE_WIDTH - 2 * MARGIN) / 3
         for number, page in enumerate(pdf, start=1):
             page.draw_line(

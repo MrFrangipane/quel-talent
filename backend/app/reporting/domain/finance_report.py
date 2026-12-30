@@ -25,11 +25,11 @@ class Season:
 
 
 @dataclass(frozen=True)
-class OccurrenceBalance:
-    occurrence_id: int
+class EditionBalance:
+    edition_id: int
     event_id: int
     event_name: str
-    occurrence_name: str
+    edition_name: str
     date: date
     earned: Decimal
     spent: Decimal
@@ -59,8 +59,8 @@ class DepartmentBalance:
 
 
 @dataclass(frozen=True)
-class OccurrenceBudget:
-    occurrence_id: int
+class EditionBudget:
+    edition_id: int
     departments: list[DepartmentBalance]
     general_earned: Decimal = ZERO
     """Income attached to no department (ticket sales...): in the result, in no budget."""
@@ -71,7 +71,7 @@ class OccurrenceBudget:
 
     @property
     def earned(self) -> Decimal:
-        """All income of the occurrence, general and per department."""
+        """All income of the edition, general and per department."""
         return self.general_earned + sum((d.earned for d in self.departments), ZERO)
 
     @property

@@ -13,7 +13,7 @@
                   <app-task-row
                     [task]="task"
                     [today]="now"
-                    [editionId]="task.occurrence_id"
+                    [editionId]="task.edition_id"
                     (tick)="tick.emit({ task, isDone: $event })"
                   />
                 } @else if (item.mission; as mission) {
@@ -58,7 +58,7 @@
                     <div class="font-semibold">{{ proof.description }}</div>
                     <div class="text-sm text-color-secondary">
                       {{ proof.is_internal ? 'Dépense interne' : proof.state.name }} ·
-                      {{ store.occurrenceLabel(proof.occurrence_id) }}
+                      {{ store.editionLabel(proof.edition_id) }}
                     </div>
                   </div>
                   <span class="font-bold white-space-nowrap">{{

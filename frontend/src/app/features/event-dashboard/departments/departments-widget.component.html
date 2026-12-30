@@ -19,7 +19,7 @@
 <app-departments-table
   [rows]="rows()"
   [loading]="loading()"
-  [occurrenceId]="occurrence().id"
+  [editionId]="edition().id"
   [savingId]="savingAllocatedId()"
   (showItems)="showItems($event)"
   (edit)="editing.set($event)"
@@ -27,14 +27,14 @@
 />
 
 <app-department-edit-dialog
-  [occurrenceId]="occurrence().id"
+  [editionId]="edition().id"
   [row]="editing()"
   (closed)="editing.set(null)"
   (saved)="onEdited()"
 />
 
 <app-budget-items-dialog
-  [occurrenceId]="occurrence().id"
+  [editionId]="edition().id"
   [listing]="listing()"
   (closed)="listing.set(null)"
   (changed)="load()"

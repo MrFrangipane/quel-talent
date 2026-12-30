@@ -17,7 +17,7 @@ export function daysBeforeOptions(none: string, choices: number[]) {
 }
 
 /** The day it falls on for this edition. */
-export function dayFor(occurrenceDate: string, daysBefore: number): Date {
-  const day = fromApiDate(occurrenceDate);
+export function dayFor(editionDate: string, daysBefore: number): Date {
+  const day = fromApiDate(editionDate);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() - daysBefore);
 }

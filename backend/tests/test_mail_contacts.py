@@ -11,7 +11,7 @@ from tests.conftest import mjml
 
 TEMPLATE = {
     "name": "Infos",
-    "subject": "{{ event.name }}",
+    "subject": "{{ edition.name }}",
     "body_mjml": mjml(
         "<p>Salut {{ first_name }}, {% if has_ticket %}merci{% else %}{{ ticket_url }}{% endif %}"
         "{% if team %} ({{ team.name }}){% endif %}.</p>"
@@ -21,8 +21,8 @@ TEMPLATE = {
 
 async def _setup(client, admin, setup_data) -> dict:
     """Alice (team Rouge), Chloé and Zoé (no ticket) invited in "Vague 1"; Bruno, David, Emma not invited."""
-    occurrence_id = setup_data["occurrence_id"]
-    base = f"/api/v1/occurrences/{occurrence_id}"
+    edition_id = setup_data["edition_id"]
+    base = f"/api/v1/editions/{edition_id}"
     red = (
         await client.post(f"{base}/teams", headers=admin, json={"name": "Rouge", "color": "#ff0000"})
     ).json()
@@ -33,12 +33,12 @@ async def _setup(client, admin, setup_data) -> dict:
         json={"is_staff": False, "team_id": red["id"]},
     )
     await _invite(
-        client, admin, occurrence_id, "alice@example.org\nchloe@example.org;Chloé;Petit\nzoe@example.org;Zoé"
+        client, admin, edition_id, "alice@example.org\nchloe@example.org;Chloé;Petit\nzoe@example.org;Zoé"
     )
     template = (await client.post("/api/v1/mail-templates", headers=admin, json=TEMPLATE)).json()
     invitees = (await client.get(f"{base}/invitees", headers=admin)).json()["invitees"]
     return {
-        "occurrence_id": occurrence_id,
+        "edition_id": edition_id,
         "template_id": template["id"],
         "people": people,
         "invitees": {i["email"].split("@")[0]: i for i in invitees},
@@ -46,9 +46,9 @@ async def _setup(client, admin, setup_data) -> dict:
     }
 
 
-async def _invite(client, admin, occurrence_id: int, text: str, group: str = "Vague 1"):
+async def _invite(client, admin, edition_id: int, text: str, group: str = "Vague 1"):
     response = await client.post(
-        f"/api/v1/occurrences/{occurrence_id}/invitees/import",
+        f"/api/v1/editions/{edition_id}/invitees/import",
         headers=admin,
         json={"text": text, "group": group},
     )
@@ -60,7 +60,7 @@ async def _summary(client, admin, ctx, **filters) -> dict:
         "/api/v1/mail-campaigns/recipients-summary",
         headers=admin,
         json={
-            "recipient_filter": {"occurrence_id": ctx["occurrence_id"], **filters},
+            "recipient_filter": {"edition_id": ctx["edition_id"], **filters},
             "template_id": ctx["template_id"],
         },
     )
@@ -73,7 +73,7 @@ async def _create(client, admin, ctx, expected: int, request_id: str, **filters)
         "/api/v1/mail-campaigns",
         headers=admin,
         json={
-            "recipient_filter": {"occurrence_id": ctx["occurrence_id"], **filters},
+            "recipient_filter": {"edition_id": ctx["edition_id"], **filters},
             "template_id": ctx["template_id"],
             "expected_recipient_count": expected,
             "client_request_id": request_id,
@@ -113,7 +113,7 @@ async def test_everyone_is_invitees_and_uninvited_holders(client, admin, setup_d
 
 async def test_audiences_and_groups(client, admin, setup_data):
     ctx = await _setup(client, admin, setup_data)
-    await _invite(client, admin, ctx["occurrence_id"], "yann@example.org;Yann", group="Ajouts")
+    await _invite(client, admin, ctx["edition_id"], "yann@example.org;Yann", group="Ajouts")
 
     holders = await _summary(client, admin, ctx)  # the default, as before invite lists
     assert _names(holders) == ["Alice Martin", "Bruno Durand", "Chloé Petit", "David Leroy", "Emma Moreau"]
@@ -132,7 +132,7 @@ async def test_an_invitee_without_ticket_gets_the_ticket_link(client, admin, set
         await client.post(
             "/api/v1/mail-templates/preview",
             headers=admin,
-            json={**TEMPLATE, "occurrence_id": ctx["occurrence_id"], "contact_key": zoe_key},
+            json={**TEMPLATE, "edition_id": ctx["edition_id"], "contact_key": zoe_key},
         )
     ).json()
     assert preview["recipient"]["contact_key"] == zoe_key
@@ -160,7 +160,7 @@ async def test_a_new_pass_leaves_out_who_received_the_series(client, admin, setu
                 .where(MailDeliveryORM.campaign_id == first["id"], MailDeliveryORM.full_name == name)
                 .values(status=status)
             )
-    await _invite(client, admin, ctx["occurrence_id"], "yann@example.org;Yann")
+    await _invite(client, admin, ctx["edition_id"], "yann@example.org;Yann")
 
     again = await _summary(client, admin, ctx, audience="everyone", not_received_series=[first["series_id"]])
     # Sent, queued or being sent count as received; failed and cancelled do not; Yann is new.
@@ -171,7 +171,7 @@ async def test_a_new_pass_leaves_out_who_received_the_series(client, admin, setu
 async def test_a_holder_invited_after_a_campaign_is_not_sent_it_again(client, admin, setup_data):
     ctx = await _setup(client, admin, setup_data)
     first = await _create(client, admin, ctx, 5, "request-holders-1")
-    await _invite(client, admin, ctx["occurrence_id"], "emma@example.org;Emma;Moreau")
+    await _invite(client, admin, ctx["edition_id"], "emma@example.org;Emma;Moreau")
 
     again = await _summary(client, admin, ctx, not_received_series=[first["series_id"]])
     assert again["recipient_count"] == 0 and again["excluded_already_received"] == 5
@@ -219,7 +219,7 @@ async def test_a_follow_up_sends_to_who_has_not_received_the_series(
     ctx = await _setup(client, admin, setup_data)
     first = await _create(client, admin, ctx, 6, "request-series-1", audience="everyone")
     await _set_status(session_factory, first["id"], "Bruno Durand", "failed")
-    await _invite(client, admin, ctx["occurrence_id"], "yann@example.org;Yann")
+    await _invite(client, admin, ctx["edition_id"], "yann@example.org;Yann")
 
     summary = (await _follow_up_summary(client, admin, first["id"])).json()
     assert _names(summary) == ["Bruno Durand", "Yann"] and summary["excluded_already_received"] == 5
@@ -275,19 +275,17 @@ async def test_contacts_show_what_each_person_received(client, admin, setup_data
     first = await _create(client, admin, ctx, 6, "request-contacts-1", audience="everyone")
     await _set_status(session_factory, first["id"], "Bruno Durand", "failed")
     await _set_status(session_factory, first["id"], "Alice Martin", "sent")
-    await _invite(client, admin, ctx["occurrence_id"], "yann@example.org;Yann")
+    await _invite(client, admin, ctx["edition_id"], "yann@example.org;Yann")
     second = (await _follow_up(client, admin, first["id"], 2, "request-contacts-2")).json()
     other = await _create(client, admin, ctx, 4, "request-contacts-3", audience="invited", groups=["Vague 1"])
     async with session_factory() as session, session.begin():
         session.add(MailSuppressionORM(email="yann@example.org", reason="admin"))
 
-    series = (
-        await client.get(f"/api/v1/occurrences/{ctx['occurrence_id']}/mail-series", headers=admin)
-    ).json()
+    series = (await client.get(f"/api/v1/editions/{ctx['edition_id']}/mail-series", headers=admin)).json()
     assert [(s["id"], s["pass_count"]) for s in series] == [(other["id"], 1), (first["id"], 2)]
     assert second["series_id"] == first["id"]
 
-    response = await client.get(f"/api/v1/occurrences/{ctx['occurrence_id']}/mail-contacts", headers=admin)
+    response = await client.get(f"/api/v1/editions/{ctx['edition_id']}/mail-contacts", headers=admin)
     assert response.status_code == 200, response.text
     body = response.json()
     assert [s["id"] for s in body["series"]] == [other["id"], first["id"]]
@@ -307,14 +305,14 @@ async def test_contacts_show_what_each_person_received(client, admin, setup_data
     assert not bruno["is_invited"] and bruno["attendee_id"] == ctx["people"]["Bruno"]["id"]
 
 
-async def test_contacts_of_an_unknown_occurrence(client, admin):
-    assert (await client.get("/api/v1/occurrences/999/mail-contacts", headers=admin)).status_code == 404
-    assert (await client.get("/api/v1/occurrences/999/mail-series", headers=admin)).json() == []
+async def test_contacts_of_an_unknown_edition(client, admin):
+    assert (await client.get("/api/v1/editions/999/mail-contacts", headers=admin)).status_code == 404
+    assert (await client.get("/api/v1/editions/999/mail-series", headers=admin)).json() == []
 
 
 async def test_only_admins_see_contacts_and_send_follow_ups(client, member, setup_data):
-    occurrence_id = setup_data["occurrence_id"]
+    edition_id = setup_data["edition_id"]
     assert (
-        await client.get(f"/api/v1/occurrences/{occurrence_id}/mail-contacts", headers=member)
+        await client.get(f"/api/v1/editions/{edition_id}/mail-contacts", headers=member)
     ).status_code == 403
     assert (await _follow_up_summary(client, member, 1)).status_code == 403

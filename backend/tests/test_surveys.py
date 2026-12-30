@@ -39,11 +39,11 @@ def test_hidden_answers_are_dropped():
     assert keep_visible_answers(definition, answers) == {"vegetarian": False, "shift": "am"}
 
 
-async def create_survey(client, headers, occurrence_id, slug="inscription"):
+async def create_survey(client, headers, edition_id, slug="inscription"):
     return await client.post(
         "/api/v1/surveys",
         headers=headers,
-        json={"slug": slug, "title": "Inscription", "occurrence_id": occurrence_id, "definition": DEFINITION},
+        json={"slug": slug, "title": "Inscription", "edition_id": edition_id, "definition": DEFINITION},
     )
 
 
@@ -52,14 +52,14 @@ async def test_invalid_definition_is_rejected(client, organizer, setup_data):
     response = await client.post(
         "/api/v1/surveys",
         headers=organizer,
-        json={"slug": "bad", "title": "Bad", "occurrence_id": setup_data["occurrence_id"], "definition": bad},
+        json={"slug": "bad", "title": "Bad", "edition_id": setup_data["edition_id"], "definition": bad},
     )
     assert response.status_code == 400 and "requires options" in response.json()["detail"]
 
 
 async def test_public_answer_flow(client, organizer, treasurer, setup_data):
-    assert (await create_survey(client, organizer, setup_data["occurrence_id"])).status_code == 201
-    assert (await create_survey(client, organizer, setup_data["occurrence_id"])).status_code == 409
+    assert (await create_survey(client, organizer, setup_data["edition_id"])).status_code == 201
+    assert (await create_survey(client, organizer, setup_data["edition_id"])).status_code == 409
 
     public = await client.get("/api/v1/public/surveys/inscription")
     assert (
@@ -109,13 +109,13 @@ async def test_public_answer_flow(client, organizer, treasurer, setup_data):
     await client.post("/api/v1/surveys/inscription/mark-deleted", headers=organizer)
     assert (await client.get("/api/v1/public/surveys/inscription")).status_code == 404
     listed = await client.get(
-        f"/api/v1/occurrences/{setup_data['occurrence_id']}/surveys?include_deleted=true", headers=organizer
+        f"/api/v1/editions/{setup_data['edition_id']}/surveys?include_deleted=true", headers=organizer
     )
     assert [s["is_deleted"] for s in listed.json()] == [True]
 
 
 async def test_order_lookup_is_rate_limited(client, organizer, setup_data):
-    await create_survey(client, organizer, setup_data["occurrence_id"])
+    await create_survey(client, organizer, setup_data["edition_id"])
     statuses = [
         (await client.post("/api/v1/public/surveys/inscription/lookup", json={"order_id": n})).status_code
         for n in range(12)
@@ -124,7 +124,7 @@ async def test_order_lookup_is_rate_limited(client, organizer, setup_data):
 
 
 async def test_rate_limit_ignores_made_up_forwarded_addresses(client, organizer, setup_data):
-    await create_survey(client, organizer, setup_data["occurrence_id"])
+    await create_survey(client, organizer, setup_data["edition_id"])
     statuses = [
         (
             await client.post(
@@ -138,12 +138,12 @@ async def test_rate_limit_ignores_made_up_forwarded_addresses(client, organizer,
     assert statuses[-1] == 429
 
 
-async def test_survey_needs_an_existing_occurrence(client, organizer, setup_data):
+async def test_survey_needs_an_existing_edition(client, organizer, setup_data):
     assert (await create_survey(client, organizer, 999)).status_code == 400
-    await create_survey(client, organizer, setup_data["occurrence_id"])
+    await create_survey(client, organizer, setup_data["edition_id"])
     moved = await client.put(
         "/api/v1/surveys/inscription",
         headers=organizer,
-        json={"title": "Inscription", "occurrence_id": 999, "definition": DEFINITION},
+        json={"title": "Inscription", "edition_id": 999, "definition": DEFINITION},
     )
     assert moved.status_code == 400

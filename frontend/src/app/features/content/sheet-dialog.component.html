@@ -20,15 +20,25 @@
     >
       <div class="col-12 lg:col-7 flex flex-column gap-3">
         <div class="flex flex-column gap-1">
-          <label for="sheet-name" class="text-sm font-semibold">Nom</label>
+          <label for="sheet-name" class="text-sm font-semibold">{{
+            isTeam() ? 'Nom' : 'Nom dans les emails'
+          }}</label>
           <input
             pInputText
             id="sheet-name"
             name="name"
             maxlength="255"
+            autocomplete="off"
+            [placeholder]="defaultName()"
+            [attr.aria-describedby]="isTeam() ? null : 'sheet-name-hint'"
             [ngModel]="core().name"
             (ngModelChange)="set('name', $event)"
           />
+          @if (!isTeam()) {
+            <small id="sheet-name-hint" class="text-color-secondary">
+              Laissez vide pour utiliser le nom de l'édition.
+            </small>
+          }
         </div>
 
         <div class="colors">
@@ -57,7 +67,7 @@
               <span class="text-sm font-semibold">{{ image.label }}</span>
               <app-image-field
                 [label]="image.label"
-                [occurrenceId]="opened.content.occurrence_id"
+                [editionId]="opened.content.edition_id"
                 [value]="core()[image.key]"
                 (valueChange)="set(image.key, $event)"
                 (uploadingChange)="uploads.set(uploads() + ($event ? 1 : -1))"
@@ -89,7 +99,7 @@
               @case (types.Image) {
                 <app-image-field
                   [label]="field.label"
-                  [occurrenceId]="opened.content.occurrence_id"
+                  [editionId]="opened.content.edition_id"
                   [value]="values()[field.key] ?? ''"
                   (valueChange)="setValue(field.key, $event)"
                   (uploadingChange)="uploads.set(uploads() + ($event ? 1 : -1))"

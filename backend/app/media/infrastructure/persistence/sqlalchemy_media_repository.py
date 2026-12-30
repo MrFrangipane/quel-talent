@@ -10,11 +10,9 @@ class SqlAlchemyMediaRepository(MediaRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_files(self, occurrence_id: int) -> list[MediaFile]:
+    async def get_files(self, edition_id: int) -> list[MediaFile]:
         query = (
-            select(MediaFileORM)
-            .where(MediaFileORM.occurrence_id == occurrence_id)
-            .order_by(MediaFileORM.id.desc())
+            select(MediaFileORM).where(MediaFileORM.edition_id == edition_id).order_by(MediaFileORM.id.desc())
         )
         return [self._to_domain(row) for row in (await self._session.execute(query)).scalars()]
 
@@ -32,7 +30,7 @@ class SqlAlchemyMediaRepository(MediaRepository):
 
     async def add_file(self, file: MediaFile) -> MediaFile:
         orm = MediaFileORM(
-            occurrence_id=file.occurrence_id,
+            edition_id=file.edition_id,
             key=file.key,
             token=file.token,
             filename=file.filename,
@@ -55,7 +53,7 @@ class SqlAlchemyMediaRepository(MediaRepository):
     def _to_domain(orm: MediaFileORM) -> MediaFile:
         return MediaFile(
             id=orm.id,
-            occurrence_id=orm.occurrence_id,
+            edition_id=orm.edition_id,
             key=orm.key,
             token=orm.token,
             filename=orm.filename,

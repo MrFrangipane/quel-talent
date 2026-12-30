@@ -2,12 +2,10 @@
   <ng-template #header>
     <tr>
       <th pSortableColumn="label">
-        {{
-          mode() === 'Par occurrence' ? 'Occurrence' : mode() === 'Par projet' ? 'Projet' : 'Saison'
-        }}
+        {{ mode() === 'Par édition' ? 'Édition' : mode() === 'Par projet' ? 'Projet' : 'Saison' }}
         <p-sortIcon field="label" />
       </th>
-      @if (mode() === 'Par occurrence') {
+      @if (mode() === 'Par édition') {
         <th pSortableColumn="date" class="hidden md:table-cell">
           Date <p-sortIcon field="date" />
         </th>
@@ -24,22 +22,22 @@
   <ng-template #body let-item>
     <tr>
       <td>
-        @if (item.occurrenceId !== null) {
+        @if (item.editionId !== null) {
           <!-- A real link: opens in place, Ctrl/Cmd-click or middle-click for a new tab. -->
           <a
             routerLink="/event-dashboard"
-            [queryParams]="{ occurrence_id: item.occurrenceId }"
+            [queryParams]="{ edition_id: item.editionId }"
             class="item-link"
             >{{ item.label }}</a
           >
         } @else {
           {{ item.label }}
         }
-        @if (mode() === 'Par occurrence') {
+        @if (mode() === 'Par édition') {
           <div class="note md:hidden">{{ item.date | date: 'd MMM yyyy' }}</div>
         }
       </td>
-      @if (mode() === 'Par occurrence') {
+      @if (mode() === 'Par édition') {
         <td class="hidden md:table-cell">{{ item.date | date: 'yyyy-MM-dd' }}</td>
       }
       <td class="num hidden md:table-cell">{{ formatEuro(item.earned) }}</td>
@@ -61,7 +59,7 @@
   <ng-template #footer>
     <tr>
       <td>Total</td>
-      @if (mode() === 'Par occurrence') {
+      @if (mode() === 'Par édition') {
         <td class="hidden md:table-cell"></td>
       }
       <td class="num hidden md:table-cell">{{ formatEuro(totals().earned) }}</td>

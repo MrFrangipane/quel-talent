@@ -31,7 +31,7 @@ import { ExpenseProofForm } from './expense-proof-form';
 import { IconSelectComponent } from './icon-select.component';
 import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
-import { ProofOccurrenceFieldsComponent } from './proof-occurrence-fields.component';
+import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
 import { ReportEmailButtonComponent } from './report-email-button.component';
 
 /** Edit an expense proof (legacy `app-proof-editor`). Read-only when locked in a report, or for its
@@ -49,7 +49,7 @@ import { ReportEmailButtonComponent } from './report-email-button.component';
     IconSelectComponent,
     ProofEditorActionsComponent,
     ProofEditorFrameComponent,
-    ProofOccurrenceFieldsComponent,
+    ProofEditionFieldsComponent,
     ReportEmailButtonComponent,
   ],
   templateUrl: './proof-editor.component.html',
