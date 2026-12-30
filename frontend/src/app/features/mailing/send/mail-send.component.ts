@@ -333,7 +333,6 @@ export class MailSendComponent {
       return new MailPreviewRequest({
         subject: template.subject,
         body_mjml: template.body_mjml,
-        look: template.look,
         edition_id: edition.id,
         contact_key: this.previewContactKey() ?? undefined,
       });

@@ -4,7 +4,7 @@
 <app-profile-dialog />
 
 <!-- ── TOP BAR ───── -->
-<!-- Same layout on every page. Full HD: logo, links (the active one names the page), then the event.
+<!-- Same layout on every page. Laptops and up: logo, links (the active one names the page), then the event.
      Narrower: menu button, logo, page title, then the event. The event only shows on the pages that
      use one. A detail screen may replace the whole bar with its own (back, what it shows). -->
 <header class="topbar">
@@ -44,10 +44,14 @@
           <a
             [routerLink]="item.path"
             routerLinkActive="topbar__nav-link--active"
+            ariaCurrentWhenActive="page"
             class="topbar__nav-link"
+            [attr.aria-label]="item.shortLabel ? item.label : null"
+            [pTooltip]="item.shortLabel ? item.label : ''"
+            tooltipPosition="bottom"
           >
-            <i [class]="item.icon"></i>
-            <span>{{ item.label }}</span>
+            <i [class]="item.icon" aria-hidden="true"></i>
+            <span>{{ item.shortLabel ?? item.label }}</span>
           </a>
         }
       </nav>
@@ -114,6 +118,7 @@
       <a
         [routerLink]="item.path"
         routerLinkActive="topbar__nav-link--active"
+        ariaCurrentWhenActive="page"
         class="topbar__nav-link"
         (click)="drawerVisible.set(false)"
       >

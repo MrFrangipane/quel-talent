@@ -12514,8 +12514,6 @@ export class AnswersTableResponse implements IAnswersTableResponse {
     columns!: string[];
     rows!: { [key: string]: string; }[];
 
-    [key: string]: any;
-
     constructor(data?: IAnswersTableResponse) {
         if (data) {
             for (var property in data) {
@@ -12531,10 +12529,6 @@ export class AnswersTableResponse implements IAnswersTableResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["columns"])) {
                 this.columns = [] as any;
                 for (let item of _data["columns"])
@@ -12557,10 +12551,6 @@ export class AnswersTableResponse implements IAnswersTableResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.columns)) {
             data["columns"] = [];
             for (let item of this.columns)
@@ -12578,8 +12568,6 @@ export class AnswersTableResponse implements IAnswersTableResponse {
 export interface IAnswersTableResponse {
     columns: string[];
     rows: { [key: string]: string; }[];
-
-    [key: string]: any;
 }
 
 /** Who to put on the mission: a volunteer, a member who may not be one yet, or a new name. */
@@ -12587,8 +12575,6 @@ export class AssignRequest implements IAssignRequest {
     volunteer_id?: number | undefined;
     user_id?: string | undefined;
     new_name?: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IAssignRequest) {
         if (data) {
@@ -12601,10 +12587,6 @@ export class AssignRequest implements IAssignRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.volunteer_id = _data["volunteer_id"];
             this.user_id = _data["user_id"];
             this.new_name = _data["new_name"];
@@ -12620,10 +12602,6 @@ export class AssignRequest implements IAssignRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["volunteer_id"] = this.volunteer_id;
         data["user_id"] = this.user_id;
         data["new_name"] = this.new_name;
@@ -12636,14 +12614,10 @@ export interface IAssignRequest {
     volunteer_id?: number | undefined;
     user_id?: string | undefined;
     new_name?: string | undefined;
-
-    [key: string]: any;
 }
 
 export class AssignmentNoteRequest implements IAssignmentNoteRequest {
     note?: string;
-
-    [key: string]: any;
 
     constructor(data?: IAssignmentNoteRequest) {
         if (data) {
@@ -12659,10 +12633,6 @@ export class AssignmentNoteRequest implements IAssignmentNoteRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.note = _data["note"] !== undefined ? _data["note"] : "";
         }
     }
@@ -12676,10 +12646,6 @@ export class AssignmentNoteRequest implements IAssignmentNoteRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["note"] = this.note;
         return data;
     }
@@ -12687,8 +12653,6 @@ export class AssignmentNoteRequest implements IAssignmentNoteRequest {
 
 export interface IAssignmentNoteRequest {
     note?: string;
-
-    [key: string]: any;
 }
 
 export class AssignmentResponse implements IAssignmentResponse {
@@ -12697,8 +12661,6 @@ export class AssignmentResponse implements IAssignmentResponse {
     emoji!: string;
     is_archived!: boolean;
     note!: string;
-
-    [key: string]: any;
 
     constructor(data?: IAssignmentResponse) {
         if (data) {
@@ -12711,10 +12673,6 @@ export class AssignmentResponse implements IAssignmentResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.volunteer_id = _data["volunteer_id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
@@ -12732,10 +12690,6 @@ export class AssignmentResponse implements IAssignmentResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["volunteer_id"] = this.volunteer_id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
@@ -12751,15 +12705,11 @@ export interface IAssignmentResponse {
     emoji: string;
     is_archived: boolean;
     note: string;
-
-    [key: string]: any;
 }
 
 export class AttendeeAnswersRequest implements IAttendeeAnswersRequest {
     order_id!: number;
     attendee_id!: string;
-
-    [key: string]: any;
 
     constructor(data?: IAttendeeAnswersRequest) {
         if (data) {
@@ -12772,10 +12722,6 @@ export class AttendeeAnswersRequest implements IAttendeeAnswersRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.order_id = _data["order_id"];
             this.attendee_id = _data["attendee_id"];
         }
@@ -12790,10 +12736,6 @@ export class AttendeeAnswersRequest implements IAttendeeAnswersRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["order_id"] = this.order_id;
         data["attendee_id"] = this.attendee_id;
         return data;
@@ -12803,15 +12745,11 @@ export class AttendeeAnswersRequest implements IAttendeeAnswersRequest {
 export interface IAttendeeAnswersRequest {
     order_id: number;
     attendee_id: string;
-
-    [key: string]: any;
 }
 
 export class AttendeeAnswersResponse implements IAttendeeAnswersResponse {
     answers!: any | undefined;
     previous_answers_loaded!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IAttendeeAnswersResponse) {
         if (data) {
@@ -12824,10 +12762,6 @@ export class AttendeeAnswersResponse implements IAttendeeAnswersResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.answers = _data["answers"];
             this.previous_answers_loaded = _data["previous_answers_loaded"];
         }
@@ -12842,10 +12776,6 @@ export class AttendeeAnswersResponse implements IAttendeeAnswersResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["answers"] = this.answers;
         data["previous_answers_loaded"] = this.previous_answers_loaded;
         return data;
@@ -12855,15 +12785,11 @@ export class AttendeeAnswersResponse implements IAttendeeAnswersResponse {
 export interface IAttendeeAnswersResponse {
     answers: any | undefined;
     previous_answers_loaded: boolean;
-
-    [key: string]: any;
 }
 
 export class AttendeeAssignmentRequest implements IAttendeeAssignmentRequest {
     is_staff!: boolean;
     team_id?: number | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IAttendeeAssignmentRequest) {
         if (data) {
@@ -12876,10 +12802,6 @@ export class AttendeeAssignmentRequest implements IAttendeeAssignmentRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.is_staff = _data["is_staff"];
             this.team_id = _data["team_id"];
         }
@@ -12894,10 +12816,6 @@ export class AttendeeAssignmentRequest implements IAttendeeAssignmentRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["is_staff"] = this.is_staff;
         data["team_id"] = this.team_id;
         return data;
@@ -12907,8 +12825,6 @@ export class AttendeeAssignmentRequest implements IAttendeeAssignmentRequest {
 export interface IAttendeeAssignmentRequest {
     is_staff: boolean;
     team_id?: number | undefined;
-
-    [key: string]: any;
 }
 
 export class AttendeeResponse implements IAttendeeResponse {
@@ -12920,8 +12836,6 @@ export class AttendeeResponse implements IAttendeeResponse {
     is_staff!: boolean;
     team_id!: number | undefined;
     order_id!: number;
-
-    [key: string]: any;
 
     constructor(data?: IAttendeeResponse) {
         if (data) {
@@ -12937,10 +12851,6 @@ export class AttendeeResponse implements IAttendeeResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.email = _data["email"];
             this.name = _data["name"];
@@ -12965,10 +12875,6 @@ export class AttendeeResponse implements IAttendeeResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["email"] = this.email;
         data["name"] = this.name;
@@ -12994,8 +12900,6 @@ export interface IAttendeeResponse {
     is_staff: boolean;
     team_id: number | undefined;
     order_id: number;
-
-    [key: string]: any;
 }
 
 export enum AudienceKind {
@@ -13009,8 +12913,6 @@ export enum AudienceKind {
 export class AuthorizeUrlResponse implements IAuthorizeUrlResponse {
     url!: string;
 
-    [key: string]: any;
-
     constructor(data?: IAuthorizeUrlResponse) {
         if (data) {
             for (var property in data) {
@@ -13022,10 +12924,6 @@ export class AuthorizeUrlResponse implements IAuthorizeUrlResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.url = _data["url"];
         }
     }
@@ -13039,10 +12937,6 @@ export class AuthorizeUrlResponse implements IAuthorizeUrlResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["url"] = this.url;
         return data;
     }
@@ -13050,15 +12944,11 @@ export class AuthorizeUrlResponse implements IAuthorizeUrlResponse {
 
 export interface IAuthorizeUrlResponse {
     url: string;
-
-    [key: string]: any;
 }
 
 export class BackupLinkResponse implements IBackupLinkResponse {
     url!: string;
     expires_at!: string;
-
-    [key: string]: any;
 
     constructor(data?: IBackupLinkResponse) {
         if (data) {
@@ -13071,10 +12961,6 @@ export class BackupLinkResponse implements IBackupLinkResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.url = _data["url"];
             this.expires_at = _data["expires_at"];
         }
@@ -13089,10 +12975,6 @@ export class BackupLinkResponse implements IBackupLinkResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["url"] = this.url;
         data["expires_at"] = this.expires_at;
         return data;
@@ -13102,8 +12984,6 @@ export class BackupLinkResponse implements IBackupLinkResponse {
 export interface IBackupLinkResponse {
     url: string;
     expires_at: string;
-
-    [key: string]: any;
 }
 
 /** How the pages and emails of an organization look. */
@@ -13112,8 +12992,6 @@ export class BrandingResponse implements IBrandingResponse {
     color!: string;
     logo_url!: string;
     has_own_logo!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IBrandingResponse) {
         if (data) {
@@ -13126,10 +13004,6 @@ export class BrandingResponse implements IBrandingResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.color = _data["color"];
             this.logo_url = _data["logo_url"];
@@ -13146,10 +13020,6 @@ export class BrandingResponse implements IBrandingResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["color"] = this.color;
         data["logo_url"] = this.logo_url;
@@ -13164,8 +13034,6 @@ export interface IBrandingResponse {
     color: string;
     logo_url: string;
     has_own_logo: boolean;
-
-    [key: string]: any;
 }
 
 export class BudgetItemResponse implements IBudgetItemResponse {
@@ -13176,8 +13044,6 @@ export class BudgetItemResponse implements IBudgetItemResponse {
     is_deleted!: boolean;
     expense_proof_id!: number | undefined;
     income_proof_id!: number | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IBudgetItemResponse) {
         if (data) {
@@ -13190,10 +13056,6 @@ export class BudgetItemResponse implements IBudgetItemResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.date = _data["date"];
             this.member_label = _data["member_label"];
             this.description = _data["description"];
@@ -13213,10 +13075,6 @@ export class BudgetItemResponse implements IBudgetItemResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["date"] = this.date;
         data["member_label"] = this.member_label;
         data["description"] = this.description;
@@ -13236,8 +13094,6 @@ export interface IBudgetItemResponse {
     is_deleted: boolean;
     expense_proof_id: number | undefined;
     income_proof_id: number | undefined;
-
-    [key: string]: any;
 }
 
 /** One change applied to several attendees. What is left out stays as it is for each of them. */
@@ -13246,8 +13102,6 @@ export class BulkAssignmentRequest implements IBulkAssignmentRequest {
     team_id?: number | undefined;
     remove_from_team?: boolean;
     is_staff?: boolean | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IBulkAssignmentRequest) {
         if (data) {
@@ -13264,10 +13118,6 @@ export class BulkAssignmentRequest implements IBulkAssignmentRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["attendee_ids"])) {
                 this.attendee_ids = [] as any;
                 for (let item of _data["attendee_ids"])
@@ -13288,10 +13138,6 @@ export class BulkAssignmentRequest implements IBulkAssignmentRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.attendee_ids)) {
             data["attendee_ids"] = [];
             for (let item of this.attendee_ids)
@@ -13310,8 +13156,6 @@ export interface IBulkAssignmentRequest {
     team_id?: number | undefined;
     remove_from_team?: boolean;
     is_staff?: boolean | undefined;
-
-    [key: string]: any;
 }
 
 export enum CampaignStatus {
@@ -13329,8 +13173,6 @@ export enum CheckReason {
 export class CodeLoginRequest implements ICodeLoginRequest {
     code!: string;
 
-    [key: string]: any;
-
     constructor(data?: ICodeLoginRequest) {
         if (data) {
             for (var property in data) {
@@ -13342,10 +13184,6 @@ export class CodeLoginRequest implements ICodeLoginRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.code = _data["code"];
         }
     }
@@ -13359,10 +13197,6 @@ export class CodeLoginRequest implements ICodeLoginRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["code"] = this.code;
         return data;
     }
@@ -13370,14 +13204,10 @@ export class CodeLoginRequest implements ICodeLoginRequest {
 
 export interface ICodeLoginRequest {
     code: string;
-
-    [key: string]: any;
 }
 
 export class ColorRequest implements IColorRequest {
     color!: string;
-
-    [key: string]: any;
 
     constructor(data?: IColorRequest) {
         if (data) {
@@ -13390,10 +13220,6 @@ export class ColorRequest implements IColorRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.color = _data["color"];
         }
     }
@@ -13407,10 +13233,6 @@ export class ColorRequest implements IColorRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["color"] = this.color;
         return data;
     }
@@ -13418,8 +13240,6 @@ export class ColorRequest implements IColorRequest {
 
 export interface IColorRequest {
     color: string;
-
-    [key: string]: any;
 }
 
 /** Where a contact stands. The first six are an invitee's (see ticketing's `InviteeState`). */
@@ -13439,8 +13259,6 @@ export class ContentFieldRequest implements IContentFieldRequest {
     label!: string;
     type!: FieldType;
 
-    [key: string]: any;
-
     constructor(data?: IContentFieldRequest) {
         if (data) {
             for (var property in data) {
@@ -13452,10 +13270,6 @@ export class ContentFieldRequest implements IContentFieldRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.scope = _data["scope"];
             this.key = _data["key"];
             this.label = _data["label"];
@@ -13472,10 +13286,6 @@ export class ContentFieldRequest implements IContentFieldRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["scope"] = this.scope;
         data["key"] = this.key;
         data["label"] = this.label;
@@ -13489,8 +13299,6 @@ export interface IContentFieldRequest {
     key?: string | undefined;
     label: string;
     type: FieldType;
-
-    [key: string]: any;
 }
 
 export class ContentFieldResponse implements IContentFieldResponse {
@@ -13499,8 +13307,6 @@ export class ContentFieldResponse implements IContentFieldResponse {
     label!: string;
     type!: FieldType;
     variable!: string;
-
-    [key: string]: any;
 
     constructor(data?: IContentFieldResponse) {
         if (data) {
@@ -13513,10 +13319,6 @@ export class ContentFieldResponse implements IContentFieldResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.scope = _data["scope"];
             this.key = _data["key"];
             this.label = _data["label"];
@@ -13534,10 +13336,6 @@ export class ContentFieldResponse implements IContentFieldResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["scope"] = this.scope;
         data["key"] = this.key;
         data["label"] = this.label;
@@ -13553,14 +13351,10 @@ export interface IContentFieldResponse {
     label: string;
     type: FieldType;
     variable: string;
-
-    [key: string]: any;
 }
 
 export class ContentFieldsRequest implements IContentFieldsRequest {
     fields!: ContentFieldRequest[];
-
-    [key: string]: any;
 
     constructor(data?: IContentFieldsRequest) {
         if (data) {
@@ -13576,10 +13370,6 @@ export class ContentFieldsRequest implements IContentFieldsRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["fields"])) {
                 this.fields = [] as any;
                 for (let item of _data["fields"])
@@ -13597,10 +13387,6 @@ export class ContentFieldsRequest implements IContentFieldsRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.fields)) {
             data["fields"] = [];
             for (let item of this.fields)
@@ -13612,8 +13398,6 @@ export class ContentFieldsRequest implements IContentFieldsRequest {
 
 export interface IContentFieldsRequest {
     fields: ContentFieldRequest[];
-
-    [key: string]: any;
 }
 
 export enum ContentScope {
@@ -13624,8 +13408,6 @@ export enum ContentScope {
 export class CreateEditionRequest implements ICreateEditionRequest {
     name!: string;
     date!: string;
-
-    [key: string]: any;
 
     constructor(data?: ICreateEditionRequest) {
         if (data) {
@@ -13638,10 +13420,6 @@ export class CreateEditionRequest implements ICreateEditionRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.date = _data["date"];
         }
@@ -13656,10 +13434,6 @@ export class CreateEditionRequest implements ICreateEditionRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["date"] = this.date;
         return data;
@@ -13669,15 +13443,11 @@ export class CreateEditionRequest implements ICreateEditionRequest {
 export interface ICreateEditionRequest {
     name: string;
     date: string;
-
-    [key: string]: any;
 }
 
 export class CreateFollowUpRequest implements ICreateFollowUpRequest {
     expected_recipient_count!: number;
     client_request_id!: string;
-
-    [key: string]: any;
 
     constructor(data?: ICreateFollowUpRequest) {
         if (data) {
@@ -13690,10 +13460,6 @@ export class CreateFollowUpRequest implements ICreateFollowUpRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.expected_recipient_count = _data["expected_recipient_count"];
             this.client_request_id = _data["client_request_id"];
         }
@@ -13708,10 +13474,6 @@ export class CreateFollowUpRequest implements ICreateFollowUpRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["expected_recipient_count"] = this.expected_recipient_count;
         data["client_request_id"] = this.client_request_id;
         return data;
@@ -13721,8 +13483,6 @@ export class CreateFollowUpRequest implements ICreateFollowUpRequest {
 export interface ICreateFollowUpRequest {
     expected_recipient_count: number;
     client_request_id: string;
-
-    [key: string]: any;
 }
 
 export class CreateMailCampaignRequest implements ICreateMailCampaignRequest {
@@ -13730,8 +13490,6 @@ export class CreateMailCampaignRequest implements ICreateMailCampaignRequest {
     template_id!: number;
     expected_recipient_count!: number;
     client_request_id!: string;
-
-    [key: string]: any;
 
     constructor(data?: ICreateMailCampaignRequest) {
         if (data) {
@@ -13747,10 +13505,6 @@ export class CreateMailCampaignRequest implements ICreateMailCampaignRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.recipient_filter = _data["recipient_filter"] ? RecipientFilterDto.fromJS(_data["recipient_filter"]) : new RecipientFilterDto();
             this.template_id = _data["template_id"];
             this.expected_recipient_count = _data["expected_recipient_count"];
@@ -13767,10 +13521,6 @@ export class CreateMailCampaignRequest implements ICreateMailCampaignRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["recipient_filter"] = this.recipient_filter ? this.recipient_filter.toJSON() : undefined as any;
         data["template_id"] = this.template_id;
         data["expected_recipient_count"] = this.expected_recipient_count;
@@ -13784,15 +13534,11 @@ export interface ICreateMailCampaignRequest {
     template_id: number;
     expected_recipient_count: number;
     client_request_id: string;
-
-    [key: string]: any;
 }
 
 export class CreateOrganizationRequest implements ICreateOrganizationRequest {
     name!: string;
     slug!: string;
-
-    [key: string]: any;
 
     constructor(data?: ICreateOrganizationRequest) {
         if (data) {
@@ -13805,10 +13551,6 @@ export class CreateOrganizationRequest implements ICreateOrganizationRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.slug = _data["slug"];
         }
@@ -13823,10 +13565,6 @@ export class CreateOrganizationRequest implements ICreateOrganizationRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["slug"] = this.slug;
         return data;
@@ -13836,8 +13574,6 @@ export class CreateOrganizationRequest implements ICreateOrganizationRequest {
 export interface ICreateOrganizationRequest {
     name: string;
     slug: string;
-
-    [key: string]: any;
 }
 
 export class CreateSurveyRequest implements ICreateSurveyRequest {
@@ -13845,8 +13581,6 @@ export class CreateSurveyRequest implements ICreateSurveyRequest {
     title!: string;
     edition_id!: number;
     definition!: SurveyDefinition;
-
-    [key: string]: any;
 
     constructor(data?: ICreateSurveyRequest) {
         if (data) {
@@ -13862,10 +13596,6 @@ export class CreateSurveyRequest implements ICreateSurveyRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.slug = _data["slug"];
             this.title = _data["title"];
             this.edition_id = _data["edition_id"];
@@ -13882,10 +13612,6 @@ export class CreateSurveyRequest implements ICreateSurveyRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["slug"] = this.slug;
         data["title"] = this.title;
         data["edition_id"] = this.edition_id;
@@ -13899,8 +13625,6 @@ export interface ICreateSurveyRequest {
     title: string;
     edition_id: number;
     definition: SurveyDefinition;
-
-    [key: string]: any;
 }
 
 export enum DeliveryStatus {
@@ -13921,8 +13645,6 @@ export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
     balance!: number;
     allocated_balance!: number;
 
-    [key: string]: any;
-
     constructor(data?: IDepartmentBalanceResponse) {
         if (data) {
             for (var property in data) {
@@ -13934,10 +13656,6 @@ export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.department_id = _data["department_id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
@@ -13958,10 +13676,6 @@ export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["department_id"] = this.department_id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
@@ -13983,8 +13697,6 @@ export interface IDepartmentBalanceResponse {
     spent: number;
     balance: number;
     allocated_balance: number;
-
-    [key: string]: any;
 }
 
 export class DepartmentBudgetRequest implements IDepartmentBudgetRequest {
@@ -13992,8 +13704,6 @@ export class DepartmentBudgetRequest implements IDepartmentBudgetRequest {
     chief_user_id?: string | undefined;
     deputy_chief_user_id?: string | undefined;
     deputy_chief_2_user_id?: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IDepartmentBudgetRequest) {
         if (data) {
@@ -14006,10 +13716,6 @@ export class DepartmentBudgetRequest implements IDepartmentBudgetRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.allocated_budget = _data["allocated_budget"];
             this.chief_user_id = _data["chief_user_id"];
             this.deputy_chief_user_id = _data["deputy_chief_user_id"];
@@ -14026,10 +13732,6 @@ export class DepartmentBudgetRequest implements IDepartmentBudgetRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["allocated_budget"] = this.allocated_budget;
         data["chief_user_id"] = this.chief_user_id;
         data["deputy_chief_user_id"] = this.deputy_chief_user_id;
@@ -14043,8 +13745,6 @@ export interface IDepartmentBudgetRequest {
     chief_user_id?: string | undefined;
     deputy_chief_user_id?: string | undefined;
     deputy_chief_2_user_id?: string | undefined;
-
-    [key: string]: any;
 }
 
 export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
@@ -14054,8 +13754,6 @@ export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
     chief_user_id!: string | undefined;
     deputy_chief_user_id!: string | undefined;
     deputy_chief_2_user_id!: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IDepartmentBudgetResponse) {
         if (data) {
@@ -14068,10 +13766,6 @@ export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.department_id = _data["department_id"];
             this.edition_id = _data["edition_id"];
             this.allocated_budget = _data["allocated_budget"];
@@ -14090,10 +13784,6 @@ export class DepartmentBudgetResponse implements IDepartmentBudgetResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["department_id"] = this.department_id;
         data["edition_id"] = this.edition_id;
         data["allocated_budget"] = this.allocated_budget;
@@ -14111,15 +13801,11 @@ export interface IDepartmentBudgetResponse {
     chief_user_id: string | undefined;
     deputy_chief_user_id: string | undefined;
     deputy_chief_2_user_id: string | undefined;
-
-    [key: string]: any;
 }
 
 export class DepartmentRequest implements IDepartmentRequest {
     name!: string;
     emoji!: string;
-
-    [key: string]: any;
 
     constructor(data?: IDepartmentRequest) {
         if (data) {
@@ -14132,10 +13818,6 @@ export class DepartmentRequest implements IDepartmentRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.emoji = _data["emoji"];
         }
@@ -14150,10 +13832,6 @@ export class DepartmentRequest implements IDepartmentRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["emoji"] = this.emoji;
         return data;
@@ -14163,16 +13841,12 @@ export class DepartmentRequest implements IDepartmentRequest {
 export interface IDepartmentRequest {
     name: string;
     emoji: string;
-
-    [key: string]: any;
 }
 
 export class DepartmentResponse implements IDepartmentResponse {
     id!: number;
     name!: string;
     emoji!: string;
-
-    [key: string]: any;
 
     constructor(data?: IDepartmentResponse) {
         if (data) {
@@ -14185,10 +13859,6 @@ export class DepartmentResponse implements IDepartmentResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
@@ -14204,10 +13874,6 @@ export class DepartmentResponse implements IDepartmentResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
@@ -14219,8 +13885,6 @@ export interface IDepartmentResponse {
     id: number;
     name: string;
     emoji: string;
-
-    [key: string]: any;
 }
 
 export class EditionBalanceResponse implements IEditionBalanceResponse {
@@ -14231,8 +13895,6 @@ export class EditionBalanceResponse implements IEditionBalanceResponse {
     earned!: number;
     spent!: number;
     balance!: number;
-
-    [key: string]: any;
 
     constructor(data?: IEditionBalanceResponse) {
         if (data) {
@@ -14245,10 +13907,6 @@ export class EditionBalanceResponse implements IEditionBalanceResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.edition_id = _data["edition_id"];
             this.event_id = _data["event_id"];
             this.label = _data["label"];
@@ -14268,10 +13926,6 @@ export class EditionBalanceResponse implements IEditionBalanceResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["edition_id"] = this.edition_id;
         data["event_id"] = this.event_id;
         data["label"] = this.label;
@@ -14291,8 +13945,6 @@ export interface IEditionBalanceResponse {
     earned: number;
     spent: number;
     balance: number;
-
-    [key: string]: any;
 }
 
 export class EditionBudgetResponse implements IEditionBudgetResponse {
@@ -14303,8 +13955,6 @@ export class EditionBudgetResponse implements IEditionBudgetResponse {
     spent!: number;
     balance!: number;
     departments!: DepartmentBalanceResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IEditionBudgetResponse) {
         if (data) {
@@ -14320,10 +13970,6 @@ export class EditionBudgetResponse implements IEditionBudgetResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.edition_id = _data["edition_id"];
             this.allocated = _data["allocated"];
             this.earned = _data["earned"];
@@ -14347,10 +13993,6 @@ export class EditionBudgetResponse implements IEditionBudgetResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["edition_id"] = this.edition_id;
         data["allocated"] = this.allocated;
         data["earned"] = this.earned;
@@ -14374,8 +14016,6 @@ export interface IEditionBudgetResponse {
     spent: number;
     balance: number;
     departments: DepartmentBalanceResponse[];
-
-    [key: string]: any;
 }
 
 export class EditionContentRequest implements IEditionContentRequest {
@@ -14388,8 +14028,6 @@ export class EditionContentRequest implements IEditionContentRequest {
     description?: string;
     field_values?: { [key: string]: string; };
     color?: string;
-
-    [key: string]: any;
 
     constructor(data?: IEditionContentRequest) {
         if (data) {
@@ -14412,10 +14050,6 @@ export class EditionContentRequest implements IEditionContentRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"] !== undefined ? _data["name"] : "";
             this.secondary_color = _data["secondary_color"] !== undefined ? _data["secondary_color"] : "";
             this.background_color = _data["background_color"] !== undefined ? _data["background_color"] : "";
@@ -14443,10 +14077,6 @@ export class EditionContentRequest implements IEditionContentRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["secondary_color"] = this.secondary_color;
         data["background_color"] = this.background_color;
@@ -14476,8 +14106,6 @@ export interface IEditionContentRequest {
     description?: string;
     field_values?: { [key: string]: string; };
     color?: string;
-
-    [key: string]: any;
 }
 
 export class EditionContentResponse implements IEditionContentResponse {
@@ -14493,8 +14121,6 @@ export class EditionContentResponse implements IEditionContentResponse {
     field_values!: { [key: string]: string; };
     default_name!: string;
 
-    [key: string]: any;
-
     constructor(data?: IEditionContentResponse) {
         if (data) {
             for (var property in data) {
@@ -14509,10 +14135,6 @@ export class EditionContentResponse implements IEditionContentResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.edition_id = _data["edition_id"];
             this.name = _data["name"];
             this.color = _data["color"];
@@ -14542,10 +14164,6 @@ export class EditionContentResponse implements IEditionContentResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["edition_id"] = this.edition_id;
         data["name"] = this.name;
         data["color"] = this.color;
@@ -14579,14 +14197,10 @@ export interface IEditionContentResponse {
     description: string;
     field_values: { [key: string]: string; };
     default_name: string;
-
-    [key: string]: any;
 }
 
 export class EditionHelloAssoRequest implements IEditionHelloAssoRequest {
     helloasso_slugs!: string[];
-
-    [key: string]: any;
 
     constructor(data?: IEditionHelloAssoRequest) {
         if (data) {
@@ -14602,10 +14216,6 @@ export class EditionHelloAssoRequest implements IEditionHelloAssoRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["helloasso_slugs"])) {
                 this.helloasso_slugs = [] as any;
                 for (let item of _data["helloasso_slugs"])
@@ -14623,10 +14233,6 @@ export class EditionHelloAssoRequest implements IEditionHelloAssoRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.helloasso_slugs)) {
             data["helloasso_slugs"] = [];
             for (let item of this.helloasso_slugs)
@@ -14638,8 +14244,6 @@ export class EditionHelloAssoRequest implements IEditionHelloAssoRequest {
 
 export interface IEditionHelloAssoRequest {
     helloasso_slugs: string[];
-
-    [key: string]: any;
 }
 
 export class EditionResponse implements IEditionResponse {
@@ -14652,8 +14256,6 @@ export class EditionResponse implements IEditionResponse {
     ticket_price!: number;
     budget_security_margin_percent!: number;
     is_deleted!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IEditionResponse) {
         if (data) {
@@ -14669,10 +14271,6 @@ export class EditionResponse implements IEditionResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.event_id = _data["event_id"];
             this.name = _data["name"];
@@ -14698,10 +14296,6 @@ export class EditionResponse implements IEditionResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["event_id"] = this.event_id;
         data["name"] = this.name;
@@ -14729,15 +14323,11 @@ export interface IEditionResponse {
     ticket_price: number;
     budget_security_margin_percent: number;
     is_deleted: boolean;
-
-    [key: string]: any;
 }
 
 export class EventRequest implements IEventRequest {
     name!: string;
     emoji!: string;
-
-    [key: string]: any;
 
     constructor(data?: IEventRequest) {
         if (data) {
@@ -14750,10 +14340,6 @@ export class EventRequest implements IEventRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.emoji = _data["emoji"];
         }
@@ -14768,10 +14354,6 @@ export class EventRequest implements IEventRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["emoji"] = this.emoji;
         return data;
@@ -14781,16 +14363,12 @@ export class EventRequest implements IEventRequest {
 export interface IEventRequest {
     name: string;
     emoji: string;
-
-    [key: string]: any;
 }
 
 export class EventResponse implements IEventResponse {
     id!: number;
     name!: string;
     emoji!: string;
-
-    [key: string]: any;
 
     constructor(data?: IEventResponse) {
         if (data) {
@@ -14803,10 +14381,6 @@ export class EventResponse implements IEventResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
@@ -14822,10 +14396,6 @@ export class EventResponse implements IEventResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
@@ -14837,8 +14407,6 @@ export interface IEventResponse {
     id: number;
     name: string;
     emoji: string;
-
-    [key: string]: any;
 }
 
 /** The lines replace those the template had. The missions stay in this order. */
@@ -14846,8 +14414,6 @@ export class EventTemplateRequest implements IEventTemplateRequest {
     name!: string;
     tasks?: TaskTemplateLineDto[];
     missions?: MissionTemplateLineDto[];
-
-    [key: string]: any;
 
     constructor(data?: IEventTemplateRequest) {
         if (data) {
@@ -14860,10 +14426,6 @@ export class EventTemplateRequest implements IEventTemplateRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             if (Array.isArray(_data["tasks"])) {
                 this.tasks = [] as any;
@@ -14887,10 +14449,6 @@ export class EventTemplateRequest implements IEventTemplateRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         if (Array.isArray(this.tasks)) {
             data["tasks"] = [];
@@ -14911,8 +14469,6 @@ export interface IEventTemplateRequest {
     name: string;
     tasks?: TaskTemplateLineDto[];
     missions?: MissionTemplateLineDto[];
-
-    [key: string]: any;
 }
 
 /** The tasks are in the order they are due. */
@@ -14921,8 +14477,6 @@ export class EventTemplateResponse implements IEventTemplateResponse {
     name!: string;
     tasks!: TaskTemplateLineDto[];
     missions!: MissionTemplateLineDto[];
-
-    [key: string]: any;
 
     constructor(data?: IEventTemplateResponse) {
         if (data) {
@@ -14939,10 +14493,6 @@ export class EventTemplateResponse implements IEventTemplateResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             if (Array.isArray(_data["tasks"])) {
@@ -14967,10 +14517,6 @@ export class EventTemplateResponse implements IEventTemplateResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         if (Array.isArray(this.tasks)) {
@@ -14993,8 +14539,6 @@ export interface IEventTemplateResponse {
     name: string;
     tasks: TaskTemplateLineDto[];
     missions: MissionTemplateLineDto[];
-
-    [key: string]: any;
 }
 
 export class ExpenseProofResponse implements IExpenseProofResponse {
@@ -15018,8 +14562,6 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
     filename!: string;
     page_count!: number;
 
-    [key: string]: any;
-
     constructor(data?: IExpenseProofResponse) {
         if (data) {
             for (var property in data) {
@@ -15034,10 +14576,6 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.user_id = _data["user_id"];
             this.event_id = _data["event_id"];
@@ -15069,10 +14607,6 @@ export class ExpenseProofResponse implements IExpenseProofResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["user_id"] = this.user_id;
         data["event_id"] = this.event_id;
@@ -15116,14 +14650,10 @@ export interface IExpenseProofResponse {
     state: ProofStateResponse;
     filename: string;
     page_count: number;
-
-    [key: string]: any;
 }
 
 export class ExpenseReportEmailResponse implements IExpenseReportEmailResponse {
     target_emails!: string[];
-
-    [key: string]: any;
 
     constructor(data?: IExpenseReportEmailResponse) {
         if (data) {
@@ -15139,10 +14669,6 @@ export class ExpenseReportEmailResponse implements IExpenseReportEmailResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["target_emails"])) {
                 this.target_emails = [] as any;
                 for (let item of _data["target_emails"])
@@ -15160,10 +14686,6 @@ export class ExpenseReportEmailResponse implements IExpenseReportEmailResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.target_emails)) {
             data["target_emails"] = [];
             for (let item of this.target_emails)
@@ -15175,8 +14697,6 @@ export class ExpenseReportEmailResponse implements IExpenseReportEmailResponse {
 
 export interface IExpenseReportEmailResponse {
     target_emails: string[];
-
-    [key: string]: any;
 }
 
 export class ExpenseReportResponse implements IExpenseReportResponse {
@@ -15185,8 +14705,6 @@ export class ExpenseReportResponse implements IExpenseReportResponse {
     edition_id!: number;
     created_at!: string;
     total_amount!: number;
-
-    [key: string]: any;
 
     constructor(data?: IExpenseReportResponse) {
         if (data) {
@@ -15199,10 +14717,6 @@ export class ExpenseReportResponse implements IExpenseReportResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.user_id = _data["user_id"];
             this.edition_id = _data["edition_id"];
@@ -15220,10 +14734,6 @@ export class ExpenseReportResponse implements IExpenseReportResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["user_id"] = this.user_id;
         data["edition_id"] = this.edition_id;
@@ -15239,8 +14749,6 @@ export interface IExpenseReportResponse {
     edition_id: number;
     created_at: string;
     total_amount: number;
-
-    [key: string]: any;
 }
 
 export enum FieldType {
@@ -15256,8 +14764,6 @@ export class FrameRequest implements IFrameRequest {
     width!: number;
     height!: number;
 
-    [key: string]: any;
-
     constructor(data?: IFrameRequest) {
         if (data) {
             for (var property in data) {
@@ -15269,10 +14775,6 @@ export class FrameRequest implements IFrameRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.x = _data["x"];
             this.y = _data["y"];
             this.width = _data["width"];
@@ -15289,10 +14791,6 @@ export class FrameRequest implements IFrameRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["x"] = this.x;
         data["y"] = this.y;
         data["width"] = this.width;
@@ -15306,15 +14804,11 @@ export interface IFrameRequest {
     y: number;
     width: number;
     height: number;
-
-    [key: string]: any;
 }
 
 export class GenerateExpenseReportRequest implements IGenerateExpenseReportRequest {
     user_id!: string;
     edition_id!: number;
-
-    [key: string]: any;
 
     constructor(data?: IGenerateExpenseReportRequest) {
         if (data) {
@@ -15327,10 +14821,6 @@ export class GenerateExpenseReportRequest implements IGenerateExpenseReportReque
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.user_id = _data["user_id"];
             this.edition_id = _data["edition_id"];
         }
@@ -15345,10 +14835,6 @@ export class GenerateExpenseReportRequest implements IGenerateExpenseReportReque
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["user_id"] = this.user_id;
         data["edition_id"] = this.edition_id;
         return data;
@@ -15358,8 +14844,6 @@ export class GenerateExpenseReportRequest implements IGenerateExpenseReportReque
 export interface IGenerateExpenseReportRequest {
     user_id: string;
     edition_id: number;
-
-    [key: string]: any;
 }
 
 export class GeneratedExpenseReportResponse implements IGeneratedExpenseReportResponse {
@@ -15369,8 +14853,6 @@ export class GeneratedExpenseReportResponse implements IGeneratedExpenseReportRe
     suggested_money_transfer_label!: string;
     target_emails!: string[];
     email_sent!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IGeneratedExpenseReportResponse) {
         if (data) {
@@ -15387,10 +14869,6 @@ export class GeneratedExpenseReportResponse implements IGeneratedExpenseReportRe
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.report = _data["report"] ? ExpenseReportResponse.fromJS(_data["report"]) : new ExpenseReportResponse();
             this.report_number = _data["report_number"];
             this.amount = _data["amount"];
@@ -15413,10 +14891,6 @@ export class GeneratedExpenseReportResponse implements IGeneratedExpenseReportRe
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["report"] = this.report ? this.report.toJSON() : undefined as any;
         data["report_number"] = this.report_number;
         data["amount"] = this.amount;
@@ -15438,14 +14912,10 @@ export interface IGeneratedExpenseReportResponse {
     suggested_money_transfer_label: string;
     target_emails: string[];
     email_sent: boolean;
-
-    [key: string]: any;
 }
 
 export class HTTPValidationError implements IHTTPValidationError {
     detail?: ValidationError[];
-
-    [key: string]: any;
 
     constructor(data?: IHTTPValidationError) {
         if (data) {
@@ -15458,10 +14928,6 @@ export class HTTPValidationError implements IHTTPValidationError {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["detail"])) {
                 this.detail = [] as any;
                 for (let item of _data["detail"])
@@ -15479,10 +14945,6 @@ export class HTTPValidationError implements IHTTPValidationError {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.detail)) {
             data["detail"] = [];
             for (let item of this.detail)
@@ -15494,8 +14956,6 @@ export class HTTPValidationError implements IHTTPValidationError {
 
 export interface IHTTPValidationError {
     detail?: ValidationError[];
-
-    [key: string]: any;
 }
 
 export class IncomeProofResponse implements IIncomeProofResponse {
@@ -15512,8 +14972,6 @@ export class IncomeProofResponse implements IIncomeProofResponse {
     filename!: string;
     page_count!: number;
 
-    [key: string]: any;
-
     constructor(data?: IIncomeProofResponse) {
         if (data) {
             for (var property in data) {
@@ -15525,10 +14983,6 @@ export class IncomeProofResponse implements IIncomeProofResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.user_id = _data["user_id"];
             this.event_id = _data["event_id"];
@@ -15553,10 +15007,6 @@ export class IncomeProofResponse implements IIncomeProofResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["user_id"] = this.user_id;
         data["event_id"] = this.event_id;
@@ -15586,16 +15036,12 @@ export interface IIncomeProofResponse {
     is_deleted: boolean;
     filename: string;
     page_count: number;
-
-    [key: string]: any;
 }
 
 /** Ticket holders nobody invited, to add to the invite list (each linked to their own ticket). */
 export class InviteHoldersRequest implements IInviteHoldersRequest {
     attendee_ids!: string[];
     group?: string;
-
-    [key: string]: any;
 
     constructor(data?: IInviteHoldersRequest) {
         if (data) {
@@ -15612,10 +15058,6 @@ export class InviteHoldersRequest implements IInviteHoldersRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["attendee_ids"])) {
                 this.attendee_ids = [] as any;
                 for (let item of _data["attendee_ids"])
@@ -15634,10 +15076,6 @@ export class InviteHoldersRequest implements IInviteHoldersRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.attendee_ids)) {
             data["attendee_ids"] = [];
             for (let item of this.attendee_ids)
@@ -15652,15 +15090,11 @@ export class InviteHoldersRequest implements IInviteHoldersRequest {
 export interface IInviteHoldersRequest {
     attendee_ids: string[];
     group?: string;
-
-    [key: string]: any;
 }
 
 export class InviteHoldersResponse implements IInviteHoldersResponse {
     added!: number;
     skipped!: number;
-
-    [key: string]: any;
 
     constructor(data?: IInviteHoldersResponse) {
         if (data) {
@@ -15673,10 +15107,6 @@ export class InviteHoldersResponse implements IInviteHoldersResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.added = _data["added"];
             this.skipped = _data["skipped"];
         }
@@ -15691,10 +15121,6 @@ export class InviteHoldersResponse implements IInviteHoldersResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["added"] = this.added;
         data["skipped"] = this.skipped;
         return data;
@@ -15704,8 +15130,6 @@ export class InviteHoldersResponse implements IInviteHoldersResponse {
 export interface IInviteHoldersResponse {
     added: number;
     skipped: number;
-
-    [key: string]: any;
 }
 
 /** Which of these tickets, if any, is the invitee's? Answered with the link, or "not these holders". */
@@ -15715,8 +15139,6 @@ export class InviteeCheckResponse implements IInviteeCheckResponse {
     email!: string;
     reason!: CheckReason;
     tickets!: InviteeTicketResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IInviteeCheckResponse) {
         if (data) {
@@ -15732,10 +15154,6 @@ export class InviteeCheckResponse implements IInviteeCheckResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.invitee_id = _data["invitee_id"];
             this.full_name = _data["full_name"];
             this.email = _data["email"];
@@ -15757,10 +15175,6 @@ export class InviteeCheckResponse implements IInviteeCheckResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["invitee_id"] = this.invitee_id;
         data["full_name"] = this.full_name;
         data["email"] = this.email;
@@ -15781,15 +15195,11 @@ export interface IInviteeCheckResponse {
     email: string;
     reason: CheckReason;
     tickets: InviteeTicketResponse[];
-
-    [key: string]: any;
 }
 
 /** Invitees of the edition in the URL, to change together. */
 export class InviteeIdsRequest implements IInviteeIdsRequest {
     invitee_ids!: number[];
-
-    [key: string]: any;
 
     constructor(data?: IInviteeIdsRequest) {
         if (data) {
@@ -15805,10 +15215,6 @@ export class InviteeIdsRequest implements IInviteeIdsRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["invitee_ids"])) {
                 this.invitee_ids = [] as any;
                 for (let item of _data["invitee_ids"])
@@ -15826,10 +15232,6 @@ export class InviteeIdsRequest implements IInviteeIdsRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.invitee_ids)) {
             data["invitee_ids"] = [];
             for (let item of this.invitee_ids)
@@ -15842,16 +15244,12 @@ export class InviteeIdsRequest implements IInviteeIdsRequest {
 /** Invitees of the edition in the URL, to change together. */
 export interface IInviteeIdsRequest {
     invitee_ids: number[];
-
-    [key: string]: any;
 }
 
 /** One person per line: `email`, `email;first name;last name` or `first name;last name;email`. */
 export class InviteeImportRequest implements IInviteeImportRequest {
     text!: string;
     group?: string;
-
-    [key: string]: any;
 
     constructor(data?: IInviteeImportRequest) {
         if (data) {
@@ -15867,10 +15265,6 @@ export class InviteeImportRequest implements IInviteeImportRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.text = _data["text"];
             this.group = _data["group"] !== undefined ? _data["group"] : "";
         }
@@ -15885,10 +15279,6 @@ export class InviteeImportRequest implements IInviteeImportRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["text"] = this.text;
         data["group"] = this.group;
         return data;
@@ -15899,16 +15289,12 @@ export class InviteeImportRequest implements IInviteeImportRequest {
 export interface IInviteeImportRequest {
     text: string;
     group?: string;
-
-    [key: string]: any;
 }
 
 export class InviteeImportResponse implements IInviteeImportResponse {
     added!: number;
     already_invited!: number;
     rejected!: RejectedLineResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IInviteeImportResponse) {
         if (data) {
@@ -15924,10 +15310,6 @@ export class InviteeImportResponse implements IInviteeImportResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.added = _data["added"];
             this.already_invited = _data["already_invited"];
             if (Array.isArray(_data["rejected"])) {
@@ -15947,10 +15329,6 @@ export class InviteeImportResponse implements IInviteeImportResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["added"] = this.added;
         data["already_invited"] = this.already_invited;
         if (Array.isArray(this.rejected)) {
@@ -15966,15 +15344,11 @@ export interface IInviteeImportResponse {
     added: number;
     already_invited: number;
     rejected: RejectedLineResponse[];
-
-    [key: string]: any;
 }
 
 /** The ticket holder who is this invitee (bought under another email or name); null to unlink. */
 export class InviteeLinkRequest implements IInviteeLinkRequest {
     attendee_id?: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IInviteeLinkRequest) {
         if (data) {
@@ -15987,10 +15361,6 @@ export class InviteeLinkRequest implements IInviteeLinkRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.attendee_id = _data["attendee_id"];
         }
     }
@@ -16004,10 +15374,6 @@ export class InviteeLinkRequest implements IInviteeLinkRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["attendee_id"] = this.attendee_id;
         return data;
     }
@@ -16016,15 +15382,11 @@ export class InviteeLinkRequest implements IInviteeLinkRequest {
 /** The ticket holder who is this invitee (bought under another email or name); null to unlink. */
 export interface IInviteeLinkRequest {
     attendee_id?: string | undefined;
-
-    [key: string]: any;
 }
 
 /** Ticket holders who are not this invitee: they are no longer suggested. */
 export class InviteeNotHoldersRequest implements IInviteeNotHoldersRequest {
     attendee_ids!: string[];
-
-    [key: string]: any;
 
     constructor(data?: IInviteeNotHoldersRequest) {
         if (data) {
@@ -16040,10 +15402,6 @@ export class InviteeNotHoldersRequest implements IInviteeNotHoldersRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["attendee_ids"])) {
                 this.attendee_ids = [] as any;
                 for (let item of _data["attendee_ids"])
@@ -16061,10 +15419,6 @@ export class InviteeNotHoldersRequest implements IInviteeNotHoldersRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.attendee_ids)) {
             data["attendee_ids"] = [];
             for (let item of this.attendee_ids)
@@ -16077,8 +15431,6 @@ export class InviteeNotHoldersRequest implements IInviteeNotHoldersRequest {
 /** Ticket holders who are not this invitee: they are no longer suggested. */
 export interface IInviteeNotHoldersRequest {
     attendee_ids: string[];
-
-    [key: string]: any;
 }
 
 export class InviteeResponse implements IInviteeResponse {
@@ -16099,8 +15451,6 @@ export class InviteeResponse implements IInviteeResponse {
     offered_at!: string | undefined;
     declined_at!: string | undefined;
 
-    [key: string]: any;
-
     constructor(data?: IInviteeResponse) {
         if (data) {
             for (var property in data) {
@@ -16115,10 +15465,6 @@ export class InviteeResponse implements IInviteeResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.email = _data["email"];
             this.first_name = _data["first_name"];
@@ -16151,10 +15497,6 @@ export class InviteeResponse implements IInviteeResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["email"] = this.email;
         data["first_name"] = this.first_name;
@@ -16196,8 +15538,6 @@ export interface IInviteeResponse {
     waitlisted_at: string | undefined;
     offered_at: string | undefined;
     declined_at: string | undefined;
-
-    [key: string]: any;
 }
 
 export enum InviteeState {
@@ -16215,8 +15555,6 @@ export class InviteeTicketResponse implements IInviteeTicketResponse {
     team_id!: number | undefined;
     is_staff!: boolean;
 
-    [key: string]: any;
-
     constructor(data?: IInviteeTicketResponse) {
         if (data) {
             for (var property in data) {
@@ -16228,10 +15566,6 @@ export class InviteeTicketResponse implements IInviteeTicketResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.attendee_id = _data["attendee_id"];
             this.full_name = _data["full_name"];
             this.team_id = _data["team_id"];
@@ -16248,10 +15582,6 @@ export class InviteeTicketResponse implements IInviteeTicketResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["attendee_id"] = this.attendee_id;
         data["full_name"] = this.full_name;
         data["team_id"] = this.team_id;
@@ -16265,16 +15595,12 @@ export interface IInviteeTicketResponse {
     full_name: string;
     team_id: number | undefined;
     is_staff: boolean;
-
-    [key: string]: any;
 }
 
 export class InviteeUpdateRequest implements IInviteeUpdateRequest {
     email!: string;
     first_name?: string;
     last_name?: string;
-
-    [key: string]: any;
 
     constructor(data?: IInviteeUpdateRequest) {
         if (data) {
@@ -16291,10 +15617,6 @@ export class InviteeUpdateRequest implements IInviteeUpdateRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.email = _data["email"];
             this.first_name = _data["first_name"] !== undefined ? _data["first_name"] : "";
             this.last_name = _data["last_name"] !== undefined ? _data["last_name"] : "";
@@ -16310,10 +15632,6 @@ export class InviteeUpdateRequest implements IInviteeUpdateRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["email"] = this.email;
         data["first_name"] = this.first_name;
         data["last_name"] = this.last_name;
@@ -16325,14 +15643,10 @@ export interface IInviteeUpdateRequest {
     email: string;
     first_name?: string;
     last_name?: string;
-
-    [key: string]: any;
 }
 
 export class InviteesChangedResponse implements IInviteesChangedResponse {
     changed!: number;
-
-    [key: string]: any;
 
     constructor(data?: IInviteesChangedResponse) {
         if (data) {
@@ -16345,10 +15659,6 @@ export class InviteesChangedResponse implements IInviteesChangedResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.changed = _data["changed"];
         }
     }
@@ -16362,10 +15672,6 @@ export class InviteesChangedResponse implements IInviteesChangedResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["changed"] = this.changed;
         return data;
     }
@@ -16373,15 +15679,11 @@ export class InviteesChangedResponse implements IInviteesChangedResponse {
 
 export interface IInviteesChangedResponse {
     changed: number;
-
-    [key: string]: any;
 }
 
 export class InviteesDeclinedRequest implements IInviteesDeclinedRequest {
     invitee_ids!: number[];
     declined!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IInviteesDeclinedRequest) {
         if (data) {
@@ -16397,10 +15699,6 @@ export class InviteesDeclinedRequest implements IInviteesDeclinedRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["invitee_ids"])) {
                 this.invitee_ids = [] as any;
                 for (let item of _data["invitee_ids"])
@@ -16419,10 +15717,6 @@ export class InviteesDeclinedRequest implements IInviteesDeclinedRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.invitee_ids)) {
             data["invitee_ids"] = [];
             for (let item of this.invitee_ids)
@@ -16436,14 +15730,10 @@ export class InviteesDeclinedRequest implements IInviteesDeclinedRequest {
 export interface IInviteesDeclinedRequest {
     invitee_ids: number[];
     declined: boolean;
-
-    [key: string]: any;
 }
 
 export class InviteesDeletedResponse implements IInviteesDeletedResponse {
     deleted!: number;
-
-    [key: string]: any;
 
     constructor(data?: IInviteesDeletedResponse) {
         if (data) {
@@ -16456,10 +15746,6 @@ export class InviteesDeletedResponse implements IInviteesDeletedResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.deleted = _data["deleted"];
         }
     }
@@ -16473,10 +15759,6 @@ export class InviteesDeletedResponse implements IInviteesDeletedResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["deleted"] = this.deleted;
         return data;
     }
@@ -16484,15 +15766,11 @@ export class InviteesDeletedResponse implements IInviteesDeletedResponse {
 
 export interface IInviteesDeletedResponse {
     deleted: number;
-
-    [key: string]: any;
 }
 
 export class InviteesGroupRequest implements IInviteesGroupRequest {
     invitee_ids!: number[];
     group!: string;
-
-    [key: string]: any;
 
     constructor(data?: IInviteesGroupRequest) {
         if (data) {
@@ -16508,10 +15786,6 @@ export class InviteesGroupRequest implements IInviteesGroupRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["invitee_ids"])) {
                 this.invitee_ids = [] as any;
                 for (let item of _data["invitee_ids"])
@@ -16530,10 +15804,6 @@ export class InviteesGroupRequest implements IInviteesGroupRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.invitee_ids)) {
             data["invitee_ids"] = [];
             for (let item of this.invitee_ids)
@@ -16547,8 +15817,6 @@ export class InviteesGroupRequest implements IInviteesGroupRequest {
 export interface IInviteesGroupRequest {
     invitee_ids: number[];
     group: string;
-
-    [key: string]: any;
 }
 
 export class InviteesResponse implements IInviteesResponse {
@@ -16556,8 +15824,6 @@ export class InviteesResponse implements IInviteesResponse {
     uninvited_holders!: UninvitedHolderResponse[];
     groups!: string[];
     to_check!: InviteeCheckResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IInviteesResponse) {
         if (data) {
@@ -16576,10 +15842,6 @@ export class InviteesResponse implements IInviteesResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["invitees"])) {
                 this.invitees = [] as any;
                 for (let item of _data["invitees"])
@@ -16612,10 +15874,6 @@ export class InviteesResponse implements IInviteesResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.invitees)) {
             data["invitees"] = [];
             for (let item of this.invitees)
@@ -16645,14 +15903,10 @@ export interface IInviteesResponse {
     uninvited_holders: UninvitedHolderResponse[];
     groups: string[];
     to_check: InviteeCheckResponse[];
-
-    [key: string]: any;
 }
 
 export class JoinLinkResponse implements IJoinLinkResponse {
     secret!: string;
-
-    [key: string]: any;
 
     constructor(data?: IJoinLinkResponse) {
         if (data) {
@@ -16665,10 +15919,6 @@ export class JoinLinkResponse implements IJoinLinkResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.secret = _data["secret"];
         }
     }
@@ -16682,10 +15932,6 @@ export class JoinLinkResponse implements IJoinLinkResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["secret"] = this.secret;
         return data;
     }
@@ -16693,14 +15939,10 @@ export class JoinLinkResponse implements IJoinLinkResponse {
 
 export interface IJoinLinkResponse {
     secret: string;
-
-    [key: string]: any;
 }
 
 export class JoinedOrganizationResponse implements IJoinedOrganizationResponse {
     slug!: string;
-
-    [key: string]: any;
 
     constructor(data?: IJoinedOrganizationResponse) {
         if (data) {
@@ -16713,10 +15955,6 @@ export class JoinedOrganizationResponse implements IJoinedOrganizationResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.slug = _data["slug"];
         }
     }
@@ -16730,10 +15968,6 @@ export class JoinedOrganizationResponse implements IJoinedOrganizationResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["slug"] = this.slug;
         return data;
     }
@@ -16741,8 +15975,6 @@ export class JoinedOrganizationResponse implements IJoinedOrganizationResponse {
 
 export interface IJoinedOrganizationResponse {
     slug: string;
-
-    [key: string]: any;
 }
 
 export class LegacyImportResponse implements ILegacyImportResponse {
@@ -16752,8 +15984,6 @@ export class LegacyImportResponse implements ILegacyImportResponse {
     users_created!: number;
     files_restored!: number;
     warnings!: string[];
-
-    [key: string]: any;
 
     constructor(data?: ILegacyImportResponse) {
         if (data) {
@@ -16770,10 +16000,6 @@ export class LegacyImportResponse implements ILegacyImportResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.legacy_commit = _data["legacy_commit"];
             this.legacy_revision = _data["legacy_revision"];
             if (_data["rows"]) {
@@ -16802,10 +16028,6 @@ export class LegacyImportResponse implements ILegacyImportResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["legacy_commit"] = this.legacy_commit;
         data["legacy_revision"] = this.legacy_revision;
         if (this.rows) {
@@ -16833,15 +16055,11 @@ export interface ILegacyImportResponse {
     users_created: number;
     files_restored: number;
     warnings: string[];
-
-    [key: string]: any;
 }
 
 export class LoginRequest implements ILoginRequest {
     email!: string;
     password!: string;
-
-    [key: string]: any;
 
     constructor(data?: ILoginRequest) {
         if (data) {
@@ -16854,10 +16072,6 @@ export class LoginRequest implements ILoginRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.email = _data["email"];
             this.password = _data["password"];
         }
@@ -16872,10 +16086,6 @@ export class LoginRequest implements ILoginRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["email"] = this.email;
         data["password"] = this.password;
         return data;
@@ -16885,8 +16095,6 @@ export class LoginRequest implements ILoginRequest {
 export interface ILoginRequest {
     email: string;
     password: string;
-
-    [key: string]: any;
 }
 
 export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
@@ -16905,8 +16113,6 @@ export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
     body_source!: string;
     deliveries!: MailDeliveryResponse[];
 
-    [key: string]: any;
-
     constructor(data?: IMailCampaignDetailResponse) {
         if (data) {
             for (var property in data) {
@@ -16923,10 +16129,6 @@ export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.edition_id = _data["edition_id"];
             this.template_id = _data["template_id"];
@@ -16957,10 +16159,6 @@ export class MailCampaignDetailResponse implements IMailCampaignDetailResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["edition_id"] = this.edition_id;
         data["template_id"] = this.template_id;
@@ -16998,8 +16196,6 @@ export interface IMailCampaignDetailResponse {
     counts: MailDeliveryCountsResponse;
     body_source: string;
     deliveries: MailDeliveryResponse[];
-
-    [key: string]: any;
 }
 
 export class MailCampaignResponse implements IMailCampaignResponse {
@@ -17016,8 +16212,6 @@ export class MailCampaignResponse implements IMailCampaignResponse {
     pass_number!: number;
     counts!: MailDeliveryCountsResponse;
 
-    [key: string]: any;
-
     constructor(data?: IMailCampaignResponse) {
         if (data) {
             for (var property in data) {
@@ -17033,10 +16227,6 @@ export class MailCampaignResponse implements IMailCampaignResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.edition_id = _data["edition_id"];
             this.template_id = _data["template_id"];
@@ -17061,10 +16251,6 @@ export class MailCampaignResponse implements IMailCampaignResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["edition_id"] = this.edition_id;
         data["template_id"] = this.template_id;
@@ -17094,8 +16280,6 @@ export interface IMailCampaignResponse {
     series_id: number;
     pass_number: number;
     counts: MailDeliveryCountsResponse;
-
-    [key: string]: any;
 }
 
 /** An invitee, or a ticket holder nobody invited, with the campaigns they received. */
@@ -17122,8 +16306,6 @@ export class MailContactResponse implements IMailContactResponse {
     offered_at!: string | undefined;
     declined_at!: string | undefined;
 
-    [key: string]: any;
-
     constructor(data?: IMailContactResponse) {
         if (data) {
             for (var property in data) {
@@ -17139,10 +16321,6 @@ export class MailContactResponse implements IMailContactResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.contact_key = _data["contact_key"];
             this.invitee_id = _data["invitee_id"];
             this.attendee_id = _data["attendee_id"];
@@ -17184,10 +16362,6 @@ export class MailContactResponse implements IMailContactResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["contact_key"] = this.contact_key;
         data["invitee_id"] = this.invitee_id;
         data["attendee_id"] = this.attendee_id;
@@ -17244,15 +16418,11 @@ export interface IMailContactResponse {
     waitlisted_at: string | undefined;
     offered_at: string | undefined;
     declined_at: string | undefined;
-
-    [key: string]: any;
 }
 
 export class MailContactSeriesResponse implements IMailContactSeriesResponse {
     series_id!: number;
     status!: DeliveryStatus;
-
-    [key: string]: any;
 
     constructor(data?: IMailContactSeriesResponse) {
         if (data) {
@@ -17265,10 +16435,6 @@ export class MailContactSeriesResponse implements IMailContactSeriesResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.series_id = _data["series_id"];
             this.status = _data["status"];
         }
@@ -17283,10 +16449,6 @@ export class MailContactSeriesResponse implements IMailContactSeriesResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["series_id"] = this.series_id;
         data["status"] = this.status;
         return data;
@@ -17296,15 +16458,11 @@ export class MailContactSeriesResponse implements IMailContactSeriesResponse {
 export interface IMailContactSeriesResponse {
     series_id: number;
     status: DeliveryStatus;
-
-    [key: string]: any;
 }
 
 export class MailContactsResponse implements IMailContactsResponse {
     series!: MailSeriesResponse[];
     contacts!: MailContactResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IMailContactsResponse) {
         if (data) {
@@ -17321,10 +16479,6 @@ export class MailContactsResponse implements IMailContactsResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["series"])) {
                 this.series = [] as any;
                 for (let item of _data["series"])
@@ -17347,10 +16501,6 @@ export class MailContactsResponse implements IMailContactsResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.series)) {
             data["series"] = [];
             for (let item of this.series)
@@ -17368,8 +16518,6 @@ export class MailContactsResponse implements IMailContactsResponse {
 export interface IMailContactsResponse {
     series: MailSeriesResponse[];
     contacts: MailContactResponse[];
-
-    [key: string]: any;
 }
 
 /** A sheet being filled in, saved or not. `team_id`: the saved team it will replace. */
@@ -17378,8 +16526,6 @@ export class MailContentPreviewRequest implements IMailContentPreviewRequest {
     scope!: ContentScope;
     team_id?: number | undefined;
     content!: EditionContentRequest;
-
-    [key: string]: any;
 
     constructor(data?: IMailContentPreviewRequest) {
         if (data) {
@@ -17395,10 +16541,6 @@ export class MailContentPreviewRequest implements IMailContentPreviewRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.edition_id = _data["edition_id"];
             this.scope = _data["scope"];
             this.team_id = _data["team_id"];
@@ -17415,10 +16557,6 @@ export class MailContentPreviewRequest implements IMailContentPreviewRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["edition_id"] = this.edition_id;
         data["scope"] = this.scope;
         data["team_id"] = this.team_id;
@@ -17433,8 +16571,6 @@ export interface IMailContentPreviewRequest {
     scope: ContentScope;
     team_id?: number | undefined;
     content: EditionContentRequest;
-
-    [key: string]: any;
 }
 
 export class MailDeliveryContentResponse implements IMailDeliveryContentResponse {
@@ -17450,8 +16586,6 @@ export class MailDeliveryContentResponse implements IMailDeliveryContentResponse
     html!: string;
     text!: string;
 
-    [key: string]: any;
-
     constructor(data?: IMailDeliveryContentResponse) {
         if (data) {
             for (var property in data) {
@@ -17463,10 +16597,6 @@ export class MailDeliveryContentResponse implements IMailDeliveryContentResponse
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.contact_key = _data["contact_key"];
             this.full_name = _data["full_name"];
@@ -17490,10 +16620,6 @@ export class MailDeliveryContentResponse implements IMailDeliveryContentResponse
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["contact_key"] = this.contact_key;
         data["full_name"] = this.full_name;
@@ -17521,8 +16647,6 @@ export interface IMailDeliveryContentResponse {
     subject: string;
     html: string;
     text: string;
-
-    [key: string]: any;
 }
 
 export class MailDeliveryCountsResponse implements IMailDeliveryCountsResponse {
@@ -17532,8 +16656,6 @@ export class MailDeliveryCountsResponse implements IMailDeliveryCountsResponse {
     failed!: number;
     cancelled!: number;
     total!: number;
-
-    [key: string]: any;
 
     constructor(data?: IMailDeliveryCountsResponse) {
         if (data) {
@@ -17546,10 +16668,6 @@ export class MailDeliveryCountsResponse implements IMailDeliveryCountsResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.queued = _data["queued"];
             this.sending = _data["sending"];
             this.sent = _data["sent"];
@@ -17568,10 +16686,6 @@ export class MailDeliveryCountsResponse implements IMailDeliveryCountsResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["queued"] = this.queued;
         data["sending"] = this.sending;
         data["sent"] = this.sent;
@@ -17589,8 +16703,6 @@ export interface IMailDeliveryCountsResponse {
     failed: number;
     cancelled: number;
     total: number;
-
-    [key: string]: any;
 }
 
 export class MailDeliveryResponse implements IMailDeliveryResponse {
@@ -17603,8 +16715,6 @@ export class MailDeliveryResponse implements IMailDeliveryResponse {
     attempts!: number;
     sent_at!: string | undefined;
 
-    [key: string]: any;
-
     constructor(data?: IMailDeliveryResponse) {
         if (data) {
             for (var property in data) {
@@ -17616,10 +16726,6 @@ export class MailDeliveryResponse implements IMailDeliveryResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.contact_key = _data["contact_key"];
             this.full_name = _data["full_name"];
@@ -17640,10 +16746,6 @@ export class MailDeliveryResponse implements IMailDeliveryResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["contact_key"] = this.contact_key;
         data["full_name"] = this.full_name;
@@ -17665,8 +16767,6 @@ export interface IMailDeliveryResponse {
     error: string | undefined;
     attempts: number;
     sent_at: string | undefined;
-
-    [key: string]: any;
 }
 
 /** Fonts already on most devices: many mail apps ignore the others. */
@@ -17685,8 +16785,6 @@ export class MailMissingValueResponse implements IMailMissingValueResponse {
     label!: string;
     recipient_count!: number;
 
-    [key: string]: any;
-
     constructor(data?: IMailMissingValueResponse) {
         if (data) {
             for (var property in data) {
@@ -17698,10 +16796,6 @@ export class MailMissingValueResponse implements IMailMissingValueResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.source = _data["source"];
             this.label = _data["label"];
             this.recipient_count = _data["recipient_count"];
@@ -17717,10 +16811,6 @@ export class MailMissingValueResponse implements IMailMissingValueResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["source"] = this.source;
         data["label"] = this.label;
         data["recipient_count"] = this.recipient_count;
@@ -17733,16 +16823,12 @@ export interface IMailMissingValueResponse {
     source: string;
     label: string;
     recipient_count: number;
-
-    [key: string]: any;
 }
 
 export class MailPreviewRecipientResponse implements IMailPreviewRecipientResponse {
     contact_key!: string;
     full_name!: string;
     email!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailPreviewRecipientResponse) {
         if (data) {
@@ -17755,10 +16841,6 @@ export class MailPreviewRecipientResponse implements IMailPreviewRecipientRespon
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.contact_key = _data["contact_key"];
             this.full_name = _data["full_name"];
             this.email = _data["email"];
@@ -17774,10 +16856,6 @@ export class MailPreviewRecipientResponse implements IMailPreviewRecipientRespon
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["contact_key"] = this.contact_key;
         data["full_name"] = this.full_name;
         data["email"] = this.email;
@@ -17789,8 +16867,6 @@ export interface IMailPreviewRecipientResponse {
     contact_key: string;
     full_name: string;
     email: string;
-
-    [key: string]: any;
 }
 
 export class MailPreviewRequest implements IMailPreviewRequest {
@@ -17798,8 +16874,6 @@ export class MailPreviewRequest implements IMailPreviewRequest {
     body_mjml!: string;
     edition_id!: number;
     contact_key?: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IMailPreviewRequest) {
         if (data) {
@@ -17812,10 +16886,6 @@ export class MailPreviewRequest implements IMailPreviewRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.subject = _data["subject"];
             this.body_mjml = _data["body_mjml"];
             this.edition_id = _data["edition_id"];
@@ -17832,10 +16902,6 @@ export class MailPreviewRequest implements IMailPreviewRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["subject"] = this.subject;
         data["body_mjml"] = this.body_mjml;
         data["edition_id"] = this.edition_id;
@@ -17849,8 +16915,6 @@ export interface IMailPreviewRequest {
     body_mjml: string;
     edition_id: number;
     contact_key?: string | undefined;
-
-    [key: string]: any;
 }
 
 /** The email as the recipient would get it. When `errors` is not empty the template cannot be rendered and the other fields are empty. `recipient` is None when the edition has no contact yet: the preview then uses example values. */
@@ -17861,8 +16925,6 @@ export class MailPreviewResponse implements IMailPreviewResponse {
     errors!: string[];
     recipient!: MailPreviewRecipientResponse | undefined;
     missing!: MailMissingValueResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IMailPreviewResponse) {
         if (data) {
@@ -17879,10 +16941,6 @@ export class MailPreviewResponse implements IMailPreviewResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.subject = _data["subject"];
             this.html = _data["html"];
             this.text = _data["text"];
@@ -17909,10 +16967,6 @@ export class MailPreviewResponse implements IMailPreviewResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["subject"] = this.subject;
         data["html"] = this.html;
         data["text"] = this.text;
@@ -17939,8 +16993,6 @@ export interface IMailPreviewResponse {
     errors: string[];
     recipient: MailPreviewRecipientResponse | undefined;
     missing: MailMissingValueResponse[];
-
-    [key: string]: any;
 }
 
 export class MailRecipientResponse implements IMailRecipientResponse {
@@ -17951,8 +17003,6 @@ export class MailRecipientResponse implements IMailRecipientResponse {
     group!: string;
     team_name!: string | undefined;
     is_staff!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IMailRecipientResponse) {
         if (data) {
@@ -17965,10 +17015,6 @@ export class MailRecipientResponse implements IMailRecipientResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.contact_key = _data["contact_key"];
             this.full_name = _data["full_name"];
             this.email = _data["email"];
@@ -17988,10 +17034,6 @@ export class MailRecipientResponse implements IMailRecipientResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["contact_key"] = this.contact_key;
         data["full_name"] = this.full_name;
         data["email"] = this.email;
@@ -18011,15 +17053,11 @@ export interface IMailRecipientResponse {
     group: string;
     team_name: string | undefined;
     is_staff: boolean;
-
-    [key: string]: any;
 }
 
 export class MailRecipientsSummaryRequest implements IMailRecipientsSummaryRequest {
     recipient_filter!: RecipientFilterDto;
     template_id!: number;
-
-    [key: string]: any;
 
     constructor(data?: IMailRecipientsSummaryRequest) {
         if (data) {
@@ -18035,10 +17073,6 @@ export class MailRecipientsSummaryRequest implements IMailRecipientsSummaryReque
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.recipient_filter = _data["recipient_filter"] ? RecipientFilterDto.fromJS(_data["recipient_filter"]) : new RecipientFilterDto();
             this.template_id = _data["template_id"];
         }
@@ -18053,10 +17087,6 @@ export class MailRecipientsSummaryRequest implements IMailRecipientsSummaryReque
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["recipient_filter"] = this.recipient_filter ? this.recipient_filter.toJSON() : undefined as any;
         data["template_id"] = this.template_id;
         return data;
@@ -18066,8 +17096,6 @@ export class MailRecipientsSummaryRequest implements IMailRecipientsSummaryReque
 export interface IMailRecipientsSummaryRequest {
     recipient_filter: RecipientFilterDto;
     template_id: number;
-
-    [key: string]: any;
 }
 
 /** Who would receive the campaign. `rendering_failures` must be empty to send it; `missing` may not. `shared_email_count` is the number of addresses that would receive several emails (attendees on one order share an address). The excluded counts are contacts the filter selects but who already received one of its series, whose email is unsubscribed, or who said they cannot come. */
@@ -18080,8 +17108,6 @@ export class MailRecipientsSummaryResponse implements IMailRecipientsSummaryResp
     recipients!: MailRecipientResponse[];
     rendering_failures!: MailRenderingFailureResponse[];
     missing!: MailMissingValueResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IMailRecipientsSummaryResponse) {
         if (data) {
@@ -18099,10 +17125,6 @@ export class MailRecipientsSummaryResponse implements IMailRecipientsSummaryResp
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.recipient_count = _data["recipient_count"];
             this.shared_email_count = _data["shared_email_count"];
             this.excluded_already_received = _data["excluded_already_received"];
@@ -18135,10 +17157,6 @@ export class MailRecipientsSummaryResponse implements IMailRecipientsSummaryResp
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["recipient_count"] = this.recipient_count;
         data["shared_email_count"] = this.shared_email_count;
         data["excluded_already_received"] = this.excluded_already_received;
@@ -18173,16 +17191,12 @@ export interface IMailRecipientsSummaryResponse {
     recipients: MailRecipientResponse[];
     rendering_failures: MailRenderingFailureResponse[];
     missing: MailMissingValueResponse[];
-
-    [key: string]: any;
 }
 
 export class MailRenderingFailureResponse implements IMailRenderingFailureResponse {
     contact_key!: string;
     full_name!: string;
     error!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailRenderingFailureResponse) {
         if (data) {
@@ -18195,10 +17209,6 @@ export class MailRenderingFailureResponse implements IMailRenderingFailureRespon
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.contact_key = _data["contact_key"];
             this.full_name = _data["full_name"];
             this.error = _data["error"];
@@ -18214,10 +17224,6 @@ export class MailRenderingFailureResponse implements IMailRenderingFailureRespon
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["contact_key"] = this.contact_key;
         data["full_name"] = this.full_name;
         data["error"] = this.error;
@@ -18229,8 +17235,6 @@ export interface IMailRenderingFailureResponse {
     contact_key: string;
     full_name: string;
     error: string;
-
-    [key: string]: any;
 }
 
 /** Which service sends campaign emails, and from which address. */
@@ -18239,8 +17243,6 @@ export class MailSenderResponse implements IMailSenderResponse {
     delivers!: boolean;
     from_email!: string;
     from_name!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailSenderResponse) {
         if (data) {
@@ -18253,10 +17255,6 @@ export class MailSenderResponse implements IMailSenderResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.delivers = _data["delivers"];
             this.from_email = _data["from_email"];
@@ -18273,10 +17271,6 @@ export class MailSenderResponse implements IMailSenderResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["delivers"] = this.delivers;
         data["from_email"] = this.from_email;
@@ -18291,8 +17285,6 @@ export interface IMailSenderResponse {
     delivers: boolean;
     from_email: string;
     from_name: string;
-
-    [key: string]: any;
 }
 
 /** A campaign and the passes sent later to who had not received it. */
@@ -18303,8 +17295,6 @@ export class MailSeriesResponse implements IMailSeriesResponse {
     pass_count!: number;
     first_sent_at!: string | undefined;
     last_sent_at!: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IMailSeriesResponse) {
         if (data) {
@@ -18317,10 +17307,6 @@ export class MailSeriesResponse implements IMailSeriesResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.template_name = _data["template_name"];
             this.subject_source = _data["subject_source"];
@@ -18339,10 +17325,6 @@ export class MailSeriesResponse implements IMailSeriesResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["template_name"] = this.template_name;
         data["subject_source"] = this.subject_source;
@@ -18361,8 +17343,6 @@ export interface IMailSeriesResponse {
     pass_count: number;
     first_sent_at: string | undefined;
     last_sent_at: string | undefined;
-
-    [key: string]: any;
 }
 
 export class MailStyleRequest implements IMailStyleRequest {
@@ -18371,8 +17351,6 @@ export class MailStyleRequest implements IMailStyleRequest {
     color!: string;
     background_color!: string;
     text_color!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailStyleRequest) {
         if (data) {
@@ -18385,10 +17363,6 @@ export class MailStyleRequest implements IMailStyleRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.font = _data["font"];
             this.text_size = _data["text_size"];
             this.color = _data["color"];
@@ -18406,10 +17380,6 @@ export class MailStyleRequest implements IMailStyleRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["font"] = this.font;
         data["text_size"] = this.text_size;
         data["color"] = this.color;
@@ -18425,8 +17395,6 @@ export interface IMailStyleRequest {
     color: string;
     background_color: string;
     text_color: string;
-
-    [key: string]: any;
 }
 
 export class MailStyleResponse implements IMailStyleResponse {
@@ -18435,8 +17403,6 @@ export class MailStyleResponse implements IMailStyleResponse {
     color!: string;
     background_color!: string;
     text_color!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailStyleResponse) {
         if (data) {
@@ -18449,10 +17415,6 @@ export class MailStyleResponse implements IMailStyleResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.font = _data["font"];
             this.text_size = _data["text_size"];
             this.color = _data["color"];
@@ -18470,10 +17432,6 @@ export class MailStyleResponse implements IMailStyleResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["font"] = this.font;
         data["text_size"] = this.text_size;
         data["color"] = this.color;
@@ -18489,14 +17447,10 @@ export interface IMailStyleResponse {
     color: string;
     background_color: string;
     text_color: string;
-
-    [key: string]: any;
 }
 
 export class MailSuppressionRequest implements IMailSuppressionRequest {
     email!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailSuppressionRequest) {
         if (data) {
@@ -18509,10 +17463,6 @@ export class MailSuppressionRequest implements IMailSuppressionRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.email = _data["email"];
         }
     }
@@ -18526,10 +17476,6 @@ export class MailSuppressionRequest implements IMailSuppressionRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["email"] = this.email;
         return data;
     }
@@ -18537,16 +17483,12 @@ export class MailSuppressionRequest implements IMailSuppressionRequest {
 
 export interface IMailSuppressionRequest {
     email: string;
-
-    [key: string]: any;
 }
 
 export class MailSuppressionResponse implements IMailSuppressionResponse {
     email!: string;
     reason!: SuppressionReason;
     created_at!: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IMailSuppressionResponse) {
         if (data) {
@@ -18559,10 +17501,6 @@ export class MailSuppressionResponse implements IMailSuppressionResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.email = _data["email"];
             this.reason = _data["reason"];
             this.created_at = _data["created_at"];
@@ -18578,10 +17516,6 @@ export class MailSuppressionResponse implements IMailSuppressionResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["email"] = this.email;
         data["reason"] = this.reason;
         data["created_at"] = this.created_at;
@@ -18593,8 +17527,6 @@ export interface IMailSuppressionResponse {
     email: string;
     reason: SuppressionReason;
     created_at: string | undefined;
-
-    [key: string]: any;
 }
 
 export class MailTemplateRequest implements IMailTemplateRequest {
@@ -18602,8 +17534,6 @@ export class MailTemplateRequest implements IMailTemplateRequest {
     subject!: string;
     body_mjml!: string;
     preview_scope?: ContentScope | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IMailTemplateRequest) {
         if (data) {
@@ -18616,10 +17546,6 @@ export class MailTemplateRequest implements IMailTemplateRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.subject = _data["subject"];
             this.body_mjml = _data["body_mjml"];
@@ -18636,10 +17562,6 @@ export class MailTemplateRequest implements IMailTemplateRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["subject"] = this.subject;
         data["body_mjml"] = this.body_mjml;
@@ -18653,8 +17575,6 @@ export interface IMailTemplateRequest {
     subject: string;
     body_mjml: string;
     preview_scope?: ContentScope | undefined;
-
-    [key: string]: any;
 }
 
 export class MailTemplateResponse implements IMailTemplateResponse {
@@ -18665,8 +17585,6 @@ export class MailTemplateResponse implements IMailTemplateResponse {
     updated_at!: string | undefined;
     updated_by_email!: string;
     body_mjml!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailTemplateResponse) {
         if (data) {
@@ -18679,10 +17597,6 @@ export class MailTemplateResponse implements IMailTemplateResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.subject = _data["subject"];
@@ -18702,10 +17616,6 @@ export class MailTemplateResponse implements IMailTemplateResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["subject"] = this.subject;
@@ -18725,8 +17635,6 @@ export interface IMailTemplateResponse {
     updated_at: string | undefined;
     updated_by_email: string;
     body_mjml: string;
-
-    [key: string]: any;
 }
 
 export class MailTemplateSummaryResponse implements IMailTemplateSummaryResponse {
@@ -18736,8 +17644,6 @@ export class MailTemplateSummaryResponse implements IMailTemplateSummaryResponse
     preview_scope!: ContentScope | undefined;
     updated_at!: string | undefined;
     updated_by_email!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMailTemplateSummaryResponse) {
         if (data) {
@@ -18750,10 +17656,6 @@ export class MailTemplateSummaryResponse implements IMailTemplateSummaryResponse
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.subject = _data["subject"];
@@ -18772,10 +17674,6 @@ export class MailTemplateSummaryResponse implements IMailTemplateSummaryResponse
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["subject"] = this.subject;
@@ -18793,8 +17691,6 @@ export interface IMailTemplateSummaryResponse {
     preview_scope: ContentScope | undefined;
     updated_at: string | undefined;
     updated_by_email: string;
-
-    [key: string]: any;
 }
 
 export class MailVariableResponse implements IMailVariableResponse {
@@ -18803,8 +17699,6 @@ export class MailVariableResponse implements IMailVariableResponse {
     description!: string;
     example!: string;
     group!: VariableGroup;
-
-    [key: string]: any;
 
     constructor(data?: IMailVariableResponse) {
         if (data) {
@@ -18817,10 +17711,6 @@ export class MailVariableResponse implements IMailVariableResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.type = _data["type"];
             this.description = _data["description"];
@@ -18838,10 +17728,6 @@ export class MailVariableResponse implements IMailVariableResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["type"] = this.type;
         data["description"] = this.description;
@@ -18857,8 +17743,6 @@ export interface IMailVariableResponse {
     description: string;
     example: string;
     group: VariableGroup;
-
-    [key: string]: any;
 }
 
 export class MeResponse implements IMeResponse {
@@ -18869,8 +17753,6 @@ export class MeResponse implements IMeResponse {
     display_name!: string;
     is_superuser!: boolean;
     organizations!: MyOrganizationResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IMeResponse) {
         if (data) {
@@ -18886,10 +17768,6 @@ export class MeResponse implements IMeResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.email = _data["email"];
             this.name = _data["name"];
@@ -18913,10 +17791,6 @@ export class MeResponse implements IMeResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["email"] = this.email;
         data["name"] = this.name;
@@ -18940,8 +17814,6 @@ export interface IMeResponse {
     display_name: string;
     is_superuser: boolean;
     organizations: MyOrganizationResponse[];
-
-    [key: string]: any;
 }
 
 export class MediaFileResponse implements IMediaFileResponse {
@@ -18958,8 +17830,6 @@ export class MediaFileResponse implements IMediaFileResponse {
     uploaded_by_email!: string;
     uploaded_at!: string;
 
-    [key: string]: any;
-
     constructor(data?: IMediaFileResponse) {
         if (data) {
             for (var property in data) {
@@ -18971,10 +17841,6 @@ export class MediaFileResponse implements IMediaFileResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.edition_id = _data["edition_id"];
             this.key = _data["key"];
@@ -18999,10 +17865,6 @@ export class MediaFileResponse implements IMediaFileResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["edition_id"] = this.edition_id;
         data["key"] = this.key;
@@ -19032,8 +17894,6 @@ export interface IMediaFileResponse {
     height: number | undefined;
     uploaded_by_email: string;
     uploaded_at: string;
-
-    [key: string]: any;
 }
 
 /** A mission, or a period to cut like a series. */
@@ -19047,8 +17907,6 @@ export class MissionPlanRequest implements IMissionPlanRequest {
     people_needed?: number | undefined;
     note?: string;
     every_minutes?: number | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IMissionPlanRequest) {
         if (data) {
@@ -19065,10 +17923,6 @@ export class MissionPlanRequest implements IMissionPlanRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.title = _data["title"];
             this.department_id = _data["department_id"];
             this.day = _data["day"];
@@ -19090,10 +17944,6 @@ export class MissionPlanRequest implements IMissionPlanRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["title"] = this.title;
         data["department_id"] = this.department_id;
         data["day"] = this.day;
@@ -19118,8 +17968,6 @@ export interface IMissionPlanRequest {
     people_needed?: number | undefined;
     note?: string;
     every_minutes?: number | undefined;
-
-    [key: string]: any;
 }
 
 export class MissionRequest implements IMissionRequest {
@@ -19131,8 +17979,6 @@ export class MissionRequest implements IMissionRequest {
     place?: string;
     people_needed?: number | undefined;
     note?: string;
-
-    [key: string]: any;
 
     constructor(data?: IMissionRequest) {
         if (data) {
@@ -19149,10 +17995,6 @@ export class MissionRequest implements IMissionRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.title = _data["title"];
             this.department_id = _data["department_id"];
             this.day = _data["day"];
@@ -19173,10 +18015,6 @@ export class MissionRequest implements IMissionRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["title"] = this.title;
         data["department_id"] = this.department_id;
         data["day"] = this.day;
@@ -19198,8 +18036,6 @@ export interface IMissionRequest {
     place?: string;
     people_needed?: number | undefined;
     note?: string;
-
-    [key: string]: any;
 }
 
 export class MissionResponse implements IMissionResponse {
@@ -19213,8 +18049,6 @@ export class MissionResponse implements IMissionResponse {
     people_needed!: number | undefined;
     note!: string;
     assignments!: AssignmentResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IMissionResponse) {
         if (data) {
@@ -19230,10 +18064,6 @@ export class MissionResponse implements IMissionResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.title = _data["title"];
             this.department_id = _data["department_id"];
@@ -19260,10 +18090,6 @@ export class MissionResponse implements IMissionResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["title"] = this.title;
         data["department_id"] = this.department_id;
@@ -19293,8 +18119,6 @@ export interface IMissionResponse {
     people_needed: number | undefined;
     note: string;
     assignments: AssignmentResponse[];
-
-    [key: string]: any;
 }
 
 /** The period from `start` to `end`, cut into missions of `every_minutes`. */
@@ -19308,8 +18132,6 @@ export class MissionSeriesRequest implements IMissionSeriesRequest {
     people_needed?: number | undefined;
     note?: string;
     every_minutes!: number;
-
-    [key: string]: any;
 
     constructor(data?: IMissionSeriesRequest) {
         if (data) {
@@ -19326,10 +18148,6 @@ export class MissionSeriesRequest implements IMissionSeriesRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.title = _data["title"];
             this.department_id = _data["department_id"];
             this.day = _data["day"];
@@ -19351,10 +18169,6 @@ export class MissionSeriesRequest implements IMissionSeriesRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["title"] = this.title;
         data["department_id"] = this.department_id;
         data["day"] = this.day;
@@ -19379,8 +18193,6 @@ export interface IMissionSeriesRequest {
     people_needed?: number | undefined;
     note?: string;
     every_minutes: number;
-
-    [key: string]: any;
 }
 
 export class MissionTemplateLineDto implements IMissionTemplateLineDto {
@@ -19393,8 +18205,6 @@ export class MissionTemplateLineDto implements IMissionTemplateLineDto {
     place?: string;
     people_needed?: number | undefined;
     note?: string;
-
-    [key: string]: any;
 
     constructor(data?: IMissionTemplateLineDto) {
         if (data) {
@@ -19411,10 +18221,6 @@ export class MissionTemplateLineDto implements IMissionTemplateLineDto {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.title = _data["title"];
             this.department_id = _data["department_id"];
             this.days_before = _data["days_before"];
@@ -19436,10 +18242,6 @@ export class MissionTemplateLineDto implements IMissionTemplateLineDto {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["title"] = this.title;
         data["department_id"] = this.department_id;
         data["days_before"] = this.days_before;
@@ -19463,14 +18265,10 @@ export interface IMissionTemplateLineDto {
     place?: string;
     people_needed?: number | undefined;
     note?: string;
-
-    [key: string]: any;
 }
 
 export class MoodboardColorRequest implements IMoodboardColorRequest {
     color!: string;
-
-    [key: string]: any;
 
     constructor(data?: IMoodboardColorRequest) {
         if (data) {
@@ -19483,10 +18281,6 @@ export class MoodboardColorRequest implements IMoodboardColorRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.color = _data["color"];
         }
     }
@@ -19500,10 +18294,6 @@ export class MoodboardColorRequest implements IMoodboardColorRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["color"] = this.color;
         return data;
     }
@@ -19511,8 +18301,6 @@ export class MoodboardColorRequest implements IMoodboardColorRequest {
 
 export interface IMoodboardColorRequest {
     color: string;
-
-    [key: string]: any;
 }
 
 export class MoodboardFrameRequest implements IMoodboardFrameRequest {
@@ -19521,8 +18309,6 @@ export class MoodboardFrameRequest implements IMoodboardFrameRequest {
     width!: number;
     height!: number;
     id!: number;
-
-    [key: string]: any;
 
     constructor(data?: IMoodboardFrameRequest) {
         if (data) {
@@ -19535,10 +18321,6 @@ export class MoodboardFrameRequest implements IMoodboardFrameRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.x = _data["x"];
             this.y = _data["y"];
             this.width = _data["width"];
@@ -19556,10 +18338,6 @@ export class MoodboardFrameRequest implements IMoodboardFrameRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["x"] = this.x;
         data["y"] = this.y;
         data["width"] = this.width;
@@ -19575,15 +18353,11 @@ export interface IMoodboardFrameRequest {
     width: number;
     height: number;
     id: number;
-
-    [key: string]: any;
 }
 
 /** Items that were moved, together. */
 export class MoodboardFramesRequest implements IMoodboardFramesRequest {
     items!: MoodboardFrameRequest[];
-
-    [key: string]: any;
 
     constructor(data?: IMoodboardFramesRequest) {
         if (data) {
@@ -19599,10 +18373,6 @@ export class MoodboardFramesRequest implements IMoodboardFramesRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["items"])) {
                 this.items = [] as any;
                 for (let item of _data["items"])
@@ -19620,10 +18390,6 @@ export class MoodboardFramesRequest implements IMoodboardFramesRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.items)) {
             data["items"] = [];
             for (let item of this.items)
@@ -19636,8 +18402,6 @@ export class MoodboardFramesRequest implements IMoodboardFramesRequest {
 /** Items that were moved, together. */
 export interface IMoodboardFramesRequest {
     items: MoodboardFrameRequest[];
-
-    [key: string]: any;
 }
 
 export enum MoodboardItemKind {
@@ -19660,8 +18424,6 @@ export class MoodboardItemResponse implements IMoodboardItemResponse {
     text?: string | undefined;
     text_size?: TextSize | undefined;
 
-    [key: string]: any;
-
     constructor(data?: IMoodboardItemResponse) {
         if (data) {
             for (var property in data) {
@@ -19673,10 +18435,6 @@ export class MoodboardItemResponse implements IMoodboardItemResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.x = _data["x"];
             this.y = _data["y"];
@@ -19700,10 +18458,6 @@ export class MoodboardItemResponse implements IMoodboardItemResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["x"] = this.x;
         data["y"] = this.y;
@@ -19732,15 +18486,11 @@ export interface IMoodboardItemResponse {
     color?: string | undefined;
     text?: string | undefined;
     text_size?: TextSize | undefined;
-
-    [key: string]: any;
 }
 
 /** Items that are deleted or restored, together. */
 export class MoodboardItemsRequest implements IMoodboardItemsRequest {
     ids!: number[];
-
-    [key: string]: any;
 
     constructor(data?: IMoodboardItemsRequest) {
         if (data) {
@@ -19756,10 +18506,6 @@ export class MoodboardItemsRequest implements IMoodboardItemsRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["ids"])) {
                 this.ids = [] as any;
                 for (let item of _data["ids"])
@@ -19777,10 +18523,6 @@ export class MoodboardItemsRequest implements IMoodboardItemsRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.ids)) {
             data["ids"] = [];
             for (let item of this.ids)
@@ -19793,15 +18535,11 @@ export class MoodboardItemsRequest implements IMoodboardItemsRequest {
 /** Items that are deleted or restored, together. */
 export interface IMoodboardItemsRequest {
     ids: number[];
-
-    [key: string]: any;
 }
 
 export class MoodboardTextRequest implements IMoodboardTextRequest {
     text!: string;
     text_size!: TextSize;
-
-    [key: string]: any;
 
     constructor(data?: IMoodboardTextRequest) {
         if (data) {
@@ -19814,10 +18552,6 @@ export class MoodboardTextRequest implements IMoodboardTextRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.text = _data["text"];
             this.text_size = _data["text_size"];
         }
@@ -19832,10 +18566,6 @@ export class MoodboardTextRequest implements IMoodboardTextRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["text"] = this.text;
         data["text_size"] = this.text_size;
         return data;
@@ -19845,8 +18575,6 @@ export class MoodboardTextRequest implements IMoodboardTextRequest {
 export interface IMoodboardTextRequest {
     text: string;
     text_size: TextSize;
-
-    [key: string]: any;
 }
 
 export class MyMissionResponse implements IMyMissionResponse {
@@ -19862,8 +18590,6 @@ export class MyMissionResponse implements IMyMissionResponse {
     assignments!: AssignmentResponse[];
     edition_id!: number;
 
-    [key: string]: any;
-
     constructor(data?: IMyMissionResponse) {
         if (data) {
             for (var property in data) {
@@ -19878,10 +18604,6 @@ export class MyMissionResponse implements IMyMissionResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.title = _data["title"];
             this.department_id = _data["department_id"];
@@ -19909,10 +18631,6 @@ export class MyMissionResponse implements IMyMissionResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["title"] = this.title;
         data["department_id"] = this.department_id;
@@ -19944,16 +18662,12 @@ export interface IMyMissionResponse {
     note: string;
     assignments: AssignmentResponse[];
     edition_id: number;
-
-    [key: string]: any;
 }
 
 /** The missions of the current user, in every edition. */
 export class MyMissionsResponse implements IMyMissionsResponse {
     volunteer_id!: number | undefined;
     missions!: MyMissionResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IMyMissionsResponse) {
         if (data) {
@@ -19969,10 +18683,6 @@ export class MyMissionsResponse implements IMyMissionsResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.volunteer_id = _data["volunteer_id"];
             if (Array.isArray(_data["missions"])) {
                 this.missions = [] as any;
@@ -19991,10 +18701,6 @@ export class MyMissionsResponse implements IMyMissionsResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["volunteer_id"] = this.volunteer_id;
         if (Array.isArray(this.missions)) {
             data["missions"] = [];
@@ -20009,8 +18715,6 @@ export class MyMissionsResponse implements IMyMissionsResponse {
 export interface IMyMissionsResponse {
     volunteer_id: number | undefined;
     missions: MyMissionResponse[];
-
-    [key: string]: any;
 }
 
 export class MyOrganizationResponse implements IMyOrganizationResponse {
@@ -20020,8 +18724,6 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
     logo_url!: string;
     roles!: Role[];
     permissions!: Permission[];
-
-    [key: string]: any;
 
     constructor(data?: IMyOrganizationResponse) {
         if (data) {
@@ -20038,10 +18740,6 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.slug = _data["slug"];
             this.name = _data["name"];
             this.color = _data["color"];
@@ -20068,10 +18766,6 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["slug"] = this.slug;
         data["name"] = this.name;
         data["color"] = this.color;
@@ -20097,8 +18791,6 @@ export interface IMyOrganizationResponse {
     logo_url: string;
     roles: Role[];
     permissions: Permission[];
-
-    [key: string]: any;
 }
 
 export class MyTaskResponse implements IMyTaskResponse {
@@ -20114,8 +18806,6 @@ export class MyTaskResponse implements IMyTaskResponse {
     can_tick!: boolean;
     edition_id!: number;
 
-    [key: string]: any;
-
     constructor(data?: IMyTaskResponse) {
         if (data) {
             for (var property in data) {
@@ -20127,10 +18817,6 @@ export class MyTaskResponse implements IMyTaskResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.title = _data["title"];
             this.department_id = _data["department_id"];
@@ -20154,10 +18840,6 @@ export class MyTaskResponse implements IMyTaskResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["title"] = this.title;
         data["department_id"] = this.department_id;
@@ -20185,16 +18867,12 @@ export interface IMyTaskResponse {
     can_edit: boolean;
     can_tick: boolean;
     edition_id: number;
-
-    [key: string]: any;
 }
 
 /** The tasks the current user is in charge of, in every edition, by due date. */
 export class MyTasksResponse implements IMyTasksResponse {
     is_linked!: boolean;
     tasks!: MyTaskResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IMyTasksResponse) {
         if (data) {
@@ -20210,10 +18888,6 @@ export class MyTasksResponse implements IMyTasksResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.is_linked = _data["is_linked"];
             if (Array.isArray(_data["tasks"])) {
                 this.tasks = [] as any;
@@ -20232,10 +18906,6 @@ export class MyTasksResponse implements IMyTasksResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["is_linked"] = this.is_linked;
         if (Array.isArray(this.tasks)) {
             data["tasks"] = [];
@@ -20250,15 +18920,11 @@ export class MyTasksResponse implements IMyTasksResponse {
 export interface IMyTasksResponse {
     is_linked: boolean;
     tasks: MyTaskResponse[];
-
-    [key: string]: any;
 }
 
 export class NewMoodboardRectangleRequest implements INewMoodboardRectangleRequest {
     color!: string;
     frame!: FrameRequest;
-
-    [key: string]: any;
 
     constructor(data?: INewMoodboardRectangleRequest) {
         if (data) {
@@ -20274,10 +18940,6 @@ export class NewMoodboardRectangleRequest implements INewMoodboardRectangleReque
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.color = _data["color"];
             this.frame = _data["frame"] ? FrameRequest.fromJS(_data["frame"]) : new FrameRequest();
         }
@@ -20292,10 +18954,6 @@ export class NewMoodboardRectangleRequest implements INewMoodboardRectangleReque
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["color"] = this.color;
         data["frame"] = this.frame ? this.frame.toJSON() : undefined as any;
         return data;
@@ -20305,16 +18963,12 @@ export class NewMoodboardRectangleRequest implements INewMoodboardRectangleReque
 export interface INewMoodboardRectangleRequest {
     color: string;
     frame: FrameRequest;
-
-    [key: string]: any;
 }
 
 export class NewMoodboardTextRequest implements INewMoodboardTextRequest {
     text!: string;
     text_size!: TextSize;
     frame!: FrameRequest;
-
-    [key: string]: any;
 
     constructor(data?: INewMoodboardTextRequest) {
         if (data) {
@@ -20330,10 +18984,6 @@ export class NewMoodboardTextRequest implements INewMoodboardTextRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.text = _data["text"];
             this.text_size = _data["text_size"];
             this.frame = _data["frame"] ? FrameRequest.fromJS(_data["frame"]) : new FrameRequest();
@@ -20349,10 +18999,6 @@ export class NewMoodboardTextRequest implements INewMoodboardTextRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["text"] = this.text;
         data["text_size"] = this.text_size;
         data["frame"] = this.frame ? this.frame.toJSON() : undefined as any;
@@ -20364,8 +19010,6 @@ export interface INewMoodboardTextRequest {
     text: string;
     text_size: TextSize;
     frame: FrameRequest;
-
-    [key: string]: any;
 }
 
 export class OptionSalesResponse implements IOptionSalesResponse {
@@ -20373,8 +19017,6 @@ export class OptionSalesResponse implements IOptionSalesResponse {
     title!: string;
     price!: number;
     count!: number;
-
-    [key: string]: any;
 
     constructor(data?: IOptionSalesResponse) {
         if (data) {
@@ -20387,10 +19029,6 @@ export class OptionSalesResponse implements IOptionSalesResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.option_id = _data["option_id"];
             this.title = _data["title"];
             this.price = _data["price"];
@@ -20407,10 +19045,6 @@ export class OptionSalesResponse implements IOptionSalesResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["option_id"] = this.option_id;
         data["title"] = this.title;
         data["price"] = this.price;
@@ -20424,14 +19058,10 @@ export interface IOptionSalesResponse {
     title: string;
     price: number;
     count: number;
-
-    [key: string]: any;
 }
 
 export class OrderLookupRequest implements IOrderLookupRequest {
     order_id!: number;
-
-    [key: string]: any;
 
     constructor(data?: IOrderLookupRequest) {
         if (data) {
@@ -20444,10 +19074,6 @@ export class OrderLookupRequest implements IOrderLookupRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.order_id = _data["order_id"];
         }
     }
@@ -20461,10 +19087,6 @@ export class OrderLookupRequest implements IOrderLookupRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["order_id"] = this.order_id;
         return data;
     }
@@ -20472,14 +19094,10 @@ export class OrderLookupRequest implements IOrderLookupRequest {
 
 export interface IOrderLookupRequest {
     order_id: number;
-
-    [key: string]: any;
 }
 
 export class OrderLookupResponse implements IOrderLookupResponse {
     attendees!: SurveyAttendeeChoice[];
-
-    [key: string]: any;
 
     constructor(data?: IOrderLookupResponse) {
         if (data) {
@@ -20495,10 +19113,6 @@ export class OrderLookupResponse implements IOrderLookupResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["attendees"])) {
                 this.attendees = [] as any;
                 for (let item of _data["attendees"])
@@ -20516,10 +19130,6 @@ export class OrderLookupResponse implements IOrderLookupResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.attendees)) {
             data["attendees"] = [];
             for (let item of this.attendees)
@@ -20531,8 +19141,6 @@ export class OrderLookupResponse implements IOrderLookupResponse {
 
 export interface IOrderLookupResponse {
     attendees: SurveyAttendeeChoice[];
-
-    [key: string]: any;
 }
 
 /** All a superuser sees of the members. */
@@ -20541,8 +19149,6 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
     name!: string;
     email!: string;
     is_admin!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IOrganizationMemberResponse) {
         if (data) {
@@ -20555,10 +19161,6 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.email = _data["email"];
@@ -20575,10 +19177,6 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["email"] = this.email;
@@ -20593,8 +19191,6 @@ export interface IOrganizationMemberResponse {
     name: string;
     email: string;
     is_admin: boolean;
-
-    [key: string]: any;
 }
 
 /** For superusers. */
@@ -20604,8 +19200,6 @@ export class OrganizationResponse implements IOrganizationResponse {
     slug!: string;
     is_active!: boolean;
     join_secret!: string;
-
-    [key: string]: any;
 
     constructor(data?: IOrganizationResponse) {
         if (data) {
@@ -20618,10 +19212,6 @@ export class OrganizationResponse implements IOrganizationResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.slug = _data["slug"];
@@ -20639,10 +19229,6 @@ export class OrganizationResponse implements IOrganizationResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["slug"] = this.slug;
@@ -20659,8 +19245,6 @@ export interface IOrganizationResponse {
     slug: string;
     is_active: boolean;
     join_secret: string;
-
-    [key: string]: any;
 }
 
 /** What a user may do in an organization. Routes and pages check permissions, never roles: what each role may do is decided in `ROLE_PERMISSIONS` alone. */
@@ -20698,8 +19282,6 @@ export class PlanningMemberResponse implements IPlanningMemberResponse {
     user_id!: string;
     name!: string;
 
-    [key: string]: any;
-
     constructor(data?: IPlanningMemberResponse) {
         if (data) {
             for (var property in data) {
@@ -20711,10 +19293,6 @@ export class PlanningMemberResponse implements IPlanningMemberResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.user_id = _data["user_id"];
             this.name = _data["name"];
         }
@@ -20729,10 +19307,6 @@ export class PlanningMemberResponse implements IPlanningMemberResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["user_id"] = this.user_id;
         data["name"] = this.name;
         return data;
@@ -20742,8 +19316,6 @@ export class PlanningMemberResponse implements IPlanningMemberResponse {
 export interface IPlanningMemberResponse {
     user_id: string;
     name: string;
-
-    [key: string]: any;
 }
 
 /** The missions in order, and what the current user may change. */
@@ -20751,8 +19323,6 @@ export class PlanningResponse implements IPlanningResponse {
     missions!: MissionResponse[];
     can_edit_all!: boolean;
     editable_department_ids!: number[];
-
-    [key: string]: any;
 
     constructor(data?: IPlanningResponse) {
         if (data) {
@@ -20769,10 +19339,6 @@ export class PlanningResponse implements IPlanningResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["missions"])) {
                 this.missions = [] as any;
                 for (let item of _data["missions"])
@@ -20796,10 +19362,6 @@ export class PlanningResponse implements IPlanningResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.missions)) {
             data["missions"] = [];
             for (let item of this.missions)
@@ -20820,8 +19382,6 @@ export interface IPlanningResponse {
     missions: MissionResponse[];
     can_edit_all: boolean;
     editable_department_ids: number[];
-
-    [key: string]: any;
 }
 
 export class ProofStateRequest implements IProofStateRequest {
@@ -20836,8 +19396,6 @@ export class ProofStateRequest implements IProofStateRequest {
     mark_as_paid?: boolean;
     is_default?: boolean;
     editable_by_owner?: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IProofStateRequest) {
         if (data) {
@@ -20862,10 +19420,6 @@ export class ProofStateRequest implements IProofStateRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.description = _data["description"] !== undefined ? _data["description"] : "";
             this.icon = _data["icon"] !== undefined ? _data["icon"] : "pi pi-circle";
@@ -20889,10 +19443,6 @@ export class ProofStateRequest implements IProofStateRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["description"] = this.description;
         data["icon"] = this.icon;
@@ -20920,8 +19470,6 @@ export interface IProofStateRequest {
     mark_as_paid?: boolean;
     is_default?: boolean;
     editable_by_owner?: boolean;
-
-    [key: string]: any;
 }
 
 export class ProofStateResponse implements IProofStateResponse {
@@ -20938,8 +19486,6 @@ export class ProofStateResponse implements IProofStateResponse {
     is_default!: boolean;
     editable_by_owner!: boolean;
 
-    [key: string]: any;
-
     constructor(data?: IProofStateResponse) {
         if (data) {
             for (var property in data) {
@@ -20951,10 +19497,6 @@ export class ProofStateResponse implements IProofStateResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.description = _data["description"];
@@ -20979,10 +19521,6 @@ export class ProofStateResponse implements IProofStateResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["description"] = this.description;
@@ -21012,8 +19550,6 @@ export interface IProofStateResponse {
     mark_as_paid: boolean;
     is_default: boolean;
     editable_by_owner: boolean;
-
-    [key: string]: any;
 }
 
 /** What the pages without an account show of the organization they are about. */
@@ -21021,8 +19557,6 @@ export class PublicOrganizationResponse implements IPublicOrganizationResponse {
     name!: string;
     color!: string;
     logo_url!: string;
-
-    [key: string]: any;
 
     constructor(data?: IPublicOrganizationResponse) {
         if (data) {
@@ -21035,10 +19569,6 @@ export class PublicOrganizationResponse implements IPublicOrganizationResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.color = _data["color"];
             this.logo_url = _data["logo_url"];
@@ -21054,10 +19584,6 @@ export class PublicOrganizationResponse implements IPublicOrganizationResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["color"] = this.color;
         data["logo_url"] = this.logo_url;
@@ -21070,8 +19596,6 @@ export interface IPublicOrganizationResponse {
     name: string;
     color: string;
     logo_url: string;
-
-    [key: string]: any;
 }
 
 export class PublicSurveyResponse implements IPublicSurveyResponse {
@@ -21080,8 +19604,6 @@ export class PublicSurveyResponse implements IPublicSurveyResponse {
     title!: string;
     definition!: SurveyDefinition;
     answers_locked!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IPublicSurveyResponse) {
         if (data) {
@@ -21098,10 +19620,6 @@ export class PublicSurveyResponse implements IPublicSurveyResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.organization = _data["organization"] ? PublicOrganizationResponse.fromJS(_data["organization"]) : new PublicOrganizationResponse();
             this.slug = _data["slug"];
             this.title = _data["title"];
@@ -21119,10 +19637,6 @@ export class PublicSurveyResponse implements IPublicSurveyResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["organization"] = this.organization ? this.organization.toJSON() : undefined as any;
         data["slug"] = this.slug;
         data["title"] = this.title;
@@ -21138,8 +19652,6 @@ export interface IPublicSurveyResponse {
     title: string;
     definition: SurveyDefinition;
     answers_locked: boolean;
-
-    [key: string]: any;
 }
 
 /** `audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each other criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of `team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`. Team, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out contacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these contacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite list's status filter), empty keeps everyone. */
@@ -21154,8 +19666,6 @@ export class RecipientFilterDto implements IRecipientFilterDto {
     not_received_series?: number[];
     contact_keys?: string[];
     states?: ContactState[];
-
-    [key: string]: any;
 
     constructor(data?: IRecipientFilterDto) {
         if (data) {
@@ -21173,10 +19683,6 @@ export class RecipientFilterDto implements IRecipientFilterDto {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.edition_id = _data["edition_id"];
             this.audience = _data["audience"] !== undefined ? _data["audience"] : AudienceKind.Ticket_holders;
             if (Array.isArray(_data["groups"])) {
@@ -21223,10 +19729,6 @@ export class RecipientFilterDto implements IRecipientFilterDto {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["edition_id"] = this.edition_id;
         data["audience"] = this.audience;
         if (Array.isArray(this.groups)) {
@@ -21277,16 +19779,12 @@ export interface IRecipientFilterDto {
     not_received_series?: number[];
     contact_keys?: string[];
     states?: ContactState[];
-
-    [key: string]: any;
 }
 
 export class RejectedLineResponse implements IRejectedLineResponse {
     line!: number;
     text!: string;
     reason!: string;
-
-    [key: string]: any;
 
     constructor(data?: IRejectedLineResponse) {
         if (data) {
@@ -21299,10 +19797,6 @@ export class RejectedLineResponse implements IRejectedLineResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.line = _data["line"];
             this.text = _data["text"];
             this.reason = _data["reason"];
@@ -21318,10 +19812,6 @@ export class RejectedLineResponse implements IRejectedLineResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["line"] = this.line;
         data["text"] = this.text;
         data["reason"] = this.reason;
@@ -21333,15 +19823,11 @@ export interface IRejectedLineResponse {
     line: number;
     text: string;
     reason: string;
-
-    [key: string]: any;
 }
 
 export class ReviewExpenseProofRequest implements IReviewExpenseProofRequest {
     state_id!: number;
     comment?: string;
-
-    [key: string]: any;
 
     constructor(data?: IReviewExpenseProofRequest) {
         if (data) {
@@ -21357,10 +19843,6 @@ export class ReviewExpenseProofRequest implements IReviewExpenseProofRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.state_id = _data["state_id"];
             this.comment = _data["comment"] !== undefined ? _data["comment"] : "";
         }
@@ -21375,10 +19857,6 @@ export class ReviewExpenseProofRequest implements IReviewExpenseProofRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["state_id"] = this.state_id;
         data["comment"] = this.comment;
         return data;
@@ -21388,8 +19866,6 @@ export class ReviewExpenseProofRequest implements IReviewExpenseProofRequest {
 export interface IReviewExpenseProofRequest {
     state_id: number;
     comment?: string;
-
-    [key: string]: any;
 }
 
 /** A job in the organization. What each role may do is in `ROLE_PERMISSIONS`. */
@@ -21406,8 +19882,6 @@ export class SaveAnswersRequest implements ISaveAnswersRequest {
     attendee_id!: string;
     answers!: any;
 
-    [key: string]: any;
-
     constructor(data?: ISaveAnswersRequest) {
         if (data) {
             for (var property in data) {
@@ -21419,10 +19893,6 @@ export class SaveAnswersRequest implements ISaveAnswersRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.order_id = _data["order_id"];
             this.attendee_id = _data["attendee_id"];
             this.answers = _data["answers"];
@@ -21438,10 +19908,6 @@ export class SaveAnswersRequest implements ISaveAnswersRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["order_id"] = this.order_id;
         data["attendee_id"] = this.attendee_id;
         data["answers"] = this.answers;
@@ -21453,16 +19919,12 @@ export interface ISaveAnswersRequest {
     order_id: number;
     attendee_id: string;
     answers: any;
-
-    [key: string]: any;
 }
 
 export class SavedAnswersResponse implements ISavedAnswersResponse {
     attendee_id!: string;
     answers!: any;
     updated_at!: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: ISavedAnswersResponse) {
         if (data) {
@@ -21475,10 +19937,6 @@ export class SavedAnswersResponse implements ISavedAnswersResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.attendee_id = _data["attendee_id"];
             this.answers = _data["answers"];
             this.updated_at = _data["updated_at"];
@@ -21494,10 +19952,6 @@ export class SavedAnswersResponse implements ISavedAnswersResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["attendee_id"] = this.attendee_id;
         data["answers"] = this.answers;
         data["updated_at"] = this.updated_at;
@@ -21509,16 +19963,12 @@ export interface ISavedAnswersResponse {
     attendee_id: string;
     answers: any;
     updated_at: string | undefined;
-
-    [key: string]: any;
 }
 
 export class SeasonResponse implements ISeasonResponse {
     label!: string;
     start_date!: string;
     end_date!: string;
-
-    [key: string]: any;
 
     constructor(data?: ISeasonResponse) {
         if (data) {
@@ -21531,10 +19981,6 @@ export class SeasonResponse implements ISeasonResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.label = _data["label"];
             this.start_date = _data["start_date"];
             this.end_date = _data["end_date"];
@@ -21550,10 +19996,6 @@ export class SeasonResponse implements ISeasonResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["label"] = this.label;
         data["start_date"] = this.start_date;
         data["end_date"] = this.end_date;
@@ -21565,8 +20007,6 @@ export interface ISeasonResponse {
     label: string;
     start_date: string;
     end_date: string;
-
-    [key: string]: any;
 }
 
 /** All that is ever shown of a saved secret. */
@@ -21581,8 +20021,6 @@ export class SendTestMailRequest implements ISendTestMailRequest {
     edition_id!: number;
     contact_key?: string | undefined;
 
-    [key: string]: any;
-
     constructor(data?: ISendTestMailRequest) {
         if (data) {
             for (var property in data) {
@@ -21594,10 +20032,6 @@ export class SendTestMailRequest implements ISendTestMailRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.template_id = _data["template_id"];
             this.edition_id = _data["edition_id"];
             this.contact_key = _data["contact_key"];
@@ -21613,10 +20047,6 @@ export class SendTestMailRequest implements ISendTestMailRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["template_id"] = this.template_id;
         data["edition_id"] = this.edition_id;
         data["contact_key"] = this.contact_key;
@@ -21628,15 +20058,11 @@ export interface ISendTestMailRequest {
     template_id: number;
     edition_id: number;
     contact_key?: string | undefined;
-
-    [key: string]: any;
 }
 
 export class SendTestMailResponse implements ISendTestMailResponse {
     sent_to!: string;
     subject!: string;
-
-    [key: string]: any;
 
     constructor(data?: ISendTestMailResponse) {
         if (data) {
@@ -21649,10 +20075,6 @@ export class SendTestMailResponse implements ISendTestMailResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.sent_to = _data["sent_to"];
             this.subject = _data["subject"];
         }
@@ -21667,10 +20089,6 @@ export class SendTestMailResponse implements ISendTestMailResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["sent_to"] = this.sent_to;
         data["subject"] = this.subject;
         return data;
@@ -21680,8 +20098,6 @@ export class SendTestMailResponse implements ISendTestMailResponse {
 export interface ISendTestMailResponse {
     sent_to: string;
     subject: string;
-
-    [key: string]: any;
 }
 
 export class ServiceAccountsRequest implements IServiceAccountsRequest {
@@ -21692,8 +20108,6 @@ export class ServiceAccountsRequest implements IServiceAccountsRequest {
     brevo_api_key?: string | undefined;
     mail_from_email?: string;
     mail_from_name?: string;
-
-    [key: string]: any;
 
     constructor(data?: IServiceAccountsRequest) {
         if (data) {
@@ -21713,10 +20127,6 @@ export class ServiceAccountsRequest implements IServiceAccountsRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.treasurer_email = _data["treasurer_email"] !== undefined ? _data["treasurer_email"] : "";
             this.helloasso_organization = _data["helloasso_organization"] !== undefined ? _data["helloasso_organization"] : "";
             this.helloasso_client_id = _data["helloasso_client_id"] !== undefined ? _data["helloasso_client_id"] : "";
@@ -21736,10 +20146,6 @@ export class ServiceAccountsRequest implements IServiceAccountsRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["treasurer_email"] = this.treasurer_email;
         data["helloasso_organization"] = this.helloasso_organization;
         data["helloasso_client_id"] = this.helloasso_client_id;
@@ -21759,8 +20165,6 @@ export interface IServiceAccountsRequest {
     brevo_api_key?: string | undefined;
     mail_from_email?: string;
     mail_from_name?: string;
-
-    [key: string]: any;
 }
 
 /** Never the secrets themselves. */
@@ -21773,8 +20177,6 @@ export class ServiceAccountsResponse implements IServiceAccountsResponse {
     mail_from_email!: string;
     mail_from_name!: string;
 
-    [key: string]: any;
-
     constructor(data?: IServiceAccountsResponse) {
         if (data) {
             for (var property in data) {
@@ -21786,10 +20188,6 @@ export class ServiceAccountsResponse implements IServiceAccountsResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.treasurer_email = _data["treasurer_email"];
             this.helloasso_organization = _data["helloasso_organization"];
             this.helloasso_client_id = _data["helloasso_client_id"];
@@ -21809,10 +20207,6 @@ export class ServiceAccountsResponse implements IServiceAccountsResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["treasurer_email"] = this.treasurer_email;
         data["helloasso_organization"] = this.helloasso_organization;
         data["helloasso_client_id"] = this.helloasso_client_id;
@@ -21833,8 +20227,6 @@ export interface IServiceAccountsResponse {
     brevo_api_key: SecretState;
     mail_from_email: string;
     mail_from_name: string;
-
-    [key: string]: any;
 }
 
 export enum StaffFilter {
@@ -21851,8 +20243,6 @@ export enum SuppressionReason {
 export class SurveyAnswersLockRequest implements ISurveyAnswersLockRequest {
     answers_locked!: boolean;
 
-    [key: string]: any;
-
     constructor(data?: ISurveyAnswersLockRequest) {
         if (data) {
             for (var property in data) {
@@ -21864,10 +20254,6 @@ export class SurveyAnswersLockRequest implements ISurveyAnswersLockRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.answers_locked = _data["answers_locked"];
         }
     }
@@ -21881,10 +20267,6 @@ export class SurveyAnswersLockRequest implements ISurveyAnswersLockRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["answers_locked"] = this.answers_locked;
         return data;
     }
@@ -21892,15 +20274,11 @@ export class SurveyAnswersLockRequest implements ISurveyAnswersLockRequest {
 
 export interface ISurveyAnswersLockRequest {
     answers_locked: boolean;
-
-    [key: string]: any;
 }
 
 export class SurveyAttendeeChoice implements ISurveyAttendeeChoice {
     attendee_id!: string;
     display_name!: string;
-
-    [key: string]: any;
 
     constructor(data?: ISurveyAttendeeChoice) {
         if (data) {
@@ -21913,10 +20291,6 @@ export class SurveyAttendeeChoice implements ISurveyAttendeeChoice {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.attendee_id = _data["attendee_id"];
             this.display_name = _data["display_name"];
         }
@@ -21931,10 +20305,6 @@ export class SurveyAttendeeChoice implements ISurveyAttendeeChoice {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["attendee_id"] = this.attendee_id;
         data["display_name"] = this.display_name;
         return data;
@@ -21944,15 +20314,11 @@ export class SurveyAttendeeChoice implements ISurveyAttendeeChoice {
 export interface ISurveyAttendeeChoice {
     attendee_id: string;
     display_name: string;
-
-    [key: string]: any;
 }
 
 export class SurveyDefinition implements ISurveyDefinition {
     description?: string | undefined;
     pages!: SurveyPage[];
-
-    [key: string]: any;
 
     constructor(data?: ISurveyDefinition) {
         if (data) {
@@ -21968,10 +20334,6 @@ export class SurveyDefinition implements ISurveyDefinition {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.description = _data["description"];
             if (Array.isArray(_data["pages"])) {
                 this.pages = [] as any;
@@ -21990,10 +20352,6 @@ export class SurveyDefinition implements ISurveyDefinition {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["description"] = this.description;
         if (Array.isArray(this.pages)) {
             data["pages"] = [];
@@ -22007,8 +20365,6 @@ export class SurveyDefinition implements ISurveyDefinition {
 export interface ISurveyDefinition {
     description?: string | undefined;
     pages: SurveyPage[];
-
-    [key: string]: any;
 }
 
 export class SurveyPage implements ISurveyPage {
@@ -22017,8 +20373,6 @@ export class SurveyPage implements ISurveyPage {
     description?: string | undefined;
     visible_if?: SurveyVisibleIf | undefined;
     questions?: SurveyQuestion[];
-
-    [key: string]: any;
 
     constructor(data?: ISurveyPage) {
         if (data) {
@@ -22031,10 +20385,6 @@ export class SurveyPage implements ISurveyPage {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.key = _data["key"];
             this.title = _data["title"];
             this.description = _data["description"];
@@ -22056,10 +20406,6 @@ export class SurveyPage implements ISurveyPage {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["key"] = this.key;
         data["title"] = this.title;
         data["description"] = this.description;
@@ -22079,8 +20425,6 @@ export interface ISurveyPage {
     description?: string | undefined;
     visible_if?: SurveyVisibleIf | undefined;
     questions?: SurveyQuestion[];
-
-    [key: string]: any;
 }
 
 export class SurveyQuestion implements ISurveyQuestion {
@@ -22092,8 +20436,6 @@ export class SurveyQuestion implements ISurveyQuestion {
     tooltip?: string | undefined;
     options?: SurveyQuestionOption[] | undefined;
     visible_if?: SurveyVisibleIf | undefined;
-
-    [key: string]: any;
 
     constructor(data?: ISurveyQuestion) {
         if (data) {
@@ -22109,10 +20451,6 @@ export class SurveyQuestion implements ISurveyQuestion {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.key = _data["key"];
             this.label = _data["label"];
             this.type = _data["type"];
@@ -22137,10 +20475,6 @@ export class SurveyQuestion implements ISurveyQuestion {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["key"] = this.key;
         data["label"] = this.label;
         data["type"] = this.type;
@@ -22166,16 +20500,12 @@ export interface ISurveyQuestion {
     tooltip?: string | undefined;
     options?: SurveyQuestionOption[] | undefined;
     visible_if?: SurveyVisibleIf | undefined;
-
-    [key: string]: any;
 }
 
 export class SurveyQuestionOption implements ISurveyQuestionOption {
     label!: string;
     value!: string;
     tooltip?: string | undefined;
-
-    [key: string]: any;
 
     constructor(data?: ISurveyQuestionOption) {
         if (data) {
@@ -22188,10 +20518,6 @@ export class SurveyQuestionOption implements ISurveyQuestionOption {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.label = _data["label"];
             this.value = _data["value"];
             this.tooltip = _data["tooltip"];
@@ -22207,10 +20533,6 @@ export class SurveyQuestionOption implements ISurveyQuestionOption {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["label"] = this.label;
         data["value"] = this.value;
         data["tooltip"] = this.tooltip;
@@ -22222,8 +20544,6 @@ export interface ISurveyQuestionOption {
     label: string;
     value: string;
     tooltip?: string | undefined;
-
-    [key: string]: any;
 }
 
 export class SurveyResponse implements ISurveyResponse {
@@ -22235,8 +20555,6 @@ export class SurveyResponse implements ISurveyResponse {
     answers_locked!: boolean;
     is_deleted!: boolean;
     answers_count!: number;
-
-    [key: string]: any;
 
     constructor(data?: ISurveyResponse) {
         if (data) {
@@ -22252,10 +20570,6 @@ export class SurveyResponse implements ISurveyResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.slug = _data["slug"];
             this.title = _data["title"];
@@ -22276,10 +20590,6 @@ export class SurveyResponse implements ISurveyResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["slug"] = this.slug;
         data["title"] = this.title;
@@ -22301,16 +20611,12 @@ export interface ISurveyResponse {
     answers_locked: boolean;
     is_deleted: boolean;
     answers_count: number;
-
-    [key: string]: any;
 }
 
 export class SurveyVisibleIf implements ISurveyVisibleIf {
     question_key!: string;
     operator!: SurveyVisibleIfOperator;
     value?: any | undefined;
-
-    [key: string]: any;
 
     constructor(data?: ISurveyVisibleIf) {
         if (data) {
@@ -22323,10 +20629,6 @@ export class SurveyVisibleIf implements ISurveyVisibleIf {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.question_key = _data["question_key"];
             this.operator = _data["operator"];
             this.value = _data["value"];
@@ -22342,10 +20644,6 @@ export class SurveyVisibleIf implements ISurveyVisibleIf {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["question_key"] = this.question_key;
         data["operator"] = this.operator;
         data["value"] = this.value;
@@ -22357,15 +20655,11 @@ export interface ISurveyVisibleIf {
     question_key: string;
     operator: SurveyVisibleIfOperator;
     value?: any | undefined;
-
-    [key: string]: any;
 }
 
 /** None: nobody is in charge anymore. */
 export class TaskAssigneeRequest implements ITaskAssigneeRequest {
     assignee?: AssignRequest | undefined;
-
-    [key: string]: any;
 
     constructor(data?: ITaskAssigneeRequest) {
         if (data) {
@@ -22378,10 +20672,6 @@ export class TaskAssigneeRequest implements ITaskAssigneeRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.assignee = _data["assignee"] ? AssignRequest.fromJS(_data["assignee"]) : undefined as any;
         }
     }
@@ -22395,10 +20685,6 @@ export class TaskAssigneeRequest implements ITaskAssigneeRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["assignee"] = this.assignee ? this.assignee.toJSON() : undefined as any;
         return data;
     }
@@ -22407,8 +20693,6 @@ export class TaskAssigneeRequest implements ITaskAssigneeRequest {
 /** None: nobody is in charge anymore. */
 export interface ITaskAssigneeRequest {
     assignee?: AssignRequest | undefined;
-
-    [key: string]: any;
 }
 
 export class TaskAssigneeResponse implements ITaskAssigneeResponse {
@@ -22416,8 +20700,6 @@ export class TaskAssigneeResponse implements ITaskAssigneeResponse {
     name!: string;
     emoji!: string;
     is_archived!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: ITaskAssigneeResponse) {
         if (data) {
@@ -22430,10 +20712,6 @@ export class TaskAssigneeResponse implements ITaskAssigneeResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.volunteer_id = _data["volunteer_id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
@@ -22450,10 +20728,6 @@ export class TaskAssigneeResponse implements ITaskAssigneeResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["volunteer_id"] = this.volunteer_id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
@@ -22467,14 +20741,10 @@ export interface ITaskAssigneeResponse {
     name: string;
     emoji: string;
     is_archived: boolean;
-
-    [key: string]: any;
 }
 
 export class TaskDoneRequest implements ITaskDoneRequest {
     is_done!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: ITaskDoneRequest) {
         if (data) {
@@ -22487,10 +20757,6 @@ export class TaskDoneRequest implements ITaskDoneRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.is_done = _data["is_done"];
         }
     }
@@ -22504,10 +20770,6 @@ export class TaskDoneRequest implements ITaskDoneRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["is_done"] = this.is_done;
         return data;
     }
@@ -22515,8 +20777,6 @@ export class TaskDoneRequest implements ITaskDoneRequest {
 
 export interface ITaskDoneRequest {
     is_done: boolean;
-
-    [key: string]: any;
 }
 
 /** The tasks by due date, and where the current user may add some. */
@@ -22524,8 +20784,6 @@ export class TaskListResponse implements ITaskListResponse {
     tasks!: TaskResponse[];
     can_edit_all!: boolean;
     editable_department_ids!: number[];
-
-    [key: string]: any;
 
     constructor(data?: ITaskListResponse) {
         if (data) {
@@ -22542,10 +20800,6 @@ export class TaskListResponse implements ITaskListResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["tasks"])) {
                 this.tasks = [] as any;
                 for (let item of _data["tasks"])
@@ -22569,10 +20823,6 @@ export class TaskListResponse implements ITaskListResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.tasks)) {
             data["tasks"] = [];
             for (let item of this.tasks)
@@ -22593,8 +20843,6 @@ export interface ITaskListResponse {
     tasks: TaskResponse[];
     can_edit_all: boolean;
     editable_department_ids: number[];
-
-    [key: string]: any;
 }
 
 export class TaskRequest implements ITaskRequest {
@@ -22602,8 +20850,6 @@ export class TaskRequest implements ITaskRequest {
     department_id?: number | undefined;
     due?: string | undefined;
     note?: string;
-
-    [key: string]: any;
 
     constructor(data?: ITaskRequest) {
         if (data) {
@@ -22619,10 +20865,6 @@ export class TaskRequest implements ITaskRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.title = _data["title"];
             this.department_id = _data["department_id"];
             this.due = _data["due"];
@@ -22639,10 +20881,6 @@ export class TaskRequest implements ITaskRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["title"] = this.title;
         data["department_id"] = this.department_id;
         data["due"] = this.due;
@@ -22656,8 +20894,6 @@ export interface ITaskRequest {
     department_id?: number | undefined;
     due?: string | undefined;
     note?: string;
-
-    [key: string]: any;
 }
 
 export class TaskResponse implements ITaskResponse {
@@ -22672,8 +20908,6 @@ export class TaskResponse implements ITaskResponse {
     can_edit!: boolean;
     can_tick!: boolean;
 
-    [key: string]: any;
-
     constructor(data?: ITaskResponse) {
         if (data) {
             for (var property in data) {
@@ -22685,10 +20919,6 @@ export class TaskResponse implements ITaskResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.title = _data["title"];
             this.department_id = _data["department_id"];
@@ -22711,10 +20941,6 @@ export class TaskResponse implements ITaskResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["title"] = this.title;
         data["department_id"] = this.department_id;
@@ -22740,8 +20966,6 @@ export interface ITaskResponse {
     done_by: string;
     can_edit: boolean;
     can_tick: boolean;
-
-    [key: string]: any;
 }
 
 export class TaskTemplateLineDto implements ITaskTemplateLineDto {
@@ -22749,8 +20973,6 @@ export class TaskTemplateLineDto implements ITaskTemplateLineDto {
     department_id?: number | undefined;
     days_before?: number | undefined;
     note?: string;
-
-    [key: string]: any;
 
     constructor(data?: ITaskTemplateLineDto) {
         if (data) {
@@ -22766,10 +20988,6 @@ export class TaskTemplateLineDto implements ITaskTemplateLineDto {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.title = _data["title"];
             this.department_id = _data["department_id"];
             this.days_before = _data["days_before"];
@@ -22786,10 +21004,6 @@ export class TaskTemplateLineDto implements ITaskTemplateLineDto {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["title"] = this.title;
         data["department_id"] = this.department_id;
         data["days_before"] = this.days_before;
@@ -22803,8 +21017,6 @@ export interface ITaskTemplateLineDto {
     department_id?: number | undefined;
     days_before?: number | undefined;
     note?: string;
-
-    [key: string]: any;
 }
 
 export class TeamRequest implements ITeamRequest {
@@ -22817,8 +21029,6 @@ export class TeamRequest implements ITeamRequest {
     description?: string;
     field_values?: { [key: string]: string; };
     color!: string;
-
-    [key: string]: any;
 
     constructor(data?: ITeamRequest) {
         if (data) {
@@ -22839,10 +21049,6 @@ export class TeamRequest implements ITeamRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.secondary_color = _data["secondary_color"] !== undefined ? _data["secondary_color"] : "";
             this.background_color = _data["background_color"] !== undefined ? _data["background_color"] : "";
@@ -22870,10 +21076,6 @@ export class TeamRequest implements ITeamRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["secondary_color"] = this.secondary_color;
         data["background_color"] = this.background_color;
@@ -22903,8 +21105,6 @@ export interface ITeamRequest {
     description?: string;
     field_values?: { [key: string]: string; };
     color: string;
-
-    [key: string]: any;
 }
 
 export class TeamResponse implements ITeamResponse {
@@ -22921,8 +21121,6 @@ export class TeamResponse implements ITeamResponse {
     id!: number;
     headcount!: number;
 
-    [key: string]: any;
-
     constructor(data?: ITeamResponse) {
         if (data) {
             for (var property in data) {
@@ -22937,10 +21135,6 @@ export class TeamResponse implements ITeamResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.edition_id = _data["edition_id"];
             this.name = _data["name"];
             this.color = _data["color"];
@@ -22971,10 +21165,6 @@ export class TeamResponse implements ITeamResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["edition_id"] = this.edition_id;
         data["name"] = this.name;
         data["color"] = this.color;
@@ -23010,16 +21200,12 @@ export interface ITeamResponse {
     field_values: { [key: string]: string; };
     id: number;
     headcount: number;
-
-    [key: string]: any;
 }
 
 /** What is added to an edition from a template: all of it, or nothing. */
 export class TemplateItemsRequest implements ITemplateItemsRequest {
     tasks?: TaskRequest[];
     missions?: MissionPlanRequest[];
-
-    [key: string]: any;
 
     constructor(data?: ITemplateItemsRequest) {
         if (data) {
@@ -23032,10 +21218,6 @@ export class TemplateItemsRequest implements ITemplateItemsRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["tasks"])) {
                 this.tasks = [] as any;
                 for (let item of _data["tasks"])
@@ -23058,10 +21240,6 @@ export class TemplateItemsRequest implements ITemplateItemsRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.tasks)) {
             data["tasks"] = [];
             for (let item of this.tasks)
@@ -23080,15 +21258,11 @@ export class TemplateItemsRequest implements ITemplateItemsRequest {
 export interface ITemplateItemsRequest {
     tasks?: TaskRequest[];
     missions?: MissionPlanRequest[];
-
-    [key: string]: any;
 }
 
 export class TemplateItemsResponse implements ITemplateItemsResponse {
     tasks!: TaskResponse[];
     missions!: MissionResponse[];
-
-    [key: string]: any;
 
     constructor(data?: ITemplateItemsResponse) {
         if (data) {
@@ -23105,10 +21279,6 @@ export class TemplateItemsResponse implements ITemplateItemsResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["tasks"])) {
                 this.tasks = [] as any;
                 for (let item of _data["tasks"])
@@ -23131,10 +21301,6 @@ export class TemplateItemsResponse implements ITemplateItemsResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.tasks)) {
             data["tasks"] = [];
             for (let item of this.tasks)
@@ -23152,14 +21318,10 @@ export class TemplateItemsResponse implements ITemplateItemsResponse {
 export interface ITemplateItemsResponse {
     tasks: TaskResponse[];
     missions: MissionResponse[];
-
-    [key: string]: any;
 }
 
 export class TestEmailResponse implements ITestEmailResponse {
     recipients!: string[];
-
-    [key: string]: any;
 
     constructor(data?: ITestEmailResponse) {
         if (data) {
@@ -23175,10 +21337,6 @@ export class TestEmailResponse implements ITestEmailResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["recipients"])) {
                 this.recipients = [] as any;
                 for (let item of _data["recipients"])
@@ -23196,10 +21354,6 @@ export class TestEmailResponse implements ITestEmailResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.recipients)) {
             data["recipients"] = [];
             for (let item of this.recipients)
@@ -23211,8 +21365,6 @@ export class TestEmailResponse implements ITestEmailResponse {
 
 export interface ITestEmailResponse {
     recipients: string[];
-
-    [key: string]: any;
 }
 
 export enum TextSize {
@@ -23226,8 +21378,6 @@ export class TicketOptionResponse implements ITicketOptionResponse {
     title!: string;
     price!: number;
 
-    [key: string]: any;
-
     constructor(data?: ITicketOptionResponse) {
         if (data) {
             for (var property in data) {
@@ -23239,10 +21389,6 @@ export class TicketOptionResponse implements ITicketOptionResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.title = _data["title"];
             this.price = _data["price"];
@@ -23258,10 +21404,6 @@ export class TicketOptionResponse implements ITicketOptionResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["title"] = this.title;
         data["price"] = this.price;
@@ -23273,8 +21415,6 @@ export interface ITicketOptionResponse {
     id: number;
     title: string;
     price: number;
-
-    [key: string]: any;
 }
 
 export class TicketSalesResponse implements ITicketSalesResponse {
@@ -23284,8 +21424,6 @@ export class TicketSalesResponse implements ITicketSalesResponse {
     total_amount!: number;
     total_patron!: number;
     total_options!: number;
-
-    [key: string]: any;
 
     constructor(data?: ITicketSalesResponse) {
         if (data) {
@@ -23302,10 +21440,6 @@ export class TicketSalesResponse implements ITicketSalesResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["labels"])) {
                 this.labels = [] as any;
                 for (let item of _data["labels"])
@@ -23332,10 +21466,6 @@ export class TicketSalesResponse implements ITicketSalesResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.labels)) {
             data["labels"] = [];
             for (let item of this.labels)
@@ -23361,8 +21491,6 @@ export interface ITicketSalesResponse {
     total_amount: number;
     total_patron: number;
     total_options: number;
-
-    [key: string]: any;
 }
 
 export class TicketedEventResponse implements ITicketedEventResponse {
@@ -23373,8 +21501,6 @@ export class TicketedEventResponse implements ITicketedEventResponse {
     end_date!: string;
     banner_url!: string | undefined;
     options!: TicketOptionResponse[];
-
-    [key: string]: any;
 
     constructor(data?: ITicketedEventResponse) {
         if (data) {
@@ -23390,10 +21516,6 @@ export class TicketedEventResponse implements ITicketedEventResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.slug = _data["slug"];
             this.title = _data["title"];
             this.url = _data["url"];
@@ -23417,10 +21539,6 @@ export class TicketedEventResponse implements ITicketedEventResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["slug"] = this.slug;
         data["title"] = this.title;
         data["url"] = this.url;
@@ -23444,16 +21562,12 @@ export interface ITicketedEventResponse {
     end_date: string;
     banner_url: string | undefined;
     options: TicketOptionResponse[];
-
-    [key: string]: any;
 }
 
 /** What the current user has to do in one of their organizations. */
 export class TodoCountResponse implements ITodoCountResponse {
     slug!: string;
     count!: number;
-
-    [key: string]: any;
 
     constructor(data?: ITodoCountResponse) {
         if (data) {
@@ -23466,10 +21580,6 @@ export class TodoCountResponse implements ITodoCountResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.slug = _data["slug"];
             this.count = _data["count"];
         }
@@ -23484,10 +21594,6 @@ export class TodoCountResponse implements ITodoCountResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["slug"] = this.slug;
         data["count"] = this.count;
         return data;
@@ -23498,15 +21604,11 @@ export class TodoCountResponse implements ITodoCountResponse {
 export interface ITodoCountResponse {
     slug: string;
     count: number;
-
-    [key: string]: any;
 }
 
 export class TokenResponse implements ITokenResponse {
     access_token!: string;
     token_type?: string;
-
-    [key: string]: any;
 
     constructor(data?: ITokenResponse) {
         if (data) {
@@ -23522,10 +21624,6 @@ export class TokenResponse implements ITokenResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.access_token = _data["access_token"];
             this.token_type = _data["token_type"] !== undefined ? _data["token_type"] : "bearer";
         }
@@ -23540,10 +21638,6 @@ export class TokenResponse implements ITokenResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["access_token"] = this.access_token;
         data["token_type"] = this.token_type;
         return data;
@@ -23553,15 +21647,11 @@ export class TokenResponse implements ITokenResponse {
 export interface ITokenResponse {
     access_token: string;
     token_type?: string;
-
-    [key: string]: any;
 }
 
 export class TypeRequest implements ITypeRequest {
     name!: string;
     emoji!: string;
-
-    [key: string]: any;
 
     constructor(data?: ITypeRequest) {
         if (data) {
@@ -23574,10 +21664,6 @@ export class TypeRequest implements ITypeRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.emoji = _data["emoji"];
         }
@@ -23592,10 +21678,6 @@ export class TypeRequest implements ITypeRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["emoji"] = this.emoji;
         return data;
@@ -23605,16 +21687,12 @@ export class TypeRequest implements ITypeRequest {
 export interface ITypeRequest {
     name: string;
     emoji: string;
-
-    [key: string]: any;
 }
 
 export class TypeResponse implements ITypeResponse {
     id!: number;
     name!: string;
     emoji!: string;
-
-    [key: string]: any;
 
     constructor(data?: ITypeResponse) {
         if (data) {
@@ -23627,10 +21705,6 @@ export class TypeResponse implements ITypeResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
@@ -23646,10 +21720,6 @@ export class TypeResponse implements ITypeResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
@@ -23661,8 +21731,6 @@ export interface ITypeResponse {
     id: number;
     name: string;
     emoji: string;
-
-    [key: string]: any;
 }
 
 /** A ticket holder who is nobody on the invite list. */
@@ -23672,8 +21740,6 @@ export class UninvitedHolderResponse implements IUninvitedHolderResponse {
     email!: string;
     team_id!: number | undefined;
     bought_by_invitee_id!: number | undefined;
-
-    [key: string]: any;
 
     constructor(data?: IUninvitedHolderResponse) {
         if (data) {
@@ -23686,10 +21752,6 @@ export class UninvitedHolderResponse implements IUninvitedHolderResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.attendee_id = _data["attendee_id"];
             this.full_name = _data["full_name"];
             this.email = _data["email"];
@@ -23707,10 +21769,6 @@ export class UninvitedHolderResponse implements IUninvitedHolderResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["attendee_id"] = this.attendee_id;
         data["full_name"] = this.full_name;
         data["email"] = this.email;
@@ -23727,16 +21785,12 @@ export interface IUninvitedHolderResponse {
     email: string;
     team_id: number | undefined;
     bought_by_invitee_id: number | undefined;
-
-    [key: string]: any;
 }
 
 export class UnsubscribeResponse implements IUnsubscribeResponse {
     organization!: PublicOrganizationResponse;
     email_masked!: string;
     unsubscribed!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IUnsubscribeResponse) {
         if (data) {
@@ -23752,10 +21806,6 @@ export class UnsubscribeResponse implements IUnsubscribeResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.organization = _data["organization"] ? PublicOrganizationResponse.fromJS(_data["organization"]) : new PublicOrganizationResponse();
             this.email_masked = _data["email_masked"];
             this.unsubscribed = _data["unsubscribed"];
@@ -23771,10 +21821,6 @@ export class UnsubscribeResponse implements IUnsubscribeResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["organization"] = this.organization ? this.organization.toJSON() : undefined as any;
         data["email_masked"] = this.email_masked;
         data["unsubscribed"] = this.unsubscribed;
@@ -23786,8 +21832,6 @@ export interface IUnsubscribeResponse {
     organization: PublicOrganizationResponse;
     email_masked: string;
     unsubscribed: boolean;
-
-    [key: string]: any;
 }
 
 export class UpdateEditionRequest implements IUpdateEditionRequest {
@@ -23797,8 +21841,6 @@ export class UpdateEditionRequest implements IUpdateEditionRequest {
     attendance_limit?: number;
     ticket_price?: number;
     budget_security_margin_percent?: number;
-
-    [key: string]: any;
 
     constructor(data?: IUpdateEditionRequest) {
         if (data) {
@@ -23816,10 +21858,6 @@ export class UpdateEditionRequest implements IUpdateEditionRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.date = _data["date"];
             if (Array.isArray(_data["helloasso_slugs"])) {
@@ -23842,10 +21880,6 @@ export class UpdateEditionRequest implements IUpdateEditionRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["date"] = this.date;
         if (Array.isArray(this.helloasso_slugs)) {
@@ -23867,8 +21901,6 @@ export interface IUpdateEditionRequest {
     attendance_limit?: number;
     ticket_price?: number;
     budget_security_margin_percent?: number;
-
-    [key: string]: any;
 }
 
 export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
@@ -23880,8 +21912,6 @@ export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
     date!: string;
     description!: string;
     is_internal?: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IUpdateExpenseProofRequest) {
         if (data) {
@@ -23897,10 +21927,6 @@ export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.event_id = _data["event_id"];
             this.edition_id = _data["edition_id"];
             this.department_id = _data["department_id"];
@@ -23921,10 +21947,6 @@ export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["event_id"] = this.event_id;
         data["edition_id"] = this.edition_id;
         data["department_id"] = this.department_id;
@@ -23946,8 +21968,6 @@ export interface IUpdateExpenseProofRequest {
     date: string;
     description: string;
     is_internal?: boolean;
-
-    [key: string]: any;
 }
 
 export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
@@ -23958,8 +21978,6 @@ export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
     amount!: number;
     date!: string;
     description!: string;
-
-    [key: string]: any;
 
     constructor(data?: IUpdateIncomeProofRequest) {
         if (data) {
@@ -23972,10 +21990,6 @@ export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.event_id = _data["event_id"];
             this.edition_id = _data["edition_id"];
             this.department_id = _data["department_id"];
@@ -23995,10 +22009,6 @@ export class UpdateIncomeProofRequest implements IUpdateIncomeProofRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["event_id"] = this.event_id;
         data["edition_id"] = this.edition_id;
         data["department_id"] = this.department_id;
@@ -24018,15 +22028,11 @@ export interface IUpdateIncomeProofRequest {
     amount: number;
     date: string;
     description: string;
-
-    [key: string]: any;
 }
 
 export class UpdateMyProfileRequest implements IUpdateMyProfileRequest {
     name!: string;
     surname!: string;
-
-    [key: string]: any;
 
     constructor(data?: IUpdateMyProfileRequest) {
         if (data) {
@@ -24039,10 +22045,6 @@ export class UpdateMyProfileRequest implements IUpdateMyProfileRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.surname = _data["surname"];
         }
@@ -24057,10 +22059,6 @@ export class UpdateMyProfileRequest implements IUpdateMyProfileRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["surname"] = this.surname;
         return data;
@@ -24070,15 +22068,11 @@ export class UpdateMyProfileRequest implements IUpdateMyProfileRequest {
 export interface IUpdateMyProfileRequest {
     name: string;
     surname: string;
-
-    [key: string]: any;
 }
 
 export class UpdateOrganizationRequest implements IUpdateOrganizationRequest {
     name!: string;
     is_active!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IUpdateOrganizationRequest) {
         if (data) {
@@ -24091,10 +22085,6 @@ export class UpdateOrganizationRequest implements IUpdateOrganizationRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.is_active = _data["is_active"];
         }
@@ -24109,10 +22099,6 @@ export class UpdateOrganizationRequest implements IUpdateOrganizationRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["is_active"] = this.is_active;
         return data;
@@ -24122,16 +22108,12 @@ export class UpdateOrganizationRequest implements IUpdateOrganizationRequest {
 export interface IUpdateOrganizationRequest {
     name: string;
     is_active: boolean;
-
-    [key: string]: any;
 }
 
 export class UpdateSurveyRequest implements IUpdateSurveyRequest {
     title!: string;
     edition_id!: number;
     definition!: SurveyDefinition;
-
-    [key: string]: any;
 
     constructor(data?: IUpdateSurveyRequest) {
         if (data) {
@@ -24147,10 +22129,6 @@ export class UpdateSurveyRequest implements IUpdateSurveyRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.title = _data["title"];
             this.edition_id = _data["edition_id"];
             this.definition = _data["definition"] ? SurveyDefinition.fromJS(_data["definition"]) : new SurveyDefinition();
@@ -24166,10 +22144,6 @@ export class UpdateSurveyRequest implements IUpdateSurveyRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["title"] = this.title;
         data["edition_id"] = this.edition_id;
         data["definition"] = this.definition ? this.definition.toJSON() : undefined as any;
@@ -24181,8 +22155,6 @@ export interface IUpdateSurveyRequest {
     title: string;
     edition_id: number;
     definition: SurveyDefinition;
-
-    [key: string]: any;
 }
 
 export class UpdateUserRequest implements IUpdateUserRequest {
@@ -24190,8 +22162,6 @@ export class UpdateUserRequest implements IUpdateUserRequest {
     surname!: string;
     roles!: Role[];
     is_active?: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IUpdateUserRequest) {
         if (data) {
@@ -24208,10 +22178,6 @@ export class UpdateUserRequest implements IUpdateUserRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.surname = _data["surname"];
             if (Array.isArray(_data["roles"])) {
@@ -24232,10 +22198,6 @@ export class UpdateUserRequest implements IUpdateUserRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["surname"] = this.surname;
         if (Array.isArray(this.roles)) {
@@ -24253,16 +22215,12 @@ export interface IUpdateUserRequest {
     surname: string;
     roles: Role[];
     is_active?: boolean;
-
-    [key: string]: any;
 }
 
 /** What every member may know of the others. */
 export class UserNameResponse implements IUserNameResponse {
     id!: string;
     full_name!: string;
-
-    [key: string]: any;
 
     constructor(data?: IUserNameResponse) {
         if (data) {
@@ -24275,10 +22233,6 @@ export class UserNameResponse implements IUserNameResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.full_name = _data["full_name"];
         }
@@ -24293,10 +22247,6 @@ export class UserNameResponse implements IUserNameResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["full_name"] = this.full_name;
         return data;
@@ -24307,8 +22257,6 @@ export class UserNameResponse implements IUserNameResponse {
 export interface IUserNameResponse {
     id: string;
     full_name: string;
-
-    [key: string]: any;
 }
 
 /** A member of the organization. */
@@ -24321,8 +22269,6 @@ export class UserResponse implements IUserResponse {
     roles!: Role[];
     permissions!: Permission[];
     is_active!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IUserResponse) {
         if (data) {
@@ -24339,10 +22285,6 @@ export class UserResponse implements IUserResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.email = _data["email"];
             this.name = _data["name"];
@@ -24371,10 +22313,6 @@ export class UserResponse implements IUserResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["email"] = this.email;
         data["name"] = this.name;
@@ -24405,8 +22343,6 @@ export interface IUserResponse {
     roles: Role[];
     permissions: Permission[];
     is_active: boolean;
-
-    [key: string]: any;
 }
 
 export class ValidationError implements IValidationError {
@@ -24415,8 +22351,6 @@ export class ValidationError implements IValidationError {
     type!: string;
     input?: any;
     ctx?: any;
-
-    [key: string]: any;
 
     constructor(data?: IValidationError) {
         if (data) {
@@ -24432,10 +22366,6 @@ export class ValidationError implements IValidationError {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["loc"])) {
                 this.loc = [] as any;
                 for (let item of _data["loc"])
@@ -24457,10 +22387,6 @@ export class ValidationError implements IValidationError {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.loc)) {
             data["loc"] = [];
             for (let item of this.loc)
@@ -24480,8 +22406,6 @@ export interface IValidationError {
     type: string;
     input?: any;
     ctx?: any;
-
-    [key: string]: any;
 }
 
 export enum VariableGroup {
@@ -24495,8 +22419,6 @@ export enum VariableGroup {
 export class VolunteerPoolResponse implements IVolunteerPoolResponse {
     volunteers!: VolunteerResponse[];
     members!: PlanningMemberResponse[];
-
-    [key: string]: any;
 
     constructor(data?: IVolunteerPoolResponse) {
         if (data) {
@@ -24513,10 +22435,6 @@ export class VolunteerPoolResponse implements IVolunteerPoolResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             if (Array.isArray(_data["volunteers"])) {
                 this.volunteers = [] as any;
                 for (let item of _data["volunteers"])
@@ -24539,10 +22457,6 @@ export class VolunteerPoolResponse implements IVolunteerPoolResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         if (Array.isArray(this.volunteers)) {
             data["volunteers"] = [];
             for (let item of this.volunteers)
@@ -24561,8 +22475,6 @@ export class VolunteerPoolResponse implements IVolunteerPoolResponse {
 export interface IVolunteerPoolResponse {
     volunteers: VolunteerResponse[];
     members: PlanningMemberResponse[];
-
-    [key: string]: any;
 }
 
 export class VolunteerRequest implements IVolunteerRequest {
@@ -24570,8 +22482,6 @@ export class VolunteerRequest implements IVolunteerRequest {
     emoji?: string;
     user_id?: string | undefined;
     is_archived?: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IVolunteerRequest) {
         if (data) {
@@ -24588,10 +22498,6 @@ export class VolunteerRequest implements IVolunteerRequest {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.name = _data["name"];
             this.emoji = _data["emoji"] !== undefined ? _data["emoji"] : "";
             this.user_id = _data["user_id"];
@@ -24608,10 +22514,6 @@ export class VolunteerRequest implements IVolunteerRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["name"] = this.name;
         data["emoji"] = this.emoji;
         data["user_id"] = this.user_id;
@@ -24625,8 +22527,6 @@ export interface IVolunteerRequest {
     emoji?: string;
     user_id?: string | undefined;
     is_archived?: boolean;
-
-    [key: string]: any;
 }
 
 export class VolunteerResponse implements IVolunteerResponse {
@@ -24636,8 +22536,6 @@ export class VolunteerResponse implements IVolunteerResponse {
     user_id!: string | undefined;
     account_name!: string;
     is_archived!: boolean;
-
-    [key: string]: any;
 
     constructor(data?: IVolunteerResponse) {
         if (data) {
@@ -24650,10 +22548,6 @@ export class VolunteerResponse implements IVolunteerResponse {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
             this.id = _data["id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
@@ -24672,10 +22566,6 @@ export class VolunteerResponse implements IVolunteerResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
         data["id"] = this.id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
@@ -24693,8 +22583,6 @@ export interface IVolunteerResponse {
     user_id: string | undefined;
     account_name: string;
     is_archived: boolean;
-
-    [key: string]: any;
 }
 
 export enum SurveyQuestionType {

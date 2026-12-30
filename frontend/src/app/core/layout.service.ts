@@ -13,14 +13,15 @@ export class LayoutService {
   );
   /**
    * Too narrow for the top bar's links: the shell switches to the hamburger drawer, on every page
-   * alike. An admin's seven links and the event chip need a full HD screen.
+   * alike. An admin's seven links and the event chip fit from there on (`shortLabel` in nav-items.ts).
    */
   readonly isCompact = toSignal(
-    this.breakpointObserver.observe('(max-width: 1919px)').pipe(map((state) => state.matches)),
+    this.breakpointObserver.observe('(max-width: 1279px)').pipe(map((state) => state.matches)),
     { initialValue: false },
   );
+  /** Below PrimeFlex's `lg:` classes (992px): the styles that go with it use the same width. */
   readonly isTablet = toSignal(
-    this.breakpointObserver.observe('(max-width: 1023px)').pipe(map((state) => state.matches)),
+    this.breakpointObserver.observe('(max-width: 991px)').pipe(map((state) => state.matches)),
     { initialValue: false },
   );
   /** Room for a form and a document side by side (keep in sync with `app-dialog--proof`). */

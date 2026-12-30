@@ -31,6 +31,11 @@
     max-width: 14rem;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    // Beside the links, the room is for the current event: the logo is enough (from LayoutService.isCompact).
+    @media (min-width: 1280px) and (max-width: 1599px) {
+      display: none;
+    }
   }
 
   &__nav {

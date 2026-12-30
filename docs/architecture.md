@@ -183,7 +183,8 @@ last change stays. Changes made by others show when the page is loaded again.
 
 - **Canvas.** Our own, without a library. `appPanZoom` (`shared/directives/pan-zoom.directive.ts`) handles the gestures
   and knows nothing about the moodboard (the proof viewer uses it too): it pans, zooms with the wheel or two fingers, and
-  tells an item how far it is dragged (`follow()`). The widget selects, moves and resizes. During a gesture only CSS
+  tells an item how far it is dragged (`follow()`). The widget selects, moves and resizes;
+  `MoodboardStore` holds the items, saves each change and undoes it (`moodboard-history.ts`). During a gesture only CSS
   variables change, so that hundreds of images stay smooth.
 - **Rectangles carry what is on them**: the smaller items whose center is inside, and what those carry. Nothing about it
   is stored, it only depends on where things are (`movedWith()`).

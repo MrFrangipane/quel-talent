@@ -354,6 +354,13 @@ def test_every_permission_belongs_to_the_expected_roles():
     assert actual == EXPECTED_ROLES
 
 
+def test_generated_types_only_accept_the_fields_they_declare():
+    schemas = app.openapi()["components"]["schemas"]
+    assert not [
+        name for name, item in schemas.items() if "properties" in item and "additionalProperties" not in item
+    ]
+
+
 def test_openapi_has_no_nullable_anyof_refs(client=None):
     schema = app.openapi()
     text = str(schema)

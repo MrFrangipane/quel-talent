@@ -200,98 +200,26 @@
           </p>
         }
         @if (selectedRectangles().length || selectedTexts().length) {
-          <div class="tools" role="group" aria-label="Modifier la sélection">
-            @if (selectedRectangles().length) {
-              @for (choice of colors; track choice.value) {
-                <button
-                  type="button"
-                  class="tool color"
-                  [style.--color]="choice.value"
-                  [class.tool--chosen]="color() === choice.value"
-                  [attr.aria-label]="'Couleur : ' + choice.label"
-                  [attr.aria-pressed]="color() === choice.value"
-                  [pTooltip]="choice.label"
-                  tooltipPosition="right"
-                  (click)="setColor(choice.value)"
-                ></button>
-              }
-            }
-            @if (selectedTexts().length) {
-              @for (choice of textSizes; track choice.value) {
-                <button
-                  type="button"
-                  class="tool"
-                  [class.tool--apart]="$first && selectedRectangles().length"
-                  [class.tool--chosen]="textSize() === choice.value"
-                  [style.font-size.rem]="choice.sign"
-                  [attr.aria-label]="'Taille du texte : ' + choice.label"
-                  [attr.aria-pressed]="textSize() === choice.value"
-                  [pTooltip]="choice.label"
-                  tooltipPosition="right"
-                  (click)="setTextSize(choice.value)"
-                >
-                  A
-                </button>
-              }
-            }
-            @if (selectedTexts().length === 1) {
-              <button
-                type="button"
-                class="tool"
-                aria-label="Modifier le texte"
-                pTooltip="Modifier"
-                tooltipPosition="right"
-                (click)="edit(selectedTexts()[0])"
-              >
-                <i class="pi pi-pencil"></i>
-              </button>
-            }
-          </div>
+          <app-moodboard-tools
+            [hasRectangles]="selectedRectangles().length > 0"
+            [color]="color()"
+            [hasTexts]="selectedTexts().length > 0"
+            [textSize]="textSize()"
+            [canEditText]="selectedTexts().length === 1"
+            (colorChosen)="setColor($event)"
+            (textSizeChosen)="setTextSize($event)"
+            (editText)="edit(selectedTexts()[0])"
+          />
         }
-        <div class="zoom">
-          <p-button
-            icon="pi pi-minus"
-            ariaLabel="Dézoomer"
-            pTooltip="Dézoomer"
-            tooltipPosition="bottom"
-            size="small"
-            severity="secondary"
-            [text]="true"
-            [rounded]="true"
-            (onClick)="view.zoomOut()"
-          />
-          <span class="percent">{{ percent() }} %</span>
-          <p-button
-            icon="pi pi-plus"
-            ariaLabel="Zoomer"
-            pTooltip="Zoomer"
-            tooltipPosition="bottom"
-            size="small"
-            severity="secondary"
-            [text]="true"
-            [rounded]="true"
-            (onClick)="view.zoomIn()"
-          />
-          <p-button
-            label="Tout voir"
-            size="small"
-            severity="secondary"
-            [text]="true"
-            [disabled]="!items().length"
-            (onClick)="showAll()"
-          />
-          <p-button
-            [icon]="expanded() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
-            [ariaLabel]="expanded() ? 'Quitter le plein écran' : 'Plein écran'"
-            [pTooltip]="expanded() ? 'Quitter le plein écran (Échap)' : 'Plein écran'"
-            tooltipPosition="bottom"
-            size="small"
-            severity="secondary"
-            [text]="true"
-            [rounded]="true"
-            (onClick)="expanded() ? collapse() : expand()"
-          />
-        </div>
+        <app-moodboard-zoom
+          [percent]="percent()"
+          [canShowAll]="items().length > 0"
+          [expanded]="expanded()"
+          (zoomOut)="view.zoomOut()"
+          (zoomIn)="view.zoomIn()"
+          (showAll)="showAll()"
+          (expandedChange)="$event ? expand() : collapse()"
+        />
       </div>
     </ng-template>
   </app-load-state>

@@ -62,7 +62,7 @@ import { SurveysWidgetComponent } from './surveys/surveys-widget.component';
       scrollbar-width: none;
       flex-shrink: 0;
     }
-    @media (min-width: 1024px) {
+    @media (min-width: 992px) {
       .widget-nav {
         flex-direction: column;
         overflow-x: visible;

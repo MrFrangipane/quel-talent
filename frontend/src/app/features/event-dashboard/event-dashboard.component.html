@@ -7,21 +7,27 @@
     <nav
       #widgetNav
       class="widget-nav"
+      aria-label="Gérer un évènement"
       [style.min-width]="sidebarOpen() && !layout.isTablet() ? '10rem' : null"
     >
       @for (widget of widgets(); track widget.id) {
-        <p-button
+        <button
+          pButton
+          type="button"
           [attr.data-widget-id]="widget.id"
-          [icon]="widget.icon"
-          [label]="sidebarOpen() || layout.isTablet() ? widget.name : ''"
-          [ariaLabel]="widget.name"
+          [attr.aria-label]="widget.name"
+          [attr.aria-current]="widget.id === widgetId() ? 'page' : null"
           [pTooltip]="sidebarOpen() || layout.isTablet() ? '' : widget.name"
           [severity]="widget.id === widgetId() ? 'primary' : 'secondary'"
           size="small"
-          [fluid]="!layout.isTablet()"
-          styleClass="white-space-nowrap"
-          (onClick)="selectWidget(widget.id)"
-        />
+          class="flex-shrink-0 white-space-nowrap"
+          (click)="selectWidget(widget.id)"
+        >
+          <i [class]="widget.icon" aria-hidden="true"></i>
+          @if (sidebarOpen() || layout.isTablet()) {
+            {{ widget.name }}
+          }
+        </button>
       }
       <p-button
         [icon]="sidebarOpen() ? 'pi pi-angle-double-left' : 'pi pi-angle-double-right'"

@@ -147,6 +147,14 @@ def _rewrite_nullable_refs(node: Any) -> None:
             _rewrite_nullable_refs(item)
 
 
+def _close_objects(schema: dict[str, Any]) -> None:
+    """Without this, NSwag lets every generated type accept any property (`[key: string]: any`), and
+    TypeScript no longer sees a field that is misspelt or gone."""
+    for component in schema.get("components", {}).get("schemas", {}).values():
+        if "properties" in component:
+            component.setdefault("additionalProperties", False)
+
+
 def _inline_multipart_bodies(schema: dict[str, Any]) -> None:
     """NSwag only declares `FileParameter` when the multipart body schema is inline (not a `$ref`)."""
     components = schema.get("components", {}).get("schemas", {})
@@ -167,6 +175,7 @@ def custom_openapi() -> dict[str, Any]:
     # emit `FileParameter` for multipart uploads.
     schema["openapi"] = "3.0.3"
     _inline_multipart_bodies(schema)
+    _close_objects(schema)
     app.openapi_schema = schema
     return schema
 

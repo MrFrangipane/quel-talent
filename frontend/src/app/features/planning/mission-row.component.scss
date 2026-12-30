@@ -63,7 +63,7 @@
   font-style: italic;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 992px) {
   .mission {
     grid-template-columns: 8.5rem minmax(0, 2fr) minmax(0, 3fr) 10.5rem;
     grid-template-areas: 'time what people end';

@@ -46,7 +46,7 @@
   justify-self: end;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 992px) {
   .task {
     grid-template-columns: auto minmax(0, 3fr) minmax(0, 2fr) 2.5rem;
     grid-template-areas: 'tick what person edit';

@@ -9094,7 +9094,8 @@
           "columns",
           "rows"
         ],
-        "title": "AnswersTableResponse"
+        "title": "AnswersTableResponse",
+        "additionalProperties": false
       },
       "AssignRequest": {
         "properties": {
@@ -9119,7 +9120,8 @@
         },
         "type": "object",
         "title": "AssignRequest",
-        "description": "Who to put on the mission: a volunteer, a member who may not be one yet, or a new name."
+        "description": "Who to put on the mission: a volunteer, a member who may not be one yet, or a new name.",
+        "additionalProperties": false
       },
       "AssignmentNoteRequest": {
         "properties": {
@@ -9131,7 +9133,8 @@
           }
         },
         "type": "object",
-        "title": "AssignmentNoteRequest"
+        "title": "AssignmentNoteRequest",
+        "additionalProperties": false
       },
       "AssignmentResponse": {
         "properties": {
@@ -9164,7 +9167,8 @@
           "is_archived",
           "note"
         ],
-        "title": "AssignmentResponse"
+        "title": "AssignmentResponse",
+        "additionalProperties": false
       },
       "AttendeeAnswersRequest": {
         "properties": {
@@ -9182,7 +9186,8 @@
           "order_id",
           "attendee_id"
         ],
-        "title": "AttendeeAnswersRequest"
+        "title": "AttendeeAnswersRequest",
+        "additionalProperties": false
       },
       "AttendeeAnswersResponse": {
         "properties": {
@@ -9202,7 +9207,8 @@
           "answers",
           "previous_answers_loaded"
         ],
-        "title": "AttendeeAnswersResponse"
+        "title": "AttendeeAnswersResponse",
+        "additionalProperties": false
       },
       "AttendeeAssignmentRequest": {
         "properties": {
@@ -9220,7 +9226,8 @@
         "required": [
           "is_staff"
         ],
-        "title": "AttendeeAssignmentRequest"
+        "title": "AttendeeAssignmentRequest",
+        "additionalProperties": false
       },
       "AttendeeResponse": {
         "properties": {
@@ -9272,7 +9279,8 @@
           "team_id",
           "order_id"
         ],
-        "title": "AttendeeResponse"
+        "title": "AttendeeResponse",
+        "additionalProperties": false
       },
       "AudienceKind": {
         "type": "string",
@@ -9296,7 +9304,8 @@
         "required": [
           "url"
         ],
-        "title": "AuthorizeUrlResponse"
+        "title": "AuthorizeUrlResponse",
+        "additionalProperties": false
       },
       "BackupLinkResponse": {
         "properties": {
@@ -9315,7 +9324,8 @@
           "url",
           "expires_at"
         ],
-        "title": "BackupLinkResponse"
+        "title": "BackupLinkResponse",
+        "additionalProperties": false
       },
       "BrandingResponse": {
         "properties": {
@@ -9344,7 +9354,8 @@
           "has_own_logo"
         ],
         "title": "BrandingResponse",
-        "description": "How the pages and emails of an organization look."
+        "description": "How the pages and emails of an organization look.",
+        "additionalProperties": false
       },
       "BudgetItemResponse": {
         "properties": {
@@ -9390,7 +9401,8 @@
           "expense_proof_id",
           "income_proof_id"
         ],
-        "title": "BudgetItemResponse"
+        "title": "BudgetItemResponse",
+        "additionalProperties": false
       },
       "BulkAssignmentRequest": {
         "properties": {
@@ -9423,7 +9435,8 @@
           "attendee_ids"
         ],
         "title": "BulkAssignmentRequest",
-        "description": "One change applied to several attendees. What is left out stays as it is for each of them."
+        "description": "One change applied to several attendees. What is left out stays as it is for each of them.",
+        "additionalProperties": false
       },
       "CampaignStatus": {
         "type": "string",
@@ -9456,7 +9469,8 @@
         "required": [
           "code"
         ],
-        "title": "CodeLoginRequest"
+        "title": "CodeLoginRequest",
+        "additionalProperties": false
       },
       "ColorRequest": {
         "properties": {
@@ -9470,7 +9484,8 @@
         "required": [
           "color"
         ],
-        "title": "ColorRequest"
+        "title": "ColorRequest",
+        "additionalProperties": false
       },
       "ContactState": {
         "type": "string",
@@ -9513,7 +9528,8 @@
           "label",
           "type"
         ],
-        "title": "ContentFieldRequest"
+        "title": "ContentFieldRequest",
+        "additionalProperties": false
       },
       "ContentFieldResponse": {
         "properties": {
@@ -9544,7 +9560,8 @@
           "type",
           "variable"
         ],
-        "title": "ContentFieldResponse"
+        "title": "ContentFieldResponse",
+        "additionalProperties": false
       },
       "ContentFieldsRequest": {
         "properties": {
@@ -9561,7 +9578,8 @@
         "required": [
           "fields"
         ],
-        "title": "ContentFieldsRequest"
+        "title": "ContentFieldsRequest",
+        "additionalProperties": false
       },
       "ContentScope": {
         "type": "string",
@@ -9590,7 +9608,8 @@
           "name",
           "date"
         ],
-        "title": "CreateEditionRequest"
+        "title": "CreateEditionRequest",
+        "additionalProperties": false
       },
       "CreateFollowUpRequest": {
         "properties": {
@@ -9611,7 +9630,8 @@
           "expected_recipient_count",
           "client_request_id"
         ],
-        "title": "CreateFollowUpRequest"
+        "title": "CreateFollowUpRequest",
+        "additionalProperties": false
       },
       "CreateMailCampaignRequest": {
         "properties": {
@@ -9641,7 +9661,8 @@
           "expected_recipient_count",
           "client_request_id"
         ],
-        "title": "CreateMailCampaignRequest"
+        "title": "CreateMailCampaignRequest",
+        "additionalProperties": false
       },
       "CreateOrganizationRequest": {
         "properties": {
@@ -9664,7 +9685,8 @@
           "name",
           "slug"
         ],
-        "title": "CreateOrganizationRequest"
+        "title": "CreateOrganizationRequest",
+        "additionalProperties": false
       },
       "CreateSurveyRequest": {
         "properties": {
@@ -9696,7 +9718,8 @@
           "edition_id",
           "definition"
         ],
-        "title": "CreateSurveyRequest"
+        "title": "CreateSurveyRequest",
+        "additionalProperties": false
       },
       "DeliveryStatus": {
         "type": "string",
@@ -9755,7 +9778,8 @@
           "balance",
           "allocated_balance"
         ],
-        "title": "DepartmentBalanceResponse"
+        "title": "DepartmentBalanceResponse",
+        "additionalProperties": false
       },
       "DepartmentBudgetRequest": {
         "properties": {
@@ -9787,7 +9811,8 @@
         "required": [
           "allocated_budget"
         ],
-        "title": "DepartmentBudgetRequest"
+        "title": "DepartmentBudgetRequest",
+        "additionalProperties": false
       },
       "DepartmentBudgetResponse": {
         "properties": {
@@ -9831,7 +9856,8 @@
           "deputy_chief_user_id",
           "deputy_chief_2_user_id"
         ],
-        "title": "DepartmentBudgetResponse"
+        "title": "DepartmentBudgetResponse",
+        "additionalProperties": false
       },
       "DepartmentRequest": {
         "properties": {
@@ -9853,7 +9879,8 @@
           "name",
           "emoji"
         ],
-        "title": "DepartmentRequest"
+        "title": "DepartmentRequest",
+        "additionalProperties": false
       },
       "DepartmentResponse": {
         "properties": {
@@ -9876,7 +9903,8 @@
           "name",
           "emoji"
         ],
-        "title": "DepartmentResponse"
+        "title": "DepartmentResponse",
+        "additionalProperties": false
       },
       "EditionBalanceResponse": {
         "properties": {
@@ -9920,7 +9948,8 @@
           "spent",
           "balance"
         ],
-        "title": "EditionBalanceResponse"
+        "title": "EditionBalanceResponse",
+        "additionalProperties": false
       },
       "EditionBudgetResponse": {
         "properties": {
@@ -9966,7 +9995,8 @@
           "balance",
           "departments"
         ],
-        "title": "EditionBudgetResponse"
+        "title": "EditionBudgetResponse",
+        "additionalProperties": false
       },
       "EditionContentRequest": {
         "properties": {
@@ -10031,7 +10061,8 @@
           }
         },
         "type": "object",
-        "title": "EditionContentRequest"
+        "title": "EditionContentRequest",
+        "additionalProperties": false
       },
       "EditionContentResponse": {
         "properties": {
@@ -10097,7 +10128,8 @@
           "field_values",
           "default_name"
         ],
-        "title": "EditionContentResponse"
+        "title": "EditionContentResponse",
+        "additionalProperties": false
       },
       "EditionHelloAssoRequest": {
         "properties": {
@@ -10113,7 +10145,8 @@
         "required": [
           "helloasso_slugs"
         ],
-        "title": "EditionHelloAssoRequest"
+        "title": "EditionHelloAssoRequest",
+        "additionalProperties": false
       },
       "EditionResponse": {
         "properties": {
@@ -10170,7 +10203,8 @@
           "budget_security_margin_percent",
           "is_deleted"
         ],
-        "title": "EditionResponse"
+        "title": "EditionResponse",
+        "additionalProperties": false
       },
       "EventRequest": {
         "properties": {
@@ -10192,7 +10226,8 @@
           "name",
           "emoji"
         ],
-        "title": "EventRequest"
+        "title": "EventRequest",
+        "additionalProperties": false
       },
       "EventResponse": {
         "properties": {
@@ -10215,7 +10250,8 @@
           "name",
           "emoji"
         ],
-        "title": "EventResponse"
+        "title": "EventResponse",
+        "additionalProperties": false
       },
       "EventTemplateRequest": {
         "properties": {
@@ -10249,7 +10285,8 @@
           "name"
         ],
         "title": "EventTemplateRequest",
-        "description": "The lines replace those the template had. The missions stay in this order."
+        "description": "The lines replace those the template had. The missions stay in this order.",
+        "additionalProperties": false
       },
       "EventTemplateResponse": {
         "properties": {
@@ -10284,7 +10321,8 @@
           "missions"
         ],
         "title": "EventTemplateResponse",
-        "description": "The tasks are in the order they are due."
+        "description": "The tasks are in the order they are due.",
+        "additionalProperties": false
       },
       "ExpenseProofResponse": {
         "properties": {
@@ -10393,7 +10431,8 @@
           "filename",
           "page_count"
         ],
-        "title": "ExpenseProofResponse"
+        "title": "ExpenseProofResponse",
+        "additionalProperties": false
       },
       "ExpenseReportEmailResponse": {
         "properties": {
@@ -10409,7 +10448,8 @@
         "required": [
           "target_emails"
         ],
-        "title": "ExpenseReportEmailResponse"
+        "title": "ExpenseReportEmailResponse",
+        "additionalProperties": false
       },
       "ExpenseReportResponse": {
         "properties": {
@@ -10444,7 +10484,8 @@
           "created_at",
           "total_amount"
         ],
-        "title": "ExpenseReportResponse"
+        "title": "ExpenseReportResponse",
+        "additionalProperties": false
       },
       "FieldType": {
         "type": "string",
@@ -10482,7 +10523,8 @@
           "width",
           "height"
         ],
-        "title": "FrameRequest"
+        "title": "FrameRequest",
+        "additionalProperties": false
       },
       "GenerateExpenseReportRequest": {
         "properties": {
@@ -10501,7 +10543,8 @@
           "user_id",
           "edition_id"
         ],
-        "title": "GenerateExpenseReportRequest"
+        "title": "GenerateExpenseReportRequest",
+        "additionalProperties": false
       },
       "GeneratedExpenseReportResponse": {
         "properties": {
@@ -10541,7 +10584,8 @@
           "target_emails",
           "email_sent"
         ],
-        "title": "GeneratedExpenseReportResponse"
+        "title": "GeneratedExpenseReportResponse",
+        "additionalProperties": false
       },
       "HTTPValidationError": {
         "properties": {
@@ -10554,7 +10598,8 @@
           }
         },
         "type": "object",
-        "title": "HTTPValidationError"
+        "title": "HTTPValidationError",
+        "additionalProperties": false
       },
       "IncomeProofResponse": {
         "properties": {
@@ -10625,7 +10670,8 @@
           "filename",
           "page_count"
         ],
-        "title": "IncomeProofResponse"
+        "title": "IncomeProofResponse",
+        "additionalProperties": false
       },
       "InviteHoldersRequest": {
         "properties": {
@@ -10650,7 +10696,8 @@
           "attendee_ids"
         ],
         "title": "InviteHoldersRequest",
-        "description": "Ticket holders nobody invited, to add to the invite list (each linked to their own ticket)."
+        "description": "Ticket holders nobody invited, to add to the invite list (each linked to their own ticket).",
+        "additionalProperties": false
       },
       "InviteHoldersResponse": {
         "properties": {
@@ -10668,7 +10715,8 @@
           "added",
           "skipped"
         ],
-        "title": "InviteHoldersResponse"
+        "title": "InviteHoldersResponse",
+        "additionalProperties": false
       },
       "InviteeCheckResponse": {
         "properties": {
@@ -10704,7 +10752,8 @@
           "tickets"
         ],
         "title": "InviteeCheckResponse",
-        "description": "Which of these tickets, if any, is the invitee's? Answered with the link, or \"not these holders\"."
+        "description": "Which of these tickets, if any, is the invitee's? Answered with the link, or \"not these holders\".",
+        "additionalProperties": false
       },
       "InviteeIdsRequest": {
         "properties": {
@@ -10723,7 +10772,8 @@
           "invitee_ids"
         ],
         "title": "InviteeIdsRequest",
-        "description": "Invitees of the edition in the URL, to change together."
+        "description": "Invitees of the edition in the URL, to change together.",
+        "additionalProperties": false
       },
       "InviteeImportRequest": {
         "properties": {
@@ -10744,7 +10794,8 @@
           "text"
         ],
         "title": "InviteeImportRequest",
-        "description": "One person per line: `email`, `email;first name;last name` or `first name;last name;email`."
+        "description": "One person per line: `email`, `email;first name;last name` or `first name;last name;email`.",
+        "additionalProperties": false
       },
       "InviteeImportResponse": {
         "properties": {
@@ -10770,7 +10821,8 @@
           "already_invited",
           "rejected"
         ],
-        "title": "InviteeImportResponse"
+        "title": "InviteeImportResponse",
+        "additionalProperties": false
       },
       "InviteeLinkRequest": {
         "properties": {
@@ -10783,7 +10835,8 @@
         },
         "type": "object",
         "title": "InviteeLinkRequest",
-        "description": "The ticket holder who is this invitee (bought under another email or name); null to unlink."
+        "description": "The ticket holder who is this invitee (bought under another email or name); null to unlink.",
+        "additionalProperties": false
       },
       "InviteeNotHoldersRequest": {
         "properties": {
@@ -10802,7 +10855,8 @@
           "attendee_ids"
         ],
         "title": "InviteeNotHoldersRequest",
-        "description": "Ticket holders who are not this invitee: they are no longer suggested."
+        "description": "Ticket holders who are not this invitee: they are no longer suggested.",
+        "additionalProperties": false
       },
       "InviteeResponse": {
         "properties": {
@@ -10902,7 +10956,8 @@
           "offered_at",
           "declined_at"
         ],
-        "title": "InviteeResponse"
+        "title": "InviteeResponse",
+        "additionalProperties": false
       },
       "InviteeState": {
         "type": "string",
@@ -10943,7 +10998,8 @@
           "team_id",
           "is_staff"
         ],
-        "title": "InviteeTicketResponse"
+        "title": "InviteeTicketResponse",
+        "additionalProperties": false
       },
       "InviteeUpdateRequest": {
         "properties": {
@@ -10970,7 +11026,8 @@
         "required": [
           "email"
         ],
-        "title": "InviteeUpdateRequest"
+        "title": "InviteeUpdateRequest",
+        "additionalProperties": false
       },
       "InviteesChangedResponse": {
         "properties": {
@@ -10983,7 +11040,8 @@
         "required": [
           "changed"
         ],
-        "title": "InviteesChangedResponse"
+        "title": "InviteesChangedResponse",
+        "additionalProperties": false
       },
       "InviteesDeclinedRequest": {
         "properties": {
@@ -11006,7 +11064,8 @@
           "invitee_ids",
           "declined"
         ],
-        "title": "InviteesDeclinedRequest"
+        "title": "InviteesDeclinedRequest",
+        "additionalProperties": false
       },
       "InviteesDeletedResponse": {
         "properties": {
@@ -11019,7 +11078,8 @@
         "required": [
           "deleted"
         ],
-        "title": "InviteesDeletedResponse"
+        "title": "InviteesDeletedResponse",
+        "additionalProperties": false
       },
       "InviteesGroupRequest": {
         "properties": {
@@ -11043,7 +11103,8 @@
           "invitee_ids",
           "group"
         ],
-        "title": "InviteesGroupRequest"
+        "title": "InviteesGroupRequest",
+        "additionalProperties": false
       },
       "InviteesResponse": {
         "properties": {
@@ -11083,7 +11144,8 @@
           "groups",
           "to_check"
         ],
-        "title": "InviteesResponse"
+        "title": "InviteesResponse",
+        "additionalProperties": false
       },
       "JoinLinkResponse": {
         "properties": {
@@ -11096,7 +11158,8 @@
         "required": [
           "secret"
         ],
-        "title": "JoinLinkResponse"
+        "title": "JoinLinkResponse",
+        "additionalProperties": false
       },
       "JoinedOrganizationResponse": {
         "properties": {
@@ -11109,7 +11172,8 @@
         "required": [
           "slug"
         ],
-        "title": "JoinedOrganizationResponse"
+        "title": "JoinedOrganizationResponse",
+        "additionalProperties": false
       },
       "LegacyImportResponse": {
         "properties": {
@@ -11153,7 +11217,8 @@
           "files_restored",
           "warnings"
         ],
-        "title": "LegacyImportResponse"
+        "title": "LegacyImportResponse",
+        "additionalProperties": false
       },
       "LoginRequest": {
         "properties": {
@@ -11175,7 +11240,8 @@
           "email",
           "password"
         ],
-        "title": "LoginRequest"
+        "title": "LoginRequest",
+        "additionalProperties": false
       },
       "MailCampaignDetailResponse": {
         "properties": {
@@ -11256,7 +11322,8 @@
           "body_source",
           "deliveries"
         ],
-        "title": "MailCampaignDetailResponse"
+        "title": "MailCampaignDetailResponse",
+        "additionalProperties": false
       },
       "MailCampaignResponse": {
         "properties": {
@@ -11324,7 +11391,8 @@
           "pass_number",
           "counts"
         ],
-        "title": "MailCampaignResponse"
+        "title": "MailCampaignResponse",
+        "additionalProperties": false
       },
       "MailContactResponse": {
         "properties": {
@@ -11455,7 +11523,8 @@
           "declined_at"
         ],
         "title": "MailContactResponse",
-        "description": "An invitee, or a ticket holder nobody invited, with the campaigns they received."
+        "description": "An invitee, or a ticket holder nobody invited, with the campaigns they received.",
+        "additionalProperties": false
       },
       "MailContactSeriesResponse": {
         "properties": {
@@ -11472,7 +11541,8 @@
           "series_id",
           "status"
         ],
-        "title": "MailContactSeriesResponse"
+        "title": "MailContactSeriesResponse",
+        "additionalProperties": false
       },
       "MailContactsResponse": {
         "properties": {
@@ -11496,7 +11566,8 @@
           "series",
           "contacts"
         ],
-        "title": "MailContactsResponse"
+        "title": "MailContactsResponse",
+        "additionalProperties": false
       },
       "MailContentPreviewRequest": {
         "properties": {
@@ -11523,7 +11594,8 @@
           "content"
         ],
         "title": "MailContentPreviewRequest",
-        "description": "A sheet being filled in, saved or not. `team_id`: the saved team it will replace."
+        "description": "A sheet being filled in, saved or not. `team_id`: the saved team it will replace.",
+        "additionalProperties": false
       },
       "MailDeliveryContentResponse": {
         "properties": {
@@ -11588,7 +11660,8 @@
           "html",
           "text"
         ],
-        "title": "MailDeliveryContentResponse"
+        "title": "MailDeliveryContentResponse",
+        "additionalProperties": false
       },
       "MailDeliveryCountsResponse": {
         "properties": {
@@ -11626,7 +11699,8 @@
           "cancelled",
           "total"
         ],
-        "title": "MailDeliveryCountsResponse"
+        "title": "MailDeliveryCountsResponse",
+        "additionalProperties": false
       },
       "MailDeliveryResponse": {
         "properties": {
@@ -11676,7 +11750,8 @@
           "attempts",
           "sent_at"
         ],
-        "title": "MailDeliveryResponse"
+        "title": "MailDeliveryResponse",
+        "additionalProperties": false
       },
       "MailFont": {
         "type": "string",
@@ -11713,7 +11788,8 @@
           "recipient_count"
         ],
         "title": "MailMissingValueResponse",
-        "description": "Something the email writes that nobody filled in. `source` is a team or the edition; empty (and `label`\ntoo) for the people who have no team."
+        "description": "Something the email writes that nobody filled in. `source` is a team or the edition; empty (and `label`\ntoo) for the people who have no team.",
+        "additionalProperties": false
       },
       "MailPreviewRecipientResponse": {
         "properties": {
@@ -11736,7 +11812,8 @@
           "full_name",
           "email"
         ],
-        "title": "MailPreviewRecipientResponse"
+        "title": "MailPreviewRecipientResponse",
+        "additionalProperties": false
       },
       "MailPreviewRequest": {
         "properties": {
@@ -11767,7 +11844,8 @@
           "body_mjml",
           "edition_id"
         ],
-        "title": "MailPreviewRequest"
+        "title": "MailPreviewRequest",
+        "additionalProperties": false
       },
       "MailPreviewResponse": {
         "properties": {
@@ -11812,7 +11890,8 @@
           "missing"
         ],
         "title": "MailPreviewResponse",
-        "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the edition has no contact yet: the preview\nthen uses example values."
+        "description": "The email as the recipient would get it. When `errors` is not empty the template cannot be rendered\nand the other fields are empty. `recipient` is None when the edition has no contact yet: the preview\nthen uses example values.",
+        "additionalProperties": false
       },
       "MailRecipientResponse": {
         "properties": {
@@ -11856,7 +11935,8 @@
           "team_name",
           "is_staff"
         ],
-        "title": "MailRecipientResponse"
+        "title": "MailRecipientResponse",
+        "additionalProperties": false
       },
       "MailRecipientsSummaryRequest": {
         "properties": {
@@ -11873,7 +11953,8 @@
           "recipient_filter",
           "template_id"
         ],
-        "title": "MailRecipientsSummaryRequest"
+        "title": "MailRecipientsSummaryRequest",
+        "additionalProperties": false
       },
       "MailRecipientsSummaryResponse": {
         "properties": {
@@ -11931,7 +12012,8 @@
           "missing"
         ],
         "title": "MailRecipientsSummaryResponse",
-        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it; `missing`\nmay not. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress). The excluded counts are contacts the filter selects but who already received one of its\nseries, whose email is unsubscribed, or who said they cannot come."
+        "description": "Who would receive the campaign. `rendering_failures` must be empty to send it; `missing`\nmay not. `shared_email_count`\nis the number of addresses that would receive several emails (attendees on one order share an\naddress). The excluded counts are contacts the filter selects but who already received one of its\nseries, whose email is unsubscribed, or who said they cannot come.",
+        "additionalProperties": false
       },
       "MailRenderingFailureResponse": {
         "properties": {
@@ -11954,7 +12036,8 @@
           "full_name",
           "error"
         ],
-        "title": "MailRenderingFailureResponse"
+        "title": "MailRenderingFailureResponse",
+        "additionalProperties": false
       },
       "MailSenderResponse": {
         "properties": {
@@ -11983,7 +12066,8 @@
           "from_name"
         ],
         "title": "MailSenderResponse",
-        "description": "Which service sends campaign emails, and from which address."
+        "description": "Which service sends campaign emails, and from which address.",
+        "additionalProperties": false
       },
       "MailSeriesResponse": {
         "properties": {
@@ -12026,7 +12110,8 @@
           "last_sent_at"
         ],
         "title": "MailSeriesResponse",
-        "description": "A campaign and the passes sent later to who had not received it."
+        "description": "A campaign and the passes sent later to who had not received it.",
+        "additionalProperties": false
       },
       "MailStyleRequest": {
         "properties": {
@@ -12063,7 +12148,8 @@
           "background_color",
           "text_color"
         ],
-        "title": "MailStyleRequest"
+        "title": "MailStyleRequest",
+        "additionalProperties": false
       },
       "MailStyleResponse": {
         "properties": {
@@ -12095,7 +12181,8 @@
           "background_color",
           "text_color"
         ],
-        "title": "MailStyleResponse"
+        "title": "MailStyleResponse",
+        "additionalProperties": false
       },
       "MailSuppressionRequest": {
         "properties": {
@@ -12110,7 +12197,8 @@
         "required": [
           "email"
         ],
-        "title": "MailSuppressionRequest"
+        "title": "MailSuppressionRequest",
+        "additionalProperties": false
       },
       "MailSuppressionResponse": {
         "properties": {
@@ -12134,7 +12222,8 @@
           "reason",
           "created_at"
         ],
-        "title": "MailSuppressionResponse"
+        "title": "MailSuppressionResponse",
+        "additionalProperties": false
       },
       "MailTemplateRequest": {
         "properties": {
@@ -12166,7 +12255,8 @@
           "subject",
           "body_mjml"
         ],
-        "title": "MailTemplateRequest"
+        "title": "MailTemplateRequest",
+        "additionalProperties": false
       },
       "MailTemplateResponse": {
         "properties": {
@@ -12211,7 +12301,8 @@
           "updated_by_email",
           "body_mjml"
         ],
-        "title": "MailTemplateResponse"
+        "title": "MailTemplateResponse",
+        "additionalProperties": false
       },
       "MailTemplateSummaryResponse": {
         "properties": {
@@ -12251,7 +12342,8 @@
           "updated_at",
           "updated_by_email"
         ],
-        "title": "MailTemplateSummaryResponse"
+        "title": "MailTemplateSummaryResponse",
+        "additionalProperties": false
       },
       "MailVariableResponse": {
         "properties": {
@@ -12283,7 +12375,8 @@
           "example",
           "group"
         ],
-        "title": "MailVariableResponse"
+        "title": "MailVariableResponse",
+        "additionalProperties": false
       },
       "MeResponse": {
         "properties": {
@@ -12330,7 +12423,8 @@
           "is_superuser",
           "organizations"
         ],
-        "title": "MeResponse"
+        "title": "MeResponse",
+        "additionalProperties": false
       },
       "MediaFileResponse": {
         "properties": {
@@ -12401,7 +12495,8 @@
           "uploaded_by_email",
           "uploaded_at"
         ],
-        "title": "MediaFileResponse"
+        "title": "MediaFileResponse",
+        "additionalProperties": false
       },
       "MissionPlanRequest": {
         "properties": {
@@ -12466,7 +12561,8 @@
           "title"
         ],
         "title": "MissionPlanRequest",
-        "description": "A mission, or a period to cut like a series."
+        "description": "A mission, or a period to cut like a series.",
+        "additionalProperties": false
       },
       "MissionRequest": {
         "properties": {
@@ -12523,7 +12619,8 @@
         "required": [
           "title"
         ],
-        "title": "MissionRequest"
+        "title": "MissionRequest",
+        "additionalProperties": false
       },
       "MissionResponse": {
         "properties": {
@@ -12590,7 +12687,8 @@
           "note",
           "assignments"
         ],
-        "title": "MissionResponse"
+        "title": "MissionResponse",
+        "additionalProperties": false
       },
       "MissionSeriesRequest": {
         "properties": {
@@ -12655,7 +12753,8 @@
           "every_minutes"
         ],
         "title": "MissionSeriesRequest",
-        "description": "The period from `start` to `end`, cut into missions of `every_minutes`."
+        "description": "The period from `start` to `end`, cut into missions of `every_minutes`.",
+        "additionalProperties": false
       },
       "MissionTemplateLineDto": {
         "properties": {
@@ -12720,7 +12819,8 @@
         "required": [
           "title"
         ],
-        "title": "MissionTemplateLineDto"
+        "title": "MissionTemplateLineDto",
+        "additionalProperties": false
       },
       "MoodboardColorRequest": {
         "properties": {
@@ -12733,7 +12833,8 @@
         "required": [
           "color"
         ],
-        "title": "MoodboardColorRequest"
+        "title": "MoodboardColorRequest",
+        "additionalProperties": false
       },
       "MoodboardFrameRequest": {
         "properties": {
@@ -12766,7 +12867,8 @@
           "height",
           "id"
         ],
-        "title": "MoodboardFrameRequest"
+        "title": "MoodboardFrameRequest",
+        "additionalProperties": false
       },
       "MoodboardFramesRequest": {
         "properties": {
@@ -12785,7 +12887,8 @@
           "items"
         ],
         "title": "MoodboardFramesRequest",
-        "description": "Items that were moved, together."
+        "description": "Items that were moved, together.",
+        "additionalProperties": false
       },
       "MoodboardItemKind": {
         "type": "string",
@@ -12856,7 +12959,8 @@
           "kind"
         ],
         "title": "MoodboardItemResponse",
-        "description": "Only the fields of its kind are filled."
+        "description": "Only the fields of its kind are filled.",
+        "additionalProperties": false
       },
       "MoodboardItemsRequest": {
         "properties": {
@@ -12876,7 +12980,8 @@
           "ids"
         ],
         "title": "MoodboardItemsRequest",
-        "description": "Items that are deleted or restored, together."
+        "description": "Items that are deleted or restored, together.",
+        "additionalProperties": false
       },
       "MoodboardTextRequest": {
         "properties": {
@@ -12893,7 +12998,8 @@
           "text",
           "text_size"
         ],
-        "title": "MoodboardTextRequest"
+        "title": "MoodboardTextRequest",
+        "additionalProperties": false
       },
       "MyMissionResponse": {
         "properties": {
@@ -12965,7 +13071,8 @@
           "assignments",
           "edition_id"
         ],
-        "title": "MyMissionResponse"
+        "title": "MyMissionResponse",
+        "additionalProperties": false
       },
       "MyMissionsResponse": {
         "properties": {
@@ -12988,7 +13095,8 @@
           "missions"
         ],
         "title": "MyMissionsResponse",
-        "description": "The missions of the current user, in every edition."
+        "description": "The missions of the current user, in every edition.",
+        "additionalProperties": false
       },
       "MyOrganizationResponse": {
         "properties": {
@@ -13032,7 +13140,8 @@
           "roles",
           "permissions"
         ],
-        "title": "MyOrganizationResponse"
+        "title": "MyOrganizationResponse",
+        "additionalProperties": false
       },
       "MyTaskResponse": {
         "properties": {
@@ -13100,7 +13209,8 @@
           "can_tick",
           "edition_id"
         ],
-        "title": "MyTaskResponse"
+        "title": "MyTaskResponse",
+        "additionalProperties": false
       },
       "MyTasksResponse": {
         "properties": {
@@ -13122,7 +13232,8 @@
           "tasks"
         ],
         "title": "MyTasksResponse",
-        "description": "The tasks the current user is in charge of, in every edition, by due date."
+        "description": "The tasks the current user is in charge of, in every edition, by due date.",
+        "additionalProperties": false
       },
       "NewMoodboardRectangleRequest": {
         "properties": {
@@ -13139,7 +13250,8 @@
           "color",
           "frame"
         ],
-        "title": "NewMoodboardRectangleRequest"
+        "title": "NewMoodboardRectangleRequest",
+        "additionalProperties": false
       },
       "NewMoodboardTextRequest": {
         "properties": {
@@ -13160,7 +13272,8 @@
           "text_size",
           "frame"
         ],
-        "title": "NewMoodboardTextRequest"
+        "title": "NewMoodboardTextRequest",
+        "additionalProperties": false
       },
       "OptionSalesResponse": {
         "properties": {
@@ -13188,7 +13301,8 @@
           "price",
           "count"
         ],
-        "title": "OptionSalesResponse"
+        "title": "OptionSalesResponse",
+        "additionalProperties": false
       },
       "OrderLookupRequest": {
         "properties": {
@@ -13201,7 +13315,8 @@
         "required": [
           "order_id"
         ],
-        "title": "OrderLookupRequest"
+        "title": "OrderLookupRequest",
+        "additionalProperties": false
       },
       "OrderLookupResponse": {
         "properties": {
@@ -13217,7 +13332,8 @@
         "required": [
           "attendees"
         ],
-        "title": "OrderLookupResponse"
+        "title": "OrderLookupResponse",
+        "additionalProperties": false
       },
       "OrganizationMemberResponse": {
         "properties": {
@@ -13247,7 +13363,8 @@
           "is_admin"
         ],
         "title": "OrganizationMemberResponse",
-        "description": "All a superuser sees of the members."
+        "description": "All a superuser sees of the members.",
+        "additionalProperties": false
       },
       "OrganizationResponse": {
         "properties": {
@@ -13281,7 +13398,8 @@
           "join_secret"
         ],
         "title": "OrganizationResponse",
-        "description": "For superusers."
+        "description": "For superusers.",
+        "additionalProperties": false
       },
       "Permission": {
         "type": "string",
@@ -13334,7 +13452,8 @@
           "user_id",
           "name"
         ],
-        "title": "PlanningMemberResponse"
+        "title": "PlanningMemberResponse",
+        "additionalProperties": false
       },
       "PlanningResponse": {
         "properties": {
@@ -13364,7 +13483,8 @@
           "editable_department_ids"
         ],
         "title": "PlanningResponse",
-        "description": "The missions in order, and what the current user may change."
+        "description": "The missions in order, and what the current user may change.",
+        "additionalProperties": false
       },
       "ProofStateRequest": {
         "properties": {
@@ -13431,7 +13551,8 @@
         "required": [
           "name"
         ],
-        "title": "ProofStateRequest"
+        "title": "ProofStateRequest",
+        "additionalProperties": false
       },
       "ProofStateResponse": {
         "properties": {
@@ -13499,7 +13620,8 @@
           "is_default",
           "editable_by_owner"
         ],
-        "title": "ProofStateResponse"
+        "title": "ProofStateResponse",
+        "additionalProperties": false
       },
       "PublicOrganizationResponse": {
         "properties": {
@@ -13523,7 +13645,8 @@
           "logo_url"
         ],
         "title": "PublicOrganizationResponse",
-        "description": "What the pages without an account show of the organization they are about."
+        "description": "What the pages without an account show of the organization they are about.",
+        "additionalProperties": false
       },
       "PublicSurveyResponse": {
         "properties": {
@@ -13554,7 +13677,8 @@
           "definition",
           "answers_locked"
         ],
-        "title": "PublicSurveyResponse"
+        "title": "PublicSurveyResponse",
+        "additionalProperties": false
       },
       "RecipientFilterDto": {
         "properties": {
@@ -13630,7 +13754,8 @@
           "edition_id"
         ],
         "title": "RecipientFilterDto",
-        "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these\ncontacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite\nlist's status filter), empty keeps everyone."
+        "description": "`audience` picks ticket holders (default), invitees without a ticket, every invitee or everyone. Each\nother criterion left empty keeps everyone. Groups: invitees of one of `groups`. Teams: in one of\n`team_ids`, or without a team when `include_no_team`. Options: paid at least one of `option_titles`.\nTeam, staff and option criteria, when set, keep only ticket holders. `not_received_series` leaves out\ncontacts who received (or are about to receive) a campaign of these series. `contact_keys`: only these\ncontacts (a selection), empty keeps everyone. `states`: only contacts in one of these states (the invite\nlist's status filter), empty keeps everyone.",
+        "additionalProperties": false
       },
       "RejectedLineResponse": {
         "properties": {
@@ -13653,7 +13778,8 @@
           "text",
           "reason"
         ],
-        "title": "RejectedLineResponse"
+        "title": "RejectedLineResponse",
+        "additionalProperties": false
       },
       "ReviewExpenseProofRequest": {
         "properties": {
@@ -13672,7 +13798,8 @@
         "required": [
           "state_id"
         ],
-        "title": "ReviewExpenseProofRequest"
+        "title": "ReviewExpenseProofRequest",
+        "additionalProperties": false
       },
       "Role": {
         "type": "string",
@@ -13708,7 +13835,8 @@
           "attendee_id",
           "answers"
         ],
-        "title": "SaveAnswersRequest"
+        "title": "SaveAnswersRequest",
+        "additionalProperties": false
       },
       "SavedAnswersResponse": {
         "properties": {
@@ -13734,7 +13862,8 @@
           "answers",
           "updated_at"
         ],
-        "title": "SavedAnswersResponse"
+        "title": "SavedAnswersResponse",
+        "additionalProperties": false
       },
       "SeasonResponse": {
         "properties": {
@@ -13759,7 +13888,8 @@
           "start_date",
           "end_date"
         ],
-        "title": "SeasonResponse"
+        "title": "SeasonResponse",
+        "additionalProperties": false
       },
       "SecretState": {
         "type": "string",
@@ -13793,7 +13923,8 @@
           "template_id",
           "edition_id"
         ],
-        "title": "SendTestMailRequest"
+        "title": "SendTestMailRequest",
+        "additionalProperties": false
       },
       "SendTestMailResponse": {
         "properties": {
@@ -13811,7 +13942,8 @@
           "sent_to",
           "subject"
         ],
-        "title": "SendTestMailResponse"
+        "title": "SendTestMailResponse",
+        "additionalProperties": false
       },
       "ServiceAccountsRequest": {
         "properties": {
@@ -13862,7 +13994,8 @@
           }
         },
         "type": "object",
-        "title": "ServiceAccountsRequest"
+        "title": "ServiceAccountsRequest",
+        "additionalProperties": false
       },
       "ServiceAccountsResponse": {
         "properties": {
@@ -13904,7 +14037,8 @@
           "mail_from_name"
         ],
         "title": "ServiceAccountsResponse",
-        "description": "Never the secrets themselves."
+        "description": "Never the secrets themselves.",
+        "additionalProperties": false
       },
       "StaffFilter": {
         "type": "string",
@@ -13934,7 +14068,8 @@
         "required": [
           "answers_locked"
         ],
-        "title": "SurveyAnswersLockRequest"
+        "title": "SurveyAnswersLockRequest",
+        "additionalProperties": false
       },
       "SurveyAttendeeChoice": {
         "properties": {
@@ -13952,7 +14087,8 @@
           "attendee_id",
           "display_name"
         ],
-        "title": "SurveyAttendeeChoice"
+        "title": "SurveyAttendeeChoice",
+        "additionalProperties": false
       },
       "SurveyDefinition": {
         "properties": {
@@ -13973,7 +14109,8 @@
         "required": [
           "pages"
         ],
-        "title": "SurveyDefinition"
+        "title": "SurveyDefinition",
+        "additionalProperties": false
       },
       "SurveyPage": {
         "properties": {
@@ -14009,7 +14146,8 @@
         "required": [
           "key"
         ],
-        "title": "SurveyPage"
+        "title": "SurveyPage",
+        "additionalProperties": false
       },
       "SurveyQuestion": {
         "properties": {
@@ -14069,7 +14207,8 @@
           "label",
           "type"
         ],
-        "title": "SurveyQuestion"
+        "title": "SurveyQuestion",
+        "additionalProperties": false
       },
       "SurveyQuestionOption": {
         "properties": {
@@ -14092,7 +14231,8 @@
           "label",
           "value"
         ],
-        "title": "SurveyQuestionOption"
+        "title": "SurveyQuestionOption",
+        "additionalProperties": false
       },
       "SurveyResponse": {
         "properties": {
@@ -14139,7 +14279,8 @@
           "is_deleted",
           "answers_count"
         ],
-        "title": "SurveyResponse"
+        "title": "SurveyResponse",
+        "additionalProperties": false
       },
       "SurveyVisibleIf": {
         "properties": {
@@ -14168,7 +14309,8 @@
           "question_key",
           "operator"
         ],
-        "title": "SurveyVisibleIf"
+        "title": "SurveyVisibleIf",
+        "additionalProperties": false
       },
       "TaskAssigneeRequest": {
         "properties": {
@@ -14179,7 +14321,8 @@
         },
         "type": "object",
         "title": "TaskAssigneeRequest",
-        "description": "None: nobody is in charge anymore."
+        "description": "None: nobody is in charge anymore.",
+        "additionalProperties": false
       },
       "TaskAssigneeResponse": {
         "properties": {
@@ -14207,7 +14350,8 @@
           "emoji",
           "is_archived"
         ],
-        "title": "TaskAssigneeResponse"
+        "title": "TaskAssigneeResponse",
+        "additionalProperties": false
       },
       "TaskDoneRequest": {
         "properties": {
@@ -14220,7 +14364,8 @@
         "required": [
           "is_done"
         ],
-        "title": "TaskDoneRequest"
+        "title": "TaskDoneRequest",
+        "additionalProperties": false
       },
       "TaskListResponse": {
         "properties": {
@@ -14250,7 +14395,8 @@
           "editable_department_ids"
         ],
         "title": "TaskListResponse",
-        "description": "The tasks by due date, and where the current user may add some."
+        "description": "The tasks by due date, and where the current user may add some.",
+        "additionalProperties": false
       },
       "TaskRequest": {
         "properties": {
@@ -14282,7 +14428,8 @@
         "required": [
           "title"
         ],
-        "title": "TaskRequest"
+        "title": "TaskRequest",
+        "additionalProperties": false
       },
       "TaskResponse": {
         "properties": {
@@ -14345,7 +14492,8 @@
           "can_edit",
           "can_tick"
         ],
-        "title": "TaskResponse"
+        "title": "TaskResponse",
+        "additionalProperties": false
       },
       "TaskTemplateLineDto": {
         "properties": {
@@ -14378,7 +14526,8 @@
         "required": [
           "title"
         ],
-        "title": "TaskTemplateLineDto"
+        "title": "TaskTemplateLineDto",
+        "additionalProperties": false
       },
       "TeamRequest": {
         "properties": {
@@ -14446,7 +14595,8 @@
           "name",
           "color"
         ],
-        "title": "TeamRequest"
+        "title": "TeamRequest",
+        "additionalProperties": false
       },
       "TeamResponse": {
         "properties": {
@@ -14517,7 +14667,8 @@
           "id",
           "headcount"
         ],
-        "title": "TeamResponse"
+        "title": "TeamResponse",
+        "additionalProperties": false
       },
       "TemplateItemsRequest": {
         "properties": {
@@ -14542,7 +14693,8 @@
         },
         "type": "object",
         "title": "TemplateItemsRequest",
-        "description": "What is added to an edition from a template: all of it, or nothing."
+        "description": "What is added to an edition from a template: all of it, or nothing.",
+        "additionalProperties": false
       },
       "TemplateItemsResponse": {
         "properties": {
@@ -14566,7 +14718,8 @@
           "tasks",
           "missions"
         ],
-        "title": "TemplateItemsResponse"
+        "title": "TemplateItemsResponse",
+        "additionalProperties": false
       },
       "TestEmailResponse": {
         "properties": {
@@ -14582,7 +14735,8 @@
         "required": [
           "recipients"
         ],
-        "title": "TestEmailResponse"
+        "title": "TestEmailResponse",
+        "additionalProperties": false
       },
       "TextSize": {
         "type": "string",
@@ -14614,7 +14768,8 @@
           "title",
           "price"
         ],
-        "title": "TicketOptionResponse"
+        "title": "TicketOptionResponse",
+        "additionalProperties": false
       },
       "TicketSalesResponse": {
         "properties": {
@@ -14658,7 +14813,8 @@
           "total_patron",
           "total_options"
         ],
-        "title": "TicketSalesResponse"
+        "title": "TicketSalesResponse",
+        "additionalProperties": false
       },
       "TicketedEventResponse": {
         "properties": {
@@ -14707,7 +14863,8 @@
           "banner_url",
           "options"
         ],
-        "title": "TicketedEventResponse"
+        "title": "TicketedEventResponse",
+        "additionalProperties": false
       },
       "TodoCountResponse": {
         "properties": {
@@ -14726,7 +14883,8 @@
           "count"
         ],
         "title": "TodoCountResponse",
-        "description": "What the current user has to do in one of their organizations."
+        "description": "What the current user has to do in one of their organizations.",
+        "additionalProperties": false
       },
       "TokenResponse": {
         "properties": {
@@ -14744,7 +14902,8 @@
         "required": [
           "access_token"
         ],
-        "title": "TokenResponse"
+        "title": "TokenResponse",
+        "additionalProperties": false
       },
       "TypeRequest": {
         "properties": {
@@ -14766,7 +14925,8 @@
           "name",
           "emoji"
         ],
-        "title": "TypeRequest"
+        "title": "TypeRequest",
+        "additionalProperties": false
       },
       "TypeResponse": {
         "properties": {
@@ -14789,7 +14949,8 @@
           "name",
           "emoji"
         ],
-        "title": "TypeResponse"
+        "title": "TypeResponse",
+        "additionalProperties": false
       },
       "UninvitedHolderResponse": {
         "properties": {
@@ -14825,7 +14986,8 @@
           "bought_by_invitee_id"
         ],
         "title": "UninvitedHolderResponse",
-        "description": "A ticket holder who is nobody on the invite list."
+        "description": "A ticket holder who is nobody on the invite list.",
+        "additionalProperties": false
       },
       "UnsubscribeResponse": {
         "properties": {
@@ -14847,7 +15009,8 @@
           "email_masked",
           "unsubscribed"
         ],
-        "title": "UnsubscribeResponse"
+        "title": "UnsubscribeResponse",
+        "additionalProperties": false
       },
       "UpdateEditionRequest": {
         "properties": {
@@ -14895,7 +15058,8 @@
           "name",
           "date"
         ],
-        "title": "UpdateEditionRequest"
+        "title": "UpdateEditionRequest",
+        "additionalProperties": false
       },
       "UpdateExpenseProofRequest": {
         "properties": {
@@ -14947,7 +15111,8 @@
           "date",
           "description"
         ],
-        "title": "UpdateExpenseProofRequest"
+        "title": "UpdateExpenseProofRequest",
+        "additionalProperties": false
       },
       "UpdateIncomeProofRequest": {
         "properties": {
@@ -14994,7 +15159,8 @@
           "date",
           "description"
         ],
-        "title": "UpdateIncomeProofRequest"
+        "title": "UpdateIncomeProofRequest",
+        "additionalProperties": false
       },
       "UpdateMyProfileRequest": {
         "properties": {
@@ -15016,7 +15182,8 @@
           "name",
           "surname"
         ],
-        "title": "UpdateMyProfileRequest"
+        "title": "UpdateMyProfileRequest",
+        "additionalProperties": false
       },
       "UpdateOrganizationRequest": {
         "properties": {
@@ -15036,7 +15203,8 @@
           "name",
           "is_active"
         ],
-        "title": "UpdateOrganizationRequest"
+        "title": "UpdateOrganizationRequest",
+        "additionalProperties": false
       },
       "UpdateSurveyRequest": {
         "properties": {
@@ -15060,7 +15228,8 @@
           "edition_id",
           "definition"
         ],
-        "title": "UpdateSurveyRequest"
+        "title": "UpdateSurveyRequest",
+        "additionalProperties": false
       },
       "UpdateUserRequest": {
         "properties": {
@@ -15093,7 +15262,8 @@
           "surname",
           "roles"
         ],
-        "title": "UpdateUserRequest"
+        "title": "UpdateUserRequest",
+        "additionalProperties": false
       },
       "UserNameResponse": {
         "properties": {
@@ -15113,7 +15283,8 @@
           "full_name"
         ],
         "title": "UserNameResponse",
-        "description": "What every member may know of the others."
+        "description": "What every member may know of the others.",
+        "additionalProperties": false
       },
       "UserResponse": {
         "properties": {
@@ -15169,7 +15340,8 @@
           "is_active"
         ],
         "title": "UserResponse",
-        "description": "A member of the organization."
+        "description": "A member of the organization.",
+        "additionalProperties": false
       },
       "ValidationError": {
         "properties": {
@@ -15209,7 +15381,8 @@
           "msg",
           "type"
         ],
-        "title": "ValidationError"
+        "title": "ValidationError",
+        "additionalProperties": false
       },
       "VariableGroup": {
         "type": "string",
@@ -15244,7 +15417,8 @@
           "members"
         ],
         "title": "VolunteerPoolResponse",
-        "description": "Who can be assigned: the volunteers, and the members who are not one yet."
+        "description": "Who can be assigned: the volunteers, and the members who are not one yet.",
+        "additionalProperties": false
       },
       "VolunteerRequest": {
         "properties": {
@@ -15276,7 +15450,8 @@
         "required": [
           "name"
         ],
-        "title": "VolunteerRequest"
+        "title": "VolunteerRequest",
+        "additionalProperties": false
       },
       "VolunteerResponse": {
         "properties": {
@@ -15316,7 +15491,8 @@
           "account_name",
           "is_archived"
         ],
-        "title": "VolunteerResponse"
+        "title": "VolunteerResponse",
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
