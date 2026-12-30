@@ -19,7 +19,6 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 
@@ -43,6 +42,7 @@ import { LoadState } from '../../../core/utils/load-state';
 import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { PageFrameComponent } from '../../../shared/components/page-frame.component';
 import { MediaLibraryDialogComponent } from '../../media/media-library-dialog.component';
+import { MjmlEditorComponent, replaceText } from './mjml-editor.component';
 import {
   appendSection,
   mediaBlock,
@@ -86,8 +86,8 @@ interface Draft {
     LoadStateComponent,
     MediaLibraryDialogComponent,
     MessageModule,
+    MjmlEditorComponent,
     SelectModule,
-    TextareaModule,
     TooltipModule,
     PageFrameComponent,
     TemplatePreviewComponent,
@@ -97,8 +97,6 @@ interface Draft {
   styles: `
     .body-input {
       height: 36rem;
-      resize: vertical;
-      tab-size: 2;
     }
   `,
 })
@@ -174,7 +172,7 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
   readonly saveErrors = signal<string[]>([]);
   readonly preview = signal<MailPreviewResponse | null>(null);
 
-  private readonly bodyInput = viewChild.required<ElementRef<HTMLTextAreaElement>>('bodyInput');
+  private readonly bodyEditor = viewChild.required(MjmlEditorComponent);
   private readonly subjectInput = viewChild.required<ElementRef<HTMLInputElement>>('subjectInput');
   /** Where the variable buttons insert: the field used last. */
   readonly target = signal<'subject' | 'body'>('body');
@@ -285,15 +283,11 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
 
   /** Adds a complete section at the end of the email, and selects it. */
   addBlock(code: string): void {
-    const { email, start } = appendSection(this.body(), code);
-    this.body.set(email);
-    this.target.set('body');
-    requestAnimationFrame(() => {
-      const field = this.bodyInput().nativeElement;
-      field.focus();
-      field.setSelectionRange(start, start + code.length);
-      field.scrollTop = field.scrollHeight;
-    });
+    const field = this.bodyEditor().field;
+    const { from, to, text, sectionStart } = appendSection(field.value, code);
+    replaceText(field, from, to, text);
+    field.setSelectionRange(sectionStart, sectionStart + code.length);
+    field.scrollTop = field.scrollHeight;
   }
 
   addMedia(file: MediaFileResponse): void {
@@ -302,18 +296,10 @@ export class TemplateEditorComponent implements HasUnsavedChanges {
 
   /** Puts a variable where the cursor was in the field used last (or replaces its selection). */
   insert(snippet: string): void {
-    const target = this.target();
-    const field = (target === 'subject' ? this.subjectInput() : this.bodyInput()).nativeElement;
-    const value = field.value;
-    const start = field.selectionStart ?? value.length;
-    const end = field.selectionEnd ?? start;
-    const changed = value.slice(0, start) + snippet + value.slice(end);
-    if (target === 'subject') this.subject.set(changed);
-    else this.body.set(changed);
-    requestAnimationFrame(() => {
-      field.focus();
-      field.setSelectionRange(start + snippet.length, start + snippet.length);
-    });
+    const field =
+      this.target() === 'subject' ? this.subjectInput().nativeElement : this.bodyEditor().field;
+    const start = field.selectionStart ?? field.value.length;
+    replaceText(field, start, field.selectionEnd ?? start, snippet);
   }
 
   /** Opens the invite list to choose who gets this template, as it is saved. */

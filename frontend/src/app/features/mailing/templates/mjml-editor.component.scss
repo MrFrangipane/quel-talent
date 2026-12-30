@@ -1,0 +1,100 @@
+:host {
+  display: grid;
+  grid-template: 100% / 100%;
+  overflow: hidden;
+  resize: vertical;
+  box-sizing: border-box;
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  background: var(--p-form-field-background);
+}
+
+:host(:hover) {
+  border-color: var(--p-form-field-hover-border-color);
+}
+
+:host(:focus-within) {
+  border-color: var(--p-form-field-focus-border-color);
+}
+
+// Whatever moves a letter must be the same for both, or the cursor is not where the text shows.
+// For the same reason, tokens only change colors: no bold, no padding.
+.colors,
+textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--p-form-field-padding-y) var(--p-form-field-padding-x);
+  border: 0;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  font-size: inherit;
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  // Always there, so that it takes the same width from both.
+  overflow: hidden scroll;
+}
+
+textarea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--p-form-field-color);
+
+  &::selection {
+    background: color-mix(in srgb, var(--p-blue-500) 30%, transparent);
+    color: transparent;
+  }
+}
+
+.colors {
+  color: var(--p-form-field-color);
+  pointer-events: none;
+  user-select: none;
+}
+
+// iOS adds 3px on each side of the text of a textarea.
+@supports (-webkit-touch-callout: none) {
+  .colors {
+    padding-inline: calc(var(--p-form-field-padding-x) + 3px);
+  }
+}
+
+// High contrast: the system shows the text of the textarea, in its own color.
+@media (forced-colors: active) {
+  .colors {
+    visibility: hidden;
+  }
+}
+
+.token-tag {
+  color: var(--p-pink-700);
+}
+
+.token-attribute {
+  color: var(--p-blue-700);
+}
+
+.token-value {
+  color: var(--p-green-700);
+}
+
+.token-comment {
+  color: var(--p-text-muted-color);
+}
+
+.token-expression {
+  background: var(--p-purple-50);
+  color: var(--p-purple-700);
+}
+
+.token-block {
+  background: var(--p-orange-50);
+  color: var(--p-orange-700);
+}

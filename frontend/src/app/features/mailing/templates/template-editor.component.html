@@ -155,16 +155,12 @@
                 />
               }
             </div>
-            <textarea
-              #bodyInput
-              (focus)="target.set('body')"
-              pTextarea
-              [ngModel]="body()"
-              (ngModelChange)="body.set($event)"
-              spellcheck="false"
-              class="w-full font-mono text-sm body-input"
-              aria-label="Contenu MJML de l'email"
-            ></textarea>
+            <app-mjml-editor
+              class="text-sm body-input"
+              ariaLabel="Contenu MJML de l'email"
+              [(value)]="body"
+              (focusin)="target.set('body')"
+            />
             @if (preview()?.errors?.length) {
               <p-message severity="error" styleClass="w-full">
                 <ul class="m-0 pl-3">

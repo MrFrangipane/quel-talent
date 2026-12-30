@@ -99,13 +99,17 @@ export const MJML_BLOCKS: { label: string; icon: string; code: string }[] = [
 
 const BODY_END = '</mj-body>';
 
-/** The email with a section at the end of its `<mj-body>`, and where that section starts. */
-export function appendSection(email: string, section: string): { email: string; start: number } {
-  const end = email.lastIndexOf(BODY_END);
-  const before = (end < 0 ? email : email.slice(0, end)).trimEnd();
-  const start = before ? before.length + 2 : 0;
-  const after = end < 0 ? '' : `\n\n${email.slice(end)}`;
-  return { email: `${before ? `${before}\n\n` : ''}${section}${after}`, start };
+/** What to replace in an email to add a section at the end of its `<mj-body>`. */
+export function appendSection(
+  email: string,
+  section: string,
+): { from: number; to: number; text: string; sectionStart: number } {
+  const bodyEnd = email.lastIndexOf(BODY_END);
+  const to = bodyEnd < 0 ? email.length : bodyEnd;
+  const from = email.slice(0, to).trimEnd().length;
+  const gap = from ? '\n\n' : '';
+  const text = `${gap}${section}${bodyEnd < 0 ? '' : '\n\n'}`;
+  return { from, to, text, sectionStart: from + gap.length };
 }
 
 export const STARTER_TEMPLATES: StarterTemplate[] = [

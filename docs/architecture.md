@@ -222,6 +222,10 @@ black or white that can be read on a color. An empty value writes nothing and is
 before sending; it does not stop it. Someone without a team has an empty, false `team`. A field the edition does
 not have does stop it. The unsubscribe footer (`resources/mailing-templates/footer.mjml`) ends every email.
 
+**Editor.** `app-mjml-editor` is a plain textarea over a layer of colored text (`mjml-tokens.ts` cuts it), without a
+library: colors are all it adds, and undo, accents and phone keyboards stay the browser's. Both must wrap alike, so a
+token only changes colors, never the font or the spacing. For completion or line numbers, take CodeMirror instead.
+
 **Look of the emails.** Font, text size and colors come from, the first that says so: the template's own MJML, the
 edition's colors, the style an admin set for every email (`mail_style`), the app's own (`MailStyle`). The renderer
 writes them (`style.mjml`) at the start of the template's `<mj-head>`, so a template holds only what is different.
