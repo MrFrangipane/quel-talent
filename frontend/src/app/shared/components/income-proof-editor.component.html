@@ -33,7 +33,7 @@
       <label for="income-editor-date">Date</label>
     </p-iftalabel>
     <p-iftalabel>
-      <app-icon-select
+      <app-emoji-select
         inputId="income-editor-department"
         [options]="store.departments()"
         [(value)]="departmentId"
@@ -43,7 +43,7 @@
       <label for="income-editor-department">Pôle</label>
     </p-iftalabel>
     <p-iftalabel>
-      <app-icon-select
+      <app-emoji-select
         inputId="income-editor-type"
         [options]="store.incomeTypes()"
         [(value)]="incomeTypeId"

@@ -23,19 +23,16 @@
           <small class="text-orange-700">Un autre bénévole porte déjà ce nom.</small>
         }
       </label>
-      <label class="flex flex-column gap-1">
-        <span>Emoji (facultatif)</span>
-        <input
-          pInputText
-          name="emoji"
-          class="w-5rem"
-          maxlength="16"
-          autocomplete="off"
-          placeholder="🐢"
-          [ngModel]="form.emoji"
-          (ngModelChange)="update('emoji', $event)"
+      <div class="flex flex-column gap-1">
+        <label for="volunteer-emoji">Emoji (facultatif)</label>
+        <app-emoji-picker
+          inputId="volunteer-emoji"
+          [suggestions]="suggestions"
+          [optional]="true"
+          [emoji]="form.emoji"
+          (emojiChange)="update('emoji', $event)"
         />
-      </label>
+      </div>
       <div class="flex flex-column gap-1">
         <label for="volunteer-account">Compte dans l'application (facultatif)</label>
         <p-select

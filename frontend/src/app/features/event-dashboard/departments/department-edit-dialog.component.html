@@ -6,7 +6,9 @@
 >
   <ng-template #header>
     <span class="p-dialog-title">
-      <i class="pi {{ row()?.department?.icon }} mr-2"></i>{{ row()?.department?.name }}
+      <span class="mr-2" aria-hidden="true">{{ row()?.department?.emoji }}</span>{{
+        row()?.department?.name
+      }}
     </span>
   </ng-template>
   <div class="flex flex-column gap-4 pt-2">

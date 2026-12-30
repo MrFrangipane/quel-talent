@@ -4,12 +4,12 @@ from dataclasses import dataclass
 @dataclass
 class ExpenseType:
     name: str
-    icon: str
+    emoji: str
     id: int | None = None
 
 
 @dataclass
 class IncomeType:
     name: str
-    icon: str
+    emoji: str
     id: int | None = None

@@ -21,7 +21,7 @@ Ids = dict[str, Any]
 Call = tuple[str, str, Callable[[Ids], dict] | None]
 
 PROOF = {"amount": 1, "date": "2026-03-01", "description": "x"}
-ICON = "pi pi-star"
+EMOJI = "⭐"
 
 
 def _expense(i: Ids) -> dict:
@@ -65,15 +65,15 @@ ABOUT_ONE_THING: dict[str, Call] = {
         "/editions/{edition}/helloasso",
         lambda i: {"helloasso_slugs": ["demo-week-end"]},
     ),
-    "update_department": ("PUT", "/departments/{department}", lambda i: {"name": "X", "icon": ICON}),
+    "update_department": ("PUT", "/departments/{department}", lambda i: {"name": "X", "emoji": EMOJI}),
     "get_department_budgets": ("GET", "/editions/{edition}/department-budgets", None),
     "save_department_budget": (
         "PUT",
         "/editions/{edition}/department-budgets/{department}",
         lambda i: {"allocated_budget": 1, "chief_user_id": i["user"]},
     ),
-    "update_expense_type": ("PUT", "/expense-types/{expense_type}", lambda i: {"name": "X", "icon": ICON}),
-    "update_income_type": ("PUT", "/income-types/{income_type}", lambda i: {"name": "X", "icon": ICON}),
+    "update_expense_type": ("PUT", "/expense-types/{expense_type}", lambda i: {"name": "X", "emoji": EMOJI}),
+    "update_income_type": ("PUT", "/income-types/{income_type}", lambda i: {"name": "X", "emoji": EMOJI}),
     "update_proof_state": (
         "PUT",
         "/proof-states/{state}",
@@ -312,9 +312,9 @@ LISTS = {
 # `test_an_organization_cannot_change_another` checks for those that write.
 WITHOUT_IDS: dict[str, Call] = {
     "create_event": ("POST", "/events", lambda i: {"name": "New", "emoji": "✨"}),
-    "create_department": ("POST", "/departments", lambda i: {"name": "New", "icon": ICON}),
-    "create_expense_type": ("POST", "/expense-types", lambda i: {"name": "New", "icon": ICON}),
-    "create_income_type": ("POST", "/income-types", lambda i: {"name": "New", "icon": ICON}),
+    "create_department": ("POST", "/departments", lambda i: {"name": "New", "emoji": EMOJI}),
+    "create_expense_type": ("POST", "/expense-types", lambda i: {"name": "New", "emoji": EMOJI}),
+    "create_income_type": ("POST", "/income-types", lambda i: {"name": "New", "emoji": EMOJI}),
     "create_proof_state": ("POST", "/proof-states", lambda i: {"name": "New"}),
     "create_event_template": ("POST", "/event-templates", lambda i: {"name": "New"}),
     "create_volunteer": ("POST", "/volunteers", lambda i: {"name": "New"}),

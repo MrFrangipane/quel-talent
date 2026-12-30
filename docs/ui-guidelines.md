@@ -88,6 +88,14 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 - It also needs a `pTooltip` with the short version, « Modifier », and `tooltipPosition="top"`. Not the browser's
   `title`, which is only for the full text of something cut short, and for drag handles.
 
+## Emojis
+
+- The app's own symbols are icons; what users name has an emoji: events, pôles, types, volunteers. Proof states are
+  the exception: a status with a colour, so an icon, from the short list of `shared/icons.ts`.
+- Choose one with `<app-emoji-picker>` (`shared/components/emoji-picker.component.ts`), never a text field. What it
+  proposes first is in `shared/emoji-suggestions.ts`.
+- Next to the name, the emoji is `aria-hidden="true"`: the name says it all.
+
 ## Wording
 
 - The interface is in French and says « vous ». Code and comments are in English.

@@ -24,7 +24,7 @@ import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
-import { IconSelectComponent } from '../../shared/components/icon-select.component';
+import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
 import { canEdit, PersonOption } from '../planning/planning-model';
 import { TaskDialogComponent } from './task-dialog.component';
@@ -42,7 +42,7 @@ import { UndoTickComponent } from './undo-tick.component';
     DatePickerModule,
     InputTextModule,
     MenuModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
     LoadStateComponent,
     AddTemplateDialogComponent,
     TaskDialogComponent,

@@ -6,7 +6,7 @@
           {{ missionCount() }} mission{{ missionCount() > 1 ? 's' : '' }}
         </span>
         @if (filterChoices().length > 1) {
-          <app-icon-select
+          <app-emoji-select
             [options]="filterChoices()"
             [(value)]="departmentFilter"
             [showClear]="true"

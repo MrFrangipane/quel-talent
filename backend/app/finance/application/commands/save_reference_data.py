@@ -23,7 +23,7 @@ class SaveExpenseTypeCommand:
         self._repo = repo
 
     async def execute(self, type_id: int | None, body: TypeRequest) -> TypeResponse:
-        expense_type = ExpenseType(name="", icon="")
+        expense_type = ExpenseType(name="", emoji="")
         if type_id is not None:
             expense_type = await self._repo.find_expense_type_by_id(type_id)
             if expense_type is None:
@@ -32,7 +32,7 @@ class SaveExpenseTypeCommand:
         if homonym and homonym.id != type_id:
             raise AlreadyExists("Un type de dépense porte déjà ce nom")
         expense_type.name = body.name.strip()
-        expense_type.icon = body.icon
+        expense_type.emoji = body.emoji
         return to_type_response(await self._repo.save_expense_type(expense_type))
 
 
@@ -43,7 +43,7 @@ class SaveIncomeTypeCommand:
         self._repo = repo
 
     async def execute(self, type_id: int | None, body: TypeRequest) -> TypeResponse:
-        income_type = IncomeType(name="", icon="")
+        income_type = IncomeType(name="", emoji="")
         if type_id is not None:
             income_type = await self._repo.find_income_type_by_id(type_id)
             if income_type is None:
@@ -52,7 +52,7 @@ class SaveIncomeTypeCommand:
         if homonym and homonym.id != type_id:
             raise AlreadyExists("Un type de recette porte déjà ce nom")
         income_type.name = body.name.strip()
-        income_type.icon = body.icon
+        income_type.emoji = body.emoji
         return to_type_response(await self._repo.save_income_type(income_type))
 
 

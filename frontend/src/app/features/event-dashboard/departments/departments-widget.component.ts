@@ -137,8 +137,8 @@ export class DepartmentsWidgetComponent {
   }
 
   showItems(row: DepartmentRow): void {
-    const { id, name, icon } = row.department;
-    this.listing.set({ title: `${name} - Budget`, icon, departmentId: id });
+    const { id, name, emoji } = row.department;
+    this.listing.set({ title: `${name} - Budget`, emoji, departmentId: id });
   }
 
   showGeneralIncome(): void {

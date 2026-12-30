@@ -131,7 +131,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
             select(
                 DepartmentORM.id,
                 DepartmentORM.name,
-                DepartmentORM.icon,
+                DepartmentORM.emoji,
                 func.coalesce(DepartmentBudgetORM.allocated_budget, 0),
                 func.coalesce(earned.c.earned, 0),
                 func.coalesce(spent.c.spent, 0),
@@ -154,7 +154,7 @@ class SqlAlchemyReportingReadModel(ReportingReadModel):
                 DepartmentBalance(
                     department_id=row[0],
                     name=row[1],
-                    icon=row[2],
+                    emoji=row[2],
                     allocated=row[3],
                     earned=row[4],
                     spent=row[5],

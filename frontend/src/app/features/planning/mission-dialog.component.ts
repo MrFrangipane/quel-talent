@@ -22,7 +22,7 @@ import {
 import { Messages } from '../../core/messages.service';
 import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
-import { IconSelectComponent } from '../../shared/components/icon-select.component';
+import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import {
   dayShortcuts,
@@ -75,7 +75,7 @@ const EMPTY_FORM: MissionForm = {
     DialogModule,
     InputNumberModule,
     InputTextModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
     TextareaModule,
   ],
   templateUrl: './mission-dialog.component.html',

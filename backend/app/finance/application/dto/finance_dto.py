@@ -7,6 +7,7 @@ from app.finance.domain.models.expense_report import ExpenseReport
 from app.finance.domain.models.proof import ExpenseProof, IncomeProof
 from app.finance.domain.models.proof_state import ProofState
 from app.finance.domain.models.reference import ExpenseType, IncomeType
+from app.shared.application.emoji import Emoji
 from app.shared.application.money import Money, PositiveMoney
 
 Severity = str
@@ -15,7 +16,7 @@ Severity = str
 # ── Inbound ───────────────────────────────────────────────
 class TypeRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    icon: str = Field(min_length=1, max_length=64)
+    emoji: Emoji
 
 
 class ProofStateRequest(BaseModel):
@@ -81,7 +82,7 @@ class GenerateExpenseReportRequest(BaseModel):
 class TypeResponse(BaseModel):
     id: int
     name: str
-    icon: str
+    emoji: str
 
 
 class ProofStateResponse(BaseModel):
@@ -159,7 +160,7 @@ class ExpenseReportEmailResponse(BaseModel):
 
 # ── Mappers ───────────────────────────────────────────────
 def to_type_response(item: ExpenseType | IncomeType) -> TypeResponse:
-    return TypeResponse(id=item.id, name=item.name, icon=item.icon)
+    return TypeResponse(id=item.id, name=item.name, emoji=item.emoji)
 
 
 def to_state_response(state: ProofState) -> ProofStateResponse:

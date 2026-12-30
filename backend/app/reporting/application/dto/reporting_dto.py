@@ -24,7 +24,7 @@ class EditionBalanceResponse(BaseModel):
 class DepartmentBalanceResponse(BaseModel):
     department_id: int
     name: str
-    icon: str
+    emoji: str
     allocated: Money
     earned: Money
     spent: Money

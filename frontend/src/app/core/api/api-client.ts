@@ -13301,7 +13301,7 @@ export enum DeliveryStatus {
 export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
     department_id!: number;
     name!: string;
-    icon!: string;
+    emoji!: string;
     allocated!: number;
     earned!: number;
     spent!: number;
@@ -13327,7 +13327,7 @@ export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
             }
             this.department_id = _data["department_id"];
             this.name = _data["name"];
-            this.icon = _data["icon"];
+            this.emoji = _data["emoji"];
             this.allocated = _data["allocated"];
             this.earned = _data["earned"];
             this.spent = _data["spent"];
@@ -13351,7 +13351,7 @@ export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
         }
         data["department_id"] = this.department_id;
         data["name"] = this.name;
-        data["icon"] = this.icon;
+        data["emoji"] = this.emoji;
         data["allocated"] = this.allocated;
         data["earned"] = this.earned;
         data["spent"] = this.spent;
@@ -13364,7 +13364,7 @@ export class DepartmentBalanceResponse implements IDepartmentBalanceResponse {
 export interface IDepartmentBalanceResponse {
     department_id: number;
     name: string;
-    icon: string;
+    emoji: string;
     allocated: number;
     earned: number;
     spent: number;
@@ -13504,7 +13504,7 @@ export interface IDepartmentBudgetResponse {
 
 export class DepartmentRequest implements IDepartmentRequest {
     name!: string;
-    icon!: string;
+    emoji!: string;
 
     [key: string]: any;
 
@@ -13524,7 +13524,7 @@ export class DepartmentRequest implements IDepartmentRequest {
                     this[property] = _data[property];
             }
             this.name = _data["name"];
-            this.icon = _data["icon"];
+            this.emoji = _data["emoji"];
         }
     }
 
@@ -13542,14 +13542,14 @@ export class DepartmentRequest implements IDepartmentRequest {
                 data[property] = this[property];
         }
         data["name"] = this.name;
-        data["icon"] = this.icon;
+        data["emoji"] = this.emoji;
         return data;
     }
 }
 
 export interface IDepartmentRequest {
     name: string;
-    icon: string;
+    emoji: string;
 
     [key: string]: any;
 }
@@ -13557,7 +13557,7 @@ export interface IDepartmentRequest {
 export class DepartmentResponse implements IDepartmentResponse {
     id!: number;
     name!: string;
-    icon!: string;
+    emoji!: string;
 
     [key: string]: any;
 
@@ -13578,7 +13578,7 @@ export class DepartmentResponse implements IDepartmentResponse {
             }
             this.id = _data["id"];
             this.name = _data["name"];
-            this.icon = _data["icon"];
+            this.emoji = _data["emoji"];
         }
     }
 
@@ -13597,7 +13597,7 @@ export class DepartmentResponse implements IDepartmentResponse {
         }
         data["id"] = this.id;
         data["name"] = this.name;
-        data["icon"] = this.icon;
+        data["emoji"] = this.emoji;
         return data;
     }
 }
@@ -13605,7 +13605,7 @@ export class DepartmentResponse implements IDepartmentResponse {
 export interface IDepartmentResponse {
     id: number;
     name: string;
-    icon: string;
+    emoji: string;
 
     [key: string]: any;
 }
@@ -22383,7 +22383,7 @@ export interface ITokenResponse {
 
 export class TypeRequest implements ITypeRequest {
     name!: string;
-    icon!: string;
+    emoji!: string;
 
     [key: string]: any;
 
@@ -22403,7 +22403,7 @@ export class TypeRequest implements ITypeRequest {
                     this[property] = _data[property];
             }
             this.name = _data["name"];
-            this.icon = _data["icon"];
+            this.emoji = _data["emoji"];
         }
     }
 
@@ -22421,14 +22421,14 @@ export class TypeRequest implements ITypeRequest {
                 data[property] = this[property];
         }
         data["name"] = this.name;
-        data["icon"] = this.icon;
+        data["emoji"] = this.emoji;
         return data;
     }
 }
 
 export interface ITypeRequest {
     name: string;
-    icon: string;
+    emoji: string;
 
     [key: string]: any;
 }
@@ -22436,7 +22436,7 @@ export interface ITypeRequest {
 export class TypeResponse implements ITypeResponse {
     id!: number;
     name!: string;
-    icon!: string;
+    emoji!: string;
 
     [key: string]: any;
 
@@ -22457,7 +22457,7 @@ export class TypeResponse implements ITypeResponse {
             }
             this.id = _data["id"];
             this.name = _data["name"];
-            this.icon = _data["icon"];
+            this.emoji = _data["emoji"];
         }
     }
 
@@ -22476,7 +22476,7 @@ export class TypeResponse implements ITypeResponse {
         }
         data["id"] = this.id;
         data["name"] = this.name;
-        data["icon"] = this.icon;
+        data["emoji"] = this.emoji;
         return data;
     }
 }
@@ -22484,7 +22484,7 @@ export class TypeResponse implements ITypeResponse {
 export interface ITypeResponse {
     id: number;
     name: string;
-    icon: string;
+    emoji: string;
 
     [key: string]: any;
 }

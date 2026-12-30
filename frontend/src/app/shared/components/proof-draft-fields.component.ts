@@ -7,7 +7,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { IconSelectComponent } from './icon-select.component';
+import { EmojiSelectComponent } from './emoji-select.component';
 import { ProofDraft } from './proof-draft';
 
 /** « Détails » of the submission form: the fields write into the draft they are given. */
@@ -20,7 +20,7 @@ import { ProofDraft } from './proof-draft';
     FloatLabelModule,
     InputNumberModule,
     InputTextModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
   ],
   host: { class: 'flex flex-column gap-4' },
   templateUrl: './proof-draft-fields.component.html',

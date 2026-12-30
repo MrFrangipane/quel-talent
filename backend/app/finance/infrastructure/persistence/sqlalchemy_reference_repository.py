@@ -38,14 +38,14 @@ class SqlAlchemyExpenseTypeRepository(ExpenseTypeRepository):
             orm = ExpenseTypeORM()
             self._session.add(orm)
         orm.name = expense_type.name
-        orm.icon = expense_type.icon
+        orm.emoji = expense_type.emoji
         await self._session.flush()
         return self._to_domain(orm)
 
     # ── Mappers ───────────────────────────────────────────
     @staticmethod
     def _to_domain(orm: ExpenseTypeORM) -> ExpenseType:
-        return ExpenseType(id=orm.id, name=orm.name, icon=orm.icon)
+        return ExpenseType(id=orm.id, name=orm.name, emoji=orm.emoji)
 
 
 class SqlAlchemyIncomeTypeRepository(IncomeTypeRepository):
@@ -71,14 +71,14 @@ class SqlAlchemyIncomeTypeRepository(IncomeTypeRepository):
             orm = IncomeTypeORM()
             self._session.add(orm)
         orm.name = income_type.name
-        orm.icon = income_type.icon
+        orm.emoji = income_type.emoji
         await self._session.flush()
         return self._to_domain(orm)
 
     # ── Mappers ───────────────────────────────────────────
     @staticmethod
     def _to_domain(orm: IncomeTypeORM) -> IncomeType:
-        return IncomeType(id=orm.id, name=orm.name, icon=orm.icon)
+        return IncomeType(id=orm.id, name=orm.name, emoji=orm.emoji)
 
 
 class SqlAlchemyProofStateRepository(ProofStateRepository):

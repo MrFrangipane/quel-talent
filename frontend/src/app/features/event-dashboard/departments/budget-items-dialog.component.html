@@ -7,8 +7,8 @@
 >
   <ng-template #header>
     <span class="p-dialog-title">
-      @if (listing()?.icon; as icon) {
-        <i class="pi {{ icon }} mr-2"></i>
+      @if (listing()?.emoji; as emoji) {
+        <span class="mr-2" aria-hidden="true">{{ emoji }}</span>
       }
       {{ listing()?.title }}
     </span>

@@ -3,13 +3,14 @@ import datetime
 from pydantic import BaseModel, Field
 
 from app.events.domain.models.event import Edition, Event
+from app.shared.application.emoji import Emoji
 from app.shared.application.money import Money, PositiveOrZeroMoney
 
 
 # ── Inbound ───────────────────────────────────────────────
 class EventRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    emoji: str = Field(min_length=1, max_length=16)
+    emoji: Emoji
 
 
 class CreateEditionRequest(BaseModel):

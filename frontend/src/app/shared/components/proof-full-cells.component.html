@@ -31,8 +31,14 @@
   <td>
     @let department = store.departmentsById().get(proof().department_id);
     @let type = store.expenseTypesById().get(proof().expense_type_id);
-    <div><i class="pi {{ department?.icon }} mr-2"></i>{{ department?.name }}</div>
-    <div class="text-xs font-italic"><i class="pi {{ type?.icon }} mr-2"></i>{{ type?.name }}</div>
+    <div>
+      <span class="mr-2" aria-hidden="true">{{ department?.emoji }}</span
+      >{{ department?.name }}
+    </div>
+    <div class="text-xs font-italic">
+      <span class="mr-2" aria-hidden="true">{{ type?.emoji }}</span
+      >{{ type?.name }}
+    </div>
   </td>
 }
 <td pFrozenColumn alignFrozen="right">

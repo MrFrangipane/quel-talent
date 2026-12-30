@@ -10,17 +10,17 @@ import { LoadStateComponent } from '../../../../shared/components/load-state.com
 
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { CardTexts, EditableCard } from '../shared/editable-card';
-import { IconPickerComponent } from '../shared/icon-picker.component';
-import { ICON_ITEM_LABELS, IconItem, IconItemKind, IconItemsApi } from './icon-items';
+import { EmojiPickerComponent } from '../../../../shared/components/emoji-picker.component';
+import { EMOJI_ITEM_LABELS, EmojiItem, EmojiItemKind, EmojiItemsApi } from './emoji-items';
 
-interface IconItemForm {
+interface EmojiItemForm {
   name: string;
-  icon: string;
+  emoji: string;
 }
 
-/** Pôles, expense types and income types are all a name and an icon: one card, three kinds. */
+/** Pôles, expense types and income types are all a name and an emoji: one card, three kinds. */
 @Component({
-  selector: 'app-icon-items-card',
+  selector: 'app-emoji-items-card',
   imports: [
     TooltipModule,
     FormsModule,
@@ -30,7 +30,7 @@ interface IconItemForm {
     LoadStateComponent,
     TableModule,
     EditDialogComponent,
-    IconPickerComponent,
+    EmojiPickerComponent,
   ],
   template: `
     <p-card [header]="labels().title">
@@ -42,14 +42,16 @@ interface IconItemForm {
           <p-table [value]="items()" [stripedRows]="true" [scrollable]="true" styleClass="text-sm">
             <ng-template #header>
               <tr>
-                <th style="width: 4rem">Icône</th>
+                <th style="width: 4rem">Emoji</th>
                 <th>Nom</th>
                 <th pFrozenColumn alignFrozen="right" style="width: 4rem"></th>
               </tr>
             </ng-template>
             <ng-template #body let-item>
               <tr>
-                <td><i class="pi {{ item.icon }}"></i></td>
+                <td>
+                  <span class="" aria-hidden="true">{{ item.emoji }}</span>
+                </td>
                 <td>{{ item.name }}</td>
                 <td pFrozenColumn alignFrozen="right">
                   <p-button
@@ -80,43 +82,48 @@ interface IconItemForm {
       [(visible)]="dialogVisible"
       [unsavedChanges]="snapshot.changed()"
       [saving]="saving()"
-      [valid]="!!form().name.trim()"
+      [valid]="!!form().name.trim() && !!form().emoji"
       (save)="save()"
     >
       <label class="flex flex-column gap-1">
         <span>Nom</span>
         <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
       </label>
-      <label class="flex flex-column gap-1">
-        <span>Icône</span>
-        <app-icon-picker [icon]="form().icon" (iconChange)="updateForm('icon', $event)" />
-      </label>
+      <div class="flex flex-column gap-1">
+        <label for="item-emoji">Emoji</label>
+        <app-emoji-picker
+          inputId="item-emoji"
+          [suggestions]="labels().suggestions"
+          [emoji]="form().emoji"
+          (emojiChange)="updateForm('emoji', $event)"
+        />
+      </div>
     </app-edit-dialog>
   `,
 })
-export class IconItemsCardComponent extends EditableCard<IconItem, IconItemForm> {
-  private readonly api = inject(IconItemsApi);
+export class EmojiItemsCardComponent extends EditableCard<EmojiItem, EmojiItemForm> {
+  private readonly api = inject(EmojiItemsApi);
 
-  readonly kind = input.required<IconItemKind>();
-  readonly labels = computed(() => ICON_ITEM_LABELS[this.kind()]);
+  readonly kind = input.required<EmojiItemKind>();
+  readonly labels = computed(() => EMOJI_ITEM_LABELS[this.kind()]);
 
   protected texts(): CardTexts {
     return this.labels();
   }
 
-  protected emptyForm(): IconItemForm {
-    return { name: '', icon: this.labels().icon };
+  protected emptyForm(): EmojiItemForm {
+    return { name: '', emoji: this.labels().emoji };
   }
 
-  protected toForm(item: IconItem): IconItemForm {
-    return { name: item.name, icon: item.icon.replace(/^pi /, '') };
+  protected toForm(item: EmojiItem): EmojiItemForm {
+    return { name: item.name, emoji: item.emoji };
   }
 
-  protected fetch(): Observable<IconItem[]> {
+  protected fetch(): Observable<EmojiItem[]> {
     return this.api.list(this.kind());
   }
 
-  protected send(form: IconItemForm, editing: IconItem | null): Observable<IconItem> {
-    return this.api.save(this.kind(), editing?.id ?? null, form.name.trim(), form.icon);
+  protected send(form: EmojiItemForm, editing: EmojiItem | null): Observable<EmojiItem> {
+    return this.api.save(this.kind(), editing?.id ?? null, form.name.trim(), form.emoji);
   }
 }

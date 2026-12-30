@@ -45,12 +45,12 @@ def default_proof_states() -> list[ProofState]:
     ]
 
 
-# (name, icon), for expenses and incomes alike. What the money is about (transport, catering…) is said by the
+# (name, emoji), for expenses and incomes alike. What the money is about (transport, catering…) is said by the
 # department, not by the type.
 DEFAULT_TYPES = [
-    ("Vente", "pi pi-credit-card"),
-    ("Location de matériel", "pi pi-clock"),
-    ("Prestation de service", "pi pi-user"),
+    ("Vente", "💳"),
+    ("Location de matériel", "🕒"),
+    ("Prestation de service", "👤"),
 ]
 
 
@@ -71,6 +71,6 @@ class CreateDefaultReferenceDataCommand:
     async def execute(self) -> None:
         for state in default_proof_states():
             await self._state_repo.save_state(state)
-        for name, icon in DEFAULT_TYPES:
-            await self._expense_type_repo.save_expense_type(ExpenseType(name=name, icon=icon))
-            await self._income_type_repo.save_income_type(IncomeType(name=name, icon=icon))
+        for name, emoji in DEFAULT_TYPES:
+            await self._expense_type_repo.save_expense_type(ExpenseType(name=name, emoji=emoji))
+            await self._income_type_repo.save_income_type(IncomeType(name=name, emoji=emoji))

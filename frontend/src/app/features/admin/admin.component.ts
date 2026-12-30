@@ -7,7 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ADMIN_TABS } from './admin-tabs';
 import { EventsCardComponent } from './components/events-card/events-card.component';
 import { BrandingCardComponent } from './components/branding-card.component';
-import { IconItemsCardComponent } from './components/icon-items-card/icon-items-card.component';
+import { EmojiItemsCardComponent } from './components/emoji-items-card/emoji-items-card.component';
 import { JoinLinkCardComponent } from './components/join-link-card.component';
 import { ServiceAccountsCardComponent } from './components/service-accounts-card/service-accounts-card.component';
 import { EditionsCardComponent } from './components/editions-card/editions-card.component';
@@ -24,7 +24,7 @@ import { TemplatesCardComponent } from '../mailing/templates/templates-card.comp
   imports: [
     TabsModule,
     EventsCardComponent,
-    IconItemsCardComponent,
+    EmojiItemsCardComponent,
     BrandingCardComponent,
     JoinLinkCardComponent,
     ServiceAccountsCardComponent,

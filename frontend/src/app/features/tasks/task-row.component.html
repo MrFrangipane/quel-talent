@@ -23,7 +23,10 @@
           </span>
         }
         @if (department(); as department) {
-          <span><i class="pi {{ department.icon }} text-xs mr-1"></i>{{ department.name }}</span>
+          <span
+            ><span class="text-xs mr-1" aria-hidden="true">{{ department.emoji }}</span
+            >{{ department.name }}</span
+          >
         }
         @if (editionId(); as id) {
           <a

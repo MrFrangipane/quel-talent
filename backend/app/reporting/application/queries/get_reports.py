@@ -59,7 +59,7 @@ class GetEditionBudgetQuery:
                 DepartmentBalanceResponse(
                     department_id=d.department_id,
                     name=d.name,
-                    icon=d.icon,
+                    emoji=d.emoji,
                     allocated=d.allocated,
                     earned=d.earned,
                     spent=d.spent,

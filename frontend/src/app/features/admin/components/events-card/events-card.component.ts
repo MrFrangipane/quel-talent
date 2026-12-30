@@ -9,7 +9,9 @@ import { Observable } from 'rxjs';
 
 import { EventRequest, EventResponse, EventsClient } from '../../../../core/api/api-client';
 import { ReferenceDataStore } from '../../../../core/reference-data.store';
+import { EmojiPickerComponent } from '../../../../shared/components/emoji-picker.component';
 import { LoadStateComponent } from '../../../../shared/components/load-state.component';
+import { EVENT_EMOJIS } from '../../../../shared/emoji-suggestions';
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { CardTexts, EditableCard } from '../shared/editable-card';
 
@@ -29,6 +31,7 @@ interface EventForm {
     LoadStateComponent,
     TableModule,
     EditDialogComponent,
+    EmojiPickerComponent,
   ],
   template: `
     <p-card header="Évènements">
@@ -78,13 +81,18 @@ interface EventForm {
       [(visible)]="dialogVisible"
       [unsavedChanges]="snapshot.changed()"
       [saving]="saving()"
-      [valid]="!!form().name.trim() && !!form().emoji.trim()"
+      [valid]="!!form().name.trim() && !!form().emoji"
       (save)="save()"
     >
-      <label class="flex flex-column gap-1">
-        <span>Emoji</span>
-        <input pInputText [ngModel]="form().emoji" (ngModelChange)="updateForm('emoji', $event)" />
-      </label>
+      <div class="flex flex-column gap-1">
+        <label for="event-emoji">Emoji</label>
+        <app-emoji-picker
+          inputId="event-emoji"
+          [suggestions]="suggestions"
+          [emoji]="form().emoji"
+          (emojiChange)="updateForm('emoji', $event)"
+        />
+      </div>
       <label class="flex flex-column gap-1">
         <span>Nom</span>
         <input pInputText [ngModel]="form().name" (ngModelChange)="updateForm('name', $event)" />
@@ -96,6 +104,7 @@ export class EventsCardComponent extends EditableCard<EventResponse, EventForm> 
   private readonly client = inject(EventsClient);
   private readonly store = inject(ReferenceDataStore);
 
+  readonly suggestions = EVENT_EMOJIS;
   readonly dialogHeader = computed(() =>
     this.editing() ? "Modifier l'évènement" : 'Nouvel évènement',
   );
@@ -120,7 +129,7 @@ export class EventsCardComponent extends EditableCard<EventResponse, EventForm> 
   }
 
   protected send(form: EventForm, editing: EventResponse | null): Observable<EventResponse> {
-    const body = new EventRequest({ name: form.name.trim(), emoji: form.emoji.trim() });
+    const body = new EventRequest({ name: form.name.trim(), emoji: form.emoji });
     return editing ? this.client.update_event(editing.id, body) : this.client.create_event(body);
   }
 

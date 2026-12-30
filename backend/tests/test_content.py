@@ -102,7 +102,7 @@ async def test_only_an_edition_can_leave_its_name_empty(client, admin, organizer
     assert (
         await client.post(f"{base}/teams", headers=organizer, json=SHEET | {"name": ""})
     ).status_code == 422
-    event = {"name": "Gala", "emoji": "x"}
+    event = {"name": "Gala", "emoji": "✨"}
     renamed = await client.put(f"/api/v1/events/{setup_data['event_id']}", headers=admin, json=event)
     assert renamed.status_code == 200, renamed.text
     assert (await client.get(f"{base}/content", headers=organizer)).json()["default_name"] == "Gala 2026"

@@ -22,7 +22,7 @@
       <label for="mission-department">
         {{ departmentRequired() ? 'Pôle' : 'Pôle (facultatif)' }}
       </label>
-      <app-icon-select
+      <app-emoji-select
         inputId="mission-department"
         [options]="departments()"
         [value]="form().departmentId"

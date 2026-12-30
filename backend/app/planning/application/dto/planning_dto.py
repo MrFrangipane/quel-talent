@@ -6,11 +6,11 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.planning.domain.models.planning import Mission, Volunteer
 from app.planning.domain.services.planning_directory import Member
+from app.shared.application.emoji import OptionalEmoji
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 Line = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
-Emoji = Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)]
 PeopleNeeded = Annotated[int, Field(ge=1, le=999)]
 ShiftMinutes = Annotated[int, Field(ge=5, le=1440)]
 # Clock time without a date nor a time zone.
@@ -20,7 +20,7 @@ ClockTime = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$
 # ── Inbound ───────────────────────────────────────────────
 class VolunteerRequest(BaseModel):
     name: Name
-    emoji: Emoji = ""
+    emoji: OptionalEmoji = ""
     user_id: uuid.UUID | None = None
     is_archived: bool = False
 

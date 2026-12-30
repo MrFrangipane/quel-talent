@@ -3,13 +3,14 @@ import uuid
 from pydantic import BaseModel, Field
 
 from app.departments.domain.models.department import Department, DepartmentBudget
+from app.shared.application.emoji import Emoji
 from app.shared.application.money import Money, PositiveOrZeroMoney
 
 
 # ── Inbound ───────────────────────────────────────────────
 class DepartmentRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    icon: str = Field(min_length=1, max_length=64)
+    emoji: Emoji
 
 
 class DepartmentBudgetRequest(BaseModel):
@@ -23,7 +24,7 @@ class DepartmentBudgetRequest(BaseModel):
 class DepartmentResponse(BaseModel):
     id: int
     name: str
-    icon: str
+    emoji: str
 
 
 class DepartmentBudgetResponse(BaseModel):
@@ -36,7 +37,7 @@ class DepartmentBudgetResponse(BaseModel):
 
 
 def to_department_response(department: Department) -> DepartmentResponse:
-    return DepartmentResponse(id=department.id, name=department.name, icon=department.icon)
+    return DepartmentResponse(id=department.id, name=department.name, emoji=department.emoji)
 
 
 def to_budget_response(budget: DepartmentBudget) -> DepartmentBudgetResponse:

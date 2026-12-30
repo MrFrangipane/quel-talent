@@ -22,7 +22,7 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { IconSelectComponent } from '../../shared/components/icon-select.component';
+import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import {
   IS_TOUCH_DEVICE,
   NoTouchAutofocusDirective,
@@ -56,7 +56,7 @@ import {
     InputTextModule,
     NoTouchAutofocusDirective,
     SelectModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
   ],
   host: { class: 'flex flex-column gap-2' },
   templateUrl: './mission-template-lines.component.html',

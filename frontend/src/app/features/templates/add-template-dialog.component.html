@@ -56,7 +56,7 @@
                     }
                     @if (row.department; as department) {
                       <span
-                        ><i class="pi {{ department.icon }} text-xs mr-1"></i
+                        ><span class="text-xs mr-1" aria-hidden="true">{{ department.emoji }}</span
                         >{{ department.name }}</span
                       >
                     }

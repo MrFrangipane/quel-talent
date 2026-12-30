@@ -13,10 +13,7 @@
 <div class="flex gap-2">
   <label class="flex flex-column gap-1 flex-1">
     <span>Icône</span>
-    <app-icon-picker
-      [icon]="form().icon.replace('pi ', '')"
-      (iconChange)="update('icon', 'pi ' + $event)"
-    />
+    <app-icon-picker [icon]="form().icon" (iconChange)="update('icon', $event)" />
   </label>
   <label class="flex flex-column gap-1 flex-1">
     <span>Couleur</span>

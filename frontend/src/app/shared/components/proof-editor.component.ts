@@ -29,7 +29,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { confirmDelete } from '../../core/utils/confirm';
 import { ExpenseProofForm } from './expense-proof-form';
-import { IconSelectComponent } from './icon-select.component';
+import { EmojiSelectComponent } from './emoji-select.component';
 import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
@@ -47,7 +47,7 @@ import { ReportEmailButtonComponent } from './report-email-button.component';
     IftaLabelModule,
     InputNumberModule,
     InputTextModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
     ProofEditorActionsComponent,
     ProofEditorFrameComponent,
     ProofEditionFieldsComponent,

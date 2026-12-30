@@ -15,6 +15,8 @@ import {
   VolunteersClient,
 } from '../../core/api/api-client';
 import { Messages } from '../../core/messages.service';
+import { EmojiPickerComponent } from '../../shared/components/emoji-picker.component';
+import { PERSON_EMOJIS } from '../../shared/emoji-suggestions';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { PersonBadgeComponent } from './person-badge.component';
@@ -48,6 +50,7 @@ interface VolunteerForm {
     SelectModule,
     TagModule,
     PersonBadgeComponent,
+    EmojiPickerComponent,
   ],
   templateUrl: './volunteers-dialog.component.html',
 })
@@ -61,6 +64,7 @@ export class VolunteersDialogComponent {
   readonly members = input.required<PlanningMemberResponse[]>();
   readonly saved = output<void>();
 
+  readonly suggestions = PERSON_EMOJIS;
   readonly search = signal('');
   readonly form = signal<VolunteerForm | null>(null);
   readonly saving = signal(false);

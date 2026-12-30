@@ -6,7 +6,7 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { ReferenceDataStore } from '../../core/reference-data.store';
-import { IconSelectComponent } from '../../shared/components/icon-select.component';
+import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { EditableLines } from './editable-lines';
 import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
@@ -21,7 +21,7 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
     InputTextModule,
     NoTouchAutofocusDirective,
     SelectModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
   ],
   host: { class: 'flex flex-column gap-2' },
   template: `
@@ -53,7 +53,7 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
           appendTo="body"
           [fluid]="true"
         />
-        <app-icon-select
+        <app-emoji-select
           class="line__department"
           [options]="store.departments()"
           [value]="line.departmentId"

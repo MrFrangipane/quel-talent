@@ -5,7 +5,7 @@
 <div class="grid">
   <div class="col-12 md:col-6 pt-4">
     <p-floatlabel>
-      <app-icon-select
+      <app-emoji-select
         inputId="submit-department"
         [options]="store.departments()"
         [(value)]="draft().departmentId"
@@ -24,7 +24,7 @@
   </div>
   <div class="col-12 md:col-6 pt-4">
     <p-floatlabel>
-      <app-icon-select inputId="submit-type" [options]="types()" [(value)]="draft().typeId" />
+      <app-emoji-select inputId="submit-type" [options]="types()" [(value)]="draft().typeId" />
       <label for="submit-type">Type</label>
     </p-floatlabel>
   </div>

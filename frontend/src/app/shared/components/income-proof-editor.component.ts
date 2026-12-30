@@ -16,7 +16,7 @@ import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
-import { IconSelectComponent } from './icon-select.component';
+import { EmojiSelectComponent } from './emoji-select.component';
 import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
@@ -31,7 +31,7 @@ import { FormSnapshot } from '../../core/utils/form-snapshot';
     IftaLabelModule,
     InputNumberModule,
     InputTextModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
     ProofEditorActionsComponent,
     ProofEditorFrameComponent,
     ProofEditionFieldsComponent,

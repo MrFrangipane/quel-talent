@@ -6,7 +6,10 @@
     @if (department() || mission().place) {
       <div class="flex flex-wrap column-gap-3 text-sm text-color-secondary">
         @if (department(); as department) {
-          <span><i class="pi {{ department.icon }} text-xs mr-1"></i>{{ department.name }}</span>
+          <span
+            ><span class="text-xs mr-1" aria-hidden="true">{{ department.emoji }}</span
+            >{{ department.name }}</span
+          >
         }
         @if (mission().place) {
           <span><i class="pi pi-map-marker text-xs mr-1"></i>{{ mission().place }}</span>

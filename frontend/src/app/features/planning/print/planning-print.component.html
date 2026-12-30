@@ -76,8 +76,10 @@
                           <strong>{{ mission.title }}</strong>
                           @if (details(mission); as details) {
                             <div>
-                              @if (details.icon) {
-                                <i class="pi {{ details.icon }} text-xs mr-1"></i>
+                              @if (details.emoji) {
+                                <span class="text-xs mr-1" aria-hidden="true">{{
+                                  details.emoji
+                                }}</span>
                               }
                               {{ details.text }}
                             </div>
@@ -173,8 +175,8 @@
             <strong>{{ item.mission.title }}</strong>
             @if (details(item.mission); as details) {
               ·
-              @if (details.icon) {
-                <i class="pi {{ details.icon }} text-xs mr-1"></i>
+              @if (details.emoji) {
+                <span class="text-xs mr-1" aria-hidden="true">{{ details.emoji }}</span>
               }
               {{ details.text }}
             }
@@ -208,8 +210,8 @@
             <span class="box" aria-hidden="true"></span> <strong>{{ task.title }}</strong>
             @if (details(task); as details) {
               ·
-              @if (details.icon) {
-                <i class="pi {{ details.icon }} text-xs mr-1"></i>
+              @if (details.emoji) {
+                <span class="text-xs mr-1" aria-hidden="true">{{ details.emoji }}</span>
               }
               {{ details.text }}
             }

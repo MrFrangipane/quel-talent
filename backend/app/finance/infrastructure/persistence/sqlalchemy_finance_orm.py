@@ -27,7 +27,7 @@ class ExpenseTypeORM(OrganizationOwned, Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    icon: Mapped[str] = mapped_column(String(64), nullable=False, server_default="pi pi-tag")
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False, server_default="🏷️")
 
 
 class IncomeTypeORM(OrganizationOwned, Base):
@@ -36,7 +36,7 @@ class IncomeTypeORM(OrganizationOwned, Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    icon: Mapped[str] = mapped_column(String(64), nullable=False, server_default="pi pi-tag")
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False, server_default="🏷️")
 
 
 class ProofStateORM(OrganizationOwned, Base):

@@ -16,7 +16,7 @@ class CreateDepartmentCommand:
         if await self._repo.find_department_by_name(body.name.strip()):
             raise AlreadyExists("Un pôle porte déjà ce nom")
         return to_department_response(
-            await self._repo.save_department(Department(name=body.name.strip(), icon=body.icon))
+            await self._repo.save_department(Department(name=body.name.strip(), emoji=body.emoji))
         )
 
 
@@ -32,5 +32,5 @@ class UpdateDepartmentCommand:
         if homonym and homonym.id != department_id:
             raise AlreadyExists("Un pôle porte déjà ce nom")
         department.name = body.name.strip()
-        department.icon = body.icon
+        department.emoji = body.emoji
         return to_department_response(await self._repo.save_department(department))

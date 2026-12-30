@@ -27,7 +27,7 @@
           (keydown.enter)="addAfter($index); $event.preventDefault()"
           (paste)="paste($index, $event)"
         />
-        <app-icon-select
+        <app-emoji-select
           class="line__department"
           [options]="store.departments()"
           [value]="line.departmentId"
@@ -187,7 +187,9 @@
             <span class="font-semibold">{{ line.title.trim() || 'Sans titre' }}</span>
             @if (store.departmentsById().get(line.departmentId ?? 0); as department) {
               <span class="text-color-secondary">
-                <i class="pi {{ department.icon }} text-xs mr-1"></i>{{ department.name }}
+                <span class="text-xs mr-1" aria-hidden="true">{{ department.emoji }}</span>{{
+                  department.name
+                }}
               </span>
             }
           </span>

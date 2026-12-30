@@ -148,9 +148,9 @@ async def test_import_replaces_data_with_the_legacy_backup(
     events = (await client.get("/api/v1/events", headers=admin)).json()
     assert sorted((e["id"], e["name"]) for e in events) == [(1, "Frais Généraux"), (4, "Tomorolland")]
     departments = (await client.get("/api/v1/departments", headers=admin)).json()
-    assert {d["name"]: d["icon"] for d in departments} == {
-        "Catering": "pi pi-bars",
-        "Scénographie": "pi pi-users",
+    assert {d["name"]: d["emoji"] for d in departments} == {
+        "Catering": "🍔",
+        "Scénographie": "👥",
     }
 
     # Users: the legacy member is provisioned with the legacy roles the IdP knows; the treasurer is reused.

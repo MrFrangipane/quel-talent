@@ -17,7 +17,7 @@ import {
 import { Messages } from '../../core/messages.service';
 import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
-import { IconSelectComponent } from '../../shared/components/icon-select.component';
+import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { dueShortcuts } from './task-model';
 import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
@@ -42,7 +42,7 @@ const EMPTY_FORM: TaskForm = { title: '', departmentId: null, due: null, note: '
     DatePickerModule,
     DialogModule,
     InputTextModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
     TextareaModule,
   ],
   templateUrl: './task-dialog.component.html',

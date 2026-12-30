@@ -41,7 +41,9 @@
   <ng-template #body let-row>
     <tr [class.departments-table__idle]="row.idle">
       <td class="departments-table__name font-semibold white-space-nowrap">
-        <i class="pi {{ row.department.icon }} mr-2 text-color-secondary"></i>{{ row.name }}
+        <span class="mr-2 text-color-secondary" aria-hidden="true">{{
+          row.department.emoji
+        }}</span>{{ row.name }}
       </td>
       <td class="departments-table__team">
         @if (row.chief) {

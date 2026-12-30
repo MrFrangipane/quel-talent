@@ -34,7 +34,7 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
 /** What the dialog lists: a pôle's lines, or the general income (departmentId null). */
 export interface BudgetListing {
   title: string;
-  icon?: string;
+  emoji?: string;
   departmentId: number | null;
 }
 

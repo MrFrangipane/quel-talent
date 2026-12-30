@@ -10,7 +10,7 @@ class Department:
     """A team of the organization (« Pôle »): bar, technique, communication..."""
 
     name: str
-    icon: str
+    emoji: str
     id: int | None = None
 
 

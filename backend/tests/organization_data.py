@@ -41,9 +41,9 @@ async def fill(client: AsyncClient, headers: dict, colleague: dict, mark: str) -
             f"/api/v1{base}/helloasso", headers=headers, json={"helloasso_slugs": ["demo-week-end"]}
         )
     )
-    department = await post("/departments", json={"name": f"{mark} bar", "icon": "pi pi-star"})
-    expense_type = await post("/expense-types", json={"name": f"{mark} achat", "icon": "pi pi-shop"})
-    income_type = await post("/income-types", json={"name": f"{mark} vente", "icon": "pi pi-shop"})
+    department = await post("/departments", json={"name": f"{mark} bar", "emoji": "🍺"})
+    expense_type = await post("/expense-types", json={"name": f"{mark} achat", "emoji": "🛒"})
+    income_type = await post("/income-types", json={"name": f"{mark} vente", "emoji": "🛒"})
     state = await post(
         "/proof-states",
         json={"name": f"{mark} vérifié", "icon": "pi pi-check", "color": "info", "valid_for_report": True},

@@ -15,7 +15,7 @@ class DepartmentORM(OrganizationOwned, Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    icon: Mapped[str] = mapped_column(String(64), nullable=False, server_default="pi pi-users")
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False, server_default="👥")
 
 
 class DepartmentBudgetORM(OrganizationOwned, Base):

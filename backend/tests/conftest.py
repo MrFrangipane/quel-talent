@@ -76,7 +76,7 @@ def _reference_data() -> list:
             **dict(zip(flags, values, strict=True)),
         )
         for state_id, name, color, values in states
-    ] + [IncomeTypeORM(name="Vente", icon="pi pi-credit-card")]
+    ] + [IncomeTypeORM(name="Vente", emoji="💳")]
 
 
 ADMIN = "admin@quel-talent.local"
@@ -232,17 +232,13 @@ async def setup_data(client, admin) -> dict[str, int]:
         json={"helloasso_slugs": ["demo-week-end"]},
     )
     bar = (
-        await client.post("/api/v1/departments", headers=admin, json={"name": "Bar", "icon": "pi pi-star"})
+        await client.post("/api/v1/departments", headers=admin, json={"name": "Bar", "emoji": "🍺"})
     ).json()
     tech = (
-        await client.post(
-            "/api/v1/departments", headers=admin, json={"name": "Technique", "icon": "pi pi-bolt"}
-        )
+        await client.post("/api/v1/departments", headers=admin, json={"name": "Technique", "emoji": "⚡"})
     ).json()
     food = (
-        await client.post(
-            "/api/v1/expense-types", headers=admin, json={"name": "Courses", "icon": "pi pi-shop"}
-        )
+        await client.post("/api/v1/expense-types", headers=admin, json={"name": "Courses", "emoji": "🛒"})
     ).json()
     return {
         "event_id": event["id"],

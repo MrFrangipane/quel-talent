@@ -20,6 +20,11 @@ from typing import Any
 from app.legacy_import.domain.models.legacy_import import LegacyReportFile, LegacyTables, TargetRows
 from app.shared.domain.clock import utc_now
 from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.icon_emojis import (
+    DEFAULT_DEPARTMENT_EMOJI,
+    DEFAULT_TYPE_EMOJI,
+    emoji_for_icon,
+)
 from app.shared.domain.money import ZERO, to_cents
 
 REQUIRED_TABLES = (
@@ -96,7 +101,7 @@ class _Mapper:
                 {
                     "id": row["id"],
                     "name": row["name"] or f"Pôle {row['id']}",
-                    "icon": row["icon"] or "pi pi-users",
+                    "emoji": emoji_for_icon(row["icon"], DEFAULT_DEPARTMENT_EMOJI),
                 }
                 for row in self._rows("departments")
             ],
@@ -153,7 +158,11 @@ class _Mapper:
     # ── Reference data ────────────────────────────────────
     def _types(self, table: str) -> list[dict[str, Any]]:
         return [
-            {"id": row["id"], "name": row["name"] or f"Type {row['id']}", "icon": row["icon"] or "pi pi-tag"}
+            {
+                "id": row["id"],
+                "name": row["name"] or f"Type {row['id']}",
+                "emoji": emoji_for_icon(row["icon"], DEFAULT_TYPE_EMOJI),
+            }
             for row in self._rows(table)
         ]
 

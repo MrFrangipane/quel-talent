@@ -31,7 +31,7 @@
       <!-- ── DEPARTMENTS ───── -->
       @if (shows('departments')) {
         <p-tabpanel value="departments">
-          <app-icon-items-card kind="department" />
+          <app-emoji-items-card kind="department" />
         </p-tabpanel>
       }
       <!-- ── LISTS TO ADD TO AN EVENT ───── -->
@@ -44,8 +44,8 @@
       @if (shows('finance')) {
         <p-tabpanel value="finance">
           <div class="flex flex-column gap-3 md:gap-4">
-            <app-icon-items-card kind="expense" />
-            <app-icon-items-card kind="income" />
+            <app-emoji-items-card kind="expense" />
+            <app-emoji-items-card kind="income" />
             <app-proof-states-card />
           </div>
         </p-tabpanel>

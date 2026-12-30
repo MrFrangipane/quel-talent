@@ -4,9 +4,9 @@ import { SelectModule } from 'primeng/select';
 
 import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.directive';
 
-/** Picks a pôle or a type, each shown with its icon. The value is its id. */
+/** Picks a pôle or a type, each shown with its emoji. The value is its id. */
 @Component({
-  selector: 'app-icon-select',
+  selector: 'app-emoji-select',
   imports: [NoTouchAutofocusDirective, FormsModule, SelectModule],
   host: { class: 'block' },
   template: `
@@ -27,17 +27,19 @@ import { NoTouchAutofocusDirective } from '../directives/no-touch-autofocus.dire
       styleClass="w-full"
     >
       <ng-template #selectedItem let-item
-        ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+        ><span class="mr-2" aria-hidden="true">{{ item.emoji }}</span
+        >{{ item.name }}</ng-template
       >
       <ng-template #item let-item
-        ><i class="pi {{ item.icon }} mr-2"></i>{{ item.name }}</ng-template
+        ><span class="mr-2" aria-hidden="true">{{ item.emoji }}</span
+        >{{ item.name }}</ng-template
       >
     </p-select>
   `,
 })
-export class IconSelectComponent {
+export class EmojiSelectComponent {
   readonly inputId = input<string>();
-  readonly options = input.required<{ id: number; name: string; icon: string }[]>();
+  readonly options = input.required<{ id: number; name: string; emoji: string }[]>();
   readonly value = model<number | null>(null);
   readonly showClear = input(false);
   readonly placeholder = input('');

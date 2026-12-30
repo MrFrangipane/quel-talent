@@ -100,10 +100,10 @@ export class PlanningPrintComponent implements OnInit {
   details(mission: {
     department_id?: number;
     place?: string;
-  }): { icon?: string; text: string } | null {
+  }): { emoji?: string; text: string } | null {
     const department = this.store.departmentsById().get(mission.department_id ?? 0);
     const text = [department?.name, mission.place].filter(Boolean).join(' · ');
-    return text ? { icon: department?.icon, text } : null;
+    return text ? { emoji: department?.emoji, text } : null;
   }
 
   /** Out of its day's list, a mission of the small hours must say which night it is in. */

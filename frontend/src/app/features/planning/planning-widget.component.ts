@@ -22,7 +22,7 @@ import { LayoutService } from '../../core/layout.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
-import { IconSelectComponent } from '../../shared/components/icon-select.component';
+import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { AssignmentNoteDialogComponent } from './assignment-note-dialog.component';
 import { MissionDialogComponent } from './mission-dialog.component';
 import { MissionRowComponent } from './mission-row.component';
@@ -44,7 +44,7 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
     RouterLink,
     ButtonModule,
     MenuModule,
-    IconSelectComponent,
+    EmojiSelectComponent,
     LoadStateComponent,
     AddTemplateDialogComponent,
     AssignmentNoteDialogComponent,

@@ -9215,9 +9215,9 @@
             "type": "string",
             "title": "Name"
           },
-          "icon": {
+          "emoji": {
             "type": "string",
-            "title": "Icon"
+            "title": "Emoji"
           },
           "allocated": {
             "type": "number",
@@ -9244,7 +9244,7 @@
         "required": [
           "department_id",
           "name",
-          "icon",
+          "emoji",
           "allocated",
           "earned",
           "spent",
@@ -9337,17 +9337,17 @@
             "minLength": 1,
             "title": "Name"
           },
-          "icon": {
+          "emoji": {
             "type": "string",
-            "maxLength": 64,
+            "maxLength": 16,
             "minLength": 1,
-            "title": "Icon"
+            "title": "Emoji"
           }
         },
         "type": "object",
         "required": [
           "name",
-          "icon"
+          "emoji"
         ],
         "title": "DepartmentRequest"
       },
@@ -9361,16 +9361,16 @@
             "type": "string",
             "title": "Name"
           },
-          "icon": {
+          "emoji": {
             "type": "string",
-            "title": "Icon"
+            "title": "Emoji"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "icon"
+          "emoji"
         ],
         "title": "DepartmentResponse"
       },
@@ -14001,17 +14001,17 @@
             "minLength": 1,
             "title": "Name"
           },
-          "icon": {
+          "emoji": {
             "type": "string",
-            "maxLength": 64,
+            "maxLength": 16,
             "minLength": 1,
-            "title": "Icon"
+            "title": "Emoji"
           }
         },
         "type": "object",
         "required": [
           "name",
-          "icon"
+          "emoji"
         ],
         "title": "TypeRequest"
       },
@@ -14025,16 +14025,16 @@
             "type": "string",
             "title": "Name"
           },
-          "icon": {
+          "emoji": {
             "type": "string",
-            "title": "Icon"
+            "title": "Emoji"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "icon"
+          "emoji"
         ],
         "title": "TypeResponse"
       },

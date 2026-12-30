@@ -35,14 +35,14 @@ class SqlAlchemyDepartmentRepository(DepartmentRepository):
             orm = DepartmentORM()
             self._session.add(orm)
         orm.name = department.name
-        orm.icon = department.icon
+        orm.emoji = department.emoji
         await self._session.flush()
         return self._to_domain(orm)
 
     # ── Mappers ───────────────────────────────────────────
     @staticmethod
     def _to_domain(orm: DepartmentORM) -> Department:
-        return Department(id=orm.id, name=orm.name, icon=orm.icon)
+        return Department(id=orm.id, name=orm.name, emoji=orm.emoji)
 
 
 class SqlAlchemyDepartmentBudgetRepository(DepartmentBudgetRepository):

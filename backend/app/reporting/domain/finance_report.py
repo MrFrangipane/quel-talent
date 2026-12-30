@@ -43,7 +43,7 @@ class EditionBalance:
 class DepartmentBalance:
     department_id: int
     name: str
-    icon: str
+    emoji: str
     allocated: Decimal
     earned: Decimal
     spent: Decimal

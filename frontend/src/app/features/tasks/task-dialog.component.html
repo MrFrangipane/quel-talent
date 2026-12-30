@@ -50,7 +50,7 @@
       <label for="task-department">
         {{ departmentRequired() ? 'Pôle' : 'Pôle (facultatif)' }}
       </label>
-      <app-icon-select
+      <app-emoji-select
         inputId="task-department"
         [options]="departments()"
         [value]="form().departmentId"
