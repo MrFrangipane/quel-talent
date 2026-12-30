@@ -11,7 +11,7 @@
         [(ngModel)]="amount"
         mode="currency"
         currency="EUR"
-        locale="fr-FR"
+        [locale]="locale"
         [fluid]="true"
       />
       <label for="income-editor-amount">Montant</label>

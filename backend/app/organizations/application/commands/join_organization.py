@@ -42,7 +42,9 @@ class _JoinLink:
         organization = await self._repo.find_organization_by_join_secret(secret)
         if organization is None or not organization.is_active:
             self._rate_limiter.record_failure(client_key, "join link")
-            raise NotFound("Ce lien n'est plus valide : demandez le nouveau à votre organisation")
+            raise NotFound(
+                "Ce lien n'est plus valide : demandez le nouveau à votre organisation", code="expired_link"
+            )
         return organization
 
 

@@ -35,7 +35,7 @@
         [(ngModel)]="draft().amount"
         mode="currency"
         currency="EUR"
-        locale="fr-FR"
+        [locale]="locale"
         [fluid]="true"
       />
       <label for="submit-amount">Montant</label>

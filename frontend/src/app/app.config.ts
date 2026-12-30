@@ -61,6 +61,7 @@ import { BrandingService } from './core/organization/branding.service';
 import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideScrollRestoration } from './core/scroll-restoration';
+import { LOCALE } from './core/utils/locale';
 
 registerLocaleData(localeFr);
 
@@ -82,7 +83,7 @@ export const appConfig: ApplicationConfig = {
     // Every route and link is relative to the organization of the address. Assets are not: they
     // follow <base href="/"> of index.html.
     { provide: APP_BASE_HREF, useValue: ROUTER_BASE },
-    { provide: LOCALE_ID, useValue: 'fr-FR' },
+    { provide: LOCALE_ID, useValue: LOCALE },
     { provide: API_BASE_URL, useValue: environment.apiUrl },
     MessageService,
     ConfirmationService,

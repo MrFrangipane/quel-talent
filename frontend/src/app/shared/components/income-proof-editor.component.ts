@@ -21,6 +21,7 @@ import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
 import { FormSnapshot } from '../../core/utils/form-snapshot';
+import { LOCALE } from '../../core/utils/locale';
 
 /** Edit an income proof: the income counterpart of `app-proof-editor`. */
 @Component({
@@ -39,6 +40,7 @@ import { FormSnapshot } from '../../core/utils/form-snapshot';
   templateUrl: './income-proof-editor.component.html',
 })
 export class IncomeProofEditorComponent {
+  protected readonly locale = LOCALE;
   readonly store = inject(ReferenceDataStore);
   private readonly client = inject(IncomeProofsClient);
   private readonly messages = inject(Messages);

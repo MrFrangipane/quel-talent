@@ -43,8 +43,13 @@ api ──► application ──► domain ◄── infrastructure
 | `infrastructure` | Implementations: SQLAlchemy, files, PDF, Auth0… | Database rows are converted to domain models |
 | `api` | Routers: read the request, check the role, run one use case | No business rule |
 
-`dependencies.py` connects the interfaces to their implementations, and `main.py` turns domain errors into
-HTTP statuses.
+`dependencies.py` connects the interfaces to their implementations, and `shared/http_errors.py` turns domain errors
+into HTTP answers.
+
+**Errors** are answered as `{"code": "already_exists", "detail": "Un pôle porte déjà ce nom"}`. The code is stable, the
+message may be reworded: code that reacts to an error tests its `code`, never its `detail`. The code is the one of the
+error's class; give a more precise one (`NotFound("…", code="invalid_link")`) when the frontend must tell it from the
+others. A plain `not_found` is technical: users read the frontend's words instead of its message.
 
 **Finance rules.** Who may edit an expense, what a review requires and what goes into an expense report are
 decided in `finance/domain/models/`, and tested alone in `tests/test_finance_rules.py`.

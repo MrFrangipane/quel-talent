@@ -12,6 +12,7 @@ import {
 } from '../mailing/contacts/contacts-model';
 import { headcountLabel, sortByOrder } from './people-model';
 import { PeopleStore } from './people.store';
+import { LOCALE } from '../../core/utils/locale';
 
 /** What the list of Personnes shows: the filters, what they can be set to, and who is left. */
 @Injectable()
@@ -116,7 +117,7 @@ export class PeopleFilters {
   readonly hasStaff = computed(() => this.store.contacts().some((contact) => contact.is_staff));
   readonly optionChoices = computed(() =>
     [...new Set(this.store.contacts().flatMap((contact) => contact.options))].sort((a, b) =>
-      a.localeCompare(b, 'fr'),
+      a.localeCompare(b, LOCALE),
     ),
   );
 

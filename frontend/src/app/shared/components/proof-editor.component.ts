@@ -34,6 +34,7 @@ import { ProofEditorActionsComponent } from './proof-editor-actions.component';
 import { ProofEditorFrameComponent } from './proof-editor-frame.component';
 import { ProofEditionFieldsComponent } from './proof-edition-fields.component';
 import { ReportEmailButtonComponent } from './report-email-button.component';
+import { LOCALE } from '../../core/utils/locale';
 
 /** Edit an expense proof (legacy `app-proof-editor`). Read-only when locked in a report, or for its
  * owner once its state no longer allows them to edit it (validated, paid...): another accountant can. */
@@ -56,6 +57,7 @@ import { ReportEmailButtonComponent } from './report-email-button.component';
   templateUrl: './proof-editor.component.html',
 })
 export class ProofEditorComponent {
+  protected readonly locale = LOCALE;
   readonly store = inject(ReferenceDataStore);
   readonly auth = inject(AuthService);
   readonly Permission = Permission;

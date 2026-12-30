@@ -1,8 +1,9 @@
 import { cssColor } from '../../shared/charts';
+import { LOCALE } from '../../core/utils/locale';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const signedEuro = new Intl.NumberFormat('fr-FR', {
+const signedEuro = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
   currency: 'EUR',
   maximumFractionDigits: 0,

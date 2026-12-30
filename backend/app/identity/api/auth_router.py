@@ -34,6 +34,7 @@ from app.identity.infrastructure.auth.mock_identity_provider import (
 )
 from app.organizations.dependencies import get_logo_links
 from app.organizations.domain.services.logos import LogoLinks
+from app.shared.http_errors import ApiError
 
 router = APIRouter()
 
@@ -50,9 +51,7 @@ async def login(
         body.email, body.password
     )
     if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Email ou mot de passe incorrect"
-        )
+        raise ApiError(status.HTTP_401_UNAUTHORIZED, "invalid_credentials", "Email ou mot de passe incorrect")
     return result
 
 
@@ -79,8 +78,8 @@ async def login_with_code(
         body.code, settings.login_callback_url
     )
     if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Connexion Google refusée ou expirée"
+        raise ApiError(
+            status.HTTP_401_UNAUTHORIZED, "google_login_failed", "Connexion Google refusée ou expirée"
         )
     return result
 
@@ -100,7 +99,7 @@ async def google_mock_consent(
     if not isinstance(identity_provider, MockIdentityProvider):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     if redirect_uri != settings.login_callback_url:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="redirect_uri inattendue")
+        raise ApiError(status.HTTP_400_BAD_REQUEST, "unexpected_redirect_uri", "redirect_uri inattendue")
 
     def back_to_app(**params: str) -> str:
         return escape(f"{redirect_uri}?{urlencode({**params, 'state': state})}")

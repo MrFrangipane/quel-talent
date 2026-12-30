@@ -1,14 +1,21 @@
 import { ApiException } from '../api/api-client';
 
-/** Not written for users: the generic answers of the API are in English. */
-const TECHNICAL =
-  /not found$|^no .+ found$|^not authenticated$|^insufficient permissions$|^email not suppressed$/i;
+/** Codes of the API whose message is not written for users: the wording is chosen here. */
+const TECHNICAL_CODES = new Set(['not_found', 'not_authenticated', 'insufficient_permissions']);
 
-function detailOf(response: string): unknown {
+/** What the API answers to a request that failed (`shared/http_errors.py`). */
+interface ApiErrorBody {
+  /** Stable, unlike the message: the one to test for a particular error. */
+  code?: string;
+  /** The message, or the list of the invalid fields (422). */
+  detail?: unknown;
+}
+
+function bodyOf(response: string): ApiErrorBody {
   try {
-    return JSON.parse(response)?.detail;
+    return JSON.parse(response) ?? {};
   } catch {
-    return undefined; // not JSON: a page of the web server
+    return {}; // not JSON: a page of the web server
   }
 }
 
@@ -16,8 +23,8 @@ function detailOf(response: string): unknown {
 export function apiErrorMessage(error: unknown, fallback?: string): string {
   const general = fallback ?? 'Une erreur est survenue';
   if (!ApiException.isApiException(error)) return general;
-  const detail = detailOf(error.response);
-  if (typeof detail === 'string' && !TECHNICAL.test(detail)) return detail;
+  const { code, detail } = bodyOf(error.response);
+  if (typeof detail === 'string' && !TECHNICAL_CODES.has(code ?? '')) return detail;
   switch (error.status) {
     case 0:
       return 'Le serveur ne répond pas : vérifiez votre connexion';

@@ -7,6 +7,7 @@ import { ToolbarModule } from 'primeng/toolbar';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { ReviewQueue } from './review-queue';
+import { LOCALE } from '../../core/utils/locale';
 
 /** Which expenses the review lists: event, member, already paid or rejected, internal. */
 @Component({
@@ -67,6 +68,6 @@ export class ReviewFiltersComponent {
   private readonly store = inject(ReferenceDataStore);
 
   readonly members = computed(() =>
-    [...this.store.users()].sort((a, b) => a.display_name.localeCompare(b.display_name)),
+    [...this.store.users()].sort((a, b) => a.display_name.localeCompare(b.display_name, LOCALE)),
   );
 }

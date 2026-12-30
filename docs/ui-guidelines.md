@@ -42,7 +42,7 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 | `undoable({ summary, undo })` | A quick decision that can be taken back | 10 s, with « Annuler » |
 
 - Pass the error itself to `error()`: it finds the wording (`core/utils/api-error.ts`), and never shows the API's
-  English answers.
+  technical answers.
 - Outside a dialog, call `clear()` before saving again, so that the old error goes. `<app-dialog-footer>` does it.
 - A page that uses `undoable()` calls `clearUndo()` when it is left.
 - What is missing in a form is shown in the form, next to the button or the field.
@@ -102,6 +102,9 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 - Évènement, édition, pôle, bénévole, justificatif, note de frais, email, HelloAsso.
 - Capitals keep their accents: Évènement, État, À rembourser, Échec.
 - Dates: `30/12/2026`, and with the time `30/12/2026 à 14:05` (`'dd/MM/yyyy à HH:mm'`).
+- Numbers, dates and sorted names follow `LOCALE` (`core/utils/locale.ts`): pass it to `Intl`, `localeCompare` and
+  `p-input-number`, never `'fr-FR'`.
+- Write whole sentences, not pieces put together, and never use a displayed text as a key or in a condition.
 - « … », not three dots. Straight apostrophes.
 - `plural(count, 'personne')` (`core/utils/plural.ts`), never « personne(s) ».
 - A CSV download is « Télécharger (.csv) ».

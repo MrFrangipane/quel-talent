@@ -3,7 +3,7 @@ from collections.abc import Callable, Coroutine
 from functools import cache
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from app.organizations.dependencies import get_organization_repo
 from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.repositories.organization_repository import OrganizationRepository
 from app.shared.dependencies import get_db_session
+from app.shared.http_errors import ApiError
 from app.shared.persistence.organization_scope import enter_organization
 
 _logger = logging.getLogger(__name__)
@@ -72,9 +73,10 @@ async def get_current_user(
     user_id = token_service.decode_token(credentials.credentials) if credentials else None
     user = await repo.find_user_by_id(user_id) if user_id else None
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
+        raise ApiError(
+            status.HTTP_401_UNAUTHORIZED,
+            "not_authenticated",
+            "Not authenticated",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
@@ -91,8 +93,8 @@ async def get_current_organization(
     # Read by hand: declared as a parameter, every method of the generated API client would ask for it.
     slug = request.headers.get(ORGANIZATION_HEADER)
     if not slug:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=f"{ORGANIZATION_HEADER} header missing"
+        raise ApiError(
+            status.HTTP_400_BAD_REQUEST, "organization_missing", f"{ORGANIZATION_HEADER} header missing"
         )
     organization = await organizations.find_organization_by_slug(slug)
     if organization is not None and organization.is_active:
@@ -101,9 +103,7 @@ async def get_current_organization(
         if member is not None and member.is_active:
             return organization
     # The same answer whether it exists or not.
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN, detail="Vous n'avez pas accès à cette organisation"
-    )
+    raise ApiError(status.HTTP_403_FORBIDDEN, "not_a_member", "Vous n'avez pas accès à cette organisation")
 
 
 async def get_current_member(
@@ -121,7 +121,7 @@ def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, A
 
     async def guard(member: Annotated[User, Depends(get_current_member)]) -> User:
         if not member.can(permission):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+            raise ApiError(status.HTTP_403_FORBIDDEN, "insufficient_permissions", "Insufficient permissions")
         return member
 
     guard.permission = permission  # read by tests/test_openapi.py
@@ -131,5 +131,5 @@ def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, A
 async def require_superuser(current_user: Annotated[User, Depends(get_current_user)]) -> User:
     """For what concerns the whole server. Gives access to no organization's data."""
     if not current_user.is_superuser:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+        raise ApiError(status.HTTP_403_FORBIDDEN, "insufficient_permissions", "Insufficient permissions")
     return current_user

@@ -2,7 +2,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Query, status
+from fastapi import Depends, Query, status
 
 from app.config import settings
 from app.identity.dependencies import get_user_repo
@@ -12,6 +12,7 @@ from app.maintenance.domain.services.ports import BackupBundler, DatabaseDumper,
 from app.maintenance.infrastructure.database_dumpers import database_dumper_for
 from app.maintenance.infrastructure.jwt_download_link_signer import JwtDownloadLinkSigner
 from app.maintenance.infrastructure.zip_backup_bundler import ZipBackupBundler
+from app.shared.http_errors import ApiError
 
 # Only needs to cover the time between the click and the browser following the link.
 DOWNLOAD_LINK_LIFETIME = timedelta(minutes=2)
@@ -40,7 +41,7 @@ async def require_superuser_download_link(
     user_id = signer.verify(token)
     user = await repo.find_user_by_id(user_id) if user_id else None
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Lien de téléchargement expiré")
+        raise ApiError(status.HTTP_401_UNAUTHORIZED, "expired_link", "Lien de téléchargement expiré")
     if not user.is_superuser:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+        raise ApiError(status.HTTP_403_FORBIDDEN, "insufficient_permissions", "Insufficient permissions")
     return user

@@ -20,6 +20,7 @@ import { DepartmentRow } from './department-rows';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
 import { FormSnapshot } from '../../../core/utils/form-snapshot';
+import { LOCALE } from '../../../core/utils/locale';
 
 type Person = 'chief' | 'deputyChief' | 'deputyChief2';
 
@@ -46,6 +47,7 @@ type Person = 'chief' | 'deputyChief' | 'deputyChief2';
   `,
 })
 export class DepartmentEditDialogComponent {
+  protected readonly locale = LOCALE;
   /** Only accountants (and admins) set allocations; the API refuses it to staff. */
   readonly authService = inject(AuthService);
   readonly Permission = Permission;
@@ -72,7 +74,7 @@ export class DepartmentEditDialogComponent {
     this.store
       .users()
       .filter((user) => user.is_active && user.permissions.includes(Permission.Submit_expenses))
-      .sort((a, b) => a.display_name.localeCompare(b.display_name)),
+      .sort((a, b) => a.display_name.localeCompare(b.display_name, LOCALE)),
   );
 
   readonly snapshot = new FormSnapshot(() => [this.allocatedBudget, this.people]);

@@ -23,6 +23,7 @@ import { LoadState } from '../../../../core/utils/load-state';
 import { LoadStateComponent } from '../../../../shared/components/load-state.component';
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { FormSnapshot } from '../../../../core/utils/form-snapshot';
+import { LOCALE } from '../../../../core/utils/locale';
 
 interface UserForm {
   name: string;
@@ -105,7 +106,7 @@ export class UsersCardComponent implements OnInit {
     const order = event.order ?? 1;
     event.data?.sort((a: UserResponse, b: UserResponse) => {
       if (!a[field] || !b[field]) return Number(!a[field]) - Number(!b[field]);
-      return order * a[field].localeCompare(b[field], 'fr');
+      return order * a[field].localeCompare(b[field], LOCALE);
     });
   }
 

@@ -1,6 +1,7 @@
 import { formatEuro } from '../../shared/charts';
 import { formatSignedEuro } from './chart-format';
 import { Totals } from './statistics-model';
+import { LOCALE } from '../../core/utils/locale';
 
 export interface Kpi {
   label: string;
@@ -10,13 +11,13 @@ export interface Kpi {
   delta: { direction: 'up' | 'down' | 'flat'; text: string } | null;
 }
 
-const percent = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 0 });
-const signedPercent = new Intl.NumberFormat('fr-FR', {
+const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
+const signedPercent = new Intl.NumberFormat(LOCALE, {
   style: 'percent',
   maximumFractionDigits: 0,
   signDisplay: 'exceptZero',
 });
-const signedPoints = new Intl.NumberFormat('fr-FR', {
+const signedPoints = new Intl.NumberFormat(LOCALE, {
   maximumFractionDigits: 0,
   signDisplay: 'exceptZero',
 });

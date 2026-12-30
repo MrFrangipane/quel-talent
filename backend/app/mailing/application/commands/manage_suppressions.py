@@ -34,7 +34,7 @@ class _Unsubscribe:
         delivery = await self._campaigns.open_unsubscribe_link(token)
         if delivery is None:
             self._rate_limiter.record_failure(client_key, "unsubscribe token")
-            raise NotFound("Ce lien n'est pas valide")
+            raise NotFound("Ce lien n'est pas valide", code="invalid_link")
         return normalize_email(delivery.email)
 
     async def _response(self, email: str, unsubscribed: bool) -> UnsubscribeResponse:

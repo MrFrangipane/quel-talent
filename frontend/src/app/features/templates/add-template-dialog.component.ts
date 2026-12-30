@@ -46,6 +46,7 @@ import { dueLabel } from '../tasks/task-model';
 import { dayFor, daysBeforeLabel } from './day-offset';
 import { missionDetails, shiftsOf } from './mission-template-model';
 import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
+import { LOCALE } from '../../core/utils/locale';
 
 /** What a line of the list becomes in the edition. */
 interface PreviewRow {
@@ -271,7 +272,7 @@ interface Named {
 
 /** « Courses » for the bar is not « Courses » for the décor, but may be the one no pôle was given to. */
 function isSameLine(existing: Named, line: Named): boolean {
-  const sameTitle = existing.title.localeCompare(line.title, 'fr', { sensitivity: 'base' }) === 0;
+  const sameTitle = existing.title.localeCompare(line.title, LOCALE, { sensitivity: 'base' }) === 0;
   const oneHasNone = existing.department_id == null || line.department_id == null;
   return sameTitle && (oneHasNone || existing.department_id === line.department_id);
 }

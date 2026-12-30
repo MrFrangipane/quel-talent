@@ -4,6 +4,8 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 
+import { LOCALE } from '../../../../core/utils/locale';
+
 export interface EditionForm {
   name: string;
   date: Date | null;
@@ -49,7 +51,7 @@ export interface EditionForm {
           (ngModelChange)="update('ticketPrice', $event ?? 0)"
           mode="currency"
           currency="EUR"
-          locale="fr-FR"
+          [locale]="locale"
           [min]="0"
           [fluid]="true"
         />
@@ -68,6 +70,7 @@ export interface EditionForm {
   `,
 })
 export class EditionFieldsComponent {
+  protected readonly locale = LOCALE;
   readonly form = model.required<EditionForm>();
   readonly isNew = input(false);
 

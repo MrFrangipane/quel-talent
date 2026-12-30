@@ -2,11 +2,12 @@ import { ChartData, ChartOptions } from 'chart.js';
 
 import { cssColor, formatEuro } from '../../shared/charts';
 import { dayMs, formatSignedEuro, zeroGrid } from './chart-format';
+import { LOCALE } from '../../core/utils/locale';
 
 // Cumulative balance over a season: one step per edition, the previous season dashed behind.
 
-const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' });
-const dayLong = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
+const monthShort = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
+const dayLong = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeZone: 'UTC' });
 
 function withAlpha(color: string, alpha: number): string {
   if (!/^#[0-9a-f]{6}$/i.test(color)) return color;

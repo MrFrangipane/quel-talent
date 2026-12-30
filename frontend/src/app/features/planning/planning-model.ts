@@ -7,11 +7,12 @@ import {
   VolunteerResponse,
 } from '../../core/api/api-client';
 import { fromApiDate } from '../../core/utils/dates';
+import { LOCALE } from '../../core/utils/locale';
 
 /** What starts before this hour belongs to the night of the chosen day (same rule as the API). */
 const NIGHT_ENDS_AT = '05:00';
 
-const longDay = new Intl.DateTimeFormat('fr-FR', {
+const longDay = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
@@ -21,7 +22,7 @@ export function longDate(day: string): string {
   return longDay.format(fromApiDate(day));
 }
 
-const dayAndMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+const dayAndMonth = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' });
 
 export interface PlanningMoment<T extends MissionResponse = MissionResponse> {
   label: string;
@@ -196,7 +197,7 @@ export function planningPeople(
   for (const task of tasks) {
     if (task.assignee) entry(task.assignee).tasks.push(task);
   }
-  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, LOCALE));
 }
 
 /** The conflicts of each mission, by its id. Ending when the other starts is not one. */

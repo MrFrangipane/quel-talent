@@ -33,7 +33,7 @@
           [(ngModel)]="form.amount"
           mode="currency"
           currency="EUR"
-          locale="fr-FR"
+          [locale]="locale"
           [disabled]="locked"
           [fluid]="true"
         />

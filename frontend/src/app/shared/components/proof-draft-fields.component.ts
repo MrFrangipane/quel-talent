@@ -9,6 +9,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { EmojiSelectComponent } from './emoji-select.component';
 import { ProofDraft } from './proof-draft';
+import { LOCALE } from '../../core/utils/locale';
 
 /** « Détails » of the submission form: the fields write into the draft they are given. */
 @Component({
@@ -26,6 +27,7 @@ import { ProofDraft } from './proof-draft';
   templateUrl: './proof-draft-fields.component.html',
 })
 export class ProofDraftFieldsComponent {
+  protected readonly locale = LOCALE;
   readonly store = inject(ReferenceDataStore);
 
   readonly draft = input.required<ProofDraft>();

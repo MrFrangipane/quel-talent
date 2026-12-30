@@ -13,6 +13,7 @@ import { LayoutService } from '../../../core/layout.service';
 import { ConsumptionBarComponent } from './consumption-bar.component';
 import { DepartmentRow } from './department-rows';
 import { RowOrder } from './row-order';
+import { LOCALE } from '../../../core/utils/locale';
 
 /** The pôles and their budgets; accountants edit the allocation in place (not on phones). */
 @Component({
@@ -31,6 +32,7 @@ import { RowOrder } from './row-order';
   styleUrl: './departments-table.component.scss',
 })
 export class DepartmentsTableComponent {
+  protected readonly locale = LOCALE;
   readonly authService = inject(AuthService);
   readonly Permission = Permission;
   private readonly layout = inject(LayoutService);

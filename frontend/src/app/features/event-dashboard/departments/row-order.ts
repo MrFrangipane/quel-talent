@@ -1,13 +1,14 @@
 import { SortEvent } from 'primeng/api';
 
 import { DepartmentRow } from './department-rows';
+import { LOCALE } from '../../../core/utils/locale';
 
 /** Table sort order: empty values first, then numbers or text (French collation). */
 function compareValues(a: unknown, b: unknown): number {
   if (a === b) return 0;
   if (a === null || a === undefined) return -1;
   if (b === null || b === undefined) return 1;
-  if (typeof a === 'string' && typeof b === 'string') return a.localeCompare(b, 'fr');
+  if (typeof a === 'string' && typeof b === 'string') return a.localeCompare(b, LOCALE);
   return a < b ? -1 : 1;
 }
 

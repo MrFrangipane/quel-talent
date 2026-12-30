@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 
 from app.identity.dependencies import require_permission
@@ -22,6 +22,7 @@ from app.reporting.application.queries.get_reports import (
 from app.reporting.dependencies import get_reporting_read_model
 from app.reporting.domain.report_query import InvalidReportQuery, PeriodQuery
 from app.reporting.domain.reporting_read_model import ReportingReadModel
+from app.shared.http_errors import ApiError
 
 router = APIRouter()
 
@@ -49,7 +50,7 @@ async def get_edition_balances(
     try:
         query = PeriodQuery(start_date, end_date)
     except InvalidReportQuery as error:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_period", str(error)) from error
     return await GetEditionBalancesQuery(read_model).execute(query)
 
 

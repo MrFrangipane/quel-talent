@@ -3,10 +3,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.content.api.content_router import content_router
@@ -39,17 +38,7 @@ from app.planning.api.event_templates_router import event_templates_router
 from app.planning.api.planning_router import planning_router, volunteers_router
 from app.planning.api.tasks_router import tasks_router
 from app.reporting.api.reporting_router import router as reporting_router
-from app.shared.domain.errors import (
-    AlreadyExists,
-    BusinessRuleViolation,
-    DomainError,
-    EmailDeliveryFailed,
-    NotFound,
-    PermissionDenied,
-    ResourceLocked,
-    StateConflict,
-    TooManyRequests,
-)
+from app.shared.http_errors import add_error_handlers
 from app.surveys.api.surveys_router import public_surveys_router, surveys_router
 from app.ticketing.api.ticketing_router import (
     attendees_router,
@@ -127,23 +116,7 @@ app.include_router(media_router, prefix="/api/v1", tags=["Media"])
 app.include_router(public_media_router, prefix="/api/v1", tags=["PublicMedia"])
 
 
-# ── Domain errors → HTTP ──────────────────────────────────────
-_STATUS_BY_ERROR: dict[type[DomainError], int] = {
-    BusinessRuleViolation: status.HTTP_400_BAD_REQUEST,
-    PermissionDenied: status.HTTP_403_FORBIDDEN,
-    NotFound: status.HTTP_404_NOT_FOUND,
-    AlreadyExists: status.HTTP_409_CONFLICT,
-    StateConflict: status.HTTP_409_CONFLICT,
-    ResourceLocked: status.HTTP_423_LOCKED,
-    TooManyRequests: status.HTTP_429_TOO_MANY_REQUESTS,
-    EmailDeliveryFailed: status.HTTP_502_BAD_GATEWAY,
-}
-
-
-@app.exception_handler(DomainError)
-async def _domain_error_handler(_: Request, error: DomainError) -> JSONResponse:
-    code = next((c for t, c in _STATUS_BY_ERROR.items() if isinstance(error, t)), status.HTTP_400_BAD_REQUEST)
-    return JSONResponse(status_code=code, content={"detail": error.message})
+add_error_handlers(app)
 
 
 @app.get("/api/v1/health", operation_id="get_health", tags=["Health"], response_model=dict[str, str])
