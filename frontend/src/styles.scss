@@ -141,7 +141,8 @@ body .p-inputtext-sm {
 // with the width it then has: after a rotation it would stick out and widen the whole page. Fixed, it cannot.
 // `!important` is for the position and width PrimeNG writes inline.
 @media (max-width: 767px) {
-  body .p-datepicker-panel:not(.p-datepicker-panel-inline) {
+  body .p-datepicker-panel:not(.p-datepicker-panel-inline),
+  body .day-popover {
     position: fixed !important;
     inset: 0 !important;
     margin: auto !important;
@@ -151,6 +152,12 @@ body .p-inputtext-sm {
     max-height: calc(100dvh - 1rem);
     overflow-y: auto;
     box-shadow: 0 0 0 100vmax rgb(0 0 0 / 40%);
+  }
+
+  // The arrow would point at nothing.
+  body .day-popover::before,
+  body .day-popover::after {
+    display: none;
   }
 }
 

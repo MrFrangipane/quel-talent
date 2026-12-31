@@ -19,32 +19,15 @@
     </label>
     <div class="flex flex-column gap-1">
       <label for="task-due">Échéance (facultatif)</label>
-      <p-date-picker
+      <app-day-offset-field
         inputId="task-due"
-        name="due"
-        [ngModel]="form().due"
-        (ngModelChange)="update('due', $event)"
-        [defaultDate]="editionDate()"
-        [readonlyInput]="true"
-        [showButtonBar]="true"
-        dateFormat="dd/mm/yy"
-        appendTo="body"
-        [fluid]="true"
+        [eventDate]="editionDate()"
+        [shortcuts]="shortcuts"
+        [value]="daysBefore()"
+        (valueChange)="setDaysBefore($event)"
+        none="Sans échéance"
+        ariaLabel="Échéance"
       />
-      <div class="flex flex-wrap gap-2 mt-1" role="group" aria-label="Avant l'évènement">
-        @for (shortcut of shortcuts(); track shortcut.label) {
-          <button
-            pButton
-            type="button"
-            size="small"
-            [severity]="shortcut.chosen ? 'primary' : 'secondary'"
-            [outlined]="!shortcut.chosen"
-            [attr.aria-pressed]="shortcut.chosen"
-            [label]="shortcut.label"
-            (click)="update('due', shortcut.date)"
-          ></button>
-        }
-      </div>
     </div>
     <div class="flex flex-column gap-1">
       <label for="task-department">

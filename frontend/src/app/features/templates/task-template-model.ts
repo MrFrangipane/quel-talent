@@ -1,11 +1,5 @@
 import { TaskTemplateLineDto } from '../../core/api/api-client';
-import { daysBeforeOptions } from './day-offset';
 import { EditableLine, nextLineKey } from './editable-lines';
-
-export const DUE_OPTIONS = daysBeforeOptions(
-  'Sans échéance',
-  [90, 60, 45, 30, 21, 14, 10, 7, 5, 3, 2, 1, 0, -1, -2, -7, -14, -30],
-);
 
 export interface TaskLineForm extends EditableLine {
   departmentId: number | null;

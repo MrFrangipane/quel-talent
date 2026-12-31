@@ -50,18 +50,6 @@ export interface DayShortcut {
   date: Date;
 }
 
-/** The days around the edition, as the planning names them. */
-export function dayShortcuts(editionDate: Date): DayShortcut[] {
-  return [-1, 0, 1].map((offset) => ({
-    label: RELATIVE_DAYS[offset],
-    date: new Date(
-      editionDate.getFullYear(),
-      editionDate.getMonth(),
-      editionDate.getDate() + offset,
-    ),
-  }));
-}
-
 function momentOf(mission: MissionResponse): string {
   const start = mission.start;
   if (!start) return mission.day ? 'Dans la journée' : '';

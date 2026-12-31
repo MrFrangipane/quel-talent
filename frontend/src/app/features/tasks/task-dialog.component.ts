@@ -1,8 +1,6 @@
 import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
@@ -17,9 +15,10 @@ import {
 import { Messages } from '../../core/messages.service';
 import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
+import { dayAt, daysBeforeOf, DUE_SHORTCUTS } from '../../core/utils/day-offset';
+import { DayOffsetFieldComponent } from '../../shared/components/day-offset-field.component';
 import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
-import { dueShortcuts } from './task-model';
 import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 
 interface TaskForm {
@@ -38,8 +37,7 @@ const EMPTY_FORM: TaskForm = { title: '', departmentId: null, due: null, note: '
     DialogFooterComponent,
     FormsModule,
     DialogDirective,
-    ButtonModule,
-    DatePickerModule,
+    DayOffsetFieldComponent,
     DialogModule,
     InputTextModule,
     EmojiSelectComponent,
@@ -67,12 +65,11 @@ export class TaskDialogComponent {
 
   readonly changed = computed(() => JSON.stringify(this.form()) !== this.initial());
   readonly editionDate = computed(() => fromApiDate(this.edition().date));
-  readonly shortcuts = computed(() =>
-    dueShortcuts(this.edition().date).map((item) => ({
-      ...item,
-      chosen: this.form().due?.getTime() === item.date.getTime(),
-    })),
-  );
+  readonly shortcuts = DUE_SHORTCUTS;
+  readonly daysBefore = computed(() => {
+    const { due } = this.form();
+    return due && daysBeforeOf(this.editionDate(), due);
+  });
   readonly valid = computed(
     () =>
       !!this.form().title.trim() &&
@@ -96,6 +93,10 @@ export class TaskDialogComponent {
 
   update<K extends keyof TaskForm>(field: K, value: TaskForm[K]): void {
     this.form.update((form) => ({ ...form, [field]: value }));
+  }
+
+  setDaysBefore(days: number | null): void {
+    this.update('due', days === null ? null : dayAt(this.editionDate(), days));
   }
 
   save(): void {

@@ -2,14 +2,14 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { DUE_SHORTCUTS } from '../../core/utils/day-offset';
+import { DayOffsetFieldComponent } from '../../shared/components/day-offset-field.component';
 import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
-import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { EditableLines } from './editable-lines';
-import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
+import { newTaskLine, TaskLineForm } from './task-template-model';
 
 /** The tasks of a list being prepared. */
 @Component({
@@ -19,8 +19,7 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
     FormsModule,
     ButtonModule,
     InputTextModule,
-    NoTouchAutofocusDirective,
-    SelectModule,
+    DayOffsetFieldComponent,
     EmojiSelectComponent,
   ],
   host: { class: 'flex flex-column gap-2' },
@@ -41,17 +40,13 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
           (keydown.enter)="addAfter($index); $event.preventDefault()"
           (paste)="paste($index, $event)"
         />
-        <p-select
+        <app-day-offset-field
           class="line__due"
-          [options]="dueOptions"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="line.daysBefore"
-          (ngModelChange)="update(line, { daysBefore: $event })"
-          placeholder="Sans échéance"
+          [shortcuts]="dueShortcuts"
+          [value]="line.daysBefore"
+          (valueChange)="update(line, { daysBefore: $event })"
+          none="Sans échéance"
           [ariaLabel]="'Échéance de la tâche ' + ($index + 1)"
-          appendTo="body"
-          [fluid]="true"
         />
         <app-emoji-select
           class="line__department"
@@ -113,7 +108,7 @@ import { DUE_OPTIONS, newTaskLine, TaskLineForm } from './task-template-model';
 })
 export class TaskTemplateLinesComponent extends EditableLines<TaskLineForm> {
   readonly store = inject(ReferenceDataStore);
-  readonly dueOptions = DUE_OPTIONS;
+  readonly dueShortcuts = DUE_SHORTCUTS;
 
   /** For the same pôle as the one above: a list is often about a single one. */
   protected lineAfter(line: TaskLineForm | undefined, title: string): TaskLineForm {

@@ -1,9 +1,7 @@
 import { MissionTemplateLineDto } from '../../core/api/api-client';
-import { daysBeforeLabel, daysBeforeOptions } from './day-offset';
+import { daysBeforeLabel } from '../../core/utils/day-offset';
 import { EditableLine, nextLineKey } from './editable-lines';
 import { MAX_SERIES, missionTime, parseTime, seriesShifts } from '../planning/planning-model';
-
-export const DAY_OPTIONS = daysBeforeOptions('Sans jour', [7, 6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -7]);
 
 /** « 1 h 30 », « 45 min » */
 export function durationLabel(minutes: number): string {

@@ -102,6 +102,11 @@
     }
   </div>
   <ng-template #footer>
-    <app-dialog-footer [saving]="saving()" [disabled]="!valid()" (save)="save()" />
+    <app-dialog-footer
+      saveLabel="Enregistrer la liste"
+      [saving]="saving()"
+      [disabled]="!valid()"
+      (save)="save()"
+    />
   </ng-template>
 </p-dialog>

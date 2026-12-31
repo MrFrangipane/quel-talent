@@ -1,9 +1,7 @@
 import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
-import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -22,10 +20,11 @@ import {
 import { Messages } from '../../core/messages.service';
 import { confirmDelete } from '../../core/utils/confirm';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
+import { dayAt, daysBeforeOf, MISSION_DAY_SHORTCUTS } from '../../core/utils/day-offset';
+import { DayOffsetFieldComponent } from '../../shared/components/day-offset-field.component';
 import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import {
-  dayShortcuts,
   MAX_SERIES,
   MIN_SHIFT_MINUTES,
   nightHint,
@@ -69,9 +68,8 @@ const EMPTY_FORM: MissionForm = {
     DialogFooterComponent,
     FormsModule,
     DialogDirective,
-    ButtonModule,
     CheckboxModule,
-    DatePickerModule,
+    DayOffsetFieldComponent,
     DialogModule,
     InputNumberModule,
     InputTextModule,
@@ -113,14 +111,12 @@ export class MissionDialogComponent {
       (this.start() === null && this.typing() !== 'start') ||
       (!!this.start() && this.end() === null && this.typing() !== 'end'),
   );
-  /** The month the calendar opens on when no day is chosen. */
   readonly editionDate = computed(() => fromApiDate(this.edition().date));
-  readonly dayShortcuts = computed(() =>
-    dayShortcuts(this.editionDate()).map((item) => ({
-      ...item,
-      chosen: this.form().day?.getTime() === item.date.getTime(),
-    })),
-  );
+  readonly dayShortcuts = MISSION_DAY_SHORTCUTS;
+  readonly daysBefore = computed(() => {
+    const { day } = this.form();
+    return day && daysBeforeOf(this.editionDate(), day);
+  });
   readonly minShift = MIN_SHIFT_MINUTES;
   /** What the series will be; null while a field is missing. */
   readonly series = computed(() => {
@@ -190,6 +186,10 @@ export class MissionDialogComponent {
 
   update<K extends keyof MissionForm>(field: K, value: MissionForm[K]): void {
     this.form.update((form) => ({ ...form, [field]: value }));
+  }
+
+  setDaysBefore(days: number | null): void {
+    this.update('day', days === null ? null : dayAt(this.editionDate(), days));
   }
 
   /** A time needs a day: that of the edition, unless another was chosen. */

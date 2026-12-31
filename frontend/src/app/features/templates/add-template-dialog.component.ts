@@ -43,7 +43,7 @@ import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { canEdit, longDate, missionTime } from '../planning/planning-model';
 import { dueLabel } from '../tasks/task-model';
-import { dayFor, daysBeforeLabel } from './day-offset';
+import { dayFor, daysBeforeLabel } from '../../core/utils/day-offset';
 import { missionDetails, shiftsOf } from './mission-template-model';
 import { DialogFooterComponent } from '../../shared/components/dialog-footer.component';
 import { LOCALE } from '../../core/utils/locale';

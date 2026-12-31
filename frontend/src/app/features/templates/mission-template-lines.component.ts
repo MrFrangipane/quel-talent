@@ -22,6 +22,8 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { ReferenceDataStore } from '../../core/reference-data.store';
+import { MISSION_DAY_SHORTCUTS } from '../../core/utils/day-offset';
+import { DayOffsetFieldComponent } from '../../shared/components/day-offset-field.component';
 import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import {
   IS_TOUCH_DEVICE,
@@ -30,7 +32,6 @@ import {
 import { EditableLines } from './editable-lines';
 import { parseTime } from '../planning/planning-model';
 import {
-  DAY_OPTIONS,
   isBlankLine,
   lineSummary,
   missionLineError,
@@ -57,6 +58,7 @@ import {
     NoTouchAutofocusDirective,
     SelectModule,
     EmojiSelectComponent,
+    DayOffsetFieldComponent,
   ],
   host: { class: 'flex flex-column gap-2' },
   templateUrl: './mission-template-lines.component.html',
@@ -67,7 +69,7 @@ export class MissionTemplateLinesComponent extends EditableLines<MissionLineForm
   private readonly viewInjector = inject(Injector);
   private readonly dropList = viewChild.required(CdkDropList);
   readonly store = inject(ReferenceDataStore);
-  readonly dayOptions = DAY_OPTIONS;
+  readonly dayShortcuts = MISSION_DAY_SHORTCUTS;
   readonly shiftOptions = SHIFT_OPTIONS;
   readonly summary = lineSummary;
   /** The key of the open line. */

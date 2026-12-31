@@ -37,17 +37,13 @@
           placeholder="Pôle"
           ariaLabel="Pôle"
         />
-        <p-select
+        <app-day-offset-field
           class="line__day"
-          [options]="dayOptions"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="line.daysBefore"
-          (ngModelChange)="update(line, { daysBefore: $event })"
-          placeholder="Sans jour"
+          [shortcuts]="dayShortcuts"
+          [value]="line.daysBefore"
+          (valueChange)="update(line, { daysBefore: $event })"
+          none="Sans jour"
           ariaLabel="Jour"
-          appendTo="body"
-          [fluid]="true"
         />
         <input
           pInputText
@@ -149,12 +145,12 @@
           />
           <p-button
             class="ml-auto"
-            label="Fermer"
-            icon="pi pi-chevron-up"
+            label="Terminé"
+            icon="pi pi-check"
             size="small"
             severity="secondary"
-            [text]="true"
-            ariaLabel="Fermer la mission"
+            [outlined]="true"
+            ariaLabel="Terminé, replier la mission"
             (onClick)="close(line)"
           />
         </div>

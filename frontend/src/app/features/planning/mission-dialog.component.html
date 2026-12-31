@@ -33,9 +33,24 @@
       />
     </div>
     <div class="flex flex-column gap-1">
+      <label for="mission-day">{{ form().isSeries ? 'Jour' : 'Jour (facultatif)' }}</label>
+      <app-day-offset-field
+        inputId="mission-day"
+        [eventDate]="editionDate()"
+        [shortcuts]="dayShortcuts"
+        [value]="daysBefore()"
+        (valueChange)="setDaysBefore($event)"
+        none="Sans jour"
+        ariaLabel="Jour"
+      />
+      @if (start() && !form().day) {
+        <small class="text-red-600" role="alert">Choisissez le jour de cette heure de début.</small>
+      }
+    </div>
+    <div class="flex flex-column gap-1">
       <div class="grid">
         <label class="col-6 flex flex-column gap-1">
-          <span>Début</span>
+          <span>{{ form().isSeries ? 'Début' : 'Début (facultatif)' }}</span>
           <input
             pInputText
             name="start"
@@ -72,36 +87,6 @@
         <small class="text-red-600" role="alert">
           Heure non reconnue. Exemples : 9h, 14h30, 23:45.
         </small>
-      }
-      <label for="mission-day">Jour</label>
-      <p-date-picker
-        inputId="mission-day"
-        name="day"
-        [ngModel]="form().day"
-        (ngModelChange)="update('day', $event)"
-        [defaultDate]="editionDate()"
-        [readonlyInput]="true"
-        [showButtonBar]="true"
-        dateFormat="dd/mm/yy"
-        appendTo="body"
-        [fluid]="true"
-      />
-      <div class="flex flex-wrap gap-2 mt-1" role="group" aria-label="Jours de l'évènement">
-        @for (shortcut of dayShortcuts(); track shortcut.label) {
-          <button
-            pButton
-            type="button"
-            size="small"
-            [severity]="shortcut.chosen ? 'primary' : 'secondary'"
-            [outlined]="!shortcut.chosen"
-            [attr.aria-pressed]="shortcut.chosen"
-            [label]="shortcut.label"
-            (click)="update('day', shortcut.date)"
-          ></button>
-        }
-      </div>
-      @if (start() && !form().day) {
-        <small class="text-red-600" role="alert">Choisissez le jour de cette heure de début.</small>
       }
       <small class="text-color-secondary" aria-live="polite">
         {{

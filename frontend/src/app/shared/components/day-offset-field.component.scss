@@ -1,0 +1,90 @@
+// Looks like the selects beside it.
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: var(--p-form-field-padding-y) var(--p-form-field-padding-x);
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  background: var(--p-form-field-background);
+  color: var(--p-form-field-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--p-form-field-hover-border-color);
+  }
+
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    outline: 0;
+    border-color: var(--p-form-field-focus-border-color);
+  }
+
+  .pi {
+    color: var(--p-form-field-icon-color);
+  }
+}
+
+.trigger__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trigger__label--none {
+  color: var(--p-form-field-placeholder-color);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: calc(100vw - 4rem);
+}
+
+// The calendar is beside the choices when there is room, else under them.
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  @media (min-width: 768px) {
+    flex-direction: row;
+  }
+}
+
+.day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.day--event {
+  border: 2px solid var(--p-primary-color);
+}
+
+.row,
+.other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.other__days {
+  width: 4rem;
+}
+
+// Room for a month of six weeks: typing a number may change the month, and must not move the panel.
+p-date-picker {
+  min-height: 22rem;
+}
