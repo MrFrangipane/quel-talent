@@ -1,3 +1,6 @@
 node_modules
 dist
 .angular
+help/node_modules
+help/.vitepress/cache
+help/.vitepress/dist

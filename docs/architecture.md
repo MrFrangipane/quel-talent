@@ -285,6 +285,9 @@ settings live in plain `.ts` files (see `features/event-dashboard/departments/`)
 `EditableCard`, which does the loading, saving and messages. When a page has too much for one component, services provided by it hold
 the state and the actions, and its parts inject them (see `features/people/`).
 
+The help for users (`frontend/help`) is a static site of its own, built into the same image and served at `/help/`. The user
+menu opens it; a route with `data.help` also has a « ? » to its page. See its [README](../frontend/help/README.md).
+
 Components are standalone and keep their state in signals. `core/api/api-client.ts` is generated from the
 backend: see [API client](../README.md#api-client).
 
@@ -298,3 +301,4 @@ backend: see [API client](../README.md#api-client).
    new router in `main.py`, and add the route to `EXPECTED_ACCESS` in `tests/test_openapi.py` and to `tests/test_organization_isolation.py`.
 5. A test in `backend/tests/`, going through the API.
 6. Regenerate the API client, then build the page in `features/`.
+7. Present it to users in the [help](../frontend/help/README.md).

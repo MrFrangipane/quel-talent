@@ -29,6 +29,7 @@ import {
 } from '../../core/organization/organization-path';
 import { BrandingService } from '../../core/organization/branding.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { HELP_URL, helpUrl } from '../../core/help';
 import { CurrentEditionStore } from '../../core/current-edition.store';
 import { MAIN_TOAST } from '../../core/messages.service';
 import { LayoutService } from '../../core/layout.service';
@@ -40,10 +41,17 @@ import { NAV_ITEMS, NavItem } from '../nav-items';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
 import { IS_TOUCH_DEVICE } from '../../shared/directives/no-touch-autofocus.directive';
 
-/** Route `data.editionContext` of the deepest active route. */
-function usesEditionContext(route: ActivatedRouteSnapshot): boolean {
+/** What the page being shown says about itself in its route. */
+interface PageData {
+  /** It works on one edition. */
+  editionContext?: boolean;
+  /** Its page of the help (see core/help.ts). */
+  help?: string;
+}
+
+function pageData(route: ActivatedRouteSnapshot): PageData {
   while (route.firstChild) route = route.firstChild;
-  return route.data['editionContext'] === true;
+  return route.data;
 }
 
 @Component({
@@ -84,17 +92,25 @@ export class AppShellComponent {
 
   readonly drawerVisible = signal(false);
 
+  private readonly page = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => pageData(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: pageData(this.router.routerState.snapshot.root) },
+  );
+
   /**
    * The current-event bar is shown on the pages that work on one edition (route
    * `data.editionContext`); those pages load the reference data it displays.
    */
-  readonly showContext = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map(() => usesEditionContext(this.router.routerState.snapshot.root)),
-    ),
-    { initialValue: usesEditionContext(this.router.routerState.snapshot.root) },
-  );
+  readonly showContext = computed(() => this.page().editionContext === true);
+
+  /** The help about this page. The user menu opens the whole of it, except on phones. */
+  readonly pageHelpUrl = computed(() => {
+    const { help } = this.page();
+    return help ? helpUrl(help) : null;
+  });
 
   /** Picking an edition completes the choice: close the picker. */
   onPickerEdition(edition: EditionResponse | null): void {
@@ -180,6 +196,12 @@ export class AppShellComponent {
               },
             ]
           : []),
+        {
+          label: 'Aide',
+          icon: 'pi pi-question-circle',
+          url: (this.layout.isMobile() && this.pageHelpUrl()) || HELP_URL,
+          target: '_blank',
+        },
         { label: 'Déconnexion', icon: 'pi pi-sign-out', command: () => this.authService.logout() },
         { separator: true },
         // Lets users tell which release they run (e.g. when reporting a problem).

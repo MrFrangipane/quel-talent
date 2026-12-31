@@ -61,6 +61,20 @@
       }
     }
 
+    <!-- On phones, the title needs the room: the user menu opens the same help. -->
+    @if (!layout.isMobile() && pageHelpUrl(); as url) {
+      <a
+        class="topbar__help"
+        [href]="url"
+        target="_blank"
+        rel="noopener"
+        aria-label="Aide sur cette page"
+        pTooltip="Aide sur cette page"
+        tooltipPosition="bottom"
+      >
+        <i class="pi pi-question-circle" aria-hidden="true"></i>
+      </a>
+    }
     <button
       type="button"
       class="topbar__user"

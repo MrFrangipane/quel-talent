@@ -65,6 +65,24 @@
     }
   }
 
+  &__help {
+    display: flex;
+    flex-shrink: 0;
+    padding: 0.5rem;
+    border-radius: var(--p-border-radius-md);
+    color: var(--p-text-muted-color);
+    text-decoration: none;
+
+    &:hover {
+      background: var(--p-surface-100);
+      color: var(--p-text-color);
+    }
+
+    .pi {
+      font-size: 1.25rem;
+    }
+  }
+
   &__user {
     display: flex;
     align-items: center;

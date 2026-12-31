@@ -1,0 +1,14 @@
+/* The app's pink (see src/app/app.theme.ts). */
+:root {
+  --vp-c-brand-1: #d12270;
+  --vp-c-brand-2: #be185d;
+  --vp-c-brand-3: #d12270;
+  --vp-c-brand-soft: rgb(209 34 112 / 12%);
+}
+
+/* Screenshots are mostly white, like the page. */
+.vp-doc img {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 8%);
+}

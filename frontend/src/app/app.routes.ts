@@ -85,7 +85,11 @@ export const organizationRoutes: Routes = [
       {
         path: 'submit-expense',
         canActivate: [permissionGuard],
-        data: { permissions: [Permission.Submit_expenses], editionContext: true },
+        data: {
+          permissions: [Permission.Submit_expenses],
+          editionContext: true,
+          help: 'expenses-and-incomes#expense',
+        },
         loadComponent: () =>
           import('./features/submit-expense/submit-expense.component').then(
             (m) => m.SubmitExpenseComponent,
@@ -94,7 +98,11 @@ export const organizationRoutes: Routes = [
       {
         path: 'submit-income',
         canActivate: [permissionGuard],
-        data: { permissions: [Permission.Manage_incomes], editionContext: true },
+        data: {
+          permissions: [Permission.Manage_incomes],
+          editionContext: true,
+          help: 'expenses-and-incomes#income',
+        },
         loadComponent: () =>
           import('./features/submit-income/submit-income.component').then(
             (m) => m.SubmitIncomeComponent,
@@ -110,7 +118,11 @@ export const organizationRoutes: Routes = [
       {
         path: 'review-expenses',
         canActivate: [permissionGuard],
-        data: { permissions: [Permission.Review_expenses], editionContext: true },
+        data: {
+          permissions: [Permission.Review_expenses],
+          editionContext: true,
+          help: 'expenses-and-incomes#review',
+        },
         loadComponent: () =>
           import('./features/review-expenses/review-expenses.component').then(
             (m) => m.ReviewExpensesComponent,

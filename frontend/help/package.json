@@ -1,0 +1,20 @@
+{
+  "name": "quel-talent-help",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev --port 5173 --strictPort",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "screenshots": "node screenshots/take.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "vite": "^6.4.6",
+    "vitepress": "^1.6.4"
+  },
+  "overrides": {
+    "vite": "$vite"
+  }
+}

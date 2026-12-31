@@ -53,3 +53,19 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  help:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend/help
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22   # same as frontend/Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/help/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build   # fails on a dead link or a missing image
