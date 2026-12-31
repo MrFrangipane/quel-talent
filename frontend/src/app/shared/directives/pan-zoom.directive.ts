@@ -30,7 +30,7 @@ export interface Drag {
   /** Outside Angular's zone, and only once the pointer has really moved. */
   move(dx: number, dy: number): void;
   end(moved: boolean): void;
-  /** A second finger came: it was a pinch. */
+  /** A second finger came: it was a pinch. Or `stopFollowing()` was called. */
   cancel(): void;
 }
 
@@ -40,6 +40,7 @@ interface Finger extends Point {
   readonly moved: boolean;
 }
 
+const NOTHING: Drag = { move: () => {}, end: () => {}, cancel: () => {} };
 const START: View = { scale: 1, area: { x: 0, y: 0, width: 0, height: 0 } };
 const BUTTON_STEP = 1.3;
 const ANIMATION = '200ms';
@@ -119,6 +120,14 @@ export class PanZoomDirective {
     // Already known when it is called from the element itself.
     const others = [...this.fingers.keys()].some((id) => id !== event.pointerId);
     if (!others) this.drag = { id: event.pointerId, handlers };
+  }
+
+  /** What is being moved goes back, and the pointer does nothing more until it is down again. */
+  stopFollowing(): void {
+    if (!this.drag) return;
+    const { id, handlers } = this.drag;
+    this.drag = { id, handlers: NOTHING };
+    this.zone.run(() => handlers.cancel());
   }
 
   /** A finger is down, or a button of the mouse: the element should not move now. */

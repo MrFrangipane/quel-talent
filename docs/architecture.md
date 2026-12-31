@@ -190,8 +190,19 @@ organization: someone needs an account, and a role, to be put on a mission. Whoe
 A canvas without limits in *Gérer un évènement*, with pasted images, rectangles and texts (`features/moodboard/`).
 Everyone with `read_events` sees it, `manage_moodboard` changes it. One row per item (`moodboard_items`, whose `kind`
 says which columns are filled): two people changing different items never overwrite each other, and for the same one the
-last change stays. Changes made by others show when the page is loaded again.
+last change stays.
 
+- **Live.** Changes are saved by the ordinary routes, then told to the other open pages through a socket
+  (`/editions/{id}/moodboard/live`, `api/live_router.py`), once the transaction is committed (`LiveBoardAudience`). The page
+  a change comes from says so with the `X-Page` header, and is not told. The socket also carries the cursors and what is
+  being moved, which are never stored. Its messages are in `live_dto.py` and `moodboard-live-model.ts`: both are written by hand.
+  - It keeps no database session: the pool has five connections. Access is checked when it opens, then every minute.
+  - `LiveBoards` is in the memory of the process: with several workers (`WEB_CONCURRENCY`), people would only see those of
+    the same one. Postgres `LISTEN/NOTIFY` could then pass the messages between them.
+  - **Holds.** What someone moves, resizes or writes is theirs meanwhile (`LiveBoard`), for 30 seconds after the last
+    sign of it. Only the screens respect it, the routes do not check it: without a socket, one can still work.
+  - **In the browser**, `MoodboardLive` is the socket and `MoodboardStore` shows the changes, except on what is being
+    changed there: the list is then asked for again once it is saved, as after a lost connection.
 - **Canvas.** Our own, without a library. `appPanZoom` (`shared/directives/pan-zoom.directive.ts`) handles the gestures
   and knows nothing about the moodboard (the proof viewer uses it too): it pans, zooms with the wheel or two fingers, and
   tells an item how far it is dragged (`follow()`). The widget selects, moves and resizes;
@@ -200,7 +211,8 @@ last change stays. Changes made by others show when the page is loaded again.
 - **Rectangles carry what is on them**: the smaller items whose center is inside, and what those carry. Nothing about it
   is stored, it only depends on where things are (`movedWith()`).
 - **Stacking** is not stored either: rectangles, the largest below, then images, then texts.
-- **Undoing** (`undo()`) is kept by the page, for what was done there since it was opened. A deleted item keeps its row
+- **Undoing** (`undo()`) is kept by the page, for what was done there since it was opened, except on
+  what someone else changed since. A deleted item keeps its row
   (`deleted_at`) and its files, so that it can be restored; the next deletion purges those older than a day.
 - **Full screen** only changes the CSS of the widget, which stays the same component: in a dialog it would be another one,
   without what can be undone. Not the browser's own full screen either, which hides the messages and the tooltips, as

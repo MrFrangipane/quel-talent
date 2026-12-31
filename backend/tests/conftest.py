@@ -44,6 +44,7 @@ from app.shared.dependencies import (  # noqa: E402
     get_db_session,
     get_email_sender,
     get_rate_limiter,
+    get_session_factory,
 )
 from app.shared.infrastructure.email.console_email_sender import ConsoleEmailSender  # noqa: E402
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog  # noqa: E402
@@ -139,6 +140,7 @@ async def client(app_session_factory, email_sender, rate_limiter, tmp_path):
 
     storage = LocalDocumentStorage(tmp_path / "uploads", Path(settings.resources_path))
     app.dependency_overrides[get_db_session] = _session
+    app.dependency_overrides[get_session_factory] = lambda: app_session_factory
     app.dependency_overrides[get_identity_provider] = MockIdentityProvider
     app.dependency_overrides[get_ticketing_catalog] = DemoHelloAssoCatalog
     app.dependency_overrides[get_email_sender] = lambda: email_sender

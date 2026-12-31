@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import settings
 from app.shared.domain.services.email_sender import EmailSender
@@ -25,6 +25,11 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_factory() as session:
         async with session.begin():
             yield session
+
+
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """For what lasts longer than a request, a socket above all: it opens short sessions of its own."""
+    return async_session_factory
 
 
 async def get_unit_of_work(session: Annotated[AsyncSession, Depends(get_db_session)]) -> UnitOfWork:

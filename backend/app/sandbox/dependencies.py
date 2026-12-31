@@ -45,12 +45,13 @@ from app.moodboard.application.commands.manage_moodboard import (
     AddMoodboardImageCommand,
     AddMoodboardItemCommand,
 )
-from app.moodboard.dependencies import get_edition_directory as get_moodboard_editions
 from app.moodboard.dependencies import (
+    get_board_audience,
     get_moodboard_image_preparer,
     get_moodboard_image_storage,
     get_moodboard_repo,
 )
+from app.moodboard.dependencies import get_edition_directory as get_moodboard_editions
 from app.organizations.dependencies import get_logo_links, get_logo_storage, get_ticketing_catalog
 from app.organizations.domain.models.organization import Organization
 from app.planning.dependencies import (
@@ -105,15 +106,19 @@ async def get_sample_moodboard_image(
     repo: Annotated[object, Depends(get_moodboard_repo)],
     editions: Annotated[object, Depends(get_moodboard_editions)],
     preparer: Annotated[object, Depends(get_moodboard_image_preparer)],
+    audience: Annotated[object, Depends(get_board_audience)],
 ) -> AddMoodboardImageCommand:
-    return AddMoodboardImageCommand(repo, editions, preparer, files.moodboard, settings.max_upload_size_bytes)
+    return AddMoodboardImageCommand(
+        repo, editions, preparer, files.moodboard, audience, settings.max_upload_size_bytes
+    )
 
 
 async def get_sample_moodboard_item(
     repo: Annotated[object, Depends(get_moodboard_repo)],
     editions: Annotated[object, Depends(get_moodboard_editions)],
+    audience: Annotated[object, Depends(get_board_audience)],
 ) -> AddMoodboardItemCommand:
-    return AddMoodboardItemCommand(repo, editions)
+    return AddMoodboardItemCommand(repo, editions, audience)
 
 
 async def get_sample_data_tools(

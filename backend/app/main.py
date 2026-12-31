@@ -29,6 +29,7 @@ from app.mailing.api.mailing_router import templates_router as mail_templates_ro
 from app.mailing.dependencies import build_delivery_worker
 from app.maintenance.api.maintenance_router import router as maintenance_router
 from app.media.api.media_router import media_router, public_media_router
+from app.moodboard.api.live_router import live_moodboard_router
 from app.moodboard.api.moodboard_router import moodboard_router, public_moodboard_router
 from app.organizations.api.organizations_router import (
     join_router,
@@ -119,6 +120,7 @@ app.include_router(content_router, prefix="/api/v1", tags=["Content"])
 app.include_router(media_router, prefix="/api/v1", tags=["Media"])
 app.include_router(public_media_router, prefix="/api/v1", tags=["PublicMedia"])
 app.include_router(moodboard_router, prefix="/api/v1", tags=["Moodboard"])
+app.include_router(live_moodboard_router, prefix="/api/v1")
 app.include_router(public_moodboard_router, prefix="/api/v1", tags=["PublicMoodboard"])
 
 

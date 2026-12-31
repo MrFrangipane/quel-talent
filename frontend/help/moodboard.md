@@ -31,9 +31,19 @@ droite du tableau, devient actif.
 | Occuper toute la fenêtre | Le dernier bouton, à droite de **Voir la sélection** |
 | Annuler | Ctrl+Z |
 
-::: tip À plusieurs
-Chaque changement est enregistré aussitôt. Ceux des autres apparaissent quand vous rechargez la page.
-:::
+## À plusieurs {#together}
 
-Ctrl+Z ne revient que sur ce que **vous** avez fait depuis l'ouverture de la page. Après un rechargement, une suppression
+Chaque changement est enregistré aussitôt, et les autres le voient tout de suite.
+
+- Les personnes qui ont le moodboard ouvert sont en bas à gauche du tableau (en haut sur un téléphone). Sur un
+  ordinateur, leur curseur s'affiche avec leur nom.
+- Un élément **entouré d'une couleur, avec un nom**, est en train d'être modifié par cette personne : vous pourrez le
+  modifier dès qu'elle aura fini.
+- Si « Les changements des autres ne s'affichent plus » apparaît, vous pouvez continuer : vos changements sont toujours
+  enregistrés. L'affichage reprend dès que la connexion revient ; sinon, rechargez la page.
+
+## Annuler {#undo}
+
+Ctrl+Z ne revient que sur ce que **vous** avez fait depuis l'ouverture de la page, sauf si quelqu'un a modifié le même
+élément entre-temps. Après un rechargement, une suppression
 ne peut plus être annulée.

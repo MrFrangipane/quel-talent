@@ -1,4 +1,4 @@
-import { MoodboardItemKind, MoodboardItemResponse, TextSize } from '../../core/api/api-client';
+import { IMoodboardItemResponse, MoodboardItemKind, TextSize } from '../../core/api/api-client';
 import { Area, Point, View } from '../../shared/directives/pan-zoom.directive';
 
 /** Where something is on the canvas, in pixels at 100 %. */
@@ -69,7 +69,7 @@ const SMALL_SIDE = 500;
 const LARGE_SIDE = 2000;
 const HEAVY_BYTES = 2 * 1024 * 1024;
 
-export function toBoardItem(item: MoodboardItemResponse, key = `item-${item.id}`): BoardItem {
+export function toBoardItem(item: IMoodboardItemResponse, key = `item-${item.id}`): BoardItem {
   const { id, x, y, width, height, kind } = item;
   const place = { key, id, frame: { x, y, width, height } };
   switch (kind) {

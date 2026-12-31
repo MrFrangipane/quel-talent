@@ -75,6 +75,32 @@
   outline: calc(2px / var(--scale)) solid var(--p-primary-color);
 }
 
+// By someone else: their color, their name, and where they are moving it.
+.held {
+  outline: calc(2px / var(--scale)) solid var(--holder);
+  cursor: not-allowed;
+  transition:
+    left 100ms linear,
+    top 100ms linear,
+    width 100ms linear,
+    height 100ms linear;
+}
+
+.holder {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--holder);
+  color: #fff;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  transform-origin: 0 100%;
+  transform: scale(calc(1 / var(--scale)));
+  pointer-events: none;
+}
+
 .dragged {
   translate: var(--dx) var(--dy);
 }

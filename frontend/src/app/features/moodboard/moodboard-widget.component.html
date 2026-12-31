@@ -114,9 +114,12 @@
         >
           <div #canvas class="canvas">
             @for (item of shown(); track item.key) {
+              @let holder = this.holder(item);
               <div
                 [class]="'item ' + item.kind"
                 [class.selected]="selected().includes(item.key)"
+                [class.held]="!!holder"
+                [style.--holder]="holder ? holderColor(holder) : null"
                 [class.dragged]="dragged().has(item.key)"
                 [class.pending]="item.kind === Kind.Image && item.id === null"
                 [attr.data-key]="item.key"
@@ -155,7 +158,7 @@
                       aria-label="Texte du moodboard"
                       [style.font-size.px]="fontSizes[item.size]"
                       [value]="item.text"
-                      (input)="draft.set(editor.value)"
+                      (input)="write(editor.value)"
                       (pointerdown)="$event.stopPropagation()"
                       (keydown)="$event.stopPropagation()"
                       (keydown.escape)="focusBoard()"
@@ -163,7 +166,10 @@
                     ></textarea>
                   }
                 }
-                @if (resizable() === item.key) {
+                @if (holder?.first) {
+                  <span class="holder">{{ holder?.participant?.name }}</span>
+                }
+                @if (resizable() === item.key && !holder) {
                   @for (handle of handles[item.kind]; track handle) {
                     <span
                       class="handle"
@@ -188,8 +194,10 @@
                 [style.height.px]="box.height"
               ></div>
             }
+            <app-moodboard-cursors />
           </div>
         </div>
+        <app-moodboard-presence />
         @if (!items().length) {
           <p class="empty-message empty">
             @if (canManage()) {

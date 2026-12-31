@@ -4,12 +4,13 @@ import { catchError, throwError } from 'rxjs';
 
 import { ORGANIZATION_SLUG } from '../organization/organization-path';
 import { AuthService } from '../auth/auth.service';
+import { PAGE_ID } from '../utils/page-id';
 
-/** Says who is asking, and about which organization. */
+/** Says who is asking, from which page, and about which organization. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const token = authService.getToken();
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { 'X-Page': PAGE_ID };
   if (token) headers['Authorization'] = `Bearer ${token}`;
   if (ORGANIZATION_SLUG) headers['X-Organization'] = ORGANIZATION_SLUG;
 

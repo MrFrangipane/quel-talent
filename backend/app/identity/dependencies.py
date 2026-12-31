@@ -20,6 +20,9 @@ from app.identity.infrastructure.persistence.sqlalchemy_user_repository import S
 from app.organizations.dependencies import get_organization_repo
 from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.repositories.organization_repository import OrganizationRepository
+from app.organizations.infrastructure.persistence.sqlalchemy_organization_repository import (
+    SqlAlchemyOrganizationRepository,
+)
 from app.shared.dependencies import get_db_session, get_email_sender
 from app.shared.domain.services.email_sender import EmailSender
 from app.shared.http_errors import ApiError
@@ -93,7 +96,14 @@ async def get_current_organization(
     """The organization the page is about, which the frontend sends in a header. The user must be a member of
     it. From here on, the database session only sees its data."""
     # Read by hand: declared as a parameter, every method of the generated API client would ask for it.
-    slug = request.headers.get(ORGANIZATION_HEADER)
+    return await _enter_as_member(
+        request.headers.get(ORGANIZATION_HEADER), current_user, session, organizations
+    )
+
+
+async def _enter_as_member(
+    slug: str | None, user: User, session: AsyncSession, organizations: OrganizationRepository
+) -> Organization:
     if not slug:
         raise ApiError(
             status.HTTP_400_BAD_REQUEST, "organization_missing", f"{ORGANIZATION_HEADER} header missing"
@@ -101,7 +111,7 @@ async def get_current_organization(
     organization = await organizations.find_organization_by_slug(slug)
     if organization is not None and organization.is_active:
         enter_organization(session, organization.id)
-        member = await SqlAlchemyUserRepository(session).find_member(current_user.id)
+        member = await SqlAlchemyUserRepository(session).find_member(user.id)
         if member is not None and member.is_active:
             return organization
     # The same answer whether it exists or not.
@@ -136,6 +146,17 @@ def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, A
 
     guard.permission = permission  # read by tests/test_openapi.py
     return guard
+
+
+async def find_member_with_permission(
+    session: AsyncSession, token: str, slug: str, permission: Permission
+) -> User:
+    """What `require_permission` does, for a socket: it has no headers, and outlives any session."""
+    users = SqlAlchemyUserRepository(session)
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+    user = await get_current_user(credentials, users, _token_service)
+    await _enter_as_member(slug, user, session, SqlAlchemyOrganizationRepository(session))
+    return await require_permission(permission)(await users.find_member(user.id))
 
 
 async def require_superuser(current_user: Annotated[User, Depends(get_current_user)]) -> User:

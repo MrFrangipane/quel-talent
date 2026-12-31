@@ -74,7 +74,7 @@ export async function startApp() {
       preview: {
         port: WEB_PORT,
         strictPort: true,
-        proxy: { '/api': `http://127.0.0.1:${API_PORT}` },
+        proxy: { '/api': { target: `http://127.0.0.1:${API_PORT}`, ws: true } }, // ws: the moodboard
       },
     });
     await waitFor(`http://127.0.0.1:${API_PORT}/api/v1/health`, api);
