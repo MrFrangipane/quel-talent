@@ -11,6 +11,7 @@ import {
   ServiceAccountsRequest,
   ServiceAccountsResponse,
 } from '../../../../core/api/api-client';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { Messages } from '../../../../core/messages.service';
 import { LoadState } from '../../../../core/utils/load-state';
 import { LoadStateComponent } from '../../../../shared/components/load-state.component';
@@ -58,6 +59,8 @@ export class ServiceAccountsCardComponent implements OnInit {
   private readonly client = inject(OrganizationClient);
   private readonly messages = inject(Messages);
 
+  /** Its accounts are refused by the backend. */
+  readonly isSandbox = inject(AuthService).organization()?.is_sandbox ?? false;
   readonly state = new LoadState();
   readonly saved = signal<ServiceAccountsResponse | null>(null);
   readonly form = signal<Form | null>(null);

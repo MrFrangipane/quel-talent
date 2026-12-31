@@ -42,20 +42,31 @@ async def test_user_updates_own_profile(client, member):
 async def test_only_admin_manages_users(client, admin, member):
     users = (await client.get("/api/v1/users", headers=admin)).json()
     target = next(u for u in users if u["email"] == ADMIN)
-    body = {"name": "X", "surname": "Y", "roles": ["staff"], "is_active": True}
+    body = {"roles": ["staff"], "is_active": True}
     assert (await client.put(f"/api/v1/users/{target['id']}", headers=member, json=body)).status_code == 403
+
+
+async def test_admin_cannot_rename_a_member(client, admin, member):
+    """The account is shared by every organization of the member."""
+    before = (await client.get("/api/v1/auth/me", headers=member)).json()
+    body = {"name": "X", "surname": "Y", "roles": ["organizer"], "is_active": True}
+    response = await client.put(f"/api/v1/users/{before['id']}", headers=admin, json=body)
+    assert response.status_code == 200
+    assert response.json()["roles"] == ["organizer"]
+    after = (await client.get("/api/v1/auth/me", headers=member)).json()
+    assert (after["name"], after["surname"]) == (before["name"], before["surname"])
 
 
 async def test_admin_cannot_demote_itself(client, admin):
     me = (await client.get("/api/v1/auth/me", headers=admin)).json()
-    body = {"name": "Ada", "surname": "Admin", "roles": ["staff"], "is_active": True}
+    body = {"roles": ["staff"], "is_active": True}
     assert (await client.put(f"/api/v1/users/{me['id']}", headers=admin, json=body)).status_code == 400
 
 
 async def test_deactivated_user_is_refused(client, admin, member):
     users = (await client.get("/api/v1/users", headers=admin)).json()
     target = next(u for u in users if "membre" in u["email"])
-    body = {"name": "Mona", "surname": "Membre", "roles": ["staff"], "is_active": False}
+    body = {"roles": ["staff"], "is_active": False}
     assert (await client.put(f"/api/v1/users/{target['id']}", headers=admin, json=body)).status_code == 200
     # They keep their account, for their other organizations, but this one is closed to them.
     member = await login(client, MEMBER)

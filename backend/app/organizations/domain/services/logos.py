@@ -16,6 +16,10 @@ class LogoStorage(ABC):
         """Save a logo."""
 
     @abstractmethod
+    async def delete(self, token: str) -> None:
+        """Ignored when it is already gone."""
+
+    @abstractmethod
     async def read(self, token: str) -> bytes | None:
         """The PNG of a logo, None when missing."""
 

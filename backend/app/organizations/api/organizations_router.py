@@ -185,8 +185,10 @@ async def get_service_accounts(_: OrganizationManager, repo: Accounts):
     response_model=ServiceAccountsResponse,
     operation_id="save_service_accounts",
 )
-async def save_service_accounts(body: ServiceAccountsRequest, _: OrganizationManager, repo: Accounts):
-    return await SaveServiceAccountsCommand(repo).execute(body)
+async def save_service_accounts(
+    body: ServiceAccountsRequest, _: OrganizationManager, organization: CurrentOrganization, repo: Accounts
+):
+    return await SaveServiceAccountsCommand(repo).execute(organization, body)
 
 
 @organization_router.get(

@@ -61,7 +61,7 @@ class GetJoinPreviewQuery:
 
 
 class JoinOrganizationCommand:
-    """The new member has no role: they wait for an admin to give them one."""
+    """The new member has no role: they wait for an admin to give them one. Except in a sandbox."""
 
     def __init__(self, repo: OrganizationRepository, members: OrganizationMembers, rate_limiter: RateLimiter):
         self._link = _JoinLink(repo, rate_limiter)

@@ -10,7 +10,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin } from 'rxjs';
 
 import {
-  HelloAssoClient,
+  TicketingClient,
   EditionResponse,
   OptionSalesResponse,
   TicketSalesResponse,
@@ -37,7 +37,7 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
 })
 export class SalesWidgetComponent {
   readonly layout = inject(LayoutService);
-  private readonly client = inject(HelloAssoClient);
+  private readonly client = inject(TicketingClient);
 
   readonly edition = input.required<EditionResponse>();
   private readonly editionId = computed(() => this.edition().id);

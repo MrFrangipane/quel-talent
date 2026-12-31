@@ -4,7 +4,6 @@ import { SortEvent } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { CheckboxModule } from 'primeng/checkbox';
-import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -26,8 +25,6 @@ import { FormSnapshot } from '../../../../core/utils/form-snapshot';
 import { LOCALE } from '../../../../core/utils/locale';
 
 interface UserForm {
-  name: string;
-  surname: string;
   roles: Role[];
   isActive: boolean;
 }
@@ -57,7 +54,6 @@ const ROLE_HINTS: Record<Role, string> = {
     ButtonModule,
     CardModule,
     CheckboxModule,
-    InputTextModule,
     LoadStateComponent,
     TableModule,
     TagModule,
@@ -72,6 +68,7 @@ export class UsersCardComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly messages = inject(Messages);
 
+  readonly isSandbox = this.authService.organization()?.is_sandbox ?? false;
   readonly roles = [Role.Staff, Role.Organizer, Role.Communication, Role.Accountant, Role.Admin];
   readonly roleLabels = ROLE_LABELS;
   readonly roleHints = ROLE_HINTS;
@@ -81,7 +78,7 @@ export class UsersCardComponent implements OnInit {
   readonly dialogVisible = signal(false);
   readonly editing = signal<UserResponse | null>(null);
   readonly saving = signal(false);
-  readonly form = signal<UserForm>({ name: '', surname: '', roles: [], isActive: true });
+  readonly form = signal<UserForm>({ roles: [], isActive: true });
   readonly snapshot = new FormSnapshot(() => this.form());
   readonly isSelf = computed(() => this.editing()?.id === this.authService.currentUser()?.id);
 
@@ -113,8 +110,6 @@ export class UsersCardComponent implements OnInit {
   openEdit(user: UserResponse): void {
     this.editing.set(user);
     this.form.set({
-      name: user.name,
-      surname: user.surname,
       roles: [...user.roles],
       isActive: user.is_active,
     });
@@ -144,8 +139,6 @@ export class UsersCardComponent implements OnInit {
       .update_user(
         user.id,
         new UpdateUserRequest({
-          name: form.name.trim(),
-          surname: form.surname.trim(),
           roles: form.roles,
           is_active: form.isActive,
         }),

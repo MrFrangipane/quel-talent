@@ -111,6 +111,11 @@ class LocalDocumentStorage(DocumentStorage):
         path = self._root / file.folder / safe_filename(file.filename)
         return path.read_bytes() if path.is_file() else None
 
+    async def delete_proof(self, folder: str) -> None:
+        # Exactly the names given above: never one of the other folders kept next to them (media, logos...).
+        if re.fullmatch(r"[a-z]{8}", folder):
+            await to_thread.run_sync(lambda: shutil.rmtree(self._root / folder, ignore_errors=True))
+
     async def missing_page_placeholder(self) -> bytes:
         return (self._resources / "images" / "missing-photo.png").read_bytes()
 

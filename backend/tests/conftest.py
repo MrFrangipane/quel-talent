@@ -184,12 +184,7 @@ async def grant(
     response = await client.put(
         f"/api/v1/users/{me['id']}",
         headers=admin_headers,
-        json={
-            "name": me["name"] or "Prénom",
-            "surname": me["surname"] or "Nom",
-            "roles": roles,
-            "is_active": True,
-        },
+        json={"roles": roles, "is_active": True},
     )
     assert response.status_code == 200, response.text
     return headers

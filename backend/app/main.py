@@ -10,6 +10,7 @@ from fastapi.openapi.utils import get_openapi
 from app.config import settings
 from app.content.api.content_router import content_router
 from app.departments.api.departments_router import department_budgets_router, departments_router
+from app.erasure.api.erasure_router import router as erasure_router
 from app.events.api.events_router import editions_router, events_router
 from app.finance.api.expense_proofs_router import router as expense_proofs_router
 from app.finance.api.expense_reports_router import router as expense_reports_router
@@ -39,13 +40,14 @@ from app.planning.api.event_templates_router import event_templates_router
 from app.planning.api.planning_router import planning_router, volunteers_router
 from app.planning.api.tasks_router import tasks_router
 from app.reporting.api.reporting_router import router as reporting_router
+from app.sandbox.api.sandboxes_router import router as sandboxes_router
 from app.shared.http_errors import add_error_handlers
 from app.surveys.api.surveys_router import public_surveys_router, surveys_router
 from app.ticketing.api.ticketing_router import (
     attendees_router,
-    helloasso_router,
     invitees_router,
     teams_router,
+    ticketing_router,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -83,6 +85,8 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(users_router, prefix="/api/v1", tags=["Users"])
 app.include_router(organizations_router, prefix="/api/v1", tags=["Organizations"])
+app.include_router(erasure_router, prefix="/api/v1", tags=["Organizations"])
+app.include_router(sandboxes_router, prefix="/api/v1", tags=["Sandboxes"])
 app.include_router(organization_router, prefix="/api/v1", tags=["Organization"])
 app.include_router(join_router, prefix="/api/v1", tags=["Join"])
 app.include_router(public_logos_router, prefix="/api/v1", tags=["PublicLogos"])
@@ -98,7 +102,7 @@ app.include_router(income_proofs_router, prefix="/api/v1", tags=["IncomeProofs"]
 app.include_router(expense_reports_router, prefix="/api/v1", tags=["ExpenseReports"])
 app.include_router(attendees_router, prefix="/api/v1", tags=["Attendees"])
 app.include_router(teams_router, prefix="/api/v1", tags=["Teams"])
-app.include_router(helloasso_router, prefix="/api/v1", tags=["HelloAsso"])
+app.include_router(ticketing_router, prefix="/api/v1", tags=["Ticketing"])
 app.include_router(invitees_router, prefix="/api/v1", tags=["Invitees"])
 app.include_router(surveys_router, prefix="/api/v1", tags=["Surveys"])
 app.include_router(public_surveys_router, prefix="/api/v1", tags=["PublicSurveys"])

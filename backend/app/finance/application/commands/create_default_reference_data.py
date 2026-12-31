@@ -45,13 +45,11 @@ def default_proof_states() -> list[ProofState]:
     ]
 
 
-# (name, emoji), for expenses and incomes alike. What the money is about (transport, catering…) is said by the
+# (name, emoji). What the money is about (transport, catering…) is said by the
 # department, not by the type.
-DEFAULT_TYPES = [
-    ("Vente", "💳"),
-    ("Location de matériel", "🕒"),
-    ("Prestation de service", "👤"),
-]
+_RENTAL_AND_SERVICE = [("Location de matériel", "🕒"), ("Prestation de service", "👤")]
+DEFAULT_EXPENSE_TYPES = [("Achat de matériel", "🛒"), *_RENTAL_AND_SERVICE]
+DEFAULT_INCOME_TYPES = [("Vente", "💳"), *_RENTAL_AND_SERVICE]
 
 
 class CreateDefaultReferenceDataCommand:
@@ -71,6 +69,7 @@ class CreateDefaultReferenceDataCommand:
     async def execute(self) -> None:
         for state in default_proof_states():
             await self._state_repo.save_state(state)
-        for name, emoji in DEFAULT_TYPES:
+        for name, emoji in DEFAULT_EXPENSE_TYPES:
             await self._expense_type_repo.save_expense_type(ExpenseType(name=name, emoji=emoji))
+        for name, emoji in DEFAULT_INCOME_TYPES:
             await self._income_type_repo.save_income_type(IncomeType(name=name, emoji=emoji))

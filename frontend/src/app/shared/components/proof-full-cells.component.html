@@ -32,12 +32,10 @@
     @let department = store.departmentsById().get(proof().department_id);
     @let type = store.expenseTypesById().get(proof().expense_type_id);
     <div>
-      <span class="mr-2" aria-hidden="true">{{ department?.emoji }}</span
-      >{{ department?.name }}
+      <span class="mr-2" aria-hidden="true">{{ department?.emoji }}</span>{{ department?.name }}
     </div>
     <div class="text-xs font-italic">
-      <span class="mr-2" aria-hidden="true">{{ type?.emoji }}</span
-      >{{ type?.name }}
+      <span class="mr-2" aria-hidden="true">{{ type?.emoji }}</span>{{ type?.name }}
     </div>
   </td>
 }
@@ -49,6 +47,7 @@
     [text]="true"
     [rounded]="true"
     pTooltip="Détails"
+    tooltipPosition="top"
     [ariaLabel]="'Détails : ' + (proof().description || event?.name)"
     (onClick)="$event.stopPropagation(); details.emit()"
   />

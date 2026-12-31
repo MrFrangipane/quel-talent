@@ -19,6 +19,10 @@ class DocumentStorage(ABC):
         """Bytes of the file as uploaded, None when missing."""
 
     @abstractmethod
+    async def delete_proof(self, folder: str) -> None:
+        """Remove an upload and its pages, if they exist."""
+
+    @abstractmethod
     async def missing_page_placeholder(self) -> bytes:
         """Image shown instead of a missing page."""
 

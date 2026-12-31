@@ -147,6 +147,9 @@
   />
 </p-dialog>
 
+@if (authService.organization()?.is_sandbox) {
+  <app-sandbox-banner />
+}
 <main class="content">
   <router-outlet />
 </main>

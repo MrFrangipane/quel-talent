@@ -3,6 +3,7 @@ from app.organizations.application.dto.service_accounts_dto import (
     ServiceAccountsResponse,
     to_service_accounts_response,
 )
+from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.models.service_accounts import Secret, SecretState, ServiceAccounts
 from app.organizations.domain.repositories.service_accounts_repository import ServiceAccountsRepository
 from app.shared.domain.errors import BusinessRuleViolation
@@ -20,7 +21,9 @@ class SaveServiceAccountsCommand:
     def __init__(self, repo: ServiceAccountsRepository):
         self._repo = repo
 
-    async def execute(self, body: ServiceAccountsRequest) -> ServiceAccountsResponse:
+    async def execute(
+        self, organization: Organization, body: ServiceAccountsRequest
+    ) -> ServiceAccountsResponse:
         saved = await self._repo.get_accounts()
         accounts = ServiceAccounts(
             treasurer_email=body.treasurer_email.strip(),
@@ -31,6 +34,11 @@ class SaveServiceAccountsCommand:
             mail_from_email=body.mail_from_email.strip(),
             mail_from_name=body.mail_from_name.strip(),
         )
+        if organization.is_sandbox and accounts.has_external_account:
+            raise BusinessRuleViolation(
+                "Un bac à sable n'a ni compte HelloAsso ni compte Brevo : ses billets sont fictifs et ses "
+                "emails ne partent pas"
+            )
         helloasso = (
             accounts.helloasso_organization,
             accounts.helloasso_client_id,

@@ -12,6 +12,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { PublicBrandComponent } from '../../shared/components/public-brand.component';
+import { SandboxBannerComponent } from '../../shared/components/sandbox-banner.component';
 
 /** In the address once back from the login page: they already asked to join. */
 const JOIN_NOW = 'now';
@@ -19,8 +20,18 @@ const JOIN_NOW = 'now';
 /** The link the admins of an organization share: whoever opens it and logs in becomes a member. */
 @Component({
   selector: 'app-join',
-  imports: [ButtonModule, CardModule, LoadStateComponent, MessageModule, PublicBrandComponent],
+  imports: [
+    ButtonModule,
+    CardModule,
+    LoadStateComponent,
+    MessageModule,
+    PublicBrandComponent,
+    SandboxBannerComponent,
+  ],
   template: `
+    @if (organization()?.is_sandbox) {
+      <app-sandbox-banner />
+    }
     <div class="flex align-items-center justify-content-center min-h-screen p-3">
       <p-card [style]="{ width: '28rem', maxWidth: '100%' }">
         <app-load-state

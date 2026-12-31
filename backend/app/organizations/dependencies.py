@@ -47,10 +47,11 @@ _helloasso_catalogs = HelloAssoCatalogs(
 
 async def get_ticketing_catalog(
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    organizations: Annotated[OrganizationRepository, Depends(get_organization_repo)],
     accounts: Annotated[ServiceAccountsRepository, Depends(get_service_accounts_repo)],
 ) -> TicketingCatalog:
     return OrganizationTicketingCatalog(
-        accounts, _helloasso_catalogs, lambda: current_organization_id(session)
+        organizations, accounts, _helloasso_catalogs, lambda: current_organization_id(session)
     )
 
 

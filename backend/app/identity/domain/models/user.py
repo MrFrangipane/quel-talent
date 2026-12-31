@@ -5,6 +5,12 @@ from app.identity.domain.models.permission import Permission, permissions_of
 from app.identity.domain.models.role import Role
 
 
+def fictional_sub(organization_id: int, key: str = "") -> str:
+    """The `idp_sub` of a fictional member of a sandbox: no identity provider gives such a one, so nobody logs
+    in as them. Without a key, what they all begin with."""
+    return f"sandbox|{organization_id}|{key}"
+
+
 @dataclass
 class User:
     """An account. The same person has one account, whatever the organizations they are a member of.

@@ -579,6 +579,145 @@
         }
       }
     },
+    "/api/v1/admin/organizations/{organization_id}/delete": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Delete Organization",
+        "description": "For good, with everything in it. Refused while a real organization is active.",
+        "operationId": "delete_organization",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteOrganizationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sandboxes": {
+      "post": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Create Sandbox",
+        "description": "An organization to try the app, filled with sample data.",
+        "operationId": "create_sandbox",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/sandboxes/{organization_id}/reset": {
+      "post": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Reset Sandbox",
+        "description": "Erases everything in it and fills it again. Refused for any organization that is not a sandbox.",
+        "operationId": "reset_sandbox",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organization/join-link": {
       "get": {
         "tags": [
@@ -3705,13 +3844,13 @@
         }
       }
     },
-    "/api/v1/helloasso/events": {
+    "/api/v1/ticketed-events": {
       "get": {
         "tags": [
-          "HelloAsso"
+          "Ticketing"
         ],
-        "summary": "Get Helloasso Events",
-        "operationId": "get_helloasso_events",
+        "summary": "Get Ticketed Events",
+        "operationId": "get_ticketed_events",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3722,7 +3861,7 @@
                     "$ref": "#/components/schemas/TicketedEventResponse"
                   },
                   "type": "array",
-                  "title": "Response Get Helloasso Events"
+                  "title": "Response Get Ticketed Events"
                 }
               }
             }
@@ -3738,7 +3877,7 @@
     "/api/v1/editions/{edition_id}/ticket-sales": {
       "get": {
         "tags": [
-          "HelloAsso"
+          "Ticketing"
         ],
         "summary": "Get Ticket Sales",
         "operationId": "get_ticket_sales",
@@ -3785,7 +3924,7 @@
     "/api/v1/editions/{edition_id}/option-sales": {
       "get": {
         "tags": [
-          "HelloAsso"
+          "Ticketing"
         ],
         "summary": "Get Option Sales",
         "operationId": "get_option_sales",
@@ -9721,6 +9860,20 @@
         "title": "CreateSurveyRequest",
         "additionalProperties": false
       },
+      "DeleteOrganizationRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "DeleteOrganizationRequest",
+        "additionalProperties": false
+      },
       "DeliveryStatus": {
         "type": "string",
         "enum": [
@@ -13116,6 +13269,10 @@
             "type": "string",
             "title": "Logo Url"
           },
+          "is_sandbox": {
+            "type": "boolean",
+            "title": "Is Sandbox"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/Role"
@@ -13137,6 +13294,7 @@
           "name",
           "color",
           "logo_url",
+          "is_sandbox",
           "roles",
           "permissions"
         ],
@@ -13384,6 +13542,10 @@
             "type": "boolean",
             "title": "Is Active"
           },
+          "is_sandbox": {
+            "type": "boolean",
+            "title": "Is Sandbox"
+          },
           "join_secret": {
             "type": "string",
             "title": "Join Secret"
@@ -13395,6 +13557,7 @@
           "name",
           "slug",
           "is_active",
+          "is_sandbox",
           "join_secret"
         ],
         "title": "OrganizationResponse",
@@ -13636,13 +13799,18 @@
           "logo_url": {
             "type": "string",
             "title": "Logo Url"
+          },
+          "is_sandbox": {
+            "type": "boolean",
+            "title": "Is Sandbox"
           }
         },
         "type": "object",
         "required": [
           "name",
           "color",
-          "logo_url"
+          "logo_url",
+          "is_sandbox"
         ],
         "title": "PublicOrganizationResponse",
         "description": "What the pages without an account show of the organization they are about.",
@@ -15233,16 +15401,6 @@
       },
       "UpdateUserRequest": {
         "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Name"
-          },
-          "surname": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Surname"
-          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/Role"
@@ -15258,11 +15416,10 @@
         },
         "type": "object",
         "required": [
-          "name",
-          "surname",
           "roles"
         ],
         "title": "UpdateUserRequest",
+        "description": "Without their name: the account is shared by all their organizations, so only they change it.",
         "additionalProperties": false
       },
       "UserNameResponse": {

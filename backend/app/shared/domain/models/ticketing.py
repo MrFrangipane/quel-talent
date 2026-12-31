@@ -4,10 +4,10 @@ from enum import StrEnum
 
 
 class TicketPaymentState(StrEnum):
-    GIFT = "Gift"
-    PAID = "Authorized"
-    REFUNDED = "Refunded"
-    UNKNOWN = "Unknown"
+    GIFT = "gift"
+    PAID = "paid"
+    REFUNDED = "refunded"
+    UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True)

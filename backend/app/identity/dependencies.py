@@ -20,8 +20,10 @@ from app.identity.infrastructure.persistence.sqlalchemy_user_repository import S
 from app.organizations.dependencies import get_organization_repo
 from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.repositories.organization_repository import OrganizationRepository
-from app.shared.dependencies import get_db_session
+from app.shared.dependencies import get_db_session, get_email_sender
+from app.shared.domain.services.email_sender import EmailSender
 from app.shared.http_errors import ApiError
+from app.shared.infrastructure.email.unsent_email_sender import UnsentEmailSender
 from app.shared.persistence.organization_scope import enter_organization
 
 _logger = logging.getLogger(__name__)
@@ -104,6 +106,14 @@ async def get_current_organization(
             return organization
     # The same answer whether it exists or not.
     raise ApiError(status.HTTP_403_FORBIDDEN, "not_a_member", "Vous n'avez pas accès à cette organisation")
+
+
+async def get_organization_email_sender(
+    organization: Annotated[Organization, Depends(get_current_organization)],
+    email_sender: Annotated[EmailSender, Depends(get_email_sender)],
+) -> EmailSender:
+    """The emails about an organization go through this one: those of a sandbox do not leave."""
+    return UnsentEmailSender(email_sender.send_address) if organization.is_sandbox else email_sender
 
 
 async def get_current_member(

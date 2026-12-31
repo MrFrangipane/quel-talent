@@ -1,6 +1,7 @@
 import re
 import secrets
 from dataclasses import dataclass, field
+from datetime import date
 
 SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 MAX_SLUG_LENGTH = 60
@@ -25,7 +26,15 @@ class Organization:
     # Shown in its pages, emails and PDFs; empty: the app's own.
     color: str = ""  # "#db2777"
     logo_token: str = ""  # in the public address of the logo
+    # A sandbox only: the day its sample data was last made, which its ticket sales are dated from. When it
+    # is created and never to another organization, as whoever resets a sandbox erases everything in it.
+    sandbox_filled_on: date | None = None
     id: int | None = None
+
+    @property
+    def is_sandbox(self) -> bool:
+        """For people to try the app, with sample data: members can do nearly everything, nothing is sent."""
+        return self.sandbox_filled_on is not None
 
     def replace_join_secret(self) -> None:
         """The links already shared no longer work."""

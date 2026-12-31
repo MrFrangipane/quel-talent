@@ -69,9 +69,9 @@ async def test_a_new_organization_from_its_creation_to_its_first_admin(client, a
     # Everything it needs to start with.
     states = (await client.get("/api/v1/proof-states", headers=first)).json()
     assert [s["name"] for s in states if s["is_default"]] == ["En attente"] and len(states) == 4
-    for kind in ("expense-types", "income-types"):
+    for kind, own in (("expense-types", "Achat de matériel"), ("income-types", "Vente")):
         types = (await client.get(f"/api/v1/{kind}", headers=first)).json()
-        assert {item["name"] for item in types} == {"Vente", "Location de matériel", "Prestation de service"}
+        assert {item["name"] for item in types} == {own, "Location de matériel", "Prestation de service"}
     # The same names as in another organization.
     for headers in (admin, first):
         response = await client.post("/api/v1/events", headers=headers, json={"name": "Fête", "emoji": "🎪"})
@@ -343,7 +343,7 @@ async def two_campaigns(client, admin, member) -> int:
     organization = await _create(client, admin)
     other = await _first_admin(client, admin, organization, NEWCOMER)
     users = (await client.get("/api/v1/users", headers=other)).json()
-    body = {"name": "N", "surname": "N", "roles": ALL_ROLES}
+    body = {"roles": ALL_ROLES}
     await client.put(f"/api/v1/users/{users[0]['id']}", headers=other, json=body)
     colleague = {**await login(client, MEMBER), "X-Organization": "autre"}
     await client.post(f"/api/v1/join/{organization['join_secret']}", headers=colleague)
@@ -512,7 +512,12 @@ async def test_name_color_and_logo_show_everywhere(client, admin):
     assert shown.status_code == 200 and shown.headers["content-type"] == "image/png"
 
     preview = (await client.get(f"/api/v1/join/{JOIN_SECRET}")).json()
-    assert preview == {"name": "Quel Talent !", "color": "#12ab34", "logo_url": logo_url}
+    assert preview == {
+        "name": "Quel Talent !",
+        "color": "#12ab34",
+        "logo_url": logo_url,
+        "is_sandbox": False,
+    }
     me = (await client.get("/api/v1/auth/me", headers=admin)).json()
     assert (me["organizations"][0]["color"], me["organizations"][0]["logo_url"]) == ("#12ab34", logo_url)
     # Emails follow, until their own style is saved.
@@ -581,7 +586,7 @@ async def test_the_counts_say_how_much_is_to_do_in_each_organization(client, adm
     assert (await client.post(f"/api/v1/join/{other['join_secret']}", headers=there)).status_code == 200
     assert await counts(member) == {SLUG: 0}
     url = f"/api/v1/users/{member_id}"
-    body = {"name": "Mona", "surname": "Membre", "roles": ["staff"]}
+    body = {"roles": ["staff"]}
     assert (await client.put(url, headers=other_admin, json=body)).status_code == 200
     assert await counts(member) == {SLUG: 0, "autre": 0}
 

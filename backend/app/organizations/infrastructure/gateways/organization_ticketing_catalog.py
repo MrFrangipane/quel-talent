@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from app.organizations.domain.models.service_accounts import SecretState, ServiceAccounts
+from app.organizations.domain.repositories.organization_repository import OrganizationRepository
 from app.organizations.domain.repositories.service_accounts_repository import ServiceAccountsRepository
 from app.shared.domain.errors import BusinessRuleViolation
 from app.shared.domain.models.ticketing import TicketedEvent, TicketHolder, TicketPayment
@@ -8,6 +9,7 @@ from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.shared.infrastructure.helloasso.demo_helloasso_catalog import DemoHelloAssoCatalog
 from app.shared.infrastructure.helloasso.helloasso_catalog import HelloAssoCatalog
 from app.shared.infrastructure.helloasso.helloasso_client import HelloAssoClient
+from app.shared.infrastructure.ticketing.sandbox_ticketing_catalog import SandboxTicketingCatalog
 
 
 class EmptyTicketingCatalog(TicketingCatalog):
@@ -56,14 +58,16 @@ class HelloAssoCatalogs:
 
 class OrganizationTicketingCatalog(TicketingCatalog):
     """The HelloAsso account of the organization of the request, read when first needed: a public link only
-    tells which organization it is once opened."""
+    tells which organization it is once opened. Fictional sales for a sandbox."""
 
     def __init__(
         self,
+        organizations: OrganizationRepository,
         accounts: ServiceAccountsRepository,
         catalogs: HelloAssoCatalogs,
         current_organization_id: Callable[[], int],
     ):
+        self._organizations = organizations
         self._accounts = accounts
         self._catalogs = catalogs
         self._current_organization_id = current_organization_id
@@ -71,8 +75,12 @@ class OrganizationTicketingCatalog(TicketingCatalog):
 
     async def _own(self) -> TicketingCatalog:
         if self._catalog is None:
-            accounts = await self._accounts.get_accounts()
-            self._catalog = self._catalogs.of(self._current_organization_id(), accounts)
+            organization_id = self._current_organization_id()
+            organization = await self._organizations.find_organization_by_id(organization_id)
+            if organization is not None and organization.sandbox_filled_on is not None:
+                self._catalog = SandboxTicketingCatalog(organization.sandbox_filled_on)
+            else:
+                self._catalog = self._catalogs.of(organization_id, await self._accounts.get_accounts())
         return self._catalog
 
     async def list_events(self) -> list[TicketedEvent]:

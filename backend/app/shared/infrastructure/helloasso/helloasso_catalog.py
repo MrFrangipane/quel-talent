@@ -1,4 +1,3 @@
-import hashlib
 import logging
 import time
 from datetime import datetime
@@ -13,14 +12,17 @@ from app.shared.domain.models.ticketing import (
 )
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
 from app.shared.infrastructure.helloasso.helloasso_client import HelloAssoClient
+from app.shared.infrastructure.ticketing.attendee_hash import attendee_hash
 
 _logger = logging.getLogger(__name__)
 
-
-def attendee_hash(first_name: str, last_name: str, payer_email: str) -> str:
-    """Stable attendee id, identical to the legacy application's so stored rows keep matching."""
-    key = f"{first_name.capitalize()} {last_name.capitalize()}-{payer_email.lower()}"
-    return hashlib.sha256(key.encode()).hexdigest()
+# The others (refused, pending...) are unknown: they do not count as sold.
+_STATES = {
+    "Authorized": TicketPaymentState.PAID,
+    "Refunded": TicketPaymentState.REFUNDED,
+    "Refunding": TicketPaymentState.REFUNDED,
+    "Canceled": TicketPaymentState.REFUNDED,
+}
 
 
 def _parse_datetime(value: str) -> datetime:
@@ -53,12 +55,7 @@ def payment_from_raw(order: dict, item_index: int) -> TicketPayment:
     if "payments" not in order or not order["payments"]:
         state = TicketPaymentState.GIFT
     else:
-        raw_state = order["payments"][0]["state"]
-        raw_state = {"Canceled": "Refunded", "Refunding": "Refunded"}.get(raw_state, raw_state)
-        try:
-            state = TicketPaymentState(raw_state)
-        except ValueError:
-            state = TicketPaymentState.UNKNOWN
+        state = _STATES.get(order["payments"][0]["state"], TicketPaymentState.UNKNOWN)
 
     option_ids = [option["optionId"] for option in item.get("options", [])]
     options_amount = sum(option["amount"] for option in item.get("options", []))

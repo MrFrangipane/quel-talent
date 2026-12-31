@@ -19,6 +19,7 @@ import { QuelTalentPreset } from './app.theme';
 import { FRENCH_TRANSLATION } from './primeng-fr';
 import {
   API_BASE_URL,
+  SandboxesClient,
   OrganizationClient,
   OrganizationsClient,
   AttendeesClient,
@@ -30,7 +31,7 @@ import {
   ExpenseProofsClient,
   ExpenseReportsClient,
   ExpenseTypesClient,
-  HelloAssoClient,
+  TicketingClient,
   IncomeProofsClient,
   IncomeTypesClient,
   JoinClient,
@@ -90,6 +91,7 @@ export const appConfig: ApplicationConfig = {
     ConfirmationService,
     OrganizationClient,
     OrganizationsClient,
+    SandboxesClient,
     AttendeesClient,
     AuthClient,
     DepartmentBudgetsClient,
@@ -99,7 +101,7 @@ export const appConfig: ApplicationConfig = {
     ExpenseProofsClient,
     ExpenseReportsClient,
     ExpenseTypesClient,
-    HelloAssoClient,
+    TicketingClient,
     IncomeProofsClient,
     IncomeTypesClient,
     JoinClient,

@@ -34,11 +34,15 @@ class PublicOrganizationResponse(BaseModel):
     name: str
     color: str  # empty: the app's own
     logo_url: str
+    is_sandbox: bool
 
 
 def to_public_organization_response(
     organization: Organization, links: LogoLinks
 ) -> PublicOrganizationResponse:
     return PublicOrganizationResponse(
-        name=organization.name, color=organization.color, logo_url=links.url(organization.logo_token)
+        name=organization.name,
+        color=organization.color,
+        logo_url=links.url(organization.logo_token),
+        is_sandbox=organization.is_sandbox,
     )

@@ -25,6 +25,7 @@ class OrganizationResponse(BaseModel):
     name: str
     slug: str
     is_active: bool
+    is_sandbox: bool
     join_secret: str
 
 
@@ -51,6 +52,7 @@ def to_organization_response(organization: Organization) -> OrganizationResponse
         name=organization.name,
         slug=organization.slug,
         is_active=organization.is_active,
+        is_sandbox=organization.is_sandbox,
         join_secret=organization.join_secret,
     )
 

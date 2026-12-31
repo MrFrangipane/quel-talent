@@ -48,6 +48,7 @@
                     [rounded]="true"
                     [loading]="editLoadingKey() === itemKey(item)"
                     pTooltip="Modifier"
+                    tooltipPosition="top"
                     [ariaLabel]="'Modifier ' + (item.description || item.member_label)"
                     (onClick)="editItem(item)"
                   />
@@ -58,6 +59,7 @@
                     [text]="true"
                     [rounded]="true"
                     [pTooltip]="item.is_deleted ? 'Restaurer' : 'Supprimer'"
+                    tooltipPosition="top"
                     [ariaLabel]="
                       (item.is_deleted ? 'Restaurer ' : 'Supprimer ') +
                       (item.description || item.member_label)

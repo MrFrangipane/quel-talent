@@ -57,9 +57,10 @@ import { LegacyImportCardComponent } from './components/legacy-import-card/legac
             [state]="state"
             (retry)="load()"
             (changed)="load()"
+            (deleted)="afterDeletion()"
           />
           <app-backup-export-card />
-          <app-legacy-import-card [organizations]="organizations()" />
+          <app-legacy-import-card [organizations]="realOrganizations()" />
         </div>
       </app-page-frame>
     </main>
@@ -83,11 +84,21 @@ export class SuperuserComponent implements OnInit {
   readonly mainToast = MAIN_TOAST;
 
   readonly organizations = signal<OrganizationResponse[]>([]);
+  /** Sandboxes receive no real data. */
+  readonly realOrganizations = computed(() =>
+    this.organizations().filter((organization) => !organization.is_sandbox),
+  );
   readonly state = new LoadState();
   readonly hasOrganization = computed(() => !!this.authService.currentUser()?.organizations.length);
 
   ngOnInit(): void {
     this.load();
+  }
+
+  /** The user may have been one of its members. */
+  afterDeletion(): void {
+    this.load();
+    this.authService.loadCurrentUser().subscribe({ error: () => undefined });
   }
 
   load(): void {

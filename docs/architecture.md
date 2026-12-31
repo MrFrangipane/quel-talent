@@ -13,6 +13,8 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `backend/app/…` | Owns |
 |---|---|
 | `organizations` | Organizations, their join link, accounts (HelloAsso, Brevo), name, logo and color |
+| `sandbox` | Organizations to try the app in: sample data and reset |
+| `erasure` | Deletes all an organization holds, rows and files |
 | `identity` | Users, their memberships and roles, login |
 | `events` | Events and their editions |
 | `content` | What an edition says about itself, and the fields it adds to its sheets and its teams' |
@@ -98,6 +100,15 @@ Everything that belongs to an organization has an `organization_id`, and code ha
 
 **Accounts.** The HelloAsso and Brevo secrets are encrypted with `ENCRYPTION_KEY` and never sent to the browser. The
 delivery worker takes turns between organizations, and a refused key only pauses its own.
+
+**Sandboxes** are organizations to try the app in, marked at their creation (`Organization.is_sandbox`). `app/sandbox` fills
+them through the commands of the other contexts, and erases them; nothing depends on it. The rest of the app only knows the
+mark: roles given on joining, `SandboxTicketingCatalog`, `UnsentEmailSender`. A reset is one transaction; files are deleted
+after it. `tests/test_sandbox.py` fails for a table without sample data: add some to `sample_data.py`.
+
+**Deletion** (`app/erasure`) goes through every `OrganizationOwned` table, so a new one needs nothing. A new kind of *file*
+does: add it to `OrganizationFiles`. Files another organization also uses are kept. Accounts stay, as people may be in
+several organizations; only the fictional ones of a sandbox go.
 
 **In the frontend**, the organization is in the address: `/a/<slug>/planning`. The router works inside `/a/<slug>`
 (`APP_BASE_HREF`), so routes and links never mention it. `core/organization/organization-path.ts` reads it once: changing

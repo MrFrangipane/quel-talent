@@ -25,8 +25,8 @@ class UpdateMyProfileRequest(BaseModel):
 
 
 class UpdateUserRequest(BaseModel):
-    name: str = Field(max_length=255)
-    surname: str = Field(max_length=255)
+    """Without their name: the account is shared by all their organizations, so only they change it."""
+
     roles: list[Role]
     is_active: bool = True
 
@@ -46,6 +46,7 @@ class MyOrganizationResponse(BaseModel):
     name: str
     color: str  # empty: the app's own
     logo_url: str
+    is_sandbox: bool
     roles: list[Role]
     permissions: list[Permission]  # those the roles give
 
@@ -98,6 +99,7 @@ def to_me_response(user: User, memberships: list[Membership], logo_links: LogoLi
                 name=membership.organization.name,
                 color=membership.organization.color,
                 logo_url=logo_links.url(membership.organization.logo_token),
+                is_sandbox=membership.organization.is_sandbox,
                 roles=sorted(membership.roles),
                 permissions=sorted(membership.permissions),
             )

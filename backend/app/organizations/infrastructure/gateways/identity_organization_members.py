@@ -10,6 +10,9 @@ from app.organizations.domain.services.organization_members import OrganizationM
 from app.shared.domain.errors import PermissionDenied
 from app.shared.persistence.organization_scope import enter_organization
 
+# What those who join a sandbox may do. Not its settings, nor its members: they share it with others.
+SANDBOX_ROLES = frozenset({Role.STAFF, Role.ACCOUNTANT, Role.COMMUNICATION})
+
 
 class IdentityOrganizationMembers(OrganizationMembers):
     def __init__(self, session: AsyncSession):
@@ -34,6 +37,8 @@ class IdentityOrganizationMembers(OrganizationMembers):
                 raise PermissionDenied("Votre accès à cette organisation a été désactivé")
             return
         user = await users.find_user_by_id(user_id)
+        if organization.is_sandbox:
+            user.roles = set(SANDBOX_ROLES)
         try:
             async with self._session.begin_nested():
                 await users.save_member(user)

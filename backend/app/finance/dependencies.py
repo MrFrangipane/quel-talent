@@ -37,13 +37,13 @@ from app.finance.infrastructure.persistence.sqlalchemy_reference_repository impo
     SqlAlchemyIncomeTypeRepository,
     SqlAlchemyProofStateRepository,
 )
-from app.identity.dependencies import get_current_organization, get_user_repo
+from app.identity.dependencies import get_current_organization, get_organization_email_sender, get_user_repo
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.organizations.dependencies import get_logo_links, get_logo_storage, get_service_accounts_repo
 from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.repositories.service_accounts_repository import ServiceAccountsRepository
 from app.organizations.domain.services.logos import LogoLinks, LogoStorage
-from app.shared.dependencies import get_db_session, get_email_sender, get_template_renderer
+from app.shared.dependencies import get_db_session, get_template_renderer
 from app.shared.domain.services.email_sender import EmailSender
 from app.shared.domain.services.template_renderer import TemplateRenderer
 
@@ -110,7 +110,7 @@ async def get_expense_report_mailer(
     organization: Annotated[Organization, Depends(get_current_organization)],
     accounts: Annotated[ServiceAccountsRepository, Depends(get_service_accounts_repo)],
     logo_links: Annotated[LogoLinks, Depends(get_logo_links)],
-    email_sender: Annotated[EmailSender, Depends(get_email_sender)],
+    email_sender: Annotated[EmailSender, Depends(get_organization_email_sender)],
     template_renderer: Annotated[TemplateRenderer, Depends(get_template_renderer)],
 ) -> ExpenseReportMailer:
     return ExpenseReportMailer(

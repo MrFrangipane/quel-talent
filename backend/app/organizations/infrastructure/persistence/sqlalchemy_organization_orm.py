@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, UniqueConstraint, true
+from datetime import date
+
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, String, Text, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.persistence.organization_scope import OrganizationOwned
@@ -19,6 +21,7 @@ class OrganizationORM(Base):
     join_secret: Mapped[str] = mapped_column(String(64), nullable=False)
     color: Mapped[str] = mapped_column(String(7), nullable=False, server_default="")
     logo_token: Mapped[str] = mapped_column(String(64), nullable=False, server_default="")
+    sandbox_filled_on: Mapped[date | None] = mapped_column(Date, nullable=True)  # None: not a sandbox
 
 
 class ServiceAccountsORM(OrganizationOwned, Base):

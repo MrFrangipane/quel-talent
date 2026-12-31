@@ -7,6 +7,7 @@ import { ToastModule } from 'primeng/toast';
 
 import { MAIN_TOAST } from '../../core/messages.service';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
+import { SandboxBannerComponent } from '../../shared/components/sandbox-banner.component';
 import { SurveyAnswersStepComponent } from './components/survey-answers-step.component';
 import { SurveyAttendeeStepComponent } from './components/survey-attendee-step.component';
 import { SurveyOrderStepComponent } from './components/survey-order-step.component';
@@ -20,6 +21,7 @@ import { PublicSurveyStore } from './public-survey.store';
     CardModule,
     MessageModule,
     LoadStateComponent,
+    SandboxBannerComponent,
     SkeletonModule,
     ToastModule,
     SurveyAnswersStepComponent,

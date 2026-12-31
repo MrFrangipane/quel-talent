@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { MailCampaignsClient, MailSenderResponse } from '../../core/api/api-client';
+import { AuthService } from '../../core/auth/auth.service';
 
 /** Which service sends the emails, and a warning when they are only logged. */
 @Component({
@@ -21,7 +22,7 @@ import { MailCampaignsClient, MailSenderResponse } from '../../core/api/api-clie
       } @else {
         <span
           class="inline-flex align-items-center gap-2 text-sm text-orange-600"
-          pTooltip="Votre organisation n'a pas de clé Brevo (Configuration › Organisation) : les emails sont seulement écrits dans le journal du serveur."
+          [pTooltip]="notDelivered"
           tooltipPosition="top"
         >
           <i class="pi pi-exclamation-triangle"></i>
@@ -34,6 +35,9 @@ import { MailCampaignsClient, MailSenderResponse } from '../../core/api/api-clie
 export class MailSenderBadgeComponent implements OnInit {
   private readonly client = inject(MailCampaignsClient);
 
+  readonly notDelivered = inject(AuthService).organization()?.is_sandbox
+    ? 'Dans un bac à sable, aucun email ne part : ils sont seulement écrits dans le journal du serveur.'
+    : "Votre organisation n'a pas de clé Brevo (Configuration › Organisation) : les emails sont seulement écrits dans le journal du serveur.";
   readonly sender = signal<MailSenderResponse | null>(null);
 
   ngOnInit(): void {

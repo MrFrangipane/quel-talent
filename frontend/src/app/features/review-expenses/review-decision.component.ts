@@ -19,6 +19,7 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { ExpenseProofResponse, ProofStateResponse } from '../../core/api/api-client';
+import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { fromApiDateTime } from '../../core/utils/dates';
 import { buttonSeverity, tagSeverity } from '../../shared/severities';
@@ -45,6 +46,7 @@ export interface Decision {
   styleUrl: './review-decision.component.scss',
 })
 export class ReviewDecisionComponent {
+  readonly isSandbox = inject(AuthService).organization()?.is_sandbox ?? false;
   readonly queue = inject(ReviewQueue);
   readonly store = inject(ReferenceDataStore);
 

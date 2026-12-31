@@ -51,7 +51,7 @@ def _campaign(i: Ids) -> dict:
 # Its own admin may call them, that of another organization is told it does not exist. What deletes or closes
 # comes last, for the calls of its own admin.
 ABOUT_ONE_THING: dict[str, Call] = {
-    "update_user": ("PUT", "/users/{user}", lambda i: {"name": "X", "surname": "Y", "roles": ALL_ROLES}),
+    "update_user": ("PUT", "/users/{user}", lambda i: {"roles": ALL_ROLES}),
     "update_event": ("PUT", "/events/{event}", lambda i: {"name": "X", "emoji": "✨"}),
     "get_edition": ("GET", "/editions/{edition}", None),
     "update_edition": (
@@ -385,7 +385,7 @@ WITHOUT_IDS: dict[str, Call] = {
     "send_test_email": ("POST", "/users/test-email", None),
     "get_seasons": ("GET", "/reporting/seasons", None),
     "get_mail_sender": ("GET", "/mail-sender", None),
-    "get_helloasso_events": ("GET", "/helloasso/events", None),
+    "get_ticketed_events": ("GET", "/ticketed-events", None),
 }
 
 # Not about the data of an organization one is in: see test_organizations.py and test_unsubscribe.py.

@@ -43,7 +43,7 @@ class MailAccountFactory:
 
     def build(self, organization: Organization, accounts: ServiceAccounts) -> MailAccount:
         return MailAccount(
-            self._sender(accounts),
+            self._console if organization.is_sandbox else self._sender(accounts),
             MailIdentity(
                 email=accounts.mail_from_email or self._default_from_email,
                 name=accounts.mail_from_name or organization.name,

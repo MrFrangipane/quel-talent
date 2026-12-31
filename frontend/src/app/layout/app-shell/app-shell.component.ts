@@ -34,6 +34,7 @@ import { MAIN_TOAST } from '../../core/messages.service';
 import { LayoutService } from '../../core/layout.service';
 import { PageHeaderService } from '../../core/page-header.service';
 import { EditionSelectorComponent } from '../../shared/components/edition-selector.component';
+import { SandboxBannerComponent } from '../../shared/components/sandbox-banner.component';
 import { UndoToastComponent } from '../../shared/components/undo-toast.component';
 import { NAV_ITEMS, NavItem } from '../nav-items';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
@@ -62,6 +63,7 @@ function usesEditionContext(route: ActivatedRouteSnapshot): boolean {
     ToastModule,
     EditionSelectorComponent,
     ProfileDialogComponent,
+    SandboxBannerComponent,
     UndoToastComponent,
   ],
   templateUrl: './app-shell.component.html',

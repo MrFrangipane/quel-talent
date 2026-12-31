@@ -6,6 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 
 import { OrganizationClient } from '../../../core/api/api-client';
 import { joinUrl } from '../../../core/organization/join-link';
+import { AuthService } from '../../../core/auth/auth.service';
 import { Messages } from '../../../core/messages.service';
 import { askConfirmation } from '../../../core/utils/confirm';
 import { LoadState } from '../../../core/utils/load-state';
@@ -21,7 +22,9 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
         <ng-template>
           <p class="mt-0">
             Envoyez ce lien aux personnes de votre organisation. Une fois connectées, elles
-            apparaissent ci-dessous et attendent que vous leur donniez un rôle.
+            apparaissent ci-dessous{{
+              isSandbox ? '.' : ' et attendent que vous leur donniez un rôle.'
+            }}
           </p>
           <div class="flex flex-wrap gap-2">
             <input
@@ -53,6 +56,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
   `,
 })
 export class JoinLinkCardComponent implements OnInit {
+  readonly isSandbox = inject(AuthService).organization()?.is_sandbox ?? false;
   private readonly client = inject(OrganizationClient);
   private readonly confirmationService = inject(ConfirmationService);
   readonly messages = inject(Messages);

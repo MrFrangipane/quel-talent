@@ -5,10 +5,33 @@ from datetime import date, datetime
 import pytest
 
 from app.shared.domain.models.ticketing import TicketedEvent, TicketOption, TicketPayment, TicketPaymentState
+from app.shared.infrastructure.helloasso.helloasso_catalog import payment_from_raw
 from app.ticketing.domain.models.attendee import AttendeeAssignment
 from app.ticketing.domain.services.sales_statistics import compute_ticket_sales, merge_ticket_sales
 from app.ticketing.domain.services.team_assignment import TeamAssignmentError, assign_random_teams
 from app.ticketing.infrastructure.persistence.sqlalchemy_attendee_orm import AttendeeAssignmentORM
+
+
+@pytest.mark.parametrize(
+    ("payments", "state"),
+    [
+        ([], TicketPaymentState.GIFT),
+        ([{"state": "Authorized"}], TicketPaymentState.PAID),
+        ([{"state": "Refunded"}], TicketPaymentState.REFUNDED),
+        ([{"state": "Refunding"}], TicketPaymentState.REFUNDED),
+        ([{"state": "Canceled"}], TicketPaymentState.REFUNDED),
+        ([{"state": "Refused"}], TicketPaymentState.UNKNOWN),
+    ],
+)
+def test_helloasso_payment_states(payments, state):
+    order = {
+        "id": 1,
+        "date": "2026-01-01T10:00:00Z",
+        "payer": {"email": "a@example.org"},
+        "items": [{"amount": 1000, "user": {"firstName": "Alice", "lastName": "Martin"}}],
+        "payments": payments,
+    }
+    assert payment_from_raw(order, 0).state is state
 
 
 def test_random_teams_are_balanced_per_group():
@@ -183,7 +206,7 @@ async def test_bulk_update_changes_only_what_is_asked(client, organizer, setup_d
 
 
 async def test_helloasso_sales(client, organizer, treasurer, setup_data):
-    events = (await client.get("/api/v1/helloasso/events", headers=organizer)).json()
+    events = (await client.get("/api/v1/ticketed-events", headers=organizer)).json()
     assert {e["slug"] for e in events} == {"demo-week-end", "demo-soiree"}
     sales = (
         await client.get(f"/api/v1/editions/{setup_data['edition_id']}/ticket-sales", headers=treasurer)

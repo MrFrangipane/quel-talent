@@ -42,7 +42,7 @@ import { TooltipModule } from 'primeng/tooltip';
       [icon]="expanded() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
       [ariaLabel]="expanded() ? 'Quitter le plein écran' : 'Plein écran'"
       [pTooltip]="expanded() ? 'Quitter le plein écran (Échap)' : 'Plein écran'"
-      tooltipPosition="bottom"
+      tooltipPosition="left"
       size="small"
       severity="secondary"
       [text]="true"

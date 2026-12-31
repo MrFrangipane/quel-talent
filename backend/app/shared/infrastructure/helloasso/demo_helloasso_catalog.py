@@ -8,7 +8,7 @@ from app.shared.domain.models.ticketing import (
     TicketPaymentState,
 )
 from app.shared.domain.services.ticketing_catalog import TicketingCatalog
-from app.shared.infrastructure.helloasso.helloasso_catalog import attendee_hash
+from app.shared.infrastructure.ticketing.attendee_hash import attendee_hash
 
 _PEOPLE = [
     ("Alice", "Martin", "alice@example.org"),

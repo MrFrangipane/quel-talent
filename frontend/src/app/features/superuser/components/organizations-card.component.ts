@@ -1,7 +1,9 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
@@ -13,18 +15,22 @@ import {
   OrganizationResponse,
   OrganizationsClient,
   CreateOrganizationRequest,
+  DeleteOrganizationRequest,
+  SandboxesClient,
   UpdateOrganizationRequest,
 } from '../../../core/api/api-client';
 import { joinUrl } from '../../../core/organization/join-link';
 import { Messages } from '../../../core/messages.service';
+import { askConfirmation, confirmDelete } from '../../../core/utils/confirm';
 import { FormSnapshot } from '../../../core/utils/form-snapshot';
 import { LoadState } from '../../../core/utils/load-state';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
 import { LoadStateComponent } from '../../../shared/components/load-state.component';
+import { DeleteOrganizationDialogComponent } from './delete-organization-dialog.component';
 import { OrganizationAdminsDialogComponent } from './organization-admins-dialog.component';
 
-const EMPTY = { name: '', slug: '', isActive: true };
+const EMPTY = { name: '', slug: '', isActive: true, isSandbox: false };
 
 /** « Les Copains d'abord » → « les-copains-d-abord » */
 function slugOf(name: string): string {
@@ -44,12 +50,14 @@ function slugOf(name: string): string {
     FormsModule,
     ButtonModule,
     CardModule,
+    CheckboxModule,
     DialogModule,
     InputTextModule,
     TableModule,
     TagModule,
     ToggleSwitchModule,
     OrganizationAdminsDialogComponent,
+    DeleteOrganizationDialogComponent,
     DialogDirective,
     DialogFooterComponent,
     LoadStateComponent,
@@ -75,7 +83,7 @@ function slugOf(name: string): string {
               <tr>
                 <th>Nom</th>
                 <th class="hidden md:table-cell">Adresse</th>
-                <th pFrozenColumn alignFrozen="right" style="width: 9rem"></th>
+                <th pFrozenColumn alignFrozen="right" style="width: 12rem"></th>
               </tr>
             </ng-template>
             <ng-template #body let-item>
@@ -85,9 +93,26 @@ function slugOf(name: string): string {
                   @if (!item.is_active) {
                     <p-tag value="Désactivée" severity="secondary" styleClass="ml-2" />
                   }
+                  @if (item.is_sandbox) {
+                    <p-tag value="Bac à sable" severity="warn" styleClass="ml-2" />
+                  }
                 </td>
                 <td class="hidden md:table-cell">/a/{{ item.slug }}</td>
-                <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
+                <td pFrozenColumn alignFrozen="right" class="white-space-nowrap text-right">
+                  @if (item.is_sandbox) {
+                    <p-button
+                      pTooltip="Réinitialiser"
+                      tooltipPosition="top"
+                      [ariaLabel]="'Réinitialiser ' + item.name"
+                      icon="pi pi-refresh"
+                      severity="secondary"
+                      [text]="true"
+                      [rounded]="true"
+                      [loading]="resetting() === item.id"
+                      [disabled]="resetting() !== null"
+                      (onClick)="reset(item)"
+                    />
+                  }
                   <p-button
                     pTooltip="Copier le lien pour la rejoindre"
                     tooltipPosition="top"
@@ -163,7 +188,8 @@ function slugOf(name: string): string {
           @if (!form().isActive) {
             <small class="text-color-secondary">
               Ses membres n'y ont plus accès, ses questionnaires sont fermés et ses emails ne
-              partent plus. Ses données sont conservées : vous pourrez la réactiver.
+              partent plus. Ses données sont conservées : vous pourrez la réactiver, ou la
+              supprimer.
             </small>
           }
         } @else {
@@ -180,6 +206,21 @@ function slugOf(name: string): string {
               Lettres sans accent, chiffres et tirets. Elle ne pourra plus changer.
             </small>
           </label>
+          <div class="flex flex-column gap-1">
+            <div class="flex align-items-center gap-2">
+              <p-checkbox
+                inputId="organization-sandbox"
+                [binary]="true"
+                [ngModel]="form().isSandbox"
+                (ngModelChange)="set({ isSandbox: $event })"
+              />
+              <label for="organization-sandbox">Bac à sable</label>
+            </div>
+            <small class="text-color-secondary">
+              Pour essayer l'application : remplie de données fictives, aucun email ne part, et ceux
+              qui la rejoignent peuvent presque tout y faire. Ce choix est définitif.
+            </small>
+          </div>
         }
       </div>
       <ng-template #footer>
@@ -187,6 +228,8 @@ function slugOf(name: string): string {
           [saveLabel]="editing() ? 'Enregistrer' : 'Créer'"
           [saving]="saving()"
           [disabled]="!valid()"
+          [deleteLabel]="deletable() ? 'Supprimer' : ''"
+          (delete)="askDeletion()"
           (save)="save()"
         />
       </ng-template>
@@ -195,21 +238,35 @@ function slugOf(name: string): string {
     @if (managed(); as organization) {
       <app-organization-admins-dialog [organization]="organization" (closed)="managed.set(null)" />
     }
+    @if (toDelete(); as organization) {
+      <app-delete-organization-dialog
+        [organization]="organization"
+        (closed)="toDelete.set(null)"
+        (deleted)="afterDeletion(organization)"
+      />
+    }
   `,
 })
 export class OrganizationsCardComponent {
   private readonly client = inject(OrganizationsClient);
+  private readonly sandboxes = inject(SandboxesClient);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(Messages);
 
   readonly items = input.required<OrganizationResponse[]>();
   readonly state = input.required<LoadState>();
   readonly retry = output<void>();
   readonly changed = output<void>();
+  readonly deleted = output<void>();
 
   readonly managed = signal<OrganizationResponse | null>(null);
   readonly editing = signal<OrganizationResponse | null>(null);
+  /** A real organization about to be deleted. */
+  readonly toDelete = signal<OrganizationResponse | null>(null);
   readonly dialogVisible = signal(false);
   readonly saving = signal(false);
+  /** The sandbox being reset: it takes several seconds. */
+  readonly resetting = signal<number | null>(null);
   readonly form = signal(EMPTY);
   /** The address follows the name until it is typed. */
   private slugTyped = false;
@@ -218,6 +275,11 @@ export class OrganizationsCardComponent {
   readonly dialogHeader = computed(() =>
     this.editing() ? "Modifier l'organisation" : 'Nouvelle organisation',
   );
+  /** As saved: a real organization is deactivated first. */
+  readonly deletable = computed(() => {
+    const editing = this.editing();
+    return !!editing && (editing.is_sandbox || !editing.is_active);
+  });
   readonly slugValid = computed(() => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(this.form().slug));
   readonly valid = computed(
     () =>
@@ -228,7 +290,9 @@ export class OrganizationsCardComponent {
   open(item: OrganizationResponse | null): void {
     this.editing.set(item);
     this.slugTyped = false;
-    this.form.set(item ? { name: item.name, slug: item.slug, isActive: item.is_active } : EMPTY);
+    this.form.set(
+      item ? { ...EMPTY, name: item.name, slug: item.slug, isActive: item.is_active } : EMPTY,
+    );
     this.snapshot.take();
     this.dialogVisible.set(true);
   }
@@ -248,14 +312,16 @@ export class OrganizationsCardComponent {
 
   save(): void {
     const editing = this.editing();
-    const { slug, isActive } = this.form();
+    const { slug, isActive, isSandbox } = this.form();
     const name = this.form().name.trim();
     const request = editing
       ? this.client.update_organization(
           editing.id,
           new UpdateOrganizationRequest({ name, is_active: isActive }),
         )
-      : this.client.create_organization(new CreateOrganizationRequest({ name, slug }));
+      : isSandbox
+        ? this.sandboxes.create_sandbox(new CreateOrganizationRequest({ name, slug }))
+        : this.client.create_organization(new CreateOrganizationRequest({ name, slug }));
     this.saving.set(true);
     request.subscribe({
       next: () => {
@@ -266,6 +332,64 @@ export class OrganizationsCardComponent {
       error: (error) => {
         this.saving.set(false);
         this.messages.error(error, { fallback: "Impossible d'enregistrer l'organisation" });
+      },
+    });
+  }
+
+  askDeletion(): void {
+    const item = this.editing()!;
+    if (!item.is_sandbox) {
+      this.dialogVisible.set(false);
+      this.toDelete.set(item);
+      return;
+    }
+    confirmDelete(this.confirmation, {
+      header: `Supprimer « ${item.name} » ?`,
+      message: 'Ce bac à sable et tout ce qui y a été ajouté seront effacés définitivement.',
+      accept: () => {
+        this.saving.set(true);
+        const body = new DeleteOrganizationRequest({ name: item.name });
+        this.client.delete_organization(item.id, body).subscribe({
+          next: () => {
+            this.saving.set(false);
+            this.dialogVisible.set(false);
+            this.afterDeletion(item);
+          },
+          error: (error) => {
+            this.saving.set(false);
+            this.messages.error(error, { fallback: "Impossible de supprimer l'organisation" });
+          },
+        });
+      },
+    });
+  }
+
+  afterDeletion(item: OrganizationResponse): void {
+    this.toDelete.set(null);
+    this.messages.success(`« ${item.name} » supprimée`);
+    this.deleted.emit();
+  }
+
+  reset(item: OrganizationResponse): void {
+    askConfirmation(this.confirmation, {
+      header: `Réinitialiser « ${item.name} » ?`,
+      message:
+        'Tout ce qui y a été ajouté sera effacé définitivement, et remplacé par de nouvelles données ' +
+        'fictives. Ses membres, leurs rôles et son lien sont conservés.',
+      acceptLabel: 'Réinitialiser',
+      danger: true,
+      accept: () => {
+        this.resetting.set(item.id);
+        this.sandboxes.reset_sandbox(item.id).subscribe({
+          next: () => {
+            this.resetting.set(null);
+            this.messages.success(`« ${item.name} » réinitialisée`);
+          },
+          error: (error) => {
+            this.resetting.set(null);
+            this.messages.error(error, { fallback: "Impossible de réinitialiser l'organisation" });
+          },
+        });
       },
     });
   }

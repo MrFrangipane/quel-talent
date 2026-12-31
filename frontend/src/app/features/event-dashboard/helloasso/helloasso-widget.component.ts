@@ -5,7 +5,7 @@ import { FieldsetModule } from 'primeng/fieldset';
 import { MultiSelectModule } from 'primeng/multiselect';
 
 import {
-  HelloAssoClient,
+  TicketingClient,
   EditionHelloAssoRequest,
   EditionResponse,
   EditionsClient,
@@ -60,7 +60,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
   `,
 })
 export class HelloAssoWidgetComponent implements OnInit {
-  private readonly helloAssoClient = inject(HelloAssoClient);
+  private readonly ticketingClient = inject(TicketingClient);
   private readonly editionsClient = inject(EditionsClient);
   private readonly store = inject(ReferenceDataStore);
   private readonly messages = inject(Messages);
@@ -81,9 +81,7 @@ export class HelloAssoWidgetComponent implements OnInit {
   }
 
   load(): void {
-    this.state.run(this.helloAssoClient.get_helloasso_events(), (events) =>
-      this.events.set(events),
-    );
+    this.state.run(this.ticketingClient.get_ticketed_events(), (events) => this.events.set(events));
   }
 
   apply(): void {

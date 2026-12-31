@@ -17,6 +17,7 @@
             (ngModelChange)="selection.selectAll($event)"
             ariaLabel="Sélectionner toutes les personnes affichées"
             [pTooltip]="'Toutes les personnes affichées (' + filters.filtered().length + ')'"
+            tooltipPosition="top"
           />
         }
       </th>
@@ -118,7 +119,11 @@
         </td>
         @if (store.series().length) {
           @let received = receivedOf(contact);
-          <td class="text-center white-space-nowrap" [pTooltip]="received.tooltip">
+          <td
+            class="text-center white-space-nowrap"
+            [pTooltip]="received.tooltip"
+            tooltipPosition="top"
+          >
             <span [class.text-color-secondary]="!received.received">
               {{ received.received }} / {{ store.series().length }}
             </span>

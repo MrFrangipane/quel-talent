@@ -3,6 +3,8 @@
 - [Install on a server](#install-on-a-server)
 - [First login](#first-login)
 - [Add an organization](#add-an-organization)
+- [Let people try the app](#let-people-try-the-app)
+- [Delete an organization](#delete-an-organization)
 - [Update and roll back](#update-and-roll-back)
 - [Release a new version](#release-a-new-version) (maintainers)
 
@@ -92,6 +94,30 @@ The administrators do the rest in *Configuration*:
 3. *Évènements*: an event and an edition of it, before anyone can submit an expense.
 4. *Pôles*: at least one department.
 5. *Données comptables*: adapt the expense and income types, if the default ones do not suit.
+
+## Let people try the app
+
+In *Gérer les organisations*, create an organization with *Bac à sable* ticked: it is filled with fictional data (an edition
+that is over, one being prepared). Copy its link and share it: whoever opens it and logs in can try nearly everything, but
+not its configuration or its users.
+
+- No email leaves it, its ticket sales are fictional, and HelloAsso or Brevo accounts are refused.
+- Everyone in it sees what the others add, and each other's name and email. A banner says the data may be erased.
+- *Réinitialiser* erases everything and fills it again, with dates counted from that day. Members, roles and the link stay.
+- An organization is a sandbox from its creation or never: a real one cannot be reset.
+- To close it, deactivate or delete it (*Modifier*).
+
+## Delete an organization
+
+In *Gérer les organisations*, *Modifier*: deactivate the organization, save, then open it again to find *Supprimer*. You will
+have to type its name. A sandbox can be deleted without being deactivated.
+
+- Everything in it goes for good, files included. [Make a backup](restore.md#make-a-backup) first if it must keep its
+  accounting documents.
+- The accounts of its members stay, without access to it.
+- Backups made before still hold its data: delete them too if it must really disappear.
+- The logos it had replaced stay on the disk, under `logos/`: nothing says whose they were.
+- Links in the emails it sent (images, unsubscribe) no longer work.
 
 ## Update and roll back
 

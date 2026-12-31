@@ -81,7 +81,7 @@ from app.ticketing.domain.services.edition_directory import EditionDirectory
 
 attendees_router = APIRouter()
 teams_router = APIRouter()
-helloasso_router = APIRouter()
+ticketing_router = APIRouter()
 invitees_router = APIRouter()
 
 Directory = Annotated[EditionDirectory, Depends(get_edition_directory)]
@@ -236,15 +236,15 @@ async def delete_team(team_id: int, _: TeamManager, repo: TeamRepo, assignment_r
     await DeleteTeamCommand(repo, assignment_repo).execute(team_id)
 
 
-# ── HelloAsso ─────────────────────────────────────────────
-@helloasso_router.get(
-    "/helloasso/events", response_model=list[TicketedEventResponse], operation_id="get_helloasso_events"
+# ── Ticketed events and sales ─────────────────────────────
+@ticketing_router.get(
+    "/ticketed-events", response_model=list[TicketedEventResponse], operation_id="get_ticketed_events"
 )
-async def get_helloasso_events(_: EventReader, catalog: Catalog):
+async def get_ticketed_events(_: EventReader, catalog: Catalog):
     return await GetTicketedEventsQuery(catalog).execute()
 
 
-@helloasso_router.get(
+@ticketing_router.get(
     "/editions/{edition_id}/ticket-sales",
     response_model=TicketSalesResponse,
     operation_id="get_ticket_sales",
@@ -258,7 +258,7 @@ async def get_ticket_sales(
     return await GetTicketSalesQuery(directory, catalog).execute(edition_id, date.today())
 
 
-@helloasso_router.get(
+@ticketing_router.get(
     "/editions/{edition_id}/option-sales",
     response_model=list[OptionSalesResponse],
     operation_id="get_option_sales",

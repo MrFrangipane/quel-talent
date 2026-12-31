@@ -119,6 +119,12 @@ a {
   }
 }
 
+// Near the right edge, the browser would squeeze a tooltip into the room left: PrimeNG would then find that it
+// fits, and not try another side. `!important` is for the width it writes inline.
+.p-tooltip {
+  width: max-content !important;
+}
+
 // Destructive entry in a popup menu (MenuItem styleClass).
 .p-menu .menu-item-danger .p-menu-item-label,
 .p-menu .menu-item-danger .p-menu-item-icon {

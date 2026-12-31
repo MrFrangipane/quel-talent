@@ -43,6 +43,7 @@ class SqlAlchemyOrganizationRepository(OrganizationRepository):
         orm.join_secret = organization.join_secret
         orm.color = organization.color
         orm.logo_token = organization.logo_token
+        orm.sandbox_filled_on = organization.sandbox_filled_on
         await self._session.flush()
         return organization_from_orm(orm)
 
@@ -56,4 +57,5 @@ def organization_from_orm(orm: OrganizationORM) -> Organization:
         join_secret=orm.join_secret,
         color=orm.color,
         logo_token=orm.logo_token,
+        sandbox_filled_on=orm.sandbox_filled_on,
     )

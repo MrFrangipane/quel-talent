@@ -8,7 +8,8 @@ from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class UpdateUserCommand:
-    """A member of the organization: their roles and access there. Their name is that of their account."""
+    """A member of the organization: their roles and access there. Their name belongs to their account, which
+    other organizations share: only they change it, in their profile."""
 
     def __init__(self, repo: UserRepository):
         self._repo = repo
@@ -20,8 +21,6 @@ class UpdateUserCommand:
         if user.id == current_user.id and (Role.ADMIN not in body.roles or not body.is_active):
             raise BusinessRuleViolation("Vous ne pouvez pas retirer votre propre accès administrateur")
 
-        user.name = body.name.strip()
-        user.surname = body.surname.strip()
         user.roles = set(body.roles)
         user.is_active = body.is_active
         await self._repo.save_member(user)

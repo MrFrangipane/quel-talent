@@ -13,14 +13,19 @@ from app.identity.application.dto.identity_dto import (
     UserResponse,
 )
 from app.identity.application.queries.get_users import GetUserNamesQuery, GetUsersQuery
-from app.identity.dependencies import get_current_organization, get_user_repo, require_permission
+from app.identity.dependencies import (
+    get_current_organization,
+    get_organization_email_sender,
+    get_user_repo,
+    require_permission,
+)
 from app.identity.domain.models.permission import Permission
 from app.identity.domain.models.user import User
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.organizations.dependencies import get_logo_links
 from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.services.logos import LogoLinks
-from app.shared.dependencies import get_email_sender, get_template_renderer
+from app.shared.dependencies import get_template_renderer
 from app.shared.domain.services.email_sender import EmailSender
 from app.shared.domain.services.template_renderer import TemplateRenderer
 
@@ -60,7 +65,7 @@ async def send_test_email(
     organization: Annotated[Organization, Depends(get_current_organization)],
     logo_links: Annotated[LogoLinks, Depends(get_logo_links)],
     repo: Annotated[UserRepository, Depends(get_user_repo)],
-    email_sender: Annotated[EmailSender, Depends(get_email_sender)],
+    email_sender: Annotated[EmailSender, Depends(get_organization_email_sender)],
     renderer: Annotated[TemplateRenderer, Depends(get_template_renderer)],
 ):
     return await SendTestEmailCommand(

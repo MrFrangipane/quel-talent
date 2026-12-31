@@ -1,3 +1,6 @@
+@if (store.survey()?.organization?.is_sandbox) {
+  <app-sandbox-banner />
+}
 <div class="public-survey-page">
   <p-toast [key]="mainToast" position="top-center" />
   <p-card [style]="{ width: '100%', maxWidth: '48rem' }">

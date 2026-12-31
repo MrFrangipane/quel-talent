@@ -24,8 +24,9 @@ class OrganizationMembers(ABC):
 
     @abstractmethod
     async def join(self, organization: Organization, user_id: uuid.UUID) -> None:
-        """Make the user a member, without any role; nothing changes when they already are. Raises
-        `PermissionDenied` when an admin took their access away."""
+        """Make the user a member, without any role, except in a sandbox, where they can try nearly everything
+        at once; nothing changes when they already are. Raises `PermissionDenied` when an
+        admin took their access away."""
 
     @abstractmethod
     async def appoint_admin(self, organization: Organization, user_id: uuid.UUID) -> bool:

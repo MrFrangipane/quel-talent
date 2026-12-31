@@ -20,7 +20,7 @@ from app.organizations.dependencies import get_organization_repo
 from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.repositories.organization_repository import OrganizationRepository
 from app.shared.dependencies import get_db_session
-from app.shared.domain.errors import NotFound
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 from app.shared.persistence.organization_scope import enter_organization
 
 
@@ -34,6 +34,10 @@ async def get_target_organization(
     organization = await repo.find_organization_by_id(organization_id)
     if organization is None:
         raise NotFound("Organization not found")
+    if organization.is_sandbox:
+        raise BusinessRuleViolation(
+            "Un bac à sable ne reçoit pas de vraies données : choisissez une autre organisation"
+        )
     enter_organization(session, organization.id)
     return organization
 

@@ -22,6 +22,10 @@ class LocalLogoStorage(LogoStorage):
 
         await to_thread.run_sync(write)
 
+    async def delete(self, token: str) -> None:
+        if _TOKEN.fullmatch(token):
+            await to_thread.run_sync(lambda: (self._root / f"{token}.png").unlink(missing_ok=True))
+
     async def read(self, token: str) -> bytes | None:
         if not _TOKEN.fullmatch(token):
             return None

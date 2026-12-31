@@ -906,6 +906,201 @@ export class OrganizationsClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Delete Organization
+     * @return Successful Response
+     */
+    delete_organization(organization_id: number, body: DeleteOrganizationRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/admin/organizations/{organization_id}/delete";
+        if (organization_id === undefined || organization_id === null)
+            throw new globalThis.Error("The parameter 'organization_id' must be defined.");
+        url_ = url_.replace("{organization_id}", encodeURIComponent("" + organization_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDelete_organization(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDelete_organization(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDelete_organization(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
+export class SandboxesClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Create Sandbox
+     * @return Successful Response
+     */
+    create_sandbox(body: CreateOrganizationRequest): Observable<OrganizationResponse> {
+        let url_ = this.baseUrl + "/api/v1/admin/sandboxes";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreate_sandbox(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreate_sandbox(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<OrganizationResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<OrganizationResponse>;
+        }));
+    }
+
+    protected processCreate_sandbox(response: HttpResponseBase): Observable<OrganizationResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = OrganizationResponse.fromJS(resultData201);
+            return _observableOf(result201);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Reset Sandbox
+     * @return Successful Response
+     */
+    reset_sandbox(organization_id: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/admin/sandboxes/{organization_id}/reset";
+        if (organization_id === undefined || organization_id === null)
+            throw new globalThis.Error("The parameter 'organization_id' must be defined.");
+        url_ = url_.replace("{organization_id}", encodeURIComponent("" + organization_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReset_sandbox(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReset_sandbox(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processReset_sandbox(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable()
@@ -5208,7 +5403,7 @@ export class TeamsClient {
 }
 
 @Injectable()
-export class HelloAssoClient {
+export class TicketingClient {
     private http: HttpClient;
     private baseUrl: string;
     protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
@@ -5219,11 +5414,11 @@ export class HelloAssoClient {
     }
 
     /**
-     * Get Helloasso Events
+     * Get Ticketed Events
      * @return Successful Response
      */
-    get_helloasso_events(): Observable<TicketedEventResponse[]> {
-        let url_ = this.baseUrl + "/api/v1/helloasso/events";
+    get_ticketed_events(): Observable<TicketedEventResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/ticketed-events";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -5235,11 +5430,11 @@ export class HelloAssoClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_helloasso_events(response_);
+            return this.processGet_ticketed_events(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGet_helloasso_events(response_ as any);
+                    return this.processGet_ticketed_events(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<TicketedEventResponse[]>;
                 }
@@ -5248,7 +5443,7 @@ export class HelloAssoClient {
         }));
     }
 
-    protected processGet_helloasso_events(response: HttpResponseBase): Observable<TicketedEventResponse[]> {
+    protected processGet_ticketed_events(response: HttpResponseBase): Observable<TicketedEventResponse[]> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -13627,6 +13822,42 @@ export interface ICreateSurveyRequest {
     definition: SurveyDefinition;
 }
 
+export class DeleteOrganizationRequest implements IDeleteOrganizationRequest {
+    name!: string;
+
+    constructor(data?: IDeleteOrganizationRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.name = _data["name"];
+        }
+    }
+
+    static fromJS(data: any): DeleteOrganizationRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new DeleteOrganizationRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["name"] = this.name;
+        return data;
+    }
+}
+
+export interface IDeleteOrganizationRequest {
+    name: string;
+}
+
 export enum DeliveryStatus {
     Queued = "queued",
     Sending = "sending",
@@ -18722,6 +18953,7 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
     name!: string;
     color!: string;
     logo_url!: string;
+    is_sandbox!: boolean;
     roles!: Role[];
     permissions!: Permission[];
 
@@ -18744,6 +18976,7 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
             this.name = _data["name"];
             this.color = _data["color"];
             this.logo_url = _data["logo_url"];
+            this.is_sandbox = _data["is_sandbox"];
             if (Array.isArray(_data["roles"])) {
                 this.roles = [] as any;
                 for (let item of _data["roles"])
@@ -18770,6 +19003,7 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
         data["name"] = this.name;
         data["color"] = this.color;
         data["logo_url"] = this.logo_url;
+        data["is_sandbox"] = this.is_sandbox;
         if (Array.isArray(this.roles)) {
             data["roles"] = [];
             for (let item of this.roles)
@@ -18789,6 +19023,7 @@ export interface IMyOrganizationResponse {
     name: string;
     color: string;
     logo_url: string;
+    is_sandbox: boolean;
     roles: Role[];
     permissions: Permission[];
 }
@@ -19199,6 +19434,7 @@ export class OrganizationResponse implements IOrganizationResponse {
     name!: string;
     slug!: string;
     is_active!: boolean;
+    is_sandbox!: boolean;
     join_secret!: string;
 
     constructor(data?: IOrganizationResponse) {
@@ -19216,6 +19452,7 @@ export class OrganizationResponse implements IOrganizationResponse {
             this.name = _data["name"];
             this.slug = _data["slug"];
             this.is_active = _data["is_active"];
+            this.is_sandbox = _data["is_sandbox"];
             this.join_secret = _data["join_secret"];
         }
     }
@@ -19233,6 +19470,7 @@ export class OrganizationResponse implements IOrganizationResponse {
         data["name"] = this.name;
         data["slug"] = this.slug;
         data["is_active"] = this.is_active;
+        data["is_sandbox"] = this.is_sandbox;
         data["join_secret"] = this.join_secret;
         return data;
     }
@@ -19244,6 +19482,7 @@ export interface IOrganizationResponse {
     name: string;
     slug: string;
     is_active: boolean;
+    is_sandbox: boolean;
     join_secret: string;
 }
 
@@ -19557,6 +19796,7 @@ export class PublicOrganizationResponse implements IPublicOrganizationResponse {
     name!: string;
     color!: string;
     logo_url!: string;
+    is_sandbox!: boolean;
 
     constructor(data?: IPublicOrganizationResponse) {
         if (data) {
@@ -19572,6 +19812,7 @@ export class PublicOrganizationResponse implements IPublicOrganizationResponse {
             this.name = _data["name"];
             this.color = _data["color"];
             this.logo_url = _data["logo_url"];
+            this.is_sandbox = _data["is_sandbox"];
         }
     }
 
@@ -19587,6 +19828,7 @@ export class PublicOrganizationResponse implements IPublicOrganizationResponse {
         data["name"] = this.name;
         data["color"] = this.color;
         data["logo_url"] = this.logo_url;
+        data["is_sandbox"] = this.is_sandbox;
         return data;
     }
 }
@@ -19596,6 +19838,7 @@ export interface IPublicOrganizationResponse {
     name: string;
     color: string;
     logo_url: string;
+    is_sandbox: boolean;
 }
 
 export class PublicSurveyResponse implements IPublicSurveyResponse {
@@ -22157,9 +22400,8 @@ export interface IUpdateSurveyRequest {
     definition: SurveyDefinition;
 }
 
+/** Without their name: the account is shared by all their organizations, so only they change it. */
 export class UpdateUserRequest implements IUpdateUserRequest {
-    name!: string;
-    surname!: string;
     roles!: Role[];
     is_active?: boolean;
 
@@ -22178,8 +22420,6 @@ export class UpdateUserRequest implements IUpdateUserRequest {
 
     init(_data?: any) {
         if (_data) {
-            this.name = _data["name"];
-            this.surname = _data["surname"];
             if (Array.isArray(_data["roles"])) {
                 this.roles = [] as any;
                 for (let item of _data["roles"])
@@ -22198,8 +22438,6 @@ export class UpdateUserRequest implements IUpdateUserRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["name"] = this.name;
-        data["surname"] = this.surname;
         if (Array.isArray(this.roles)) {
             data["roles"] = [];
             for (let item of this.roles)
@@ -22210,9 +22448,8 @@ export class UpdateUserRequest implements IUpdateUserRequest {
     }
 }
 
+/** Without their name: the account is shared by all their organizations, so only they change it. */
 export interface IUpdateUserRequest {
-    name: string;
-    surname: string;
     roles: Role[];
     is_active?: boolean;
 }
