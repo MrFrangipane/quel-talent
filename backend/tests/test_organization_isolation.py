@@ -187,14 +187,14 @@ ABOUT_ONE_THING: dict[str, Call] = {
     ),
     "set_assignment_note": (
         "PUT",
-        "/missions/{mission}/assignments/{volunteer}",
+        "/missions/{mission}/assignments/{user}",
         lambda i: {"note": "X"},
     ),
-    "unassign_volunteer": ("DELETE", "/missions/{mission}/assignments/{volunteer}", None),
-    "assign_volunteer": (
+    "unassign_member": ("DELETE", "/missions/{mission}/assignments/{user}", None),
+    "assign_member": (
         "POST",
         "/missions/{mission}/assignments",
-        lambda i: {"volunteer_id": i["volunteer"]},
+        lambda i: {"user_id": i["user"]},
     ),
     "get_tasks": ("GET", "/editions/{edition}/tasks", None),
     "create_task": (
@@ -206,11 +206,10 @@ ABOUT_ONE_THING: dict[str, Call] = {
     "set_task_assignee": (
         "PUT",
         "/tasks/{task}/assignee",
-        lambda i: {"assignee": {"volunteer_id": i["volunteer"]}},
+        lambda i: {"user_id": i["user"]},
     ),
     "set_task_done": ("PUT", "/tasks/{task}/done", lambda i: {"is_done": True}),
     "update_event_template": ("PUT", "/event-templates/{event_template}", lambda i: {"name": "X"}),
-    "update_volunteer": ("PUT", "/volunteers/{volunteer}", lambda i: {"name": "X"}),
     "get_mail_template": ("GET", "/mail-templates/{mail_template}", None),
     "update_mail_template": (
         "PUT",
@@ -336,7 +335,7 @@ LISTS = {
     "get_my_missions": "/my-missions",
     "get_my_tasks": "/my-tasks",
     "get_event_templates": "/event-templates",
-    "get_volunteers": "/volunteers",
+    "get_planning_members": "/planning-members",
     "get_mail_templates": "/mail-templates",
     "get_mail_campaigns": "/mail-campaigns",
     "get_mail_suppressions": "/mail-suppressions",
@@ -354,7 +353,6 @@ WITHOUT_IDS: dict[str, Call] = {
     "create_income_type": ("POST", "/income-types", lambda i: {"name": "New", "emoji": EMOJI}),
     "create_proof_state": ("POST", "/proof-states", lambda i: {"name": "New"}),
     "create_event_template": ("POST", "/event-templates", lambda i: {"name": "New"}),
-    "create_volunteer": ("POST", "/volunteers", lambda i: {"name": "New"}),
     "create_mail_template": (
         "POST",
         "/mail-templates",
@@ -396,7 +394,7 @@ NOTHING = {
     **dict.fromkeys(
         ("event", "edition", "department", "expense_type", "income_type", "state", "expense", "income"), 99999
     ),
-    **dict.fromkeys(("report", "team", "invitee", "volunteer", "mission", "task", "event_template"), 99999),
+    **dict.fromkeys(("report", "team", "invitee", "mission", "task", "event_template"), 99999),
     **dict.fromkeys(("media", "mail_template", "campaign", "delivery"), 99999),
     **dict.fromkeys(("moodboard_item", "moodboard_rectangle", "moodboard_text"), 99999),
     "user": "00000000-0000-0000-0000-000000000000",
@@ -537,7 +535,7 @@ async def test_its_own_admin_reaches_the_same_data(client, both):
 
 
 async def test_ids_of_another_organization_are_refused_within_ones_own(client, both, session_factory):
-    """One's own edition with the department, the volunteer, the member... of another organization."""
+    """One's own edition with the department, the member... of another organization."""
     (_, theirs), (headers, ours) = both
     calls = {**ABOUT_ONE_THING}
     before = await _rows(session_factory, 1)

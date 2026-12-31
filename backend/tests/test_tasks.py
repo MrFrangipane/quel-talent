@@ -1,6 +1,9 @@
+import uuid
+
 from app.legacy_import.infrastructure.persistence.sqlalchemy_legacy_data_store import (
     SqlAlchemyLegacyDataStore,
 )
+from tests.conftest import NEWCOMER, grant
 
 
 async def _create(client, headers, setup_data, **fields) -> dict:
@@ -19,9 +22,9 @@ async def _tasks(client, headers, setup_data) -> dict:
     return response.json()
 
 
-async def _assign(client, headers, task: dict, assignee: dict | None):
+async def _assign(client, headers, task: dict, user_id: str | None):
     url = f"/api/v1/tasks/{task['id']}/assignee"
-    return await client.put(url, headers=headers, json={"assignee": assignee})
+    return await client.put(url, headers=headers, json={"user_id": user_id})
 
 
 async def _tick(client, headers, task: dict, is_done: bool = True):
@@ -67,35 +70,31 @@ async def test_create_edit_and_delete(client, organizer, member, setup_data):
     assert (await client.post(missing, headers=organizer, json={"title": "X"})).status_code == 404
 
 
-async def test_one_person_is_in_charge(client, organizer, member, setup_data):
+async def test_one_person_is_in_charge(client, admin, organizer, member, setup_data):
     task = await _create(client, organizer, setup_data)
-    added = await _assign(client, organizer, task, {"new_name": "Tinmar"})
-    assert added.status_code == 200 and added.json()["assignee"]["name"] == "Tinmar"
+    me, organizer_id = await _me(client, member), (await _me(client, organizer))["id"]
+    added = await _assign(client, organizer, task, organizer_id)
+    assert added.status_code == 200 and added.json()["assignee"]["user_id"] == organizer_id
 
-    # Someone else replaces them. A member becomes a volunteer, linked to their account.
-    member_id = (await _me(client, member))["id"]
-    replaced = (await _assign(client, organizer, task, {"user_id": member_id})).json()
-    pool = (await client.get("/api/v1/volunteers", headers=organizer)).json()["volunteers"]
-    linked = next(v for v in pool if v["user_id"] == member_id)
-    assert replaced["assignee"]["volunteer_id"] == linked["id"]
+    # Someone else replaces them.
+    replaced = (await _assign(client, organizer, task, me["id"])).json()
+    assert replaced["assignee"] == {"user_id": me["id"], "name": f"{me['name']} {me['surname']}".strip()}
 
-    archived = {"name": "Tinmar", "is_archived": True}
-    tinmar_id = added.json()["assignee"]["volunteer_id"]
-    await client.put(f"/api/v1/volunteers/{tinmar_id}", headers=organizer, json=archived)
-    assert (await _assign(client, organizer, task, {"volunteer_id": tinmar_id})).status_code == 400
-    assert (await _assign(client, organizer, task, {"volunteer_id": 999})).status_code == 400
+    outsider = (await _me(client, await grant(client, admin, NEWCOMER, [])))["id"]
+    for unknown in (outsider, str(uuid.uuid4())):
+        assert (await _assign(client, organizer, task, unknown)).status_code == 400
 
     # Editing the task does not touch who is in charge; clearing it does.
     url = f"/api/v1/tasks/{task['id']}"
     edited = await client.put(url, headers=organizer, json={"title": "Courses bar"})
-    assert edited.json()["assignee"]["volunteer_id"] == linked["id"]
+    assert edited.json()["assignee"]["user_id"] == me["id"]
     assert (await _assign(client, organizer, task, None)).json()["assignee"] is None
 
 
 async def test_whoever_is_in_charge_ticks_their_task(client, organizer, member, setup_data):
     mine = await _create(client, organizer, setup_data)
     other = await _create(client, organizer, setup_data)
-    await _assign(client, organizer, mine, {"user_id": (await _me(client, member))["id"]})
+    await _assign(client, organizer, mine, (await _me(client, member))["id"])
     seen = {t["id"]: t for t in (await _tasks(client, member, setup_data))["tasks"]}
     assert seen[mine["id"]]["can_tick"] and not seen[mine["id"]]["can_edit"]
 
@@ -123,7 +122,7 @@ async def test_a_chief_edits_the_tasks_of_their_department(client, admin, member
 
     mine = await _create(client, member, setup_data, department_id=bar)
     assert mine["can_edit"] and mine["can_tick"]
-    assert (await _assign(client, member, mine, {"new_name": "Jadou"})).status_code == 200
+    assert (await _assign(client, member, mine, (await _me(client, admin))["id"])).status_code == 200
     assert (await _tick(client, member, mine)).status_code == 200
     url = f"/api/v1/tasks/{mine['id']}"
     for department in (tech, None):
@@ -143,25 +142,24 @@ async def test_the_legacy_import_can_replace_an_edition_that_has_tasks(
     session_factory, client, organizer, setup_data
 ):
     task = await _create(client, organizer, setup_data)
-    await _assign(client, organizer, task, {"new_name": "Tinmar"})
+    await _assign(client, organizer, task, (await _me(client, organizer))["id"])
     async with session_factory() as session, session.begin():
         await SqlAlchemyLegacyDataStore(session).replace_all({})
 
 
 async def test_my_tasks_are_mine_in_every_edition(client, admin, organizer, member, setup_data):
     url = "/api/v1/my-tasks"
-    assert (await client.get(url, headers=member)).json() == {"is_linked": False, "tasks": []}
+    assert (await client.get(url, headers=member)).json() == {"tasks": []}
 
-    me = {"user_id": (await _me(client, member))["id"]}
+    me = (await _me(client, member))["id"]
     for title, due in (("Un jour", None), ("Courses", "2026-10-29"), ("Camion", "2026-10-16")):
         task = await _create(client, organizer, setup_data, title=title, due=due)
         assert (await _assign(client, organizer, task, me)).status_code == 200
     someone = await _create(client, organizer, setup_data, title="Pas pour moi")
-    await _assign(client, organizer, someone, {"new_name": "Tinmar"})
+    await _assign(client, organizer, someone, (await _me(client, organizer))["id"])
     assert (await _tick(client, member, task)).status_code == 200
 
     mine = (await client.get(url, headers=member)).json()
-    assert mine["is_linked"] is True
     assert [t["title"] for t in mine["tasks"]] == ["Camion", "Courses", "Un jour"]
     assert [bool(t["done_at"]) for t in mine["tasks"]] == [True, False, False]
     assert all(t["edition_id"] == setup_data["edition_id"] for t in mine["tasks"])

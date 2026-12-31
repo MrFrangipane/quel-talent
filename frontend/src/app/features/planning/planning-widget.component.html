@@ -40,15 +40,6 @@
             [routerLink]="['/planning', edition().id, 'print']"
           />
         }
-        @if (planning()?.can_edit_all) {
-          <p-button
-            label="Bénévoles"
-            icon="pi pi-users"
-            size="small"
-            severity="secondary"
-            (onClick)="volunteersVisible.set(true)"
-          />
-        }
         @if (canCreate()) {
           <p-button
             [label]="layout.isMobile() ? 'Liste' : 'Ajouter une liste'"
@@ -90,8 +81,7 @@
               [conflicts]="conflicts().get(mission.id) ?? []"
               [editable]="isEditable(mission)"
               [assigning]="assigningId() === mission.id"
-              [volunteers]="pool()?.volunteers ?? []"
-              [members]="pool()?.members ?? []"
+              [members]="members()"
               (edit)="openMission(mission)"
               (assigningChange)="setAssigning(mission, $event)"
               (assign)="assign(mission, $event)"
@@ -134,11 +124,4 @@
   [assignment]="noted()?.assignment ?? null"
   (closed)="noted.set(null)"
   (save)="saveNote($event)"
-/>
-
-<app-volunteers-dialog
-  [(visible)]="volunteersVisible"
-  [volunteers]="pool()?.volunteers ?? []"
-  [members]="pool()?.members ?? []"
-  (saved)="volunteersChanged()"
 />

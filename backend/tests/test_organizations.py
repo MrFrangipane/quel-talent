@@ -528,6 +528,22 @@ async def test_name_color_and_logo_show_everywhere(client, admin):
     assert (await client.get(path)).status_code == 200  # emails already sent still show it
 
 
+async def test_a_superuser_gives_a_logo_to_a_new_organization(client, admin):
+    created = await _create(client, admin)
+    files = {"file": ("logo.png", png_bytes(100, 100), "image/png")}
+    logo = await client.put(f"{URL}/{created['id']}/logo", headers=admin, files=files)
+    assert logo.status_code == 200, logo.text
+    preview = (await client.get(f"/api/v1/join/{created['join_secret']}")).json()
+    assert preview["logo_url"] == logo.json()["logo_url"]
+    # Only its own changed.
+    mine = (await client.get("/api/v1/organization/branding", headers=admin)).json()
+    assert mine["has_own_logo"] is False
+
+    assert (await client.put(f"{URL}/999/logo", headers=admin, files=files)).status_code == 404
+    member = await login(client, MEMBER)
+    assert (await client.put(f"{URL}/{created['id']}/logo", headers=member, files=files)).status_code == 403
+
+
 async def test_a_logo_must_be_an_image(client, admin):
     url = "/api/v1/organization/branding/logo"
     for content in (b"not an image", b"<svg xmlns='http://www.w3.org/2000/svg'/>"):
@@ -562,7 +578,7 @@ async def test_the_counts_say_how_much_is_to_do_in_each_organization(client, adm
         id_ = created.json()["id"]
         me = {"user_id": member_id}
         if kind == "tasks":
-            given = await client.put(f"/api/v1/tasks/{id_}/assignee", headers=headers, json={"assignee": me})
+            given = await client.put(f"/api/v1/tasks/{id_}/assignee", headers=headers, json=me)
         else:
             given = await client.post(f"/api/v1/missions/{id_}/assignments", headers=headers, json=me)
         assert given.is_success, given.text

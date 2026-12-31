@@ -1,4 +1,5 @@
 import datetime
+import uuid
 
 import pytest
 
@@ -9,7 +10,7 @@ from app.planning.domain.models.planning import Mission
 from app.planning.infrastructure.persistence.sqlalchemy_planning_repository import (
     SqlAlchemyMissionRepository,
 )
-from tests.conftest import MEMBER, NEWCOMER, grant
+from tests.conftest import NEWCOMER, grant
 
 DAY = datetime.date(2026, 10, 30)
 
@@ -91,8 +92,19 @@ async def _planning(client, headers, setup_data) -> dict:
     return response.json()
 
 
-async def _assign(client, headers, mission: dict, **who):
-    return await client.post(f"/api/v1/missions/{mission['id']}/assignments", headers=headers, json=who)
+async def _assign(client, headers, mission: dict, user_id: str):
+    url = f"/api/v1/missions/{mission['id']}/assignments"
+    return await client.post(url, headers=headers, json={"user_id": user_id})
+
+
+async def _id(client, headers) -> str:
+    return (await client.get("/api/v1/auth/me", headers=headers)).json()["id"]
+
+
+async def _members(client, headers) -> dict[str, str]:
+    response = await client.get("/api/v1/planning-members", headers=headers)
+    assert response.status_code == 200, response.text
+    return {member["user_id"]: member["name"] for member in response.json()}
 
 
 async def _lead_bar(client, admin, setup_data, headers, field: str = "chief_user_id") -> None:
@@ -149,46 +161,52 @@ async def test_a_mission_must_make_sense(client, organizer, setup_data, fields, 
     assert response.status_code == status, response.text
 
 
-async def test_assign_a_volunteer_a_member_or_a_new_name(client, organizer, member, setup_data):
+async def test_assign_members(client, admin, organizer, member, setup_data):
     mission = await _create(client, organizer, setup_data)
-    freddy = (
-        await client.post("/api/v1/volunteers", headers=organizer, json={"name": " Freddy ", "emoji": "🐢"})
-    ).json()
-    assert freddy["name"] == "Freddy"
-    me = (await client.get("/api/v1/auth/me", headers=member)).json()
-    pool = (await client.get("/api/v1/volunteers", headers=organizer)).json()
-    assert me["id"] in [m["user_id"] for m in pool["members"]]
+    me, other = await _id(client, member), await _id(client, organizer)
+    names = await _members(client, member)  # everyone sees them
+    assert {me, other} <= set(names)
 
-    assert (await _assign(client, organizer, mission, volunteer_id=freddy["id"])).status_code == 200
-    assert (await _assign(client, organizer, mission, new_name="Jadou")).status_code == 200
-    on_mission = (await _assign(client, organizer, mission, user_id=me["id"])).json()["assignments"]
-    assert [a["name"] for a in on_mission][:2] == ["Freddy", "Jadou"] and len(on_mission) == 3
+    assert (await _assign(client, organizer, mission, me)).status_code == 200
+    on_mission = (await _assign(client, organizer, mission, other)).json()["assignments"]
+    assert [(a["user_id"], a["name"]) for a in on_mission] == [(me, names[me]), (other, names[other])]
 
-    # Twice the same person is refused, by either of their ids.
-    assert (await _assign(client, organizer, mission, volunteer_id=freddy["id"])).status_code == 409
-    assert (await _assign(client, organizer, mission, user_id=me["id"])).status_code == 409
-    assert (await _assign(client, organizer, mission, volunteer_id=999)).status_code == 400
-    assert (await _assign(client, organizer, mission)).status_code == 422
+    assert (await _assign(client, organizer, mission, me)).status_code == 409
+    assert (await _assign(client, organizer, mission, str(uuid.uuid4()))).status_code == 400
+    assert (await _assign(client, organizer, mission, "Jadou")).status_code == 422  # not just a name
+    without_role = await _id(client, await grant(client, admin, NEWCOMER, []))
+    assert without_role not in await _members(client, organizer)
+    assert (await _assign(client, organizer, mission, without_role)).status_code == 400
 
-    # The member is a volunteer now, linked to their account.
-    pool = (await client.get("/api/v1/volunteers", headers=organizer)).json()
-    assert me["id"] in [v["user_id"] for v in pool["volunteers"]]
-    assert me["id"] not in [m["user_id"] for m in pool["members"]]
-
-    url = f"/api/v1/missions/{mission['id']}/assignments/{freddy['id']}"
+    url = f"/api/v1/missions/{mission['id']}/assignments/{me}"
     noted = (await client.put(url, headers=organizer, json={"note": "arrive à 16h"})).json()
     assert noted["assignments"][0]["note"] == "arrive à 16h"
     left = await client.delete(url, headers=organizer)
-    assert [a["name"] for a in left.json()["assignments"]][0] == "Jadou"
+    assert [a["user_id"] for a in left.json()["assignments"]] == [other]
     assert (await client.delete(url, headers=organizer)).status_code == 200  # already off
     assert (await client.put(url, headers=organizer, json={"note": ""})).status_code == 404
 
 
+async def test_a_deactivated_member_stays_where_they_are(client, admin, organizer, member, setup_data):
+    me = await _id(client, member)
+    mission = await _create(client, organizer, setup_data)
+    name = (await _assign(client, organizer, mission, me)).json()["assignments"][0]["name"]
+    left = await client.put(f"/api/v1/users/{me}", headers=admin, json={"roles": [], "is_active": False})
+    assert left.status_code == 200, left.text
+
+    shown = (await _planning(client, organizer, setup_data))["missions"][0]["assignments"]
+    assert [(a["user_id"], a["name"]) for a in shown] == [(me, name)]
+    assert me not in await _members(client, organizer)
+    another = await _create(client, organizer, setup_data)
+    assert (await _assign(client, organizer, another, me)).status_code == 400
+
+
 async def test_a_member_only_reads(client, organizer, member, setup_data):
     mission = await _create(client, organizer, setup_data, department_id=setup_data["bar_id"])
-    jadou = (await _assign(client, organizer, mission, new_name="Jadou")).json()["assignments"][0]
+    me, other = await _id(client, member), await _id(client, organizer)
+    assert (await _assign(client, organizer, mission, other)).status_code == 200
     url = f"/api/v1/missions/{mission['id']}"
-    person = f"{url}/assignments/{jadou['volunteer_id']}"
+    person = f"{url}/assignments/{other}"
     refused = [
         await client.post(
             f"/api/v1/editions/{setup_data['edition_id']}/missions",
@@ -197,15 +215,11 @@ async def test_a_member_only_reads(client, organizer, member, setup_data):
         ),
         await client.put(url, headers=member, json={"title": "X"}),
         await client.delete(url, headers=member),
-        await _assign(client, member, mission, new_name="Moi"),
+        await _assign(client, member, mission, me),
         await client.put(person, headers=member, json={"note": "x"}),
         await client.delete(person, headers=member),
-        await client.post("/api/v1/volunteers", headers=member, json={"name": "Moi"}),
-        await client.put(f"/api/v1/volunteers/{jadou['volunteer_id']}", headers=member, json={"name": "Moi"}),
     ]
     assert [response.status_code for response in refused] == [403] * len(refused)
-    pool = (await client.get("/api/v1/volunteers", headers=member)).json()
-    assert [v["name"] for v in pool["volunteers"]] == ["Jadou"]
 
 
 @pytest.mark.parametrize("position", ["chief_user_id", "deputy_chief_user_id", "deputy_chief_2_user_id"])
@@ -215,10 +229,11 @@ async def test_a_chief_edits_their_department_only(client, admin, member, setup_
     assert (await _planning(client, member, setup_data))["editable_department_ids"] == [bar]
 
     mine = await _create(client, member, setup_data, department_id=bar)
-    assert (await _assign(client, member, mine, new_name="Jadou")).status_code == 200
+    someone = await _id(client, admin)
+    assert (await _assign(client, member, mine, someone)).status_code == 200
     url = f"/api/v1/missions/{mine['id']}"
     ok = await client.put(url, headers=member, json={"title": "Bar", "department_id": bar})
-    assert ok.status_code == 200 and [a["name"] for a in ok.json()["assignments"]] == ["Jadou"]
+    assert ok.status_code == 200 and [a["user_id"] for a in ok.json()["assignments"]] == [someone]
     for department in (tech, None):  # nor give it away
         body = {"title": "Bar", "department_id": department}
         assert (await client.put(url, headers=member, json=body)).status_code == 403
@@ -229,8 +244,7 @@ async def test_a_chief_edits_their_department_only(client, admin, member, setup_
         other_url = f"/api/v1/missions/{other['id']}"
         assert (await client.put(other_url, headers=member, json=body)).status_code == 403
         assert (await client.delete(other_url, headers=member)).status_code == 403
-        assert (await _assign(client, member, other, new_name="X")).status_code == 403
-    assert (await client.post("/api/v1/volunteers", headers=member, json={"name": "X"})).status_code == 403
+        assert (await _assign(client, member, other, someone)).status_code == 403
     assert (await client.delete(url, headers=member)).status_code == 204
 
 
@@ -286,40 +300,35 @@ async def test_create_a_series(client, admin, member, setup_data):
 async def test_adding_the_same_person_twice_at_once(session_factory, client, admin, setup_data):
     """Both requests read the mission before either adds them."""
     mission = await _create(client, admin, setup_data, title="Bar")
-    url = f"/api/v1/missions/{mission['id']}/assignments"
-    added = await client.post(url, headers=admin, json={"new_name": "Tinmar"})
-    volunteer_id = added.json()["assignments"][0]["volunteer_id"]
+    added = await _assign(client, admin, mission, await _id(client, admin))
+    user_id = uuid.UUID(added.json()["assignments"][0]["user_id"])
     async with session_factory() as session, session.begin():
         missions = SqlAlchemyMissionRepository(session)
-        assert await missions.add_assignment(mission["id"], volunteer_id) is False
+        assert await missions.add_assignment(mission["id"], user_id) is False
         assert len((await missions.find_mission_by_id(mission["id"])).assignments) == 1  # still usable
 
 
-async def test_my_missions(client, admin, member, setup_data):
+async def test_my_missions(client, admin, organizer, member, setup_data):
     async def mine() -> dict:
         response = await client.get("/api/v1/my-missions", headers=member)
         assert response.status_code == 200, response.text
         return response.json()
 
-    # Their account is not linked to a volunteer yet.
-    assert await mine() == {"volunteer_id": None, "missions": []}
+    assert await mine() == {"missions": []}
 
-    member_id = (await client.get("/api/v1/auth/me", headers=member)).json()["id"]
+    member_id, other_id = await _id(client, member), await _id(client, organizer)
     late = await _create(client, admin, setup_data, title="Bar", day="2026-10-30", start="22:00")
     early = await _create(client, admin, setup_data, title="Caisse", day="2026-10-30", start="19:00")
     await _create(client, admin, setup_data, title="VJ")  # not theirs
     for mission in (late, early):
-        url = f"/api/v1/missions/{mission['id']}/assignments"
-        added = await client.post(url, headers=admin, json={"user_id": member_id})
-        assert added.status_code in (200, 201), added.text
-    await client.post(f"/api/v1/missions/{late['id']}/assignments", headers=admin, json={"new_name": "Jadou"})
+        assert (await _assign(client, admin, mission, member_id)).status_code == 200
+    await _assign(client, admin, late, other_id)
 
     result = await mine()
     assert [m["title"] for m in result["missions"]] == ["Caisse", "Bar"]
     bar = result["missions"][1]
     assert bar["edition_id"] == setup_data["edition_id"]
-    assert bar["assignments"][0]["volunteer_id"] == result["volunteer_id"]
-    assert bar["assignments"][1]["name"] == "Jadou"  # and who is with them
+    assert [a["user_id"] for a in bar["assignments"]] == [member_id, other_id]  # and who is with them
     assert (await client.get("/api/v1/my-missions", headers=admin)).json()["missions"] == []
 
     # Those of a deleted edition are no longer to do.
@@ -329,43 +338,13 @@ async def test_my_missions(client, admin, member, setup_data):
     assert (await mine())["missions"] == []
 
 
-async def test_volunteers_and_accounts(client, admin, organizer, setup_data):
-    member = await grant(client, admin, MEMBER, ["staff"])
-    no_role = await grant(client, admin, NEWCOMER, [])
-    me = (await client.get("/api/v1/auth/me", headers=member)).json()
-    outsider = (await client.get("/api/v1/auth/me", headers=no_role)).json()
-
-    async def save(name: str, volunteer_id: int | None = None, **fields):
-        body = {"name": name, **fields}
-        if volunteer_id is None:
-            return await client.post("/api/v1/volunteers", headers=organizer, json=body)
-        return await client.put(f"/api/v1/volunteers/{volunteer_id}", headers=organizer, json=body)
-
-    linked = (await save("Philippe", user_id=me["id"])).json()
-    assert linked["account_name"]
-    assert (await save("Phil", user_id=me["id"])).status_code == 409
-    assert (await save("Nouveau", user_id=outsider["id"])).status_code == 400
-    assert (await save("Personne", 999)).status_code == 404
-
-    # Archived: no longer assignable, still shown where they are.
+async def test_delete_a_mission_with_people_on_it(client, organizer, setup_data):
     mission = await _create(client, organizer, setup_data)
-    await _assign(client, organizer, mission, volunteer_id=linked["id"])
-    assert (await save("Philippe", linked["id"], user_id=me["id"], is_archived=True)).status_code == 200
-    shown = (await _planning(client, organizer, setup_data))["missions"][0]["assignments"][0]
-    assert shown["name"] == "Philippe" and shown["is_archived"]
-    another = await _create(client, organizer, setup_data)
-    assert (await _assign(client, organizer, another, volunteer_id=linked["id"])).status_code == 400
-
-
-async def test_delete_a_mission_keeps_its_volunteers(client, organizer, setup_data):
-    mission = await _create(client, organizer, setup_data)
-    await _assign(client, organizer, mission, new_name="Jadou")
+    await _assign(client, organizer, mission, await _id(client, organizer))
     url = f"/api/v1/missions/{mission['id']}"
     assert (await client.delete(url, headers=organizer)).status_code == 204
     assert (await client.delete(url, headers=organizer)).status_code == 404
     assert (await _planning(client, organizer, setup_data))["missions"] == []
-    pool = (await client.get("/api/v1/volunteers", headers=organizer)).json()
-    assert [v["name"] for v in pool["volunteers"]] == ["Jadou"]
 
 
 async def test_unknown_edition(client, organizer):
@@ -378,8 +357,6 @@ async def test_the_legacy_import_can_replace_an_edition_that_has_missions(
     client, organizer, setup_data, session_factory
 ):
     mission = await _create(client, organizer, setup_data, department_id=setup_data["bar_id"])
-    await _assign(client, organizer, mission, new_name="Jadou")
+    await _assign(client, organizer, mission, await _id(client, organizer))
     async with session_factory() as session, session.begin():
         await SqlAlchemyLegacyDataStore(session).replace_all({})
-    pool = (await client.get("/api/v1/volunteers", headers=organizer)).json()
-    assert [v["name"] for v in pool["volunteers"]] == ["Jadou"]

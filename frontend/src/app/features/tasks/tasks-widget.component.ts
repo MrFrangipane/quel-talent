@@ -8,8 +8,9 @@ import { Menu, MenuModule } from 'primeng/menu';
 import { Observable } from 'rxjs';
 
 import {
-  AssignRequest,
   EditionResponse,
+  PlanningClient,
+  PlanningMemberResponse,
   TaskAssigneeRequest,
   TaskDoneRequest,
   TaskListResponse,
@@ -17,8 +18,6 @@ import {
   TaskResponse,
   TasksClient,
   TemplateItemsResponse,
-  VolunteerPoolResponse,
-  VolunteersClient,
 } from '../../core/api/api-client';
 import { Messages } from '../../core/messages.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
@@ -26,7 +25,7 @@ import { LoadState } from '../../core/utils/load-state';
 import { LoadStateComponent } from '../../shared/components/load-state.component';
 import { EmojiSelectComponent } from '../../shared/components/emoji-select.component';
 import { fromApiDate, toApiDate } from '../../core/utils/dates';
-import { canEdit, PersonOption } from '../planning/planning-model';
+import { canEdit } from '../planning/planning-model';
 import { TaskDialogComponent } from './task-dialog.component';
 import { doneTasks, dueShortcuts, groupName, taskGroups } from './task-model';
 import { TaskRowComponent } from './task-row.component';
@@ -55,7 +54,7 @@ import { UndoTickComponent } from './undo-tick.component';
 export class TasksWidgetComponent {
   readonly store = inject(ReferenceDataStore);
   private readonly client = inject(TasksClient);
-  private readonly volunteersClient = inject(VolunteersClient);
+  private readonly planningClient = inject(PlanningClient);
   private readonly messages = inject(Messages);
 
   readonly edition = input.required<EditionResponse>();
@@ -63,7 +62,8 @@ export class TasksWidgetComponent {
 
   readonly list = signal<TaskListResponse | null>(null);
   readonly state = new LoadState();
-  readonly pool = signal<VolunteerPoolResponse | null>(null);
+  /** Who can be put in charge. */
+  readonly members = signal<PlanningMemberResponse[]>([]);
   readonly today = new Date();
 
   readonly departmentFilter = signal<number | null>(null);
@@ -147,13 +147,13 @@ export class TasksWidgetComponent {
   load(): void {
     this.state.run(this.client.get_tasks(this.editionId()), (list) => {
       this.list.set(list);
-      if (this.canCreate() && !this.pool()) this.loadPool();
+      if (this.canCreate() && !this.members().length) this.loadMembers();
     });
   }
 
-  private loadPool(): void {
-    this.volunteersClient.get_volunteers().subscribe({
-      next: (pool) => this.pool.set(pool),
+  private loadMembers(): void {
+    this.planningClient.get_planning_members().subscribe({
+      next: (members) => this.members.set(members),
       error: (error) => this.messages.error(error),
     });
   }
@@ -213,19 +213,10 @@ export class TasksWidgetComponent {
     else if (this.assigningId() === task.id) this.assigningId.set(null);
   }
 
-  assign(task: TaskResponse, person: PersonOption | null): void {
-    const assignee = person
-      ? new AssignRequest({
-          volunteer_id: person.volunteerId,
-          user_id: person.userId,
-          new_name: person.kind === 'new' ? person.name : undefined,
-        })
-      : undefined;
+  assign(task: TaskResponse, member: PlanningMemberResponse | null): void {
     this.setAssigning(task, false); // one person only: nobody else to add
-    const body = new TaskAssigneeRequest({ assignee });
-    this.run(this.client.set_task_assignee(task.id, body), () => {
-      if (person && person.kind !== 'volunteer') this.loadPool();
-    });
+    const body = new TaskAssigneeRequest({ user_id: member?.user_id });
+    this.run(this.client.set_task_assignee(task.id, body));
   }
 
   openPerson(menu: Menu, task: TaskResponse, event: Event): void {

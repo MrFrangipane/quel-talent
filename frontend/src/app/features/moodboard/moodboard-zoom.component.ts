@@ -38,6 +38,18 @@ import { TooltipModule } from 'primeng/tooltip';
       [disabled]="!canShowAll()"
       (onClick)="showAll.emit()"
     />
+    @if (canSelect()) {
+      <p-button
+        label="Voir la sélection"
+        pTooltip="Voir la sélection (F)"
+        tooltipPosition="bottom"
+        size="small"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasSelection()"
+        (onClick)="showSelected.emit()"
+      />
+    }
     <p-button
       [icon]="expanded() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
       [ariaLabel]="expanded() ? 'Quitter le plein écran' : 'Plein écran'"
@@ -83,10 +95,14 @@ export class MoodboardZoomComponent {
   readonly percent = input.required<number>();
   /** Nothing to see on an empty moodboard. */
   readonly canShowAll = input.required<boolean>();
+  /** Not for those who only look. */
+  readonly canSelect = input.required<boolean>();
+  readonly hasSelection = input.required<boolean>();
   readonly expanded = input.required<boolean>();
 
   readonly zoomOut = output<void>();
   readonly zoomIn = output<void>();
   readonly showAll = output<void>();
+  readonly showSelected = output<void>();
   readonly expandedChange = output<boolean>();
 }

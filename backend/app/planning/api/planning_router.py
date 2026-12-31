@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Sequence
 from typing import Annotated
 
@@ -16,7 +17,6 @@ from app.planning.application.commands.edit_missions import (
     UnassignCommand,
     UpdateMissionCommand,
 )
-from app.planning.application.commands.save_volunteer import SaveVolunteerCommand
 from app.planning.application.dto.event_template_dto import TemplateItemsRequest, TemplateItemsResponse
 from app.planning.application.dto.planning_dto import (
     AssignmentNoteRequest,
@@ -26,16 +26,14 @@ from app.planning.application.dto.planning_dto import (
     MissionResponse,
     MissionSeriesRequest,
     MyMissionsResponse,
+    PlanningMemberResponse,
     PlanningResponse,
     TodoCountResponse,
-    VolunteerPoolResponse,
-    VolunteerRequest,
-    VolunteerResponse,
 )
 from app.planning.application.queries.get_planning import (
     GetMyMissionsQuery,
+    GetPlanningMembersQuery,
     GetPlanningQuery,
-    GetVolunteersQuery,
 )
 from app.planning.application.queries.get_todo_counts import GetTodoCountsQuery
 from app.planning.dependencies import (
@@ -43,25 +41,21 @@ from app.planning.dependencies import (
     get_planning_directory,
     get_task_repo,
     get_todo_repo,
-    get_volunteer_repo,
 )
-from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
+from app.planning.domain.repositories.planning_repository import MissionRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.repositories.todo_repository import TodoRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 
 planning_router = APIRouter()
-volunteers_router = APIRouter()
 
 
 # Every member reads the planning. Who may change a mission depends on its department, so the guard of the
 # routes that do is only the first check: the commands refuse those who neither manage the planning nor
 # lead that department.
 Reader = Annotated[User, Depends(require_permission(Permission.READ_EVENTS))]
-Manager = Annotated[User, Depends(require_permission(Permission.MANAGE_PLANNING))]
 Missions = Annotated[MissionRepository, Depends(get_mission_repo)]
 Tasks = Annotated[TaskRepository, Depends(get_task_repo)]
-Volunteers = Annotated[VolunteerRepository, Depends(get_volunteer_repo)]
 Directory = Annotated[PlanningDirectory, Depends(get_planning_directory)]
 
 
@@ -71,8 +65,8 @@ def _manages(user: User) -> bool:
 
 # ── Missions ──────────────────────────────────────────────
 @planning_router.get("/my-missions", response_model=MyMissionsResponse, operation_id="get_my_missions")
-async def get_my_missions(user: Reader, missions: Missions, volunteers: Volunteers, directory: Directory):
-    return await GetMyMissionsQuery(missions, volunteers, directory).execute(user.id)
+async def get_my_missions(user: Reader, missions: Missions, directory: Directory):
+    return await GetMyMissionsQuery(missions, directory).execute(user.id)
 
 
 @planning_router.get(
@@ -165,69 +159,51 @@ async def add_template_items(
 
 # ── Who is on a mission ───────────────────────────────────
 @planning_router.post(
-    "/missions/{mission_id}/assignments", response_model=MissionResponse, operation_id="assign_volunteer"
+    "/missions/{mission_id}/assignments", response_model=MissionResponse, operation_id="assign_member"
 )
-async def assign_volunteer(
+async def assign_member(
     mission_id: int,
     body: AssignRequest,
     user: Reader,
     missions: Missions,
-    volunteers: Volunteers,
     directory: Directory,
 ):
-    command = AssignCommand(missions, volunteers, directory, user.id, _manages(user))
+    command = AssignCommand(missions, directory, user.id, _manages(user))
     return await command.execute(mission_id, body)
 
 
 @planning_router.put(
-    "/missions/{mission_id}/assignments/{volunteer_id}",
+    "/missions/{mission_id}/assignments/{user_id}",
     response_model=MissionResponse,
     operation_id="set_assignment_note",
 )
 async def set_assignment_note(
     mission_id: int,
-    volunteer_id: int,
+    user_id: uuid.UUID,
     body: AssignmentNoteRequest,
     user: Reader,
     missions: Missions,
     directory: Directory,
 ):
     command = SetAssignmentNoteCommand(missions, directory, user.id, _manages(user))
-    return await command.execute(mission_id, volunteer_id, body)
+    return await command.execute(mission_id, user_id, body)
 
 
 @planning_router.delete(
-    "/missions/{mission_id}/assignments/{volunteer_id}",
+    "/missions/{mission_id}/assignments/{user_id}",
     response_model=MissionResponse,
-    operation_id="unassign_volunteer",
+    operation_id="unassign_member",
 )
-async def unassign_volunteer(
-    mission_id: int, volunteer_id: int, user: Reader, missions: Missions, directory: Directory
+async def unassign_member(
+    mission_id: int, user_id: uuid.UUID, user: Reader, missions: Missions, directory: Directory
 ):
     command = UnassignCommand(missions, directory, user.id, _manages(user))
-    return await command.execute(mission_id, volunteer_id)
+    return await command.execute(mission_id, user_id)
 
 
-# ── Volunteers ────────────────────────────────────────────
-@volunteers_router.get("/volunteers", response_model=VolunteerPoolResponse, operation_id="get_volunteers")
-async def get_volunteers(_: Reader, volunteers: Volunteers, directory: Directory):
-    return await GetVolunteersQuery(volunteers, directory).execute()
-
-
-@volunteers_router.post(
-    "/volunteers",
-    response_model=VolunteerResponse,
-    status_code=status.HTTP_201_CREATED,
-    operation_id="create_volunteer",
+# ── Who can be on one ─────────────────────────────────────
+@planning_router.get(
+    "/planning-members", response_model=list[PlanningMemberResponse], operation_id="get_planning_members"
 )
-async def create_volunteer(body: VolunteerRequest, _: Manager, volunteers: Volunteers, directory: Directory):
-    return await SaveVolunteerCommand(volunteers, directory).execute(None, body)
-
-
-@volunteers_router.put(
-    "/volunteers/{volunteer_id}", response_model=VolunteerResponse, operation_id="update_volunteer"
-)
-async def update_volunteer(
-    volunteer_id: int, body: VolunteerRequest, _: Manager, volunteers: Volunteers, directory: Directory
-):
-    return await SaveVolunteerCommand(volunteers, directory).execute(volunteer_id, body)
+async def get_planning_members(_: Reader, directory: Directory):
+    return await GetPlanningMembersQuery(directory).execute()

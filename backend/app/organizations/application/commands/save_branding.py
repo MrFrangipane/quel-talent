@@ -6,7 +6,7 @@ from app.organizations.application.dto.branding_dto import (
 from app.organizations.domain.models.organization import Organization
 from app.organizations.domain.repositories.organization_repository import OrganizationRepository
 from app.organizations.domain.services.logos import LogoLinks, LogoPreparer, LogoStorage
-from app.shared.domain.errors import BusinessRuleViolation
+from app.shared.domain.errors import BusinessRuleViolation, NotFound
 
 
 class SaveColorCommand:
@@ -42,6 +42,20 @@ class SaveLogoCommand:
         logo = await self._preparer.prepare(content)
         await self._storage.store(organization.replace_logo(), logo)
         return to_branding_response(await self._repo.save_organization(organization), self._links)
+
+
+class SaveLogoOfCommand:
+    """For a superuser, who may not be a member: the logo of an organization they just created."""
+
+    def __init__(self, repo: OrganizationRepository, save_logo: SaveLogoCommand):
+        self._repo = repo
+        self._save_logo = save_logo
+
+    async def execute(self, organization_id: int, content: bytes) -> BrandingResponse:
+        organization = await self._repo.find_organization_by_id(organization_id)
+        if organization is None:
+            raise NotFound("Organization not found")
+        return await self._save_logo.execute(organization, content)
 
 
 class RemoveLogoCommand:

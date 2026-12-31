@@ -21,7 +21,7 @@ browser ──► /api/*  ──► backend (FastAPI) ──► PostgreSQL (SQLi
 | `departments` | Departments (« pôles ») and their budget per edition |
 | `finance` | Expense and income proofs, review, expense reports |
 | `ticketing` | HelloAsso sales, attendees, teams |
-| `planning` | Volunteers (« bénévoles »), the missions of an edition and who is on them, its tasks |
+| `planning` | The missions of an edition and who is on them, its tasks |
 | `surveys` | Questionnaires and the public answer page |
 | `reporting` | Read-only: budgets and statistics |
 | `maintenance` | Backup download |
@@ -164,8 +164,8 @@ admins): organizers and accountants get the same tab with the ticket holders and
 
 ## Planning
 
-A **mission** belongs to an edition, with or without a day and a time. Its people are **volunteers**, not users: many
-have no account. A volunteer belongs to the organization, and may be linked to one account.
+A **mission** belongs to an edition, with or without a day and a time. Its people are members of the
+organization: someone needs an account, and a role, to be put on a mission. Whoever leaves stays on their past ones.
 
 - **Nights.** `day` is the day a mission is planned under. A start before 05:00 is in the night that follows it, and an end
   at or before the start is on the next day: use `Mission.starts_at` and `ends_at`, never `day` and `start` alone.
@@ -174,7 +174,7 @@ have no account. A volunteer belongs to the organization, and may be linked to o
   (`PlanningEditor`), not the guard of the route.
 
 - **Series.** A period cut into shifts (`Mission.split`) creates ordinary missions: nothing links them afterwards.
-- **Tasks.** What is due before a date, when a mission happens at a time. One person is in charge, a volunteer too. Rights
+- **Tasks.** What is due before a date, when a mission happens at a time. One person is in charge, a member too. Rights
   are those of the missions, and whoever is in charge may also tick their task (`TaskAccess`).
 - **Premade lists.** An `EventTemplate` holds tasks and missions dated from the day of the event (`days_before`), kept in
   *Configuration › Listes*. The frontend gives its lines their dates, shows them, and creates those that were kept
@@ -215,7 +215,7 @@ last change stays. Changes made by others show when the page is loaded again.
 ## Home page
 
 *Accueil* (`/home`) is what concerns the user, in every edition: *Aperçu*, *À faire* (`GET /my-missions` and
-`GET /my-tasks`, through the volunteer linked to the account, in one list by date) and *Dépenses*. Two rules:
+`GET /my-tasks`, in one list by date) and *Dépenses*. Two rules:
 
 - All its tabs fit on a phone without scrolling: four at most, with short names.
 - *Aperçu* only summarises the other tabs. Figures about an edition belong in *Gérer un évènement*.

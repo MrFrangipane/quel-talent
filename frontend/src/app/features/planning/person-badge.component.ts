@@ -1,16 +1,18 @@
 import { Component, computed, input } from '@angular/core';
 
-import { initials } from './planning-model';
+import { initials, personColor } from './planning-model';
 
-/** The emoji of a volunteer, or their initials. */
+/** The initials of someone in their colour, next to their name. */
 @Component({
   selector: 'app-person-badge',
   template: `
-    @if (emoji()) {
-      <span aria-hidden="true">{{ emoji() }}</span>
-    } @else {
-      <span class="initials" aria-hidden="true">{{ letters() }}</span>
-    }
+    <span
+      class="initials"
+      aria-hidden="true"
+      [style.background]="'var(--p-' + color() + '-200)'"
+      [style.color]="'var(--p-' + color() + '-900)'"
+      >{{ letters() }}</span
+    >
   `,
   styles: `
     .initials {
@@ -20,15 +22,14 @@ import { initials } from './planning-model';
       width: 1.35rem;
       height: 1.35rem;
       border-radius: 50%;
-      background: var(--p-primary-100);
-      color: var(--p-primary-800);
       font-size: 0.65rem;
       font-weight: 600;
     }
   `,
 })
 export class PersonBadgeComponent {
+  readonly userId = input.required<string>();
   readonly name = input.required<string>();
-  readonly emoji = input('');
   readonly letters = computed(() => initials(this.name()));
+  readonly color = computed(() => personColor(this.userId()));
 }

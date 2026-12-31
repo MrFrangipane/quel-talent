@@ -13,7 +13,7 @@ from app.events.domain.repositories.event_repository import EditionRepository
 from app.identity.dependencies import get_user_repo
 from app.identity.domain.repositories.user_repository import UserRepository
 from app.planning.domain.repositories.event_template_repository import EventTemplateRepository
-from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
+from app.planning.domain.repositories.planning_repository import MissionRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.repositories.todo_repository import TodoRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
@@ -23,17 +23,10 @@ from app.planning.infrastructure.persistence.sqlalchemy_event_template_repositor
 )
 from app.planning.infrastructure.persistence.sqlalchemy_planning_repository import (
     SqlAlchemyMissionRepository,
-    SqlAlchemyVolunteerRepository,
 )
 from app.planning.infrastructure.persistence.sqlalchemy_task_repository import SqlAlchemyTaskRepository
 from app.planning.infrastructure.persistence.sqlalchemy_todo_repository import SqlAlchemyTodoRepository
 from app.shared.dependencies import get_db_session
-
-
-async def get_volunteer_repo(
-    session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> VolunteerRepository:
-    return SqlAlchemyVolunteerRepository(session)
 
 
 async def get_mission_repo(session: Annotated[AsyncSession, Depends(get_db_session)]) -> MissionRepository:

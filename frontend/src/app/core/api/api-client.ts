@@ -778,6 +778,76 @@ export class OrganizationsClient {
     }
 
     /**
+     * Save Logo Of
+     * @param file (optional) 
+     * @return Successful Response
+     */
+    save_logo_of_organization(organization_id: number, file?: FileParameter | undefined): Observable<BrandingResponse> {
+        let url_ = this.baseUrl + "/api/v1/admin/organizations/{organization_id}/logo";
+        if (organization_id === undefined || organization_id === null)
+            throw new globalThis.Error("The parameter 'organization_id' must be defined.");
+        url_ = url_.replace("{organization_id}", encodeURIComponent("" + organization_id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSave_logo_of_organization(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSave_logo_of_organization(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<BrandingResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<BrandingResponse>;
+        }));
+    }
+
+    protected processSave_logo_of_organization(response: HttpResponseBase): Observable<BrandingResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = BrandingResponse.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 422) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result422: any = null;
+            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result422 = HTTPValidationError.fromJS(resultData422);
+            return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Get Members
      * @return Successful Response
      */
@@ -8447,10 +8517,10 @@ export class PlanningClient {
     }
 
     /**
-     * Assign Volunteer
+     * Assign Member
      * @return Successful Response
      */
-    assign_volunteer(mission_id: number, body: AssignRequest): Observable<MissionResponse> {
+    assign_member(mission_id: number, body: AssignRequest): Observable<MissionResponse> {
         let url_ = this.baseUrl + "/api/v1/missions/{mission_id}/assignments";
         if (mission_id === undefined || mission_id === null)
             throw new globalThis.Error("The parameter 'mission_id' must be defined.");
@@ -8470,11 +8540,11 @@ export class PlanningClient {
         };
 
         return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processAssign_volunteer(response_);
+            return this.processAssign_member(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processAssign_volunteer(response_ as any);
+                    return this.processAssign_member(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<MissionResponse>;
                 }
@@ -8483,7 +8553,7 @@ export class PlanningClient {
         }));
     }
 
-    protected processAssign_volunteer(response: HttpResponseBase): Observable<MissionResponse> {
+    protected processAssign_member(response: HttpResponseBase): Observable<MissionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -8516,14 +8586,14 @@ export class PlanningClient {
      * Set Assignment Note
      * @return Successful Response
      */
-    set_assignment_note(mission_id: number, volunteer_id: number, body: AssignmentNoteRequest): Observable<MissionResponse> {
-        let url_ = this.baseUrl + "/api/v1/missions/{mission_id}/assignments/{volunteer_id}";
+    set_assignment_note(mission_id: number, user_id: string, body: AssignmentNoteRequest): Observable<MissionResponse> {
+        let url_ = this.baseUrl + "/api/v1/missions/{mission_id}/assignments/{user_id}";
         if (mission_id === undefined || mission_id === null)
             throw new globalThis.Error("The parameter 'mission_id' must be defined.");
         url_ = url_.replace("{mission_id}", encodeURIComponent("" + mission_id));
-        if (volunteer_id === undefined || volunteer_id === null)
-            throw new globalThis.Error("The parameter 'volunteer_id' must be defined.");
-        url_ = url_.replace("{volunteer_id}", encodeURIComponent("" + volunteer_id));
+        if (user_id === undefined || user_id === null)
+            throw new globalThis.Error("The parameter 'user_id' must be defined.");
+        url_ = url_.replace("{user_id}", encodeURIComponent("" + user_id));
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -8582,17 +8652,17 @@ export class PlanningClient {
     }
 
     /**
-     * Unassign Volunteer
+     * Unassign Member
      * @return Successful Response
      */
-    unassign_volunteer(mission_id: number, volunteer_id: number): Observable<MissionResponse> {
-        let url_ = this.baseUrl + "/api/v1/missions/{mission_id}/assignments/{volunteer_id}";
+    unassign_member(mission_id: number, user_id: string): Observable<MissionResponse> {
+        let url_ = this.baseUrl + "/api/v1/missions/{mission_id}/assignments/{user_id}";
         if (mission_id === undefined || mission_id === null)
             throw new globalThis.Error("The parameter 'mission_id' must be defined.");
         url_ = url_.replace("{mission_id}", encodeURIComponent("" + mission_id));
-        if (volunteer_id === undefined || volunteer_id === null)
-            throw new globalThis.Error("The parameter 'volunteer_id' must be defined.");
-        url_ = url_.replace("{volunteer_id}", encodeURIComponent("" + volunteer_id));
+        if (user_id === undefined || user_id === null)
+            throw new globalThis.Error("The parameter 'user_id' must be defined.");
+        url_ = url_.replace("{user_id}", encodeURIComponent("" + user_id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -8604,11 +8674,11 @@ export class PlanningClient {
         };
 
         return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUnassign_volunteer(response_);
+            return this.processUnassign_member(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processUnassign_volunteer(response_ as any);
+                    return this.processUnassign_member(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<MissionResponse>;
                 }
@@ -8617,7 +8687,7 @@ export class PlanningClient {
         }));
     }
 
-    protected processUnassign_volunteer(response: HttpResponseBase): Observable<MissionResponse> {
+    protected processUnassign_member(response: HttpResponseBase): Observable<MissionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -8637,6 +8707,65 @@ export class PlanningClient {
             let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result422 = HTTPValidationError.fromJS(resultData422);
             return throwException("Validation Error", status, _responseText, _headers, result422);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Get Planning Members
+     * @return Successful Response
+     */
+    get_planning_members(): Observable<PlanningMemberResponse[]> {
+        let url_ = this.baseUrl + "/api/v1/planning-members";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGet_planning_members(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGet_planning_members(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PlanningMemberResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PlanningMemberResponse[]>;
+        }));
+    }
+
+    protected processGet_planning_members(response: HttpResponseBase): Observable<PlanningMemberResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(PlanningMemberResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return _observableOf(result200);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -9336,199 +9465,6 @@ export class EventTemplatesClient {
         if (status === 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return _observableOf(null as any);
-            }));
-        } else if (status === 422) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result422: any = null;
-            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result422 = HTTPValidationError.fromJS(resultData422);
-            return throwException("Validation Error", status, _responseText, _headers, result422);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-}
-
-@Injectable()
-export class VolunteersClient {
-    private http: HttpClient;
-    private baseUrl: string;
-    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
-
-    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
-        this.http = http;
-        this.baseUrl = baseUrl ?? "";
-    }
-
-    /**
-     * Get Volunteers
-     * @return Successful Response
-     */
-    get_volunteers(): Observable<VolunteerPoolResponse> {
-        let url_ = this.baseUrl + "/api/v1/volunteers";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGet_volunteers(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGet_volunteers(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<VolunteerPoolResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<VolunteerPoolResponse>;
-        }));
-    }
-
-    protected processGet_volunteers(response: HttpResponseBase): Observable<VolunteerPoolResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = VolunteerPoolResponse.fromJS(resultData200);
-            return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * Create Volunteer
-     * @return Successful Response
-     */
-    create_volunteer(body: VolunteerRequest): Observable<VolunteerResponse> {
-        let url_ = this.baseUrl + "/api/v1/volunteers";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processCreate_volunteer(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processCreate_volunteer(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<VolunteerResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<VolunteerResponse>;
-        }));
-    }
-
-    protected processCreate_volunteer(response: HttpResponseBase): Observable<VolunteerResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 201) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result201: any = null;
-            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result201 = VolunteerResponse.fromJS(resultData201);
-            return _observableOf(result201);
-            }));
-        } else if (status === 422) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result422: any = null;
-            let resultData422 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result422 = HTTPValidationError.fromJS(resultData422);
-            return throwException("Validation Error", status, _responseText, _headers, result422);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * Update Volunteer
-     * @return Successful Response
-     */
-    update_volunteer(volunteer_id: number, body: VolunteerRequest): Observable<VolunteerResponse> {
-        let url_ = this.baseUrl + "/api/v1/volunteers/{volunteer_id}";
-        if (volunteer_id === undefined || volunteer_id === null)
-            throw new globalThis.Error("The parameter 'volunteer_id' must be defined.");
-        url_ = url_.replace("{volunteer_id}", encodeURIComponent("" + volunteer_id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdate_volunteer(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdate_volunteer(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<VolunteerResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<VolunteerResponse>;
-        }));
-    }
-
-    protected processUpdate_volunteer(response: HttpResponseBase): Observable<VolunteerResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = VolunteerResponse.fromJS(resultData200);
-            return _observableOf(result200);
             }));
         } else if (status === 422) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -12765,11 +12701,9 @@ export interface IAnswersTableResponse {
     rows: { [key: string]: string; }[];
 }
 
-/** Who to put on the mission: a volunteer, a member who may not be one yet, or a new name. */
+/** The member to put on the mission. */
 export class AssignRequest implements IAssignRequest {
-    volunteer_id?: number | undefined;
-    user_id?: string | undefined;
-    new_name?: string | undefined;
+    user_id!: string;
 
     constructor(data?: IAssignRequest) {
         if (data) {
@@ -12782,9 +12716,7 @@ export class AssignRequest implements IAssignRequest {
 
     init(_data?: any) {
         if (_data) {
-            this.volunteer_id = _data["volunteer_id"];
             this.user_id = _data["user_id"];
-            this.new_name = _data["new_name"];
         }
     }
 
@@ -12797,18 +12729,14 @@ export class AssignRequest implements IAssignRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["volunteer_id"] = this.volunteer_id;
         data["user_id"] = this.user_id;
-        data["new_name"] = this.new_name;
         return data;
     }
 }
 
-/** Who to put on the mission: a volunteer, a member who may not be one yet, or a new name. */
+/** The member to put on the mission. */
 export interface IAssignRequest {
-    volunteer_id?: number | undefined;
-    user_id?: string | undefined;
-    new_name?: string | undefined;
+    user_id: string;
 }
 
 export class AssignmentNoteRequest implements IAssignmentNoteRequest {
@@ -12851,10 +12779,8 @@ export interface IAssignmentNoteRequest {
 }
 
 export class AssignmentResponse implements IAssignmentResponse {
-    volunteer_id!: number;
+    user_id!: string;
     name!: string;
-    emoji!: string;
-    is_archived!: boolean;
     note!: string;
 
     constructor(data?: IAssignmentResponse) {
@@ -12868,10 +12794,8 @@ export class AssignmentResponse implements IAssignmentResponse {
 
     init(_data?: any) {
         if (_data) {
-            this.volunteer_id = _data["volunteer_id"];
+            this.user_id = _data["user_id"];
             this.name = _data["name"];
-            this.emoji = _data["emoji"];
-            this.is_archived = _data["is_archived"];
             this.note = _data["note"];
         }
     }
@@ -12885,20 +12809,16 @@ export class AssignmentResponse implements IAssignmentResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["volunteer_id"] = this.volunteer_id;
+        data["user_id"] = this.user_id;
         data["name"] = this.name;
-        data["emoji"] = this.emoji;
-        data["is_archived"] = this.is_archived;
         data["note"] = this.note;
         return data;
     }
 }
 
 export interface IAssignmentResponse {
-    volunteer_id: number;
+    user_id: string;
     name: string;
-    emoji: string;
-    is_archived: boolean;
     note: string;
 }
 
@@ -18897,7 +18817,6 @@ export interface IMyMissionResponse {
 
 /** The missions of the current user, in every edition. */
 export class MyMissionsResponse implements IMyMissionsResponse {
-    volunteer_id!: number | undefined;
     missions!: MyMissionResponse[];
 
     constructor(data?: IMyMissionsResponse) {
@@ -18914,7 +18833,6 @@ export class MyMissionsResponse implements IMyMissionsResponse {
 
     init(_data?: any) {
         if (_data) {
-            this.volunteer_id = _data["volunteer_id"];
             if (Array.isArray(_data["missions"])) {
                 this.missions = [] as any;
                 for (let item of _data["missions"])
@@ -18932,7 +18850,6 @@ export class MyMissionsResponse implements IMyMissionsResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["volunteer_id"] = this.volunteer_id;
         if (Array.isArray(this.missions)) {
             data["missions"] = [];
             for (let item of this.missions)
@@ -18944,7 +18861,6 @@ export class MyMissionsResponse implements IMyMissionsResponse {
 
 /** The missions of the current user, in every edition. */
 export interface IMyMissionsResponse {
-    volunteer_id: number | undefined;
     missions: MyMissionResponse[];
 }
 
@@ -19106,7 +19022,6 @@ export interface IMyTaskResponse {
 
 /** The tasks the current user is in charge of, in every edition, by due date. */
 export class MyTasksResponse implements IMyTasksResponse {
-    is_linked!: boolean;
     tasks!: MyTaskResponse[];
 
     constructor(data?: IMyTasksResponse) {
@@ -19123,7 +19038,6 @@ export class MyTasksResponse implements IMyTasksResponse {
 
     init(_data?: any) {
         if (_data) {
-            this.is_linked = _data["is_linked"];
             if (Array.isArray(_data["tasks"])) {
                 this.tasks = [] as any;
                 for (let item of _data["tasks"])
@@ -19141,7 +19055,6 @@ export class MyTasksResponse implements IMyTasksResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["is_linked"] = this.is_linked;
         if (Array.isArray(this.tasks)) {
             data["tasks"] = [];
             for (let item of this.tasks)
@@ -19153,7 +19066,6 @@ export class MyTasksResponse implements IMyTasksResponse {
 
 /** The tasks the current user is in charge of, in every edition, by due date. */
 export interface IMyTasksResponse {
-    is_linked: boolean;
     tasks: MyTaskResponse[];
 }
 
@@ -19517,6 +19429,7 @@ export enum Permission {
     Manage_organization = "manage_organization",
 }
 
+/** Someone who can be put on a mission or a task. */
 export class PlanningMemberResponse implements IPlanningMemberResponse {
     user_id!: string;
     name!: string;
@@ -19552,6 +19465,7 @@ export class PlanningMemberResponse implements IPlanningMemberResponse {
     }
 }
 
+/** Someone who can be put on a mission or a task. */
 export interface IPlanningMemberResponse {
     user_id: string;
     name: string;
@@ -20902,7 +20816,7 @@ export interface ISurveyVisibleIf {
 
 /** None: nobody is in charge anymore. */
 export class TaskAssigneeRequest implements ITaskAssigneeRequest {
-    assignee?: AssignRequest | undefined;
+    user_id?: string | undefined;
 
     constructor(data?: ITaskAssigneeRequest) {
         if (data) {
@@ -20915,7 +20829,7 @@ export class TaskAssigneeRequest implements ITaskAssigneeRequest {
 
     init(_data?: any) {
         if (_data) {
-            this.assignee = _data["assignee"] ? AssignRequest.fromJS(_data["assignee"]) : undefined as any;
+            this.user_id = _data["user_id"];
         }
     }
 
@@ -20928,21 +20842,19 @@ export class TaskAssigneeRequest implements ITaskAssigneeRequest {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["assignee"] = this.assignee ? this.assignee.toJSON() : undefined as any;
+        data["user_id"] = this.user_id;
         return data;
     }
 }
 
 /** None: nobody is in charge anymore. */
 export interface ITaskAssigneeRequest {
-    assignee?: AssignRequest | undefined;
+    user_id?: string | undefined;
 }
 
 export class TaskAssigneeResponse implements ITaskAssigneeResponse {
-    volunteer_id!: number;
+    user_id!: string;
     name!: string;
-    emoji!: string;
-    is_archived!: boolean;
 
     constructor(data?: ITaskAssigneeResponse) {
         if (data) {
@@ -20955,10 +20867,8 @@ export class TaskAssigneeResponse implements ITaskAssigneeResponse {
 
     init(_data?: any) {
         if (_data) {
-            this.volunteer_id = _data["volunteer_id"];
+            this.user_id = _data["user_id"];
             this.name = _data["name"];
-            this.emoji = _data["emoji"];
-            this.is_archived = _data["is_archived"];
         }
     }
 
@@ -20971,19 +20881,15 @@ export class TaskAssigneeResponse implements ITaskAssigneeResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["volunteer_id"] = this.volunteer_id;
+        data["user_id"] = this.user_id;
         data["name"] = this.name;
-        data["emoji"] = this.emoji;
-        data["is_archived"] = this.is_archived;
         return data;
     }
 }
 
 export interface ITaskAssigneeResponse {
-    volunteer_id: number;
+    user_id: string;
     name: string;
-    emoji: string;
-    is_archived: boolean;
 }
 
 export class TaskDoneRequest implements ITaskDoneRequest {
@@ -22650,176 +22556,6 @@ export enum VariableGroup {
     Team = "team",
     Edition = "edition",
     Lists = "lists",
-}
-
-/** Who can be assigned: the volunteers, and the members who are not one yet. */
-export class VolunteerPoolResponse implements IVolunteerPoolResponse {
-    volunteers!: VolunteerResponse[];
-    members!: PlanningMemberResponse[];
-
-    constructor(data?: IVolunteerPoolResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.volunteers = [];
-            this.members = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            if (Array.isArray(_data["volunteers"])) {
-                this.volunteers = [] as any;
-                for (let item of _data["volunteers"])
-                    this.volunteers!.push(VolunteerResponse.fromJS(item));
-            }
-            if (Array.isArray(_data["members"])) {
-                this.members = [] as any;
-                for (let item of _data["members"])
-                    this.members!.push(PlanningMemberResponse.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): VolunteerPoolResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new VolunteerPoolResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        if (Array.isArray(this.volunteers)) {
-            data["volunteers"] = [];
-            for (let item of this.volunteers)
-                data["volunteers"].push(item ? item.toJSON() : undefined as any);
-        }
-        if (Array.isArray(this.members)) {
-            data["members"] = [];
-            for (let item of this.members)
-                data["members"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-}
-
-/** Who can be assigned: the volunteers, and the members who are not one yet. */
-export interface IVolunteerPoolResponse {
-    volunteers: VolunteerResponse[];
-    members: PlanningMemberResponse[];
-}
-
-export class VolunteerRequest implements IVolunteerRequest {
-    name!: string;
-    emoji?: string;
-    user_id?: string | undefined;
-    is_archived?: boolean;
-
-    constructor(data?: IVolunteerRequest) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.emoji = "";
-            this.is_archived = false;
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            this.name = _data["name"];
-            this.emoji = _data["emoji"] !== undefined ? _data["emoji"] : "";
-            this.user_id = _data["user_id"];
-            this.is_archived = _data["is_archived"] !== undefined ? _data["is_archived"] : false;
-        }
-    }
-
-    static fromJS(data: any): VolunteerRequest {
-        data = typeof data === 'object' ? data : {};
-        let result = new VolunteerRequest();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        data["name"] = this.name;
-        data["emoji"] = this.emoji;
-        data["user_id"] = this.user_id;
-        data["is_archived"] = this.is_archived;
-        return data;
-    }
-}
-
-export interface IVolunteerRequest {
-    name: string;
-    emoji?: string;
-    user_id?: string | undefined;
-    is_archived?: boolean;
-}
-
-export class VolunteerResponse implements IVolunteerResponse {
-    id!: number;
-    name!: string;
-    emoji!: string;
-    user_id!: string | undefined;
-    account_name!: string;
-    is_archived!: boolean;
-
-    constructor(data?: IVolunteerResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            this.id = _data["id"];
-            this.name = _data["name"];
-            this.emoji = _data["emoji"];
-            this.user_id = _data["user_id"];
-            this.account_name = _data["account_name"];
-            this.is_archived = _data["is_archived"];
-        }
-    }
-
-    static fromJS(data: any): VolunteerResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new VolunteerResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        data["id"] = this.id;
-        data["name"] = this.name;
-        data["emoji"] = this.emoji;
-        data["user_id"] = this.user_id;
-        data["account_name"] = this.account_name;
-        data["is_archived"] = this.is_archived;
-        return data;
-    }
-}
-
-export interface IVolunteerResponse {
-    id: number;
-    name: string;
-    emoji: string;
-    user_id: string | undefined;
-    account_name: string;
-    is_archived: boolean;
 }
 
 export enum SurveyQuestionType {

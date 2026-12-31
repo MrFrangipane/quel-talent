@@ -150,7 +150,7 @@ export class MoodboardWidgetComponent {
   readonly percent = computed(() => Math.round((this.panZoom()?.view().scale ?? 1) * 100));
 
   readonly selected = signal<string[]>([]);
-  private readonly selection = computed(() =>
+  readonly selection = computed(() =>
     this.items().filter(({ key }) => this.selected().includes(key)),
   );
   /** One at a time. */
@@ -245,6 +245,13 @@ export class MoodboardWidgetComponent {
 
   showAll(animated = true): void {
     if (this.items().length) this.panZoom()?.fit(bounds(this.items()), { animated });
+  }
+
+  /** As large as the screen allows. */
+  showSelected(): void {
+    const panZoom = this.panZoom();
+    if (!panZoom || panZoom.isHeld() || !this.selection().length) return;
+    panZoom.fit(bounds(this.selection()), { enlarged: true });
   }
 
   expand(): void {

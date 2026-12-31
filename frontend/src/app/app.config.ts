@@ -52,7 +52,6 @@ import {
   TeamsClient,
   UsersClient,
   TasksClient,
-  VolunteersClient,
 } from './core/api/api-client';
 import {
   ORGANIZATION_SLUG,
@@ -122,7 +121,6 @@ export const appConfig: ApplicationConfig = {
     TasksClient,
     TeamsClient,
     UsersClient,
-    VolunteersClient,
     provideAppInitializer(initAuth),
   ],
 };

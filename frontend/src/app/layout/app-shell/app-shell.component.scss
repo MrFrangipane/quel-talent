@@ -65,6 +65,13 @@
     }
   }
 
+  // In the drawer only.
+  &__nav-hint {
+    display: block;
+    color: var(--p-text-muted-color);
+    font-weight: 400;
+  }
+
   &__help {
     display: flex;
     flex-shrink: 0;

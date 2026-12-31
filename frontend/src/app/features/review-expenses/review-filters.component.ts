@@ -8,11 +8,19 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { NoTouchAutofocusDirective } from '../../shared/directives/no-touch-autofocus.directive';
 import { ReviewQueue } from './review-queue';
 import { LOCALE } from '../../core/utils/locale';
+import { YouTagComponent } from '../../shared/components/you-tag.component';
 
 /** Which expenses the review lists: event, member, already paid or rejected, internal. */
 @Component({
   selector: 'app-review-filters',
-  imports: [NoTouchAutofocusDirective, FormsModule, CheckboxModule, SelectModule, ToolbarModule],
+  imports: [
+    YouTagComponent,
+    NoTouchAutofocusDirective,
+    FormsModule,
+    CheckboxModule,
+    SelectModule,
+    ToolbarModule,
+  ],
   template: `
     <p-toolbar styleClass="mb-3">
       <ng-template #start>
@@ -39,7 +47,12 @@ import { LOCALE } from '../../core/utils/locale';
             appendTo="body"
             size="small"
             styleClass="w-full md:w-15rem"
-          />
+          >
+            <ng-template #item let-user>
+              <span class="mr-2">{{ user.display_name }}</span>
+              <app-you-tag [userId]="user.id" />
+            </ng-template>
+          </p-select>
           <div class="flex align-items-center">
             <p-checkbox
               inputId="paid-rejected"

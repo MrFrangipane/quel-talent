@@ -27,6 +27,7 @@ from app.organizations.application.commands.save_branding import (
     RemoveLogoCommand,
     SaveColorCommand,
     SaveLogoCommand,
+    SaveLogoOfCommand,
 )
 from app.organizations.application.commands.save_service_accounts import (
     GetServiceAccountsQuery,
@@ -104,6 +105,7 @@ Members = Annotated[OrganizationMembers, Depends(get_organization_members)]
 Defaults = Annotated[OrganizationDefaults, Depends(get_organization_defaults)]
 Links = Annotated[LogoLinks, Depends(get_logo_links)]
 Logos = Annotated[LogoStorage, Depends(get_logo_storage)]
+Preparer = Annotated[LogoPreparer, Depends(get_logo_preparer)]
 RateLimit = Annotated[RateLimiter, Depends(get_rate_limiter)]
 ClientKey = Annotated[str, Depends(get_client_key)]
 
@@ -135,6 +137,25 @@ async def update_organization(
     organization_id: int, body: UpdateOrganizationRequest, _: Superuser, repo: Repo
 ):
     return await UpdateOrganizationCommand(repo).execute(organization_id, body)
+
+
+@organizations_router.put(
+    "/admin/organizations/{organization_id}/logo",
+    response_model=BrandingResponse,
+    operation_id="save_logo_of_organization",
+)
+async def save_logo_of(
+    organization_id: int,
+    file: Annotated[UploadFile, File()],
+    _: Superuser,
+    repo: Repo,
+    preparer: Preparer,
+    storage: Logos,
+    links: Links,
+):
+    content = await file.read(settings.max_upload_size_bytes + 1)
+    save_logo = SaveLogoCommand(repo, preparer, storage, links, settings.max_upload_size_bytes)
+    return await SaveLogoOfCommand(repo, save_logo).execute(organization_id, content)
 
 
 @organizations_router.get(
@@ -215,7 +236,7 @@ async def save_logo(
     _: OrganizationManager,
     organization: CurrentOrganization,
     repo: Repo,
-    preparer: Annotated[LogoPreparer, Depends(get_logo_preparer)],
+    preparer: Preparer,
     storage: Logos,
     links: Links,
 ):

@@ -21,6 +21,7 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { DialogFooterComponent } from '../../../shared/components/dialog-footer.component';
 import { FormSnapshot } from '../../../core/utils/form-snapshot';
 import { LOCALE } from '../../../core/utils/locale';
+import { YouTagComponent } from '../../../shared/components/you-tag.component';
 
 type Person = 'chief' | 'deputyChief' | 'deputyChief2';
 
@@ -28,6 +29,7 @@ type Person = 'chief' | 'deputyChief' | 'deputyChief2';
 @Component({
   selector: 'app-department-edit-dialog',
   imports: [
+    YouTagComponent,
     DialogFooterComponent,
     DialogDirective,
     NoTouchAutofocusDirective,

@@ -21,10 +21,7 @@
                     (tick)="tick.emit({ task, isDone: $event })"
                   />
                 } @else if (item.mission; as mission) {
-                  <app-my-mission-card
-                    [mission]="mission"
-                    [volunteerId]="missions()?.volunteer_id ?? null"
-                  />
+                  <app-my-mission-card [mission]="mission" />
                 }
               } @empty {
                 @if (tasks() && missions()) {

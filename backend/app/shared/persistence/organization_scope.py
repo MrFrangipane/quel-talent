@@ -121,7 +121,7 @@ def _check_written_rows(session: Session, *_: object) -> None:
 
 
 def _check_references(session: Session, rows: list[OrganizationOwned], organization_id: int) -> None:
-    """The ids a request gives (a department, a volunteer, a chief...) must be of the organization: a foreign
+    """The ids a request gives (a department, a chief...) must be of the organization: a foreign
     key alone accepts those of any."""
     referenced: dict[Table, set[Any]] = defaultdict(set)
     for row in rows:

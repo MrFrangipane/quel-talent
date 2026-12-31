@@ -4,7 +4,6 @@ import {
   PlanningMemberResponse,
   PlanningResponse,
   TaskResponse,
-  VolunteerResponse,
 } from '../../core/api/api-client';
 import { fromApiDate } from '../../core/utils/dates';
 import { LOCALE } from '../../core/utils/locale';
@@ -150,31 +149,30 @@ function period(mission: MissionResponse): [number, number] | null {
 
 /** Someone who is on another mission at the same time. */
 export interface Conflict {
-  volunteerId: number;
+  userId: string;
   name: string;
   others: string;
 }
 
 export interface PersonMissions {
-  volunteerId: number;
+  userId: string;
   name: string;
-  emoji: string;
   /** With what was noted about them there. */
   missions: { mission: MissionResponse; note: string }[];
   tasks: TaskResponse[];
 }
 
-type Named = Pick<AssignmentResponse, 'volunteer_id' | 'name' | 'emoji'>;
+type Named = Pick<AssignmentResponse, 'user_id' | 'name'>;
 
 /** Everyone who has something to do, by name. Their missions and tasks stay in the order given. */
 export function planningPeople(
   missions: MissionResponse[],
   tasks: TaskResponse[] = [],
 ): PersonMissions[] {
-  const people = new Map<number, PersonMissions>();
-  const entry = ({ volunteer_id: volunteerId, name, emoji }: Named): PersonMissions => {
-    const person = people.get(volunteerId) ?? { volunteerId, name, emoji, missions: [], tasks: [] };
-    people.set(volunteerId, person);
+  const people = new Map<string, PersonMissions>();
+  const entry = ({ user_id: userId, name }: Named): PersonMissions => {
+    const person = people.get(userId) ?? { userId, name, missions: [], tasks: [] };
+    people.set(userId, person);
     return person;
   };
   for (const mission of missions) {
@@ -190,21 +188,21 @@ export function planningPeople(
 
 /** The conflicts of each mission, by its id. Ending when the other starts is not one. */
 export function planningConflicts(missions: MissionResponse[]): Map<number, Conflict[]> {
-  const byVolunteer = new Map<
-    number,
+  const byUser = new Map<
+    string,
     { mission: MissionResponse; name: string; start: number; end: number }[]
   >();
   for (const mission of missions) {
     const times = period(mission);
     if (!times) continue;
     for (const person of mission.assignments) {
-      const theirs = byVolunteer.get(person.volunteer_id) ?? [];
+      const theirs = byUser.get(person.user_id) ?? [];
       theirs.push({ mission, name: person.name, start: times[0], end: times[1] });
-      byVolunteer.set(person.volunteer_id, theirs);
+      byUser.set(person.user_id, theirs);
     }
   }
   const conflicts = new Map<number, Conflict[]>();
-  for (const [volunteerId, theirs] of byVolunteer) {
+  for (const [userId, theirs] of byUser) {
     for (const one of theirs) {
       const others = theirs.filter(
         (other) => other !== one && one.start < other.end && other.start < one.end,
@@ -212,7 +210,7 @@ export function planningConflicts(missions: MissionResponse[]): Map<number, Conf
       if (!others.length) continue;
       const list = conflicts.get(one.mission.id) ?? [];
       list.push({
-        volunteerId,
+        userId,
         name: one.name,
         others: others
           .map(({ mission }) => `${mission.title} (${missionTime(mission)})`)
@@ -275,19 +273,8 @@ export function canEdit(
 
 // ── Finding someone ───────────────────────────────────────
 
-/** Someone the assignment field offers. */
-export interface PersonOption {
-  kind: 'volunteer' | 'member' | 'new';
-  key: string;
-  /** What the field shows and what is searched. */
-  name: string;
-  emoji: string;
-  volunteerId?: number;
-  userId?: string;
-}
-
 /** Without accents nor capitals, to compare names. */
-export function searchKey(text: string): string {
+function searchKey(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -301,51 +288,35 @@ function isClose(name: string, search: string): boolean {
   return key.includes(search) || (key.length >= 3 && search.startsWith(key));
 }
 
-/**
- * The volunteers, then the members who are not one yet, then adding the name as typed. The new
- * name comes last, so Enter never creates « Phil » when Philippe may be the one meant.
- */
-export function personOptions(
+/** The members the assignment field offers: those whose name starts with what was typed first. */
+export function membersToOffer(
   query: string,
-  volunteers: VolunteerResponse[],
   members: PlanningMemberResponse[],
-  assignedIds: Set<number>,
-): PersonOption[] {
+  assignedIds: Set<string>,
+): PlanningMemberResponse[] {
   const search = searchKey(query);
-  const known: PersonOption[] = [
-    ...volunteers
-      .filter((item) => !item.is_archived && !assignedIds.has(item.id))
-      .map((item) => ({
-        kind: 'volunteer' as const,
-        key: `volunteer:${item.id}`,
-        name: item.name,
-        emoji: item.emoji,
-        volunteerId: item.id,
-      })),
-    ...members.map((item) => ({
-      kind: 'member' as const,
-      key: `member:${item.user_id}`,
-      name: item.name,
-      emoji: '',
-      userId: item.user_id,
-    })),
-  ].filter((option) => isClose(option.name, search));
-  // The names that start with what was typed first, each group keeping its order.
-  const starts = (option: PersonOption) => searchKey(option.name).startsWith(search);
-  const options = [...known.filter(starts), ...known.filter((option) => !starts(option))];
-  const name = query.trim();
-  const taken = [...volunteers.filter((item) => !item.is_archived), ...members].some(
-    (item) => searchKey(item.name) === search,
+  const found = members.filter(
+    (member) => !assignedIds.has(member.user_id) && isClose(member.name, search),
   );
-  if (name && !taken) options.push({ kind: 'new', key: 'new', name, emoji: '' });
-  return options;
+  const starts = (member: PlanningMemberResponse) => searchKey(member.name).startsWith(search);
+  return [...found.filter(starts), ...found.filter((member) => !starts(member))];
 }
 
-/** One or two letters, for those without an emoji. */
+/** One or two letters. */
 export function initials(name: string): string {
   const words = name.split(/[\s-]+/).filter(Boolean);
   return words
     .slice(0, 2)
     .map((word) => [...word][0].toUpperCase())
     .join('');
+}
+
+/** Names of the theme's colours. Neither red nor orange, which mean late or wrong. */
+const PERSON_COLORS = ['blue', 'emerald', 'violet', 'yellow', 'pink', 'cyan', 'lime', 'fuchsia'];
+
+/** Always the same for someone, also once renamed. Several people share each colour. */
+export function personColor(userId: string): string {
+  let hash = 0;
+  for (const letter of userId) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+  return PERSON_COLORS[hash % PERSON_COLORS.length];
 }

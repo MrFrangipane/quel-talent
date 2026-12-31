@@ -58,7 +58,6 @@ from app.planning.dependencies import (
     get_mission_repo,
     get_planning_directory,
     get_task_repo,
-    get_volunteer_repo,
 )
 from app.sandbox.application.sample_data import SampleData, SampleDataTools
 from app.sandbox.infrastructure.files.pymupdf_sample_papers import PyMuPdfSamplePapers
@@ -137,7 +136,6 @@ async def get_sample_data_tools(
     invitees: Annotated[object, Depends(get_invitee_repo)],
     surveys: Annotated[object, Depends(get_survey_repo)],
     survey_audience: Annotated[object, Depends(get_survey_audience)],
-    volunteers: Annotated[object, Depends(get_volunteer_repo)],
     missions: Annotated[object, Depends(get_mission_repo)],
     tasks: Annotated[object, Depends(get_task_repo)],
     event_templates: Annotated[object, Depends(get_event_template_repo)],
@@ -174,7 +172,6 @@ async def get_sample_data_tools(
         invitees=invitees,
         surveys=surveys,
         survey_audience=survey_audience,
-        volunteers=volunteers,
         missions=missions,
         tasks=tasks,
         event_templates=event_templates,

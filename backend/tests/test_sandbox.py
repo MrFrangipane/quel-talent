@@ -208,7 +208,7 @@ async def test_a_reset_starts_again_and_touches_nothing_else(
     sandbox = (await client.post(URL, headers=admin, json={"name": "Essai", "slug": SLUG})).json()
     visitor = await _visitor(client, sandbox)
     before, before_files = await _rows(session_factory, sandbox["id"]), _files(tmp_path) - others_files
-    added = await client.post("/api/v1/volunteers", headers=visitor, json={"name": "De passage"})
+    added = await client.post("/api/v1/event-templates", headers=visitor, json={"name": "De passage"})
     assert added.is_success, added.text
 
     response = await client.post(f"{URL}/{sandbox['id']}/reset", headers=admin)
@@ -218,7 +218,7 @@ async def test_a_reset_starts_again_and_touches_nothing_else(
     assert {name: len(rows) for name, rows in after.items()} == {
         name: len(rows) for name, rows in before.items()
     }
-    assert "De passage" not in repr(after["volunteers"])
+    assert "De passage" not in repr(after["event_templates"])
     for table in KEPT_BY_RESET:  # the visitor and their roles among them
         assert after[table] == before[table]
     assert len(after_files) == len(before_files) and not after_files & before_files

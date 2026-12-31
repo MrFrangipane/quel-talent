@@ -21,8 +21,7 @@ from app.planning.application.dto.task_dto import (
     TaskResponse,
 )
 from app.planning.application.queries.get_tasks import GetMyTasksQuery, GetTasksQuery
-from app.planning.dependencies import get_planning_directory, get_task_repo, get_volunteer_repo
-from app.planning.domain.repositories.planning_repository import VolunteerRepository
+from app.planning.dependencies import get_planning_directory, get_task_repo
 from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 
@@ -33,7 +32,6 @@ tasks_router = APIRouter()
 # on who is in charge, so the commands decide.
 Reader = Annotated[User, Depends(require_permission(Permission.READ_EVENTS))]
 Tasks = Annotated[TaskRepository, Depends(get_task_repo)]
-Volunteers = Annotated[VolunteerRepository, Depends(get_volunteer_repo)]
 Directory = Annotated[PlanningDirectory, Depends(get_planning_directory)]
 
 
@@ -42,8 +40,8 @@ def _manages(user: User) -> bool:
 
 
 @tasks_router.get("/my-tasks", response_model=MyTasksResponse, operation_id="get_my_tasks")
-async def get_my_tasks(user: Reader, tasks: Tasks, volunteers: Volunteers, directory: Directory):
-    return await GetMyTasksQuery(tasks, volunteers, directory).execute(user.id, _manages(user))
+async def get_my_tasks(user: Reader, tasks: Tasks, directory: Directory):
+    return await GetMyTasksQuery(tasks, directory).execute(user.id, _manages(user))
 
 
 @tasks_router.get("/editions/{edition_id}/tasks", response_model=TaskListResponse, operation_id="get_tasks")
@@ -79,10 +77,9 @@ async def set_task_assignee(
     body: TaskAssigneeRequest,
     user: Reader,
     tasks: Tasks,
-    volunteers: Volunteers,
     directory: Directory,
 ):
-    command = SetTaskAssigneeCommand(tasks, volunteers, directory, user.id, _manages(user))
+    command = SetTaskAssigneeCommand(tasks, directory, user.id, _manages(user))
     return await command.execute(task_id, body)
 
 

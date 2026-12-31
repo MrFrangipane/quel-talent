@@ -99,16 +99,18 @@ Everything goes through `Messages` (`core/messages.service.ts`), never PrimeNG's
 
 ## Emojis
 
-- The app's own symbols are icons; what users name has an emoji: events, pôles, types, volunteers. Proof states are
+- The app's own symbols are icons; what users name has an emoji: events, pôles, types. Proof states are
   the exception: a status with a colour, so an icon, from the short list of `shared/icons.ts`.
 - Choose one with `<app-emoji-picker>` (`shared/components/emoji-picker.component.ts`), never a text field. What it
   proposes first is in `shared/emoji-suggestions.ts`.
 - Next to the name, the emoji is `aria-hidden="true"`: the name says it all.
+- People have no emoji: `<app-person-badge>` shows their initials, in a colour worked out from their account.
+  In a list of members, `<app-you-tag>` writes « Vous » next to whoever is logged in.
 
 ## Wording
 
 - The interface is in French and says « vous ». Code and comments are in English.
-- Évènement, édition, pôle, bénévole, justificatif, note de frais, email, HelloAsso.
+- Évènement, édition, pôle, membre, justificatif, note de frais, email, HelloAsso.
 - Capitals keep their accents: Évènement, État, À rembourser, Échec.
 - Dates: `30/12/2026`, and with the time `30/12/2026 à 14:05` (`'dd/MM/yyyy à HH:mm'`).
 - Numbers, dates and sorted names follow `LOCALE` (`core/utils/locale.ts`): pass it to `Intl`, `localeCompare` and

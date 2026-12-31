@@ -1,4 +1,4 @@
-"""One emoji in a request: what users choose to tell their events, pôles, types and people apart."""
+"""One emoji in a request: what users choose to tell their events, pôles and types apart."""
 
 import re
 from typing import Annotated
@@ -16,7 +16,7 @@ _EMOJI = re.compile(
 
 
 def _one_emoji(value: str) -> str:
-    if value and not _EMOJI.fullmatch(value):
+    if not _EMOJI.fullmatch(value):
         raise ValueError("must be a single emoji")
     return value
 
@@ -25,7 +25,4 @@ Emoji = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=16),
     AfterValidator(_one_emoji),
-]
-OptionalEmoji = Annotated[
-    str, StringConstraints(strip_whitespace=True, max_length=16), AfterValidator(_one_emoji)
 ]

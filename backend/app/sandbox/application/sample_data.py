@@ -79,16 +79,15 @@ from app.planning.application.commands.edit_tasks import (
     SetTaskAssigneeCommand,
     SetTaskDoneCommand,
 )
-from app.planning.application.commands.save_volunteer import SaveVolunteerCommand
 from app.planning.application.dto.event_template_dto import (
     EventTemplateRequest,
     MissionTemplateLineDto,
     TaskTemplateLineDto,
 )
-from app.planning.application.dto.planning_dto import AssignRequest, MissionPlanRequest, VolunteerRequest
+from app.planning.application.dto.planning_dto import AssignRequest, MissionPlanRequest
 from app.planning.application.dto.task_dto import TaskAssigneeRequest, TaskDoneRequest, TaskRequest
 from app.planning.domain.repositories.event_template_repository import EventTemplateRepository
-from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
+from app.planning.domain.repositories.planning_repository import MissionRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 from app.sandbox.application import sample_story as story
@@ -149,7 +148,6 @@ class SampleDataTools:
     invitees: InviteeRepository
     surveys: SurveyRepository
     survey_audience: SurveyAudience
-    volunteers: VolunteerRepository
     missions: MissionRepository
     tasks: TaskRepository
     event_templates: EventTemplateRepository
@@ -489,19 +487,8 @@ class SampleData:
         self, edition: _Edition, departments: dict[str, int], users: dict[str, User], today: date
     ) -> None:
         tools = self._tools
-        user_id = users["noe"].id
-        save_volunteer = SaveVolunteerCommand(tools.volunteers, tools.planning_directory)
-        volunteers: dict[str, int] = {}
-        for member in story.MEMBERS:
-            body = VolunteerRequest(name=member.name, emoji=member.emoji, user_id=users[member.key].id)
-            volunteers[member.key] = (await save_volunteer.execute(None, body)).id
-        for name, emoji in story.OTHER_VOLUNTEERS:
-            volunteers[name] = (
-                await save_volunteer.execute(None, VolunteerRequest(name=name, emoji=emoji))
-            ).id
-
-        await self._tasks(edition, departments, volunteers, user_id, today)
-        await self._missions(edition, departments, volunteers, user_id)
+        await self._tasks(edition, departments, users, today)
+        await self._missions(edition, departments, users)
         await SaveEventTemplateCommand(tools.event_templates, tools.planning_directory).execute(
             EventTemplateRequest(
                 name="Une édition type",
@@ -534,15 +521,10 @@ class SampleData:
         )
 
     async def _tasks(
-        self,
-        edition: _Edition,
-        departments: dict[str, int],
-        volunteers: dict[str, int],
-        user_id: uuid.UUID,
-        today: date,
+        self, edition: _Edition, departments: dict[str, int], users: dict[str, User], today: date
     ) -> None:
         tools = self._tools
-        asker = (tools.planning_directory, user_id, True)
+        asker = (tools.planning_directory, users[story.PLANNER].id, True)
         created = await CreateTasksCommand(tools.tasks, *asker).execute(
             edition.id,
             [
@@ -558,20 +540,16 @@ class SampleData:
         ids = {task.title: task.id for task in created}
         for item in story.TASKS:
             if item.assignee:
-                body = TaskAssigneeRequest(assignee=AssignRequest(volunteer_id=volunteers[item.assignee]))
-                await SetTaskAssigneeCommand(tools.tasks, tools.volunteers, *asker).execute(
-                    ids[item.title], body
-                )
+                body = TaskAssigneeRequest(user_id=users[item.assignee].id)
+                await SetTaskAssigneeCommand(tools.tasks, *asker).execute(ids[item.title], body)
             if item.is_done:
                 await SetTaskDoneCommand(tools.tasks, *asker).execute(
                     ids[item.title], TaskDoneRequest(is_done=True)
                 )
 
-    async def _missions(
-        self, edition: _Edition, departments: dict[str, int], volunteers: dict[str, int], user_id: uuid.UUID
-    ) -> None:
+    async def _missions(self, edition: _Edition, departments: dict[str, int], users: dict[str, User]) -> None:
         tools = self._tools
-        asker = (tools.planning_directory, user_id, True)
+        asker = (tools.planning_directory, users[story.PLANNER].id, True)
         for item in story.MISSIONS:
             shifts = await CreateMissionsCommand(tools.missions, *asker).execute(
                 edition.id,
@@ -589,9 +567,9 @@ class SampleData:
                 ],
             )
             # One person per shift, and everyone on the mission when there is only one.
-            assign = AssignCommand(tools.missions, tools.volunteers, *asker)
+            assign = AssignCommand(tools.missions, *asker)
             for index, person in enumerate(item.people):
-                body = AssignRequest(volunteer_id=volunteers[person])
+                body = AssignRequest(user_id=users[person].id)
                 await assign.execute(shifts[index % len(shifts)].id, body)
 
     # ── Emails ────────────────────────────────────────────

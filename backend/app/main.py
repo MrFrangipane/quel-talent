@@ -37,7 +37,7 @@ from app.organizations.api.organizations_router import (
     public_logos_router,
 )
 from app.planning.api.event_templates_router import event_templates_router
-from app.planning.api.planning_router import planning_router, volunteers_router
+from app.planning.api.planning_router import planning_router
 from app.planning.api.tasks_router import tasks_router
 from app.reporting.api.reporting_router import router as reporting_router
 from app.sandbox.api.sandboxes_router import router as sandboxes_router
@@ -110,7 +110,6 @@ app.include_router(reporting_router, prefix="/api/v1", tags=["Reporting"])
 app.include_router(planning_router, prefix="/api/v1", tags=["Planning"])
 app.include_router(tasks_router, prefix="/api/v1", tags=["Tasks"])
 app.include_router(event_templates_router, prefix="/api/v1/event-templates", tags=["EventTemplates"])
-app.include_router(volunteers_router, prefix="/api/v1", tags=["Volunteers"])
 app.include_router(legacy_import_router, prefix="/api/v1", tags=["LegacyImport"])
 app.include_router(maintenance_router, prefix="/api/v1", tags=["Maintenance"])
 app.include_router(mail_templates_router, prefix="/api/v1", tags=["MailTemplates"])

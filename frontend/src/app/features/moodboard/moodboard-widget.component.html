@@ -84,7 +84,7 @@
 
   <app-load-state [state]="state" shape="block" (retry)="load()">
     <ng-template>
-      <!-- The keys only do what the « Supprimer » button does. -->
+      <!-- The keys only do what the « Supprimer » and « Voir la sélection » buttons do. -->
       <div
         #board
         class="board"
@@ -98,6 +98,7 @@
         (keydown.enter)="onEnter($event)"
         (keydown.delete)="deleteSelected()"
         (keydown.backspace)="deleteSelected()"
+        (keydown.f)="showSelected()"
         (dragover)="dragOver($event)"
         (dragleave)="dropping.set(false)"
         (drop)="drop($event)"
@@ -214,10 +215,13 @@
         <app-moodboard-zoom
           [percent]="percent()"
           [canShowAll]="items().length > 0"
+          [canSelect]="canManage()"
+          [hasSelection]="selection().length > 0"
           [expanded]="expanded()"
           (zoomOut)="view.zoomOut()"
           (zoomIn)="view.zoomIn()"
           (showAll)="showAll()"
+          (showSelected)="showSelected()"
           (expandedChange)="$event ? expand() : collapse()"
         />
       </div>
@@ -227,7 +231,7 @@
   @if (canManage() && state.loaded()) {
     <small class="text-color-secondary">
       Collez une image (Ctrl+V) ou glissez des fichiers. Ce qui est posé sur un rectangle bouge avec
-      lui. Maj + glisser sélectionne plusieurs éléments.
+      lui. Maj + glisser sélectionne plusieurs éléments, et la touche F les affiche en grand.
     </small>
   }
 </div>

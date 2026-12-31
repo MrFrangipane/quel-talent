@@ -25,8 +25,6 @@ export interface TodoGroup {
 }
 
 export const NOTHING = "Rien à faire pour l'instant.";
-export const NOT_LINKED =
-  "Rien à faire pour l'instant. Si c'est une erreur, demandez à un organisateur de relier votre compte.";
 
 type Editions = Map<number, EditionResponse>;
 

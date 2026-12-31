@@ -1,54 +1,15 @@
 import uuid
 
-from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy import ColumnElement, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.planning.domain.models.planning import Assignment, Mission, Volunteer
-from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
+from app.planning.domain.models.planning import Assignment, Mission
+from app.planning.domain.repositories.planning_repository import MissionRepository
 from app.planning.infrastructure.persistence.sqlalchemy_planning_orm import (
     MissionAssignmentORM,
     MissionORM,
-    VolunteerORM,
 )
-
-
-def to_volunteer(orm: VolunteerORM) -> Volunteer:
-    return Volunteer(
-        id=orm.id, name=orm.name, emoji=orm.emoji, user_id=orm.user_id, is_archived=orm.is_archived
-    )
-
-
-class SqlAlchemyVolunteerRepository(VolunteerRepository):
-    def __init__(self, session: AsyncSession):
-        self._session = session
-
-    async def get_all_volunteers(self) -> list[Volunteer]:
-        result = await self._session.execute(
-            select(VolunteerORM).order_by(func.lower(VolunteerORM.name), VolunteerORM.id)
-        )
-        return [to_volunteer(row) for row in result.scalars()]
-
-    async def find_volunteer_by_id(self, volunteer_id: int) -> Volunteer | None:
-        row = await self._session.get(VolunteerORM, volunteer_id)
-        return to_volunteer(row) if row else None
-
-    async def find_volunteer_by_user(self, user_id: uuid.UUID) -> Volunteer | None:
-        result = await self._session.execute(select(VolunteerORM).where(VolunteerORM.user_id == user_id))
-        row = result.scalar_one_or_none()
-        return to_volunteer(row) if row else None
-
-    async def save_volunteer(self, volunteer: Volunteer) -> Volunteer:
-        orm = await self._session.get(VolunteerORM, volunteer.id) if volunteer.id else None
-        if orm is None:
-            orm = VolunteerORM()
-            self._session.add(orm)
-        orm.name = volunteer.name
-        orm.emoji = volunteer.emoji
-        orm.user_id = volunteer.user_id
-        orm.is_archived = volunteer.is_archived
-        await self._session.flush()
-        return to_volunteer(orm)
 
 
 class SqlAlchemyMissionRepository(MissionRepository):
@@ -58,10 +19,8 @@ class SqlAlchemyMissionRepository(MissionRepository):
     async def get_all_missions(self, edition_id: int) -> list[Mission]:
         return await self._load(MissionORM.edition_id == edition_id)
 
-    async def get_missions_of(self, volunteer_id: int) -> list[Mission]:
-        theirs = select(MissionAssignmentORM.mission_id).where(
-            MissionAssignmentORM.volunteer_id == volunteer_id
-        )
+    async def get_missions_of(self, user_id: uuid.UUID) -> list[Mission]:
+        theirs = select(MissionAssignmentORM.mission_id).where(MissionAssignmentORM.user_id == user_id)
         return await self._load(MissionORM.id.in_(theirs))
 
     async def find_mission_by_id(self, mission_id: int) -> Mission | None:
@@ -90,48 +49,43 @@ class SqlAlchemyMissionRepository(MissionRepository):
         )
         await self._session.execute(delete(MissionORM).where(MissionORM.id == mission_id))
 
-    async def add_assignment(self, mission_id: int, volunteer_id: int) -> bool:
+    async def add_assignment(self, mission_id: int, user_id: uuid.UUID) -> bool:
         try:
             # Savepoint: two people adding the same one at once only undoes this insert.
             async with self._session.begin_nested():
-                self._session.add(
-                    MissionAssignmentORM(mission_id=mission_id, volunteer_id=volunteer_id, note="")
-                )
+                self._session.add(MissionAssignmentORM(mission_id=mission_id, user_id=user_id, note=""))
                 await self._session.flush()
         except IntegrityError:
             return False
         return True
 
-    async def set_assignment_note(self, mission_id: int, volunteer_id: int, note: str) -> None:
+    async def set_assignment_note(self, mission_id: int, user_id: uuid.UUID, note: str) -> None:
         await self._session.execute(
-            update(MissionAssignmentORM).where(*self._is(mission_id, volunteer_id)).values(note=note)
+            update(MissionAssignmentORM).where(*self._is(mission_id, user_id)).values(note=note)
         )
 
-    async def remove_assignment(self, mission_id: int, volunteer_id: int) -> None:
-        await self._session.execute(delete(MissionAssignmentORM).where(*self._is(mission_id, volunteer_id)))
+    async def remove_assignment(self, mission_id: int, user_id: uuid.UUID) -> None:
+        await self._session.execute(delete(MissionAssignmentORM).where(*self._is(mission_id, user_id)))
 
     async def _load(self, condition: ColumnElement[bool]) -> list[Mission]:
         missions = (await self._session.execute(select(MissionORM).where(condition))).scalars().all()
         assignments: dict[int, list[Assignment]] = {}
         rows = await self._session.execute(
-            select(MissionAssignmentORM.mission_id, MissionAssignmentORM.note, VolunteerORM)
-            .join(VolunteerORM, VolunteerORM.id == MissionAssignmentORM.volunteer_id)
+            select(MissionAssignmentORM.mission_id, MissionAssignmentORM.user_id, MissionAssignmentORM.note)
             .join(MissionORM, MissionORM.id == MissionAssignmentORM.mission_id)
             .where(condition)
             .order_by(MissionAssignmentORM.id)
         )
-        for mission_id, note, volunteer in rows:
-            assignments.setdefault(mission_id, []).append(
-                Assignment(volunteer=to_volunteer(volunteer), note=note)
-            )
+        for mission_id, user_id, note in rows:
+            assignments.setdefault(mission_id, []).append(Assignment(user_id=user_id, note=note))
         return [self._to_domain(row, assignments.get(row.id, [])) for row in missions]
 
     # ── Mappers ───────────────────────────────────────────
     @staticmethod
-    def _is(mission_id: int, volunteer_id: int) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
+    def _is(mission_id: int, user_id: uuid.UUID) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
         return (
             MissionAssignmentORM.mission_id == mission_id,
-            MissionAssignmentORM.volunteer_id == volunteer_id,
+            MissionAssignmentORM.user_id == user_id,
         )
 
     @staticmethod

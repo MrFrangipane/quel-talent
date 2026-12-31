@@ -5,7 +5,7 @@ import { ReferenceDataStore } from '../../core/reference-data.store';
 import { doneTasks } from '../tasks/task-model';
 import { TaskRowComponent } from '../tasks/task-row.component';
 import { MyMissionCardComponent } from './my-mission-card.component';
-import { NOT_LINKED, NOTHING, pastMissions, todoGroups, todoItems } from './todo';
+import { NOTHING, pastMissions, todoGroups, todoItems } from './todo';
 
 export interface TaskTick {
   task: MyTaskResponse;
@@ -33,7 +33,7 @@ export interface TaskTick {
                 (tick)="tick.emit({ task, isDone: $event })"
               />
             } @else if (item.mission; as mission) {
-              <app-my-mission-card [mission]="mission" [volunteerId]="volunteerId()" />
+              <app-my-mission-card [mission]="mission" />
             }
           }
         </section>
@@ -66,7 +66,7 @@ export interface TaskTick {
           </summary>
           <div class="flex flex-column gap-2 mt-2">
             @for (mission of past(); track mission.id) {
-              <app-my-mission-card [mission]="mission" [volunteerId]="volunteerId()" />
+              <app-my-mission-card [mission]="mission" />
             }
           </div>
         </details>
@@ -83,7 +83,6 @@ export class MyTodoComponent {
   readonly tick = output<TaskTick>();
   readonly now = new Date();
 
-  readonly volunteerId = computed(() => this.missions()?.volunteer_id ?? null);
   readonly groups = computed(() =>
     todoGroups(
       todoItems(this.tasks(), this.missions(), this.store.editionsById(), this.now),
@@ -94,8 +93,7 @@ export class MyTodoComponent {
   readonly past = computed(() =>
     pastMissions(this.missions()?.missions ?? [], this.store.editionsById(), this.now),
   );
-  readonly emptyMessage = computed(() => {
-    if (this.tasks()?.is_linked === false) return NOT_LINKED;
-    return this.done().length || this.past().length ? 'Tout est fait.' : NOTHING;
-  });
+  readonly emptyMessage = computed(() =>
+    this.done().length || this.past().length ? 'Tout est fait.' : NOTHING,
+  );
 }

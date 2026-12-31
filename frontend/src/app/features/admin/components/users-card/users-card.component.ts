@@ -23,6 +23,7 @@ import { LoadStateComponent } from '../../../../shared/components/load-state.com
 import { EditDialogComponent } from '../shared/edit-dialog.component';
 import { FormSnapshot } from '../../../../core/utils/form-snapshot';
 import { LOCALE } from '../../../../core/utils/locale';
+import { YouTagComponent } from '../../../../shared/components/you-tag.component';
 
 interface UserForm {
   roles: Role[];
@@ -49,6 +50,7 @@ const ROLE_HINTS: Record<Role, string> = {
 @Component({
   selector: 'app-users-card',
   imports: [
+    YouTagComponent,
     TooltipModule,
     FormsModule,
     ButtonModule,

@@ -11,21 +11,10 @@ MAX_SERIES = 50
 
 
 @dataclass
-class Volunteer:
-    """Someone who can be assigned to missions, of any edition. They may have no account."""
-
-    name: str
-    emoji: str = ""
-    user_id: uuid.UUID | None = None  # an account belongs to one volunteer at most
-    is_archived: bool = False  # no longer offered, but past plannings still show them
-    id: int | None = None
-
-
-@dataclass
 class Assignment:
-    """One volunteer on one mission. `note` is about them there: « arrive à 16h »."""
+    """One member on one mission. `note` is about them there: « arrive à 16h »."""
 
-    volunteer: Volunteer
+    user_id: uuid.UUID
     note: str = ""
 
 
@@ -106,8 +95,8 @@ class Mission:
             starts_at = shift_end
         return shifts
 
-    def assignment_of(self, volunteer_id: int) -> Assignment | None:
-        return next((a for a in self.assignments if a.volunteer.id == volunteer_id), None)
+    def assignment_of(self, user_id: uuid.UUID) -> Assignment | None:
+        return next((a for a in self.assignments if a.user_id == user_id), None)
 
 
 @dataclass(frozen=True)

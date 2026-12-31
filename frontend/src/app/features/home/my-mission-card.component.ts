@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { MyMissionResponse } from '../../core/api/api-client';
+import { AuthService } from '../../core/auth/auth.service';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { fromApiDate } from '../../core/utils/dates';
 import { PersonBadgeComponent } from '../planning/person-badge.component';
@@ -44,9 +45,9 @@ import { longDate, missionTime, startsAtNight, nightHint } from '../planning/pla
       @if (others().length) {
         <div class="flex flex-wrap align-items-center gap-2 text-sm">
           <span class="text-color-secondary">Avec</span>
-          @for (person of others(); track person.volunteer_id) {
+          @for (person of others(); track person.user_id) {
             <span class="inline-flex align-items-center gap-1">
-              <app-person-badge [name]="person.name" [emoji]="person.emoji" />{{ person.name }}
+              <app-person-badge [userId]="person.user_id" [name]="person.name" />{{ person.name }}
             </span>
           }
         </div>
@@ -74,9 +75,10 @@ import { longDate, missionTime, startsAtNight, nightHint } from '../planning/pla
 })
 export class MyMissionCardComponent {
   readonly store = inject(ReferenceDataStore);
+  private readonly authService = inject(AuthService);
 
   readonly mission = input.required<MyMissionResponse>();
-  readonly volunteerId = input.required<number | null>();
+  private readonly userId = computed(() => this.authService.currentUser()?.id);
 
   readonly department = computed(() =>
     this.store.departmentsById().get(this.mission().department_id ?? 0),
@@ -93,9 +95,9 @@ export class MyMissionCardComponent {
     return nightHint(fromApiDate(day), start, '');
   });
   readonly myNote = computed(
-    () => this.mission().assignments.find((item) => item.volunteer_id === this.volunteerId())?.note,
+    () => this.mission().assignments.find((item) => item.user_id === this.userId())?.note,
   );
   readonly others = computed(() =>
-    this.mission().assignments.filter((item) => item.volunteer_id !== this.volunteerId()),
+    this.mission().assignments.filter((item) => item.user_id !== this.userId()),
   );
 }

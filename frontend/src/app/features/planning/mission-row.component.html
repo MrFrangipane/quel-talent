@@ -22,7 +22,7 @@
   </div>
 
   <div class="mission__people">
-    @for (person of mission().assignments; track person.volunteer_id) {
+    @for (person of mission().assignments; track person.user_id) {
       @if (editable()) {
         <button
           type="button"
@@ -31,19 +31,18 @@
           aria-haspopup="menu"
           (click)="personClick.emit({ event: $event, assignment: person })"
         >
-          <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+          <app-person-badge [userId]="person.user_id" [name]="person.name" />
           <span>{{ person.name }}</span>
+          <app-you-tag [userId]="person.user_id" />
           @if (person.note) {
             <span class="person__note">{{ person.note }}</span>
-          }
-          @if (person.is_archived) {
-            <span class="person__note">archivé·e</span>
           }
         </button>
       } @else {
         <span class="person">
-          <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+          <app-person-badge [userId]="person.user_id" [name]="person.name" />
           <span>{{ person.name }}</span>
+          <app-you-tag [userId]="person.user_id" />
           @if (person.note) {
             <span class="person__note">{{ person.note }}</span>
           }
@@ -56,7 +55,6 @@
     }
     @if (assigning()) {
       <app-assign-field
-        [volunteers]="volunteers()"
         [members]="members()"
         [assignments]="mission().assignments"
         (chosen)="assign.emit($event)"
@@ -75,7 +73,7 @@
         (onClick)="assigningChange.emit(true)"
       />
     }
-    @for (conflict of conflicts(); track conflict.volunteerId) {
+    @for (conflict of conflicts(); track conflict.userId) {
       <div class="mission__conflict">
         <i class="pi pi-exclamation-triangle text-xs" aria-hidden="true"></i>
         {{ conflict.name }} est aussi sur {{ conflict.others }}

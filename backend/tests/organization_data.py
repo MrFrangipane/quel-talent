@@ -97,11 +97,10 @@ async def fill(client: AsyncClient, headers: dict, colleague: dict, mark: str) -
         },
     )
 
-    volunteer = await post("/volunteers", json={"name": f"{mark} bénévole"})
     mission = await post(
         f"{base}/missions", json={"title": f"{mark} mission", "department_id": department["id"]}
     )
-    await post(f"/missions/{mission['id']}/assignments", json={"volunteer_id": volunteer["id"]})
+    await post(f"/missions/{mission['id']}/assignments", json={"user_id": member["id"]})
     task = await post(f"{base}/tasks", json={"title": f"{mark} tâche", "department_id": department["id"]})
     event_template = await post(
         "/event-templates",
@@ -145,7 +144,6 @@ async def fill(client: AsyncClient, headers: dict, colleague: dict, mark: str) -
         "attendee": attendee_id,
         "invitee": invitees["invitees"][0]["id"],
         "survey": survey["slug"],
-        "volunteer": volunteer["id"],
         "mission": mission["id"],
         "task": task["id"],
         "event_template": event_template["id"],

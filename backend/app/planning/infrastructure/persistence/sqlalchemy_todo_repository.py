@@ -10,7 +10,6 @@ from app.planning.infrastructure.persistence.sqlalchemy_planning_orm import (
     MissionAssignmentORM,
     MissionORM,
     TaskORM,
-    VolunteerORM,
 )
 from app.shared.persistence.organization_scope import every_organization
 
@@ -23,10 +22,9 @@ class SqlAlchemyTodoRepository(TodoRepository):
         with every_organization(self._session):
             rows = await self._session.execute(
                 select(TaskORM.organization_id, func.count(TaskORM.id))
-                .join(VolunteerORM, VolunteerORM.id == TaskORM.volunteer_id)
                 .join(EditionORM, EditionORM.id == TaskORM.edition_id)
                 .where(
-                    VolunteerORM.user_id == user_id,
+                    TaskORM.assignee_user_id == user_id,
                     TaskORM.organization_id.in_(organization_ids),
                     TaskORM.done_at.is_(None),
                     EditionORM.is_deleted.is_(False),
@@ -48,10 +46,9 @@ class SqlAlchemyTodoRepository(TodoRepository):
                     EditionORM.date,
                 )
                 .join(MissionAssignmentORM, MissionAssignmentORM.mission_id == MissionORM.id)
-                .join(VolunteerORM, VolunteerORM.id == MissionAssignmentORM.volunteer_id)
                 .join(EditionORM, EditionORM.id == MissionORM.edition_id)
                 .where(
-                    VolunteerORM.user_id == user_id,
+                    MissionAssignmentORM.user_id == user_id,
                     MissionORM.organization_id.in_(organization_ids),
                     EditionORM.is_deleted.is_(False),
                 )

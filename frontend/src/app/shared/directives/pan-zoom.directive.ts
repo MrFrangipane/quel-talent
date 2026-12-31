@@ -154,12 +154,12 @@ export class PanZoomDirective {
     this.apply(false);
   }
 
-  /** Shows a whole area, without enlarging it. */
-  fit(area: Area, { margin = 40, animated = true } = {}): void {
+  /** Shows a whole area. Without `enlarged`, a small one stays at 100 %. */
+  fit(area: Area, { margin = 40, animated = true, enlarged = false } = {}): void {
     const { clientWidth, clientHeight } = this.element;
     this.scale = this.allowed(
       Math.min(
-        1,
+        enlarged ? this.maxScale() : 1,
         (clientWidth - 2 * margin) / area.width,
         (clientHeight - 2 * margin) / area.height,
       ),

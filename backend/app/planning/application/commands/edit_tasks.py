@@ -9,7 +9,6 @@ from app.planning.application.dto.task_dto import (
 )
 from app.planning.application.task_access import TaskAccess
 from app.planning.domain.models.task import Task
-from app.planning.domain.repositories.planning_repository import VolunteerRepository
 from app.planning.domain.repositories.task_repository import TaskRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 from app.shared.domain.errors import BusinessRuleViolation, NotFound
@@ -79,26 +78,15 @@ class DeleteTaskCommand(_TaskCommand):
 
 
 class SetTaskAssigneeCommand(_TaskCommand):
-    def __init__(
-        self,
-        tasks: TaskRepository,
-        volunteers: VolunteerRepository,
-        directory: PlanningDirectory,
-        user_id: uuid.UUID,
-        manages_planning: bool,
-    ):
-        super().__init__(tasks, directory, user_id, manages_planning)
-        self._volunteers = volunteers
-
     async def execute(self, task_id: int, body: TaskAssigneeRequest) -> TaskResponse:
         task = await self._tasks.find_task_by_id(task_id)
         if task is None:
             raise NotFound("Task not found")
         access = await self._access(task.edition_id)
         access.editor.check_can_edit(task.department_id)
-        task.assignee = (
-            await find_assignee(self._volunteers, self._directory, body.assignee) if body.assignee else None
-        )
+        if body.user_id is not None:
+            await find_assignee(self._directory, body.user_id)
+        task.assignee_user_id = body.user_id
         return access.to_response(await self._tasks.save_task(task))
 
 

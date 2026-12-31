@@ -13,7 +13,7 @@ export class LayoutService {
   );
   /**
    * Too narrow for the top bar's links: the shell switches to the hamburger drawer, on every page
-   * alike. An admin's seven links and the event chip fit from there on (`shortLabel` in nav-items.ts).
+   * alike. An admin's seven links and the event chip fit from there on (`label` in nav-items.ts).
    */
   readonly isCompact = toSignal(
     this.breakpointObserver.observe('(max-width: 1279px)').pipe(map((state) => state.matches)),

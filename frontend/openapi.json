@@ -477,6 +477,75 @@
         }
       }
     },
+    "/api/v1/admin/organizations/{organization_id}/logo": {
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Save Logo Of",
+        "operationId": "save_logo_of_organization",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "application/octet-stream",
+                    "title": "File"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "title": "Body_save_logo_of_organization"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/organizations/{organization_id}/members": {
       "get": {
         "tags": [
@@ -6142,8 +6211,8 @@
         "tags": [
           "Planning"
         ],
-        "summary": "Assign Volunteer",
-        "operationId": "assign_volunteer",
+        "summary": "Assign Member",
+        "operationId": "assign_member",
         "security": [
           {
             "HTTPBearer": []
@@ -6194,7 +6263,7 @@
         }
       }
     },
-    "/api/v1/missions/{mission_id}/assignments/{volunteer_id}": {
+    "/api/v1/missions/{mission_id}/assignments/{user_id}": {
       "put": {
         "tags": [
           "Planning"
@@ -6217,12 +6286,13 @@
             }
           },
           {
-            "name": "volunteer_id",
+            "name": "user_id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "title": "Volunteer Id"
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
             }
           }
         ],
@@ -6263,8 +6333,8 @@
         "tags": [
           "Planning"
         ],
-        "summary": "Unassign Volunteer",
-        "operationId": "unassign_volunteer",
+        "summary": "Unassign Member",
+        "operationId": "unassign_member",
         "security": [
           {
             "HTTPBearer": []
@@ -6281,12 +6351,13 @@
             }
           },
           {
-            "name": "volunteer_id",
+            "name": "user_id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "title": "Volunteer Id"
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
             }
           }
         ],
@@ -6312,6 +6383,36 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/planning-members": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get Planning Members",
+        "operationId": "get_planning_members",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanningMemberResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Planning Members"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/my-tasks": {
@@ -6806,133 +6907,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/volunteers": {
-      "get": {
-        "tags": [
-          "Volunteers"
-        ],
-        "summary": "Get Volunteers",
-        "operationId": "get_volunteers",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VolunteerPoolResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "Volunteers"
-        ],
-        "summary": "Create Volunteer",
-        "operationId": "create_volunteer",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VolunteerRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VolunteerResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/volunteers/{volunteer_id}": {
-      "put": {
-        "tags": [
-          "Volunteers"
-        ],
-        "summary": "Update Volunteer",
-        "operationId": "update_volunteer",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "volunteer_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Volunteer Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VolunteerRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VolunteerResponse"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -9238,28 +9212,18 @@
       },
       "AssignRequest": {
         "properties": {
-          "volunteer_id": {
-            "title": "Volunteer Id",
-            "type": "integer",
-            "nullable": true
-          },
           "user_id": {
-            "title": "User Id",
             "type": "string",
             "format": "uuid",
-            "nullable": true
-          },
-          "new_name": {
-            "title": "New Name",
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "nullable": true
+            "title": "User Id"
           }
         },
         "type": "object",
+        "required": [
+          "user_id"
+        ],
         "title": "AssignRequest",
-        "description": "Who to put on the mission: a volunteer, a member who may not be one yet, or a new name.",
+        "description": "The member to put on the mission.",
         "additionalProperties": false
       },
       "AssignmentNoteRequest": {
@@ -9277,21 +9241,14 @@
       },
       "AssignmentResponse": {
         "properties": {
-          "volunteer_id": {
-            "type": "integer",
-            "title": "Volunteer Id"
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
           },
           "name": {
             "type": "string",
             "title": "Name"
-          },
-          "emoji": {
-            "type": "string",
-            "title": "Emoji"
-          },
-          "is_archived": {
-            "type": "boolean",
-            "title": "Is Archived"
           },
           "note": {
             "type": "string",
@@ -9300,10 +9257,8 @@
         },
         "type": "object",
         "required": [
-          "volunteer_id",
+          "user_id",
           "name",
-          "emoji",
-          "is_archived",
           "note"
         ],
         "title": "AssignmentResponse",
@@ -13229,11 +13184,6 @@
       },
       "MyMissionsResponse": {
         "properties": {
-          "volunteer_id": {
-            "title": "Volunteer Id",
-            "type": "integer",
-            "nullable": true
-          },
           "missions": {
             "items": {
               "$ref": "#/components/schemas/MyMissionResponse"
@@ -13244,7 +13194,6 @@
         },
         "type": "object",
         "required": [
-          "volunteer_id",
           "missions"
         ],
         "title": "MyMissionsResponse",
@@ -13372,10 +13321,6 @@
       },
       "MyTasksResponse": {
         "properties": {
-          "is_linked": {
-            "type": "boolean",
-            "title": "Is Linked"
-          },
           "tasks": {
             "items": {
               "$ref": "#/components/schemas/MyTaskResponse"
@@ -13386,7 +13331,6 @@
         },
         "type": "object",
         "required": [
-          "is_linked",
           "tasks"
         ],
         "title": "MyTasksResponse",
@@ -13616,6 +13560,7 @@
           "name"
         ],
         "title": "PlanningMemberResponse",
+        "description": "Someone who can be put on a mission or a task.",
         "additionalProperties": false
       },
       "PlanningResponse": {
@@ -14482,8 +14427,10 @@
       },
       "TaskAssigneeRequest": {
         "properties": {
-          "assignee": {
-            "$ref": "#/components/schemas/AssignRequest",
+          "user_id": {
+            "title": "User Id",
+            "type": "string",
+            "format": "uuid",
             "nullable": true
           }
         },
@@ -14494,29 +14441,20 @@
       },
       "TaskAssigneeResponse": {
         "properties": {
-          "volunteer_id": {
-            "type": "integer",
-            "title": "Volunteer Id"
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
           },
           "name": {
             "type": "string",
             "title": "Name"
-          },
-          "emoji": {
-            "type": "string",
-            "title": "Emoji"
-          },
-          "is_archived": {
-            "type": "boolean",
-            "title": "Is Archived"
           }
         },
         "type": "object",
         "required": [
-          "volunteer_id",
-          "name",
-          "emoji",
-          "is_archived"
+          "user_id",
+          "name"
         ],
         "title": "TaskAssigneeResponse",
         "additionalProperties": false
@@ -15550,106 +15488,6 @@
           "lists"
         ],
         "title": "VariableGroup"
-      },
-      "VolunteerPoolResponse": {
-        "properties": {
-          "volunteers": {
-            "items": {
-              "$ref": "#/components/schemas/VolunteerResponse"
-            },
-            "type": "array",
-            "title": "Volunteers"
-          },
-          "members": {
-            "items": {
-              "$ref": "#/components/schemas/PlanningMemberResponse"
-            },
-            "type": "array",
-            "title": "Members"
-          }
-        },
-        "type": "object",
-        "required": [
-          "volunteers",
-          "members"
-        ],
-        "title": "VolunteerPoolResponse",
-        "description": "Who can be assigned: the volunteers, and the members who are not one yet.",
-        "additionalProperties": false
-      },
-      "VolunteerRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "emoji": {
-            "type": "string",
-            "maxLength": 16,
-            "title": "Emoji",
-            "default": ""
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "is_archived": {
-            "type": "boolean",
-            "title": "Is Archived",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "VolunteerRequest",
-        "additionalProperties": false
-      },
-      "VolunteerResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "emoji": {
-            "type": "string",
-            "title": "Emoji"
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "account_name": {
-            "type": "string",
-            "title": "Account Name"
-          },
-          "is_archived": {
-            "type": "boolean",
-            "title": "Is Archived"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "emoji",
-          "user_id",
-          "account_name",
-          "is_archived"
-        ],
-        "title": "VolunteerResponse",
-        "additionalProperties": false
       }
     },
     "securitySchemes": {

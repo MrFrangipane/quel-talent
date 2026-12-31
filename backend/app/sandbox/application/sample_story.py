@@ -16,25 +16,24 @@ class SampleMember:
     name: str
     surname: str
     roles: frozenset[Role]
-    emoji: str  # as a volunteer
 
 
 TREASURER = "camille"
+PLANNER = "noe"
 MEMBERS = [
-    SampleMember(TREASURER, "Camille", "Fontaine", frozenset({Role.STAFF, Role.ACCOUNTANT}), "🦉"),
-    SampleMember("noe", "Noé", "Lambert", frozenset({Role.STAFF, Role.ORGANIZER}), "🦊"),
-    SampleMember("ines", "Inès", "Roche", frozenset({Role.STAFF}), "🐝"),
-    SampleMember("malo", "Malo", "Girard", frozenset({Role.STAFF}), "🐻"),
-    SampleMember("jeanne", "Jeanne", "Perrin", frozenset({Role.STAFF, Role.COMMUNICATION}), "🦋"),
-    SampleMember("sacha", "Sacha", "Vidal", frozenset({Role.STAFF}), "🐸"),
-]
-OTHER_VOLUNTEERS = [
-    ("Lou", "🌻"),
-    ("Tom", "🎸"),
-    ("Aya", "🍉"),
-    ("Rémi", "🚲"),
-    ("Salomé", "🎨"),
-    ("Ilan", "🔦"),
+    SampleMember(TREASURER, "Camille", "Fontaine", frozenset({Role.STAFF, Role.ACCOUNTANT})),
+    SampleMember(PLANNER, "Noé", "Lambert", frozenset({Role.STAFF, Role.ORGANIZER})),
+    SampleMember("ines", "Inès", "Roche", frozenset({Role.STAFF})),
+    SampleMember("malo", "Malo", "Girard", frozenset({Role.STAFF})),
+    SampleMember("jeanne", "Jeanne", "Perrin", frozenset({Role.STAFF, Role.COMMUNICATION})),
+    SampleMember("sacha", "Sacha", "Vidal", frozenset({Role.STAFF})),
+    # They only give a hand.
+    SampleMember("lou", "Lou", "Mercier", frozenset({Role.STAFF})),
+    SampleMember("tom", "Tom", "Aubry", frozenset({Role.STAFF})),
+    SampleMember("aya", "Aya", "Diallo", frozenset({Role.STAFF})),
+    SampleMember("remi", "Rémi", "Colas", frozenset({Role.STAFF})),
+    SampleMember("salome", "Salomé", "Giraud", frozenset({Role.STAFF})),
+    SampleMember("ilan", "Ilan", "Morel", frozenset({Role.STAFF})),
 ]
 
 
@@ -173,7 +172,7 @@ class SampleTask:
     title: str
     department: str | None
     days: int | None  # from today
-    assignee: str | None = None  # a member, or the name of another volunteer
+    assignee: str | None = None  # a member
     is_done: bool = False
     note: str = ""
 
@@ -185,7 +184,7 @@ TASKS = [
         "Relancer la mairie pour l'autorisation", "logistique", -3, "noe", note="Appeler plutôt qu'écrire"
     ),
     SampleTask("Envoyer les affiches à l'imprimeur", "accueil", -1, "jeanne"),
-    SampleTask("Faire le plan du site", "logistique", 5, "Rémi"),
+    SampleTask("Faire le plan du site", "logistique", 5, "remi"),
     SampleTask("Choisir les menus végétariens", "repas", 10, "sacha"),
     SampleTask("Peindre l'arche d'entrée", "deco", 14, "ines"),
     SampleTask("Commander les fûts", "bar", 21),
@@ -209,20 +208,20 @@ class SampleMission:
 
 MISSIONS = [
     SampleMission(
-        "Montage de la scène", "scene", -1, "09:00", "13:00", "Grande scène", 4, ("malo", "Tom", "Rémi"),
+        "Montage de la scène", "scene", -1, "09:00", "13:00", "Grande scène", 4, ("malo", "tom", "remi"),
     ),
     SampleMission(
         "Installation des lampions", "deco", -1, "14:00", "18:00", "Tout le site", 3,
-        ("ines", "Salomé", "Aya"),
+        ("ines", "salome", "aya"),
     ),
     SampleMission(
-        "Service au bar", "bar", 0, "16:00", "22:00", "Bar", 2, ("sacha", "Lou", "Ilan"), every_minutes=120
+        "Service au bar", "bar", 0, "16:00", "22:00", "Bar", 2, ("sacha", "lou", "ilan"), every_minutes=120
     ),
     SampleMission(
-        "Accueil et contrôle des billets", "accueil", 0, "13:00", "19:00", "Entrée", 2, ("jeanne", "Aya"),
+        "Accueil et contrôle des billets", "accueil", 0, "13:00", "19:00", "Entrée", 2, ("jeanne", "aya"),
         every_minutes=180,
     ),
-    SampleMission("Préparation du dîner", "repas", 0, "15:00", "19:00", "Cuisine", 4, ("sacha", "Lou")),
+    SampleMission("Préparation du dîner", "repas", 0, "15:00", "19:00", "Cuisine", 4, ("sacha", "lou")),
     SampleMission("Démontage et rangement", "logistique", 1, "10:00", "14:00", "Tout le site", 6, ("noe",)),
 ]  # fmt: skip
 

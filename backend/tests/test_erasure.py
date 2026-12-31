@@ -144,7 +144,7 @@ async def test_a_sandbox_goes_with_its_fictional_members(client, admin, session_
     sandbox = (await client.post("/api/v1/admin/sandboxes", headers=admin, json=body)).json()
     visitor = {**await login(client, MEMBER), "X-Organization": "essai"}
     assert (await client.post(f"/api/v1/join/{sandbox['join_secret']}", headers=visitor)).is_success
-    assert await _count(session_factory, UserORM) == 8  # the superuser, the visitor and six fictional ones
+    assert await _count(session_factory, UserORM) == 14  # the superuser, the visitor, twelve fictional ones
 
     response = await client.post(f"{URL}/{sandbox['id']}/delete", headers=admin, json={"name": "Essai"})
     assert response.status_code == 204, response.text

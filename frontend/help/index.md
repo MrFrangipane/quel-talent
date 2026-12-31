@@ -77,8 +77,12 @@ consultent dans l'application ou se téléchargent.
 
 ### Planning
 
-*Dans Évènement.* Les missions de l'édition et les bénévoles qui s'en chargent. L'application signale les places à
-pourvoir et les personnes attendues à deux endroits à la fois. Le planning s'imprime, par moment ou par personne.
+*Dans Évènement.* Les missions de l'édition et les membres qui s'en chargent. Pour être affectée à une mission ou à
+une tâche, une personne doit avoir un compte et un rôle dans l'organisation : un admin l'invite dans *Configuration ›
+Utilisateurs*. Elle retrouve ensuite ses missions et ses tâches dans son **Accueil**.
+
+L'application signale les places à pourvoir et les personnes attendues à deux endroits à la fois. Le planning s'imprime,
+par moment ou par personne.
 
 ![Le planning, avec les places à pourvoir et les conflits d'horaire](./images/planning.png)
 
@@ -92,6 +96,9 @@ missions préparées à l'avance dans *Configuration › Listes*.
 ### Moodboard
 
 *Dans Évènement.* Un grand tableau où coller images, couleurs et textes qui inspirent l'édition.
+
+**Tout voir** montre le tableau entier. **Voir la sélection**, ou la touche **F**, affiche en grand ce que vous avez
+sélectionné.
 
 ![Un moodboard](./images/moodboard.png)
 

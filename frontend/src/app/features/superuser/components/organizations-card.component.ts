@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -10,6 +10,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
+import { catchError, map, Observable, of, switchMap } from 'rxjs';
 
 import {
   OrganizationResponse,
@@ -30,7 +31,8 @@ import { LoadStateComponent } from '../../../shared/components/load-state.compon
 import { DeleteOrganizationDialogComponent } from './delete-organization-dialog.component';
 import { OrganizationAdminsDialogComponent } from './organization-admins-dialog.component';
 
-const EMPTY = { name: '', slug: '', isActive: true, isSandbox: false };
+/** `logoUrl`: of the chosen file, to show it. */
+const EMPTY = { name: '', slug: '', isActive: true, isSandbox: false, logoUrl: '' };
 
 /** « Les Copains d'abord » → « les-copains-d-abord » */
 function slugOf(name: string): string {
@@ -207,6 +209,40 @@ function slugOf(name: string): string {
             </small>
           </label>
           <div class="flex flex-column gap-1">
+            <span>Logo (facultatif)</span>
+            <div class="flex flex-wrap align-items-center gap-2">
+              @if (form().logoUrl) {
+                <img [src]="form().logoUrl" alt="Logo" style="height: 3rem; max-width: 9rem" />
+              }
+              <input
+                #file
+                type="file"
+                hidden
+                accept="image/png,image/jpeg,image/webp"
+                (change)="chooseLogo(file)"
+              />
+              <p-button
+                [label]="form().logoUrl ? 'Changer' : 'Choisir un logo'"
+                icon="pi pi-upload"
+                severity="secondary"
+                size="small"
+                [disabled]="saving()"
+                (onClick)="file.click()"
+              />
+              @if (form().logoUrl) {
+                <p-button
+                  label="Retirer"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  size="small"
+                  [text]="true"
+                  [disabled]="saving()"
+                  (onClick)="setLogo(null)"
+                />
+              }
+            </div>
+          </div>
+          <div class="flex flex-column gap-1">
             <div class="flex align-items-center gap-2">
               <p-checkbox
                 inputId="organization-sandbox"
@@ -247,7 +283,7 @@ function slugOf(name: string): string {
     }
   `,
 })
-export class OrganizationsCardComponent {
+export class OrganizationsCardComponent implements OnDestroy {
   private readonly client = inject(OrganizationsClient);
   private readonly sandboxes = inject(SandboxesClient);
   private readonly confirmation = inject(ConfirmationService);
@@ -268,6 +304,7 @@ export class OrganizationsCardComponent {
   /** The sandbox being reset: it takes several seconds. */
   readonly resetting = signal<number | null>(null);
   readonly form = signal(EMPTY);
+  private logo: File | null = null;
   /** The address follows the name until it is typed. */
   private slugTyped = false;
   readonly snapshot = new FormSnapshot(() => this.form());
@@ -287,7 +324,12 @@ export class OrganizationsCardComponent {
       (!!this.editing() || (this.slugValid() && this.form().slug.length >= 2)),
   );
 
+  ngOnDestroy(): void {
+    this.setLogo(null);
+  }
+
   open(item: OrganizationResponse | null): void {
+    this.setLogo(null);
     this.editing.set(item);
     this.slugTyped = false;
     this.form.set(
@@ -310,18 +352,28 @@ export class OrganizationsCardComponent {
     this.set({ slug });
   }
 
+  chooseLogo(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = ''; // the same file can be chosen again
+    if (file) this.setLogo(file);
+  }
+
+  setLogo(file: File | null): void {
+    URL.revokeObjectURL(this.form().logoUrl);
+    this.logo = file;
+    this.set({ logoUrl: file ? URL.createObjectURL(file) : '' });
+  }
+
   save(): void {
     const editing = this.editing();
     const { slug, isActive, isSandbox } = this.form();
     const name = this.form().name.trim();
-    const request = editing
+    const request: Observable<unknown> = editing
       ? this.client.update_organization(
           editing.id,
           new UpdateOrganizationRequest({ name, is_active: isActive }),
         )
-      : isSandbox
-        ? this.sandboxes.create_sandbox(new CreateOrganizationRequest({ name, slug }))
-        : this.client.create_organization(new CreateOrganizationRequest({ name, slug }));
+      : this.create(new CreateOrganizationRequest({ name, slug }), isSandbox);
     this.saving.set(true);
     request.subscribe({
       next: () => {
@@ -334,6 +386,31 @@ export class OrganizationsCardComponent {
         this.messages.error(error, { fallback: "Impossible d'enregistrer l'organisation" });
       },
     });
+  }
+
+  /** The logo goes after: without it the organization exists all the same. */
+  private create(body: CreateOrganizationRequest, isSandbox: boolean): Observable<unknown> {
+    const logo = this.logo;
+    const created = isSandbox
+      ? this.sandboxes.create_sandbox(body)
+      : this.client.create_organization(body);
+    if (!logo) return created;
+    return created.pipe(
+      switchMap(({ id }) =>
+        this.client.save_logo_of_organization(id, { data: logo, fileName: logo.name }).pipe(
+          map(() => undefined),
+          catchError((error) => {
+            this.messages.error(error, {
+              fallback: "Impossible d'enregistrer le logo",
+              detail:
+                "L'organisation est créée, sans son logo. Ses administrateurs pourront l'ajouter dans " +
+                'Configuration › Organisation.',
+            });
+            return of(undefined);
+          }),
+        ),
+      ),
+    );
   }
 
   askDeletion(): void {

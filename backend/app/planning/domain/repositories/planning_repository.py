@@ -1,25 +1,7 @@
 import uuid
 from abc import ABC, abstractmethod
 
-from app.planning.domain.models.planning import Mission, Volunteer
-
-
-class VolunteerRepository(ABC):
-    @abstractmethod
-    async def get_all_volunteers(self) -> list[Volunteer]:
-        """Every volunteer, archived ones included, ordered by name."""
-
-    @abstractmethod
-    async def find_volunteer_by_id(self, volunteer_id: int) -> Volunteer | None:
-        """Return a volunteer by id."""
-
-    @abstractmethod
-    async def find_volunteer_by_user(self, user_id: uuid.UUID) -> Volunteer | None:
-        """Return the volunteer an account is linked to."""
-
-    @abstractmethod
-    async def save_volunteer(self, volunteer: Volunteer) -> Volunteer:
-        """Insert or update a volunteer."""
+from app.planning.domain.models.planning import Mission
 
 
 class MissionRepository(ABC):
@@ -28,8 +10,8 @@ class MissionRepository(ABC):
         """Missions of an edition with who is on them, in no particular order."""
 
     @abstractmethod
-    async def get_missions_of(self, volunteer_id: int) -> list[Mission]:
-        """Missions a volunteer is on, in every edition, with everyone who is on them."""
+    async def get_missions_of(self, user_id: uuid.UUID) -> list[Mission]:
+        """Missions a member is on, in every edition, with everyone who is on them."""
 
     @abstractmethod
     async def find_mission_by_id(self, mission_id: int) -> Mission | None:
@@ -45,13 +27,13 @@ class MissionRepository(ABC):
 
     # One person at a time, so two organizers working together do not overwrite each other.
     @abstractmethod
-    async def add_assignment(self, mission_id: int, volunteer_id: int) -> bool:
-        """Put a volunteer on a mission. False when they were already on it."""
+    async def add_assignment(self, mission_id: int, user_id: uuid.UUID) -> bool:
+        """Put a member on a mission. False when they were already on it."""
 
     @abstractmethod
-    async def set_assignment_note(self, mission_id: int, volunteer_id: int, note: str) -> None:
-        """Change the note of a volunteer on a mission."""
+    async def set_assignment_note(self, mission_id: int, user_id: uuid.UUID, note: str) -> None:
+        """Change the note of a member on a mission."""
 
     @abstractmethod
-    async def remove_assignment(self, mission_id: int, volunteer_id: int) -> None:
-        """Take a volunteer off a mission."""
+    async def remove_assignment(self, mission_id: int, user_id: uuid.UUID) -> None:
+        """Take a member off a mission."""

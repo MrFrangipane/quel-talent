@@ -45,7 +45,12 @@
           appendTo="body"
           size="small"
           styleClass="w-full"
-        />
+        >
+          <ng-template #item let-user>
+            <span class="mr-2">{{ user.display_name }}</span>
+            <app-you-tag [userId]="user.id" />
+          </ng-template>
+        </p-select>
         <label [for]="field.key">{{ field.label }}</label>
       </p-floatlabel>
     }

@@ -27,7 +27,7 @@ class Permission(StrEnum):
     # Moodboard (everyone who reads the events sees it)
     MANAGE_MOODBOARD = "manage_moodboard"  # add, change and delete what is on it
     # Planning (everyone who reads the events reads it; chiefs edit the missions of their department)
-    MANAGE_PLANNING = "manage_planning"  # every mission, and the volunteers
+    MANAGE_PLANNING = "manage_planning"  # every mission and task
     # Ticket holders
     READ_ATTENDEES = "read_attendees"  # with their emails
     EXPORT_ATTENDEES = "export_attendees"

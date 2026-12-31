@@ -26,15 +26,6 @@ import { Popover, PopoverModule } from 'primeng/popover';
         }
         <span>{{ emoji() ? 'Changer' : 'Choisir' }}</span>
       </button>
-      @if (optional() && emoji()) {
-        <p-button
-          label="Retirer"
-          severity="secondary"
-          [text]="true"
-          ariaLabel="Retirer l'emoji"
-          (onClick)="emoji.set('')"
-        />
-      }
     </div>
     <p-popover #popover appendTo="body" ariaLabel="Choisir un emoji" (onShow)="load()">
       <div class="panel">
@@ -64,8 +55,6 @@ export class EmojiPickerComponent {
   /** For the `<label>` of the field. */
   readonly inputId = input.required<string>();
   readonly suggestions = input<string[]>([]);
-  /** Lets the emoji be taken away. */
-  readonly optional = input(false);
 
   readonly ariaLabel = computed(() => `Emoji : ${this.emoji() || 'aucun'}`);
   readonly failed = signal(false);

@@ -46,12 +46,12 @@
             routerLinkActive="topbar__nav-link--active"
             ariaCurrentWhenActive="page"
             class="topbar__nav-link"
-            [attr.aria-label]="item.shortLabel ? item.label : null"
-            [pTooltip]="item.shortLabel ? item.label : ''"
+            [attr.aria-label]="item.hint"
+            [pTooltip]="item.hint"
             tooltipPosition="bottom"
           >
             <i [class]="item.icon" aria-hidden="true"></i>
-            <span>{{ item.shortLabel ?? item.label }}</span>
+            <span>{{ item.label }}</span>
           </a>
         }
       </nav>
@@ -136,8 +136,13 @@
         class="topbar__nav-link"
         (click)="drawerVisible.set(false)"
       >
-        <i [class]="item.icon"></i>
-        <span>{{ item.label }}</span>
+        <i [class]="item.icon" aria-hidden="true"></i>
+        <span>
+          {{ item.label }}
+          @if (item.hint) {
+            <small class="topbar__nav-hint">{{ item.hint }}</small>
+          }
+        </span>
       </a>
     }
   </nav>

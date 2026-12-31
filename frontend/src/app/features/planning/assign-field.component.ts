@@ -12,14 +12,15 @@ import {
 import { FormsModule, NgModel } from '@angular/forms';
 import { AutoComplete, AutoCompleteModule } from 'primeng/autocomplete';
 
-import { PlanningMemberResponse, VolunteerResponse } from '../../core/api/api-client';
+import { PlanningMemberResponse } from '../../core/api/api-client';
 import { PersonBadgeComponent } from './person-badge.component';
-import { PersonOption, personOptions } from './planning-model';
+import { membersToOffer } from './planning-model';
+import { YouTagComponent } from '../../shared/components/you-tag.component';
 
 /** Search field that puts people on a mission or a task. Stays open after each one, for the next. */
 @Component({
   selector: 'app-assign-field',
-  imports: [FormsModule, AutoCompleteModule, PersonBadgeComponent],
+  imports: [YouTagComponent, FormsModule, AutoCompleteModule, PersonBadgeComponent],
   template: `
     <p-autocomplete
       #field
@@ -30,7 +31,7 @@ import { PersonOption, personOptions } from './planning-model';
       (completeMethod)="suggest($event.query)"
       (onSelect)="choose($event.value)"
       optionLabel="name"
-      dataKey="key"
+      dataKey="user_id"
       [autoOptionFocus]="!!text()"
       [completeOnFocus]="true"
       [minQueryLength]="0"
@@ -48,16 +49,9 @@ import { PersonOption, personOptions } from './planning-model';
     >
       <ng-template #item let-option>
         <div class="flex align-items-center gap-2">
-          @if (option.kind === 'new') {
-            <i class="pi pi-plus text-primary"></i>
-            <span>Ajouter « {{ option.name }} »</span>
-          } @else {
-            <app-person-badge [name]="option.name" [emoji]="option.emoji" />
-            <span>{{ option.name }}</span>
-            @if (option.kind === 'member') {
-              <span class="text-sm text-color-secondary">membre</span>
-            }
-          }
+          <app-person-badge [userId]="option.user_id" [name]="option.name" />
+          <span>{{ option.name }}</span>
+          <app-you-tag [userId]="option.user_id" />
         </div>
       </ng-template>
     </p-autocomplete>
@@ -66,22 +60,21 @@ import { PersonOption, personOptions } from './planning-model';
 export class AssignFieldComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  readonly volunteers = input.required<VolunteerResponse[]>();
   readonly members = input.required<PlanningMemberResponse[]>();
   /** Those who are not offered again. */
-  readonly assignments = input.required<{ volunteer_id: number }[]>();
+  readonly assignments = input.required<{ user_id: string }[]>();
   readonly label = input("Ajouter quelqu'un à la mission");
-  readonly chosen = output<PersonOption>();
+  readonly chosen = output<PlanningMemberResponse>();
   readonly closed = output<void>();
 
-  readonly text = signal<string | PersonOption>('');
-  readonly suggestions = signal<PersonOption[]>([]);
+  readonly text = signal<string | PlanningMemberResponse>('');
+  readonly suggestions = signal<PlanningMemberResponse[]>([]);
   listOpen = false;
   private readonly model = viewChild.required(NgModel);
   /** Just chosen: the list takes a moment to close, and a double click would add them twice. */
   private justChosen = '';
   private readonly assignedIds = computed(
-    () => new Set(this.assignments().map((item) => item.volunteer_id)),
+    () => new Set(this.assignments().map((item) => item.user_id)),
   );
 
   constructor() {
@@ -89,9 +82,7 @@ export class AssignFieldComponent {
   }
 
   suggest(query: string): void {
-    this.suggestions.set(
-      personOptions(query, this.volunteers(), this.members(), this.assignedIds()),
-    );
+    this.suggestions.set(membersToOffer(query, this.members(), this.assignedIds()));
   }
 
   /** PrimeNG opens the list when the field gets the focus, but it keeps it after each person. */
@@ -102,9 +93,9 @@ export class AssignFieldComponent {
     }
   }
 
-  choose(option: PersonOption): void {
-    if (this.justChosen !== option.name) this.chosen.emit(option);
-    this.justChosen = option.name;
+  choose(member: PlanningMemberResponse): void {
+    if (this.justChosen !== member.user_id) this.chosen.emit(member);
+    this.justChosen = member.user_id;
     setTimeout(() => (this.justChosen = ''), 500);
     // After PrimeNG has written the name in the field. Emptying `text` is not enough: when Angular has not
     // seen the name in it yet, it sees no change and the name stays.

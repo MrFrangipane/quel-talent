@@ -1,8 +1,9 @@
 import datetime
+import uuid
 
 from pydantic import BaseModel
 
-from app.planning.application.dto.planning_dto import AssignRequest, Name, Note
+from app.planning.application.dto.planning_dto import Name, Note
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -16,7 +17,7 @@ class TaskRequest(BaseModel):
 class TaskAssigneeRequest(BaseModel):
     """None: nobody is in charge anymore."""
 
-    assignee: AssignRequest | None = None
+    user_id: uuid.UUID | None = None
 
 
 class TaskDoneRequest(BaseModel):
@@ -25,10 +26,8 @@ class TaskDoneRequest(BaseModel):
 
 # ── Outbound ──────────────────────────────────────────────
 class TaskAssigneeResponse(BaseModel):
-    volunteer_id: int
+    user_id: uuid.UUID
     name: str
-    emoji: str
-    is_archived: bool
 
 
 class TaskResponse(BaseModel):
@@ -52,8 +51,6 @@ class MyTaskResponse(TaskResponse):
 class MyTasksResponse(BaseModel):
     """The tasks the current user is in charge of, in every edition, by due date."""
 
-    # Whether a volunteer is linked to the account: without one, nobody can put the user in charge.
-    is_linked: bool
     tasks: list[MyTaskResponse]
 
 

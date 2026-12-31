@@ -48,7 +48,6 @@
       @if (assigning()) {
         <app-assign-field
           label="Choisir qui est responsable"
-          [volunteers]="volunteers()"
           [members]="members()"
           [assignments]="assigned()"
           (chosen)="assign.emit($event)"
@@ -63,13 +62,15 @@
             aria-haspopup="menu"
             (click)="personClick.emit($event)"
           >
-            <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+            <app-person-badge [userId]="person.user_id" [name]="person.name" />
             <span>{{ person.name }}</span>
+            <app-you-tag [userId]="person.user_id" />
           </button>
         } @else {
           <span class="person">
-            <app-person-badge [name]="person.name" [emoji]="person.emoji" />
+            <app-person-badge [userId]="person.user_id" [name]="person.name" />
             <span>{{ person.name }}</span>
+            <app-you-tag [userId]="person.user_id" />
           </span>
         }
       } @else if (task().can_edit && !task().done_at) {

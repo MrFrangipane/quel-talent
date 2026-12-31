@@ -2,7 +2,6 @@ import datetime
 import uuid
 from dataclasses import dataclass
 
-from app.planning.domain.models.planning import Volunteer
 from app.shared.domain.clock import utc_now
 
 
@@ -16,7 +15,7 @@ class Task:
     edition_id: int
     title: str
     department_id: int | None = None
-    assignee: Volunteer | None = None
+    assignee_user_id: uuid.UUID | None = None
     due: datetime.date | None = None
     note: str = ""
     done_at: datetime.datetime | None = None
@@ -24,7 +23,7 @@ class Task:
     id: int | None = None
 
     def is_assigned_to(self, user_id: uuid.UUID) -> bool:
-        return self.assignee is not None and self.assignee.user_id == user_id
+        return self.assignee_user_id == user_id
 
     def set_done(self, is_done: bool, user_id: uuid.UUID) -> None:
         """Ticking it twice keeps who did it first."""

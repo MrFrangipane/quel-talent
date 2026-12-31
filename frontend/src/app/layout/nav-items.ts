@@ -4,15 +4,16 @@ import { ADMIN_PERMISSIONS } from '../features/admin/admin-tabs';
 
 export interface NavItem {
   path: string;
+  /** The same in the top bar, where all of them must fit on a laptop, and in the drawer. */
   label: string;
-  /** In the top bar, where all of them must fit on a laptop. A word of the label, which stays its tooltip. */
-  shortLabel?: string;
+  /** What the label alone does not say: its tooltip in the top bar, under it in the drawer. Contains the label. */
+  hint?: string;
   icon: string;
   /** Hidden from users with none of these, like the page itself. */
   permissions: Permission[];
 }
 
-/** Same labels and icons as the legacy sidebar. */
+/** « + »: the pages that add something. */
 export const NAV_ITEMS: NavItem[] = [
   {
     path: '/home',
@@ -22,29 +23,29 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     path: '/submit-expense',
-    label: 'Enregistrer une dépense',
-    shortLabel: 'Dépense',
-    icon: 'pi pi-receipt',
+    label: 'Dépense',
+    hint: 'Enregistrer une dépense',
+    icon: 'pi pi-plus',
     permissions: [Permission.Submit_expenses],
   },
   {
     path: '/submit-income',
-    label: 'Enregistrer une recette',
-    shortLabel: 'Recette',
+    label: 'Recette',
+    hint: 'Enregistrer une recette',
     icon: 'pi pi-plus',
     permissions: [Permission.Manage_incomes],
   },
   {
     path: '/event-dashboard',
-    label: 'Gérer un évènement',
-    shortLabel: 'Évènement',
+    label: 'Évènement',
+    hint: 'Gérer un évènement',
     icon: 'pi pi-calendar',
     permissions: [Permission.Read_events],
   },
   {
     path: '/review-expenses',
-    label: 'Revue des dépenses',
-    shortLabel: 'Revue',
+    label: 'Revue',
+    hint: 'Revue des dépenses',
     icon: 'pi pi-eye',
     permissions: [Permission.Review_expenses],
   },

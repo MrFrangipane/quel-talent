@@ -31,18 +31,3 @@ export const DEPARTMENT_EMOJIS = [
 ];
 
 export const TYPE_EMOJIS = ['🏷️', '💳', '🛒', '📦', '🕒', '👤', '🧾', '🚗', '⛽', '🎟️', '🤝', '🎁'];
-
-export const PERSON_EMOJIS = [
-  '🐢',
-  '🦊',
-  '🐱',
-  '🐻',
-  '🐸',
-  '🦉',
-  '🦄',
-  '🐝',
-  '🌻',
-  '🍄',
-  '🚀',
-  '⭐',
-];

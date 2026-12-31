@@ -6,18 +6,19 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { PlanningMemberResponse, TaskResponse, VolunteerResponse } from '../../core/api/api-client';
+import { PlanningMemberResponse, TaskResponse } from '../../core/api/api-client';
 import { ReferenceDataStore } from '../../core/reference-data.store';
 import { fromApiDateTime } from '../../core/utils/dates';
 import { AssignFieldComponent } from '../planning/assign-field.component';
 import { PersonBadgeComponent } from '../planning/person-badge.component';
-import { PersonOption } from '../planning/planning-model';
 import { dueLabel, groupOf } from './task-model';
+import { YouTagComponent } from '../../shared/components/you-tag.component';
 
 /** One task: tick it, see who is in charge, or put someone in charge. */
 @Component({
   selector: 'app-task-row',
   imports: [
+    YouTagComponent,
     TooltipModule,
     DatePipe,
     FormsModule,
@@ -39,13 +40,12 @@ export class TaskRowComponent {
   readonly editionId = input<number>();
   /** Its search field is open. */
   readonly assigning = input(false);
-  readonly volunteers = input<VolunteerResponse[]>([]);
   readonly members = input<PlanningMemberResponse[]>([]);
 
   readonly tick = output<boolean>();
   readonly edit = output<void>();
   readonly assigningChange = output<boolean>();
-  readonly assign = output<PersonOption>();
+  readonly assign = output<PlanningMemberResponse>();
   readonly personClick = output<Event>();
 
   readonly department = computed(() =>

@@ -15,11 +15,13 @@ import { askConfirmation } from '../../../core/utils/confirm';
 import { LoadState } from '../../../core/utils/load-state';
 import { LoadStateComponent } from '../../../shared/components/load-state.component';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { YouTagComponent } from '../../../shared/components/you-tag.component';
 
 /** Appoints the first admin of an organization. Its admins then manage the others themselves. */
 @Component({
   selector: 'app-organization-admins-dialog',
   imports: [
+    YouTagComponent,
     ButtonModule,
     DialogModule,
     TableModule,
@@ -46,7 +48,7 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
             </ng-template>
             <ng-template #body let-member>
               <tr>
-                <td>{{ member.name }}</td>
+                <td>{{ member.name }} <app-you-tag [userId]="member.id" /></td>
                 <td class="hidden md:table-cell">{{ member.email }}</td>
                 <td class="text-right">
                   @if (member.is_admin) {

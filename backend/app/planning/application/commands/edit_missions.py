@@ -13,7 +13,7 @@ from app.planning.application.dto.planning_dto import (
 )
 from app.planning.application.planning_rights import planning_editor
 from app.planning.domain.models.planning import Mission, PlanningEditor
-from app.planning.domain.repositories.planning_repository import MissionRepository, VolunteerRepository
+from app.planning.domain.repositories.planning_repository import MissionRepository
 from app.planning.domain.services.planning_directory import PlanningDirectory
 from app.shared.domain.errors import AlreadyExists, BusinessRuleViolation, NotFound
 
@@ -56,8 +56,11 @@ class _MissionCommand:
         mission.note = body.note
         mission.check()
 
+    async def _to_response(self, mission: Mission) -> MissionResponse:
+        return to_mission_response(mission, await self._directory.get_user_names())
+
     async def _reload(self, mission_id: int) -> MissionResponse:
-        return to_mission_response(await self._missions.find_mission_by_id(mission_id))
+        return await self._to_response(await self._missions.find_mission_by_id(mission_id))
 
 
 class CreateMissionsCommand(_MissionCommand):
@@ -78,7 +81,8 @@ class CreateMissionsCommand(_MissionCommand):
             else:
                 shifts = mission.split(datetime.timedelta(minutes=item.every_minutes))
             for shift in shifts:
-                created.append(to_mission_response(await self._missions.save_mission(shift)))
+                saved = await self._missions.save_mission(shift)
+                created.append(to_mission_response(saved, {}))  # nobody is on it yet
         return created
 
 
@@ -88,7 +92,7 @@ class UpdateMissionCommand(_MissionCommand):
         # A chief cannot give the mission away either: they could not take it back.
         (await self._editor(mission.edition_id)).check_can_edit(body.department_id)
         await self._fill(mission, body)
-        return to_mission_response(await self._missions.save_mission(mission))
+        return await self._to_response(await self._missions.save_mission(mission))
 
 
 class DeleteMissionCommand(_MissionCommand):
@@ -98,40 +102,29 @@ class DeleteMissionCommand(_MissionCommand):
 
 
 class AssignCommand(_MissionCommand):
-    def __init__(
-        self,
-        missions: MissionRepository,
-        volunteers: VolunteerRepository,
-        directory: PlanningDirectory,
-        user_id: uuid.UUID,
-        manages_planning: bool,
-    ):
-        super().__init__(missions, directory, user_id, manages_planning)
-        self._volunteers = volunteers
-
     async def execute(self, mission_id: int, body: AssignRequest) -> MissionResponse:
         mission = await self._get_editable(mission_id)
-        volunteer = await find_assignee(self._volunteers, self._directory, body)
-        is_on_it = mission.assignment_of(volunteer.id) is not None
-        if is_on_it or not await self._missions.add_assignment(mission_id, volunteer.id):
-            raise AlreadyExists(f"{volunteer.name} est déjà sur cette mission")
+        member = await find_assignee(self._directory, body.user_id)
+        is_on_it = mission.assignment_of(member.user_id) is not None
+        if is_on_it or not await self._missions.add_assignment(mission_id, member.user_id):
+            raise AlreadyExists(f"{member.name} est déjà sur cette mission")
         return await self._reload(mission_id)
 
 
 class SetAssignmentNoteCommand(_MissionCommand):
     async def execute(
-        self, mission_id: int, volunteer_id: int, body: AssignmentNoteRequest
+        self, mission_id: int, user_id: uuid.UUID, body: AssignmentNoteRequest
     ) -> MissionResponse:
         mission = await self._get_editable(mission_id)
-        if mission.assignment_of(volunteer_id) is None:
+        if mission.assignment_of(user_id) is None:
             raise NotFound("Assignment not found")
-        await self._missions.set_assignment_note(mission_id, volunteer_id, body.note)
+        await self._missions.set_assignment_note(mission_id, user_id, body.note)
         return await self._reload(mission_id)
 
 
 class UnassignCommand(_MissionCommand):
-    async def execute(self, mission_id: int, volunteer_id: int) -> MissionResponse:
+    async def execute(self, mission_id: int, user_id: uuid.UUID) -> MissionResponse:
         """Someone already taken off (by another organizer) is no error."""
         await self._get_editable(mission_id)
-        await self._missions.remove_assignment(mission_id, volunteer_id)
+        await self._missions.remove_assignment(mission_id, user_id)
         return await self._reload(mission_id)

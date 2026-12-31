@@ -13,9 +13,8 @@ import {
   MissionResponse,
   EditionResponse,
   PlanningClient,
+  PlanningMemberResponse,
   PlanningResponse,
-  VolunteerPoolResponse,
-  VolunteersClient,
 } from '../../core/api/api-client';
 import { Messages } from '../../core/messages.service';
 import { LayoutService } from '../../core/layout.service';
@@ -26,15 +25,8 @@ import { EmojiSelectComponent } from '../../shared/components/emoji-select.compo
 import { AssignmentNoteDialogComponent } from './assignment-note-dialog.component';
 import { MissionDialogComponent } from './mission-dialog.component';
 import { MissionRowComponent } from './mission-row.component';
-import {
-  canEdit,
-  isUnderstaffed,
-  PersonOption,
-  planningConflicts,
-  planningDays,
-} from './planning-model';
+import { canEdit, isUnderstaffed, planningConflicts, planningDays } from './planning-model';
 import { AddTemplateDialogComponent } from '../templates/add-template-dialog.component';
-import { VolunteersDialogComponent } from './volunteers-dialog.component';
 
 /** Who does what, when and where in an edition. Every member reads it; organizers and chiefs edit it. */
 @Component({
@@ -50,7 +42,6 @@ import { VolunteersDialogComponent } from './volunteers-dialog.component';
     AssignmentNoteDialogComponent,
     MissionDialogComponent,
     MissionRowComponent,
-    VolunteersDialogComponent,
   ],
   templateUrl: './planning-widget.component.html',
 })
@@ -58,7 +49,6 @@ export class PlanningWidgetComponent {
   readonly store = inject(ReferenceDataStore);
   readonly layout = inject(LayoutService);
   private readonly client = inject(PlanningClient);
-  private readonly volunteersClient = inject(VolunteersClient);
   private readonly messages = inject(Messages);
 
   readonly edition = input.required<EditionResponse>();
@@ -66,7 +56,8 @@ export class PlanningWidgetComponent {
 
   readonly planning = signal<PlanningResponse | null>(null);
   readonly state = new LoadState();
-  readonly pool = signal<VolunteerPoolResponse | null>(null);
+  /** Who can be put on a mission. */
+  readonly members = signal<PlanningMemberResponse[]>([]);
 
   readonly departmentFilter = signal<number | null>(null);
   readonly onlyGaps = signal(false);
@@ -78,7 +69,6 @@ export class PlanningWidgetComponent {
   );
   readonly dialogVisible = signal(false);
   readonly editedMission = signal<MissionResponse | null>(null);
-  readonly volunteersVisible = signal(false);
   readonly addingTemplate = signal(false);
 
   readonly missions = computed(() => this.planning()?.missions ?? []);
@@ -133,13 +123,13 @@ export class PlanningWidgetComponent {
       if (filter && !planning.missions.some((item) => item.department_id === filter)) {
         this.departmentFilter.set(null);
       }
-      if (this.canCreate() && !this.pool()) this.loadPool();
+      if (this.canCreate() && !this.members().length) this.loadMembers();
     });
   }
 
-  private loadPool(): void {
-    this.volunteersClient.get_volunteers().subscribe({
-      next: (pool) => this.pool.set(pool),
+  private loadMembers(): void {
+    this.client.get_planning_members().subscribe({
+      next: (members) => this.members.set(members),
       error: (error) => this.messages.error(error),
     });
   }
@@ -172,15 +162,9 @@ export class PlanningWidgetComponent {
     else if (this.assigningId() === mission.id) this.assigningId.set(null);
   }
 
-  assign(mission: MissionResponse, person: PersonOption): void {
-    const body = new AssignRequest({
-      volunteer_id: person.volunteerId,
-      user_id: person.userId,
-      new_name: person.kind === 'new' ? person.name : undefined,
-    });
-    this.run(this.client.assign_volunteer(mission.id, body), () => {
-      if (person.kind !== 'volunteer') this.loadPool();
-    });
+  assign(mission: MissionResponse, member: PlanningMemberResponse): void {
+    const body = new AssignRequest({ user_id: member.user_id });
+    this.run(this.client.assign_member(mission.id, body));
   }
 
   openPerson(
@@ -199,8 +183,7 @@ export class PlanningWidgetComponent {
         label: 'Retirer de la mission',
         icon: 'pi pi-times',
         styleClass: 'menu-item-danger',
-        command: () =>
-          this.run(this.client.unassign_volunteer(mission.id, assignment.volunteer_id)),
+        command: () => this.run(this.client.unassign_member(mission.id, assignment.user_id)),
       },
     ]);
     menu.toggle(event);
@@ -212,16 +195,11 @@ export class PlanningWidgetComponent {
     this.run(
       this.client.set_assignment_note(
         noted.mission.id,
-        noted.assignment.volunteer_id,
+        noted.assignment.user_id,
         new AssignmentNoteRequest({ note }),
       ),
       () => this.noted.set(null),
     );
-  }
-
-  volunteersChanged(): void {
-    this.loadPool();
-    this.load();
   }
 
   /** Each change is saved at once, and answers with the mission as it is now. */

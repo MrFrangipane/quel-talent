@@ -1,5 +1,6 @@
 import uuid
 
+from app.planning.application.dto.planning_dto import person_name
 from app.planning.application.dto.task_dto import TaskAssigneeResponse, TaskResponse
 from app.planning.application.planning_rights import planning_editor
 from app.planning.domain.models.planning import PlanningEditor
@@ -29,18 +30,13 @@ class TaskAccess:
 
     def to_response(self, task: Task) -> TaskResponse:
         can_edit = self.editor.can_edit(task.department_id)
-        assignee = task.assignee
+        assignee_id = task.assignee_user_id
         return TaskResponse(
             id=task.id,
             title=task.title,
             department_id=task.department_id,
-            assignee=assignee
-            and TaskAssigneeResponse(
-                volunteer_id=assignee.id,
-                name=assignee.name,
-                emoji=assignee.emoji,
-                is_archived=assignee.is_archived,
-            ),
+            assignee=assignee_id
+            and TaskAssigneeResponse(user_id=assignee_id, name=person_name(self._user_names, assignee_id)),
             due=task.due,
             note=task.note,
             done_at=task.done_at,

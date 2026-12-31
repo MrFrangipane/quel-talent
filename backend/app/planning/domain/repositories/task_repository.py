@@ -1,3 +1,4 @@
+import uuid
 from abc import ABC, abstractmethod
 
 from app.planning.domain.models.task import Task
@@ -9,8 +10,8 @@ class TaskRepository(ABC):
         """Tasks of an edition, done or not, in no particular order."""
 
     @abstractmethod
-    async def get_tasks_of(self, volunteer_id: int) -> list[Task]:
-        """Tasks a volunteer is in charge of, in every edition, in no particular order."""
+    async def get_tasks_of(self, user_id: uuid.UUID) -> list[Task]:
+        """Tasks a member is in charge of, in every edition, in no particular order."""
 
     @abstractmethod
     async def find_task_by_id(self, task_id: int) -> Task | None:

@@ -89,10 +89,9 @@
                           }
                         </td>
                         <td>
-                          @for (person of mission.assignments; track person.volunteer_id) {
+                          @for (person of mission.assignments; track person.user_id) {
                             <span class="person"
-                              >{{ person.emoji }} {{ person.name
-                              }}{{ person.note ? ' (' + person.note + ')' : ''
+                              >{{ person.name }}{{ person.note ? ' (' + person.note + ')' : ''
                               }}{{ $last ? '' : ',' }}</span
                             >
                           }
@@ -113,9 +112,9 @@
               <p>Aucune mission pour l'instant.</p>
             }
           } @else {
-            @for (person of people(); track person.volunteerId) {
+            @for (person of people(); track person.userId) {
               <section class="block">
-                <h2>{{ person.emoji }} {{ person.name }}</h2>
+                <h2>{{ person.name }}</h2>
                 @if (person.missions.length) {
                   <ng-container
                     [ngTemplateOutlet]="lines"

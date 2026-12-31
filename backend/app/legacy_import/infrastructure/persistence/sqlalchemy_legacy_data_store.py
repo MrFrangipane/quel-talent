@@ -41,7 +41,7 @@ REPLACED_TABLES = (
 
 # Emptied, never filled: they point to the editions the import replaces. Children first.
 # `invitees` is registered by `sqlalchemy_attendee_orm`, imported above.
-# `mail_templates`, `volunteers` and `event_templates` stay: they do not depend on an edition.
+# `mail_templates` and `event_templates` stay: they do not depend on an edition.
 CLEARED_TABLES = (
     "mail_deliveries",
     "mail_campaigns",
