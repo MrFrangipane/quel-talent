@@ -4,14 +4,10 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 
-import { LOCALE } from '../../../../core/utils/locale';
-
 export interface EditionForm {
   name: string;
   date: Date | null;
   attendanceLimit: number;
-  ticketPrice: number;
-  margin: number;
 }
 
 /** Fields of an edition; a new one only asks for its name and date. */
@@ -44,33 +40,10 @@ export interface EditionForm {
           [fluid]="true"
         />
       </label>
-      <label class="flex flex-column gap-1">
-        <span>Prix du billet</span>
-        <p-input-number
-          [ngModel]="form().ticketPrice"
-          (ngModelChange)="update('ticketPrice', $event ?? 0)"
-          mode="currency"
-          currency="EUR"
-          [locale]="locale"
-          [min]="0"
-          [fluid]="true"
-        />
-      </label>
-      <label class="flex flex-column gap-1">
-        <span>Marge de sécurité du budget (%)</span>
-        <p-input-number
-          [ngModel]="form().margin"
-          (ngModelChange)="update('margin', $event ?? 0)"
-          [min]="0"
-          [max]="100"
-          [fluid]="true"
-        />
-      </label>
     }
   `,
 })
 export class EditionFieldsComponent {
-  protected readonly locale = LOCALE;
   readonly form = model.required<EditionForm>();
   readonly isNew = input(false);
 

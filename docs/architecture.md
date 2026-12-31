@@ -286,7 +286,8 @@ settings live in plain `.ts` files (see `features/event-dashboard/departments/`)
 the state and the actions, and its parts inject them (see `features/people/`).
 
 The help for users (`frontend/help`) is a static site of its own, built into the same image and served at `/help/`. The user
-menu opens it; a route with `data.help` also has a « ? » to its page. See its [README](../frontend/help/README.md).
+menu opens it; a route with `data.help` also has a « ? » to its page, or to that of
+the open tab (`data.helpTabs`). See its [README](../frontend/help/README.md).
 
 Components are standalone and keep their state in signals. `core/api/api-client.ts` is generated from the
 backend: see [API client](../README.md#api-client).

@@ -29,7 +29,7 @@ import {
 } from '../../core/organization/organization-path';
 import { BrandingService } from '../../core/organization/branding.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { HELP_URL, helpUrl } from '../../core/help';
+import { HELP_URL, HelpTabs, helpUrl } from '../../core/help';
 import { CurrentEditionStore } from '../../core/current-edition.store';
 import { MAIN_TOAST } from '../../core/messages.service';
 import { LayoutService } from '../../core/layout.service';
@@ -47,11 +47,15 @@ interface PageData {
   editionContext?: boolean;
   /** Its page of the help (see core/help.ts). */
   help?: string;
+  /** Those of its tabs: one of them comes before `help`. */
+  helpTabs?: HelpTabs;
 }
 
 function pageData(route: ActivatedRouteSnapshot): PageData {
   while (route.firstChild) route = route.firstChild;
-  return route.data;
+  const data: PageData = route.data;
+  const tab = data.helpTabs && route.queryParamMap.get(data.helpTabs.param);
+  return { ...data, help: (tab && data.helpTabs?.pages[tab]) || data.help };
 }
 
 @Component({

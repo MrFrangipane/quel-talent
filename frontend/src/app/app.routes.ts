@@ -2,14 +2,25 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 
 import { Permission } from './core/api/api-client';
-import { ADMIN_PERMISSIONS } from './features/admin/admin-tabs';
+import { ADMIN_PERMISSIONS, ADMIN_TABS } from './features/admin/admin-tabs';
+import { HelpTabs } from './core/help';
 import { permissionGuard } from './core/guards/permission.guard';
 import { HOME_PERMISSIONS } from './core/auth/home-permissions';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { superuserGuard } from './core/guards/superuser.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
+import { WIDGETS } from './features/event-dashboard/dashboard-widgets';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
+
+const dashboardHelp: HelpTabs = {
+  param: 'dashboard_widget',
+  pages: Object.fromEntries(WIDGETS.map((widget) => [widget.id, widget.help])),
+};
+const adminHelp: HelpTabs = {
+  param: 'tab',
+  pages: Object.fromEntries(ADMIN_TABS.map((tab) => [tab.value, tab.help])),
+};
 
 /** Those of no organization: with an account or not. */
 export const globalRoutes: Routes = [
@@ -70,13 +81,17 @@ export const organizationRoutes: Routes = [
       {
         path: 'home',
         canActivate: [permissionGuard],
-        data: { permissions: HOME_PERMISSIONS },
+        data: {
+          permissions: HOME_PERMISSIONS,
+          help: 'getting-started#home',
+          helpTabs: { param: 'tab', pages: { expenses: 'expenses-and-incomes#follow' } },
+        },
         loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
       },
       {
         path: 'planning/:editionId/print',
         canActivate: [permissionGuard],
-        data: { permissions: [Permission.Read_events] },
+        data: { permissions: [Permission.Read_events], help: 'planning#print' },
         loadComponent: () =>
           import('./features/planning/print/planning-print.component').then(
             (m) => m.PlanningPrintComponent,
@@ -111,7 +126,7 @@ export const organizationRoutes: Routes = [
       {
         path: 'statistics',
         canActivate: [permissionGuard],
-        data: { permissions: [Permission.Read_budgets] },
+        data: { permissions: [Permission.Read_budgets], help: 'budgets#statistics' },
         loadComponent: () =>
           import('./features/statistics/statistics.component').then((m) => m.StatisticsComponent),
       },
@@ -131,7 +146,12 @@ export const organizationRoutes: Routes = [
       {
         path: 'event-dashboard',
         canActivate: [permissionGuard],
-        data: { permissions: [Permission.Read_events], editionContext: true },
+        data: {
+          permissions: [Permission.Read_events],
+          editionContext: true,
+          help: 'events',
+          helpTabs: dashboardHelp,
+        },
         loadComponent: () =>
           import('./features/event-dashboard/event-dashboard.component').then(
             (m) => m.EventDashboardComponent,
@@ -161,6 +181,7 @@ export const organizationRoutes: Routes = [
           {
             // `new` or a template id
             path: 'templates/:id',
+            data: { help: 'emails#templates' },
             canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./features/mailing/templates/template-editor.component').then(
@@ -169,7 +190,7 @@ export const organizationRoutes: Routes = [
           },
           {
             path: 'new',
-            data: { editionContext: true },
+            data: { editionContext: true, help: 'emails#send' },
             loadComponent: () =>
               import('./features/mailing/send/mail-send.component').then(
                 (m) => m.MailSendComponent,
@@ -177,6 +198,7 @@ export const organizationRoutes: Routes = [
           },
           {
             path: 'campaigns/:id',
+            data: { help: 'emails#follow' },
             loadComponent: () =>
               import('./features/mailing/campaign/campaign-detail.component').then(
                 (m) => m.CampaignDetailComponent,
@@ -187,12 +209,13 @@ export const organizationRoutes: Routes = [
       {
         path: 'admin',
         canActivate: [permissionGuard],
-        data: { permissions: ADMIN_PERMISSIONS },
+        data: { permissions: ADMIN_PERMISSIONS, help: 'settings', helpTabs: adminHelp },
         loadComponent: () =>
           import('./features/admin/admin.component').then((m) => m.AdminComponent),
       },
       {
         path: 'pending-access',
+        data: { help: 'getting-started#join' },
         loadComponent: () =>
           import('./features/pending-access/pending-access.component').then(
             (m) => m.PendingAccessComponent,

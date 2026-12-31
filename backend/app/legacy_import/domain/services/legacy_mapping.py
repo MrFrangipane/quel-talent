@@ -191,8 +191,6 @@ class _Mapper:
             "date": _date(self._required(row, "date", label)),
             "helloasso_slugs": [slugs] if isinstance(slugs, str) else list(slugs or []),
             "attendance_limit": row.get("attendance_limit") or 0,
-            "ticket_price": to_cents(row.get("ticket_price") or 0),
-            "budget_security_margin_percent": row.get("budget_security_margin_as_percent") or 0,
             "is_deleted": bool(row.get("marked_as_deleted")),
         }
 

@@ -40,8 +40,6 @@ class UpdateEditionCommand:
         edition.date = body.date
         edition.helloasso_slugs = list(dict.fromkeys(body.helloasso_slugs))
         edition.attendance_limit = body.attendance_limit
-        edition.ticket_price = body.ticket_price
-        edition.budget_security_margin_percent = body.budget_security_margin_percent
         return to_edition_response(await self._repo.save_edition(edition))
 
 

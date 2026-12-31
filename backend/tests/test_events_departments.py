@@ -43,8 +43,6 @@ async def test_event_and_edition_lifecycle(client, admin, member):
             "date": "2025-06-01",
             "helloasso_slugs": ["a", "a", "b"],
             "attendance_limit": 300,
-            "ticket_price": 20,
-            "budget_security_margin_percent": 15,
         },
     )
     assert update.json()["helloasso_slugs"] == ["a", "b"]

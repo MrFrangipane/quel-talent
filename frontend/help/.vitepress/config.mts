@@ -11,13 +11,47 @@ export default defineConfig({
   appearance: false,
   srcExclude: ['README.md'],
   head: [['link', { rel: 'icon', type: 'image/png', href: '/help/logo.png' }]],
-  markdown: { image: { lazyLoading: true } },
+  markdown: {
+    image: { lazyLoading: true },
+    config: (md) => {
+      // No line break before « : » or inside « quotes », which the pages write with plain spaces.
+      const text = md.renderer.rules.text!;
+      md.renderer.rules.text = (...args) =>
+        text(...args)
+          .replace(/ (?=[:;?!»])/g, '\u00a0')
+          .replace(/« /g, '«\u00a0');
+    },
+  },
   themeConfig: {
     logo: '/logo.png',
     siteTitle: 'Aide',
     sidebar: [
       { text: "Vue d'ensemble", link: '/' },
-      { text: 'Dépenses et recettes', link: '/expenses-and-incomes' },
+      { text: 'Premiers pas', link: '/getting-started' },
+      {
+        text: "L'argent",
+        items: [
+          { text: 'Dépenses et recettes', link: '/expenses-and-incomes' },
+          { text: 'Budgets et statistiques', link: '/budgets' },
+        ],
+      },
+      {
+        text: "Préparer l'évènement",
+        items: [
+          { text: 'Évènements et éditions', link: '/events' },
+          { text: 'Planning et tâches', link: '/planning' },
+          { text: 'Moodboard', link: '/moodboard' },
+        ],
+      },
+      {
+        text: 'Les participants',
+        items: [
+          { text: 'Participants et équipes', link: '/people' },
+          { text: 'Emails et contenu', link: '/emails' },
+          { text: 'Questionnaires', link: '/surveys' },
+        ],
+      },
+      { text: 'Configuration', link: '/settings' },
     ],
     outline: { level: [2, 3], label: 'Sur cette page' },
     docFooter: { prev: 'Page précédente', next: 'Page suivante' },

@@ -73,8 +73,6 @@ class SqlAlchemyEditionRepository(EditionRepository):
         orm.date = edition.date
         orm.helloasso_slugs = list(edition.helloasso_slugs)
         orm.attendance_limit = edition.attendance_limit
-        orm.ticket_price = edition.ticket_price
-        orm.budget_security_margin_percent = edition.budget_security_margin_percent
         orm.is_deleted = edition.is_deleted
         await self._session.flush()
         return self._to_domain(orm)
@@ -89,7 +87,5 @@ class SqlAlchemyEditionRepository(EditionRepository):
             date=orm.date,
             helloasso_slugs=list(orm.helloasso_slugs or []),
             attendance_limit=orm.attendance_limit,
-            ticket_price=orm.ticket_price,
-            budget_security_margin_percent=orm.budget_security_margin_percent,
             is_deleted=orm.is_deleted,
         )

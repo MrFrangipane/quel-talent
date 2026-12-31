@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
@@ -33,7 +33,6 @@ import { EditionFieldsComponent, EditionForm } from './edition-fields.component'
   imports: [
     TooltipModule,
     NoTouchAutofocusDirective,
-    CurrencyPipe,
     DatePipe,
     FormsModule,
     ButtonModule,
@@ -83,7 +82,7 @@ export class EditionsCardComponent extends EditableCard<EditionResponse, Edition
   }
 
   protected emptyForm(): EditionForm {
-    return { name: '', date: null, attendanceLimit: 0, ticketPrice: 0, margin: 10 };
+    return { name: '', date: null, attendanceLimit: 0 };
   }
 
   protected toForm(item: EditionResponse): EditionForm {
@@ -91,8 +90,6 @@ export class EditionsCardComponent extends EditableCard<EditionResponse, Edition
       name: item.name,
       date: fromApiDate(item.date),
       attendanceLimit: item.attendance_limit,
-      ticketPrice: item.ticket_price,
-      margin: item.budget_security_margin_percent,
     };
   }
 
@@ -109,8 +106,6 @@ export class EditionsCardComponent extends EditableCard<EditionResponse, Edition
             date: toApiDate(form.date!),
             helloasso_slugs: editing.helloasso_slugs,
             attendance_limit: form.attendanceLimit,
-            ticket_price: form.ticketPrice,
-            budget_security_margin_percent: form.margin,
           }),
         )
       : this.client.create_edition(

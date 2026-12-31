@@ -39,8 +39,6 @@
             <th pSortableColumn="name">Nom <p-sortIcon field="name" /></th>
             <th pSortableColumn="date">Date <p-sortIcon field="date" /></th>
             <th class="num">Jauge</th>
-            <th class="num">Prix</th>
-            <th class="num">Marge</th>
             <th pFrozenColumn alignFrozen="right" style="width: 7rem"></th>
           </tr>
         </ng-template>
@@ -54,8 +52,6 @@
             </td>
             <td>{{ item.date | date: 'dd/MM/yyyy' }}</td>
             <td class="num">{{ item.attendance_limit }}</td>
-            <td class="num">{{ item.ticket_price | currency: 'EUR' }}</td>
-            <td class="num">{{ item.budget_security_margin_percent }} %</td>
             <td pFrozenColumn alignFrozen="right" class="white-space-nowrap">
               <p-button
                 pTooltip="Modifier"
@@ -95,7 +91,7 @@
         </ng-template>
         <ng-template #emptymessage>
           <tr>
-            <td colspan="6" class="empty-message">Aucune édition pour l'instant.</td>
+            <td colspan="4" class="empty-message">Aucune édition pour l'instant.</td>
           </tr>
         </ng-template>
       </p-table>

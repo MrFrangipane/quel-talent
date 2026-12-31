@@ -10286,14 +10286,6 @@
             "type": "integer",
             "title": "Attendance Limit"
           },
-          "ticket_price": {
-            "type": "number",
-            "title": "Ticket Price"
-          },
-          "budget_security_margin_percent": {
-            "type": "integer",
-            "title": "Budget Security Margin Percent"
-          },
           "is_deleted": {
             "type": "boolean",
             "title": "Is Deleted"
@@ -10307,8 +10299,6 @@
           "date",
           "helloasso_slugs",
           "attendance_limit",
-          "ticket_price",
-          "budget_security_margin_percent",
           "is_deleted"
         ],
         "title": "EditionResponse",
@@ -15144,19 +15134,6 @@
             "minimum": 0.0,
             "title": "Attendance Limit",
             "default": 0
-          },
-          "ticket_price": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Ticket Price",
-            "default": 0
-          },
-          "budget_security_margin_percent": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Budget Security Margin Percent",
-            "default": 10
           }
         },
         "type": "object",

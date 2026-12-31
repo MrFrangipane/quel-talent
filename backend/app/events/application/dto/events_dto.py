@@ -4,7 +4,6 @@ from pydantic import BaseModel, Field
 
 from app.events.domain.models.event import Edition, Event
 from app.shared.application.emoji import Emoji
-from app.shared.application.money import Money, PositiveOrZeroMoney
 
 
 # ── Inbound ───────────────────────────────────────────────
@@ -23,8 +22,6 @@ class UpdateEditionRequest(BaseModel):
     date: datetime.date
     helloasso_slugs: list[str] = []
     attendance_limit: int = Field(default=0, ge=0)
-    ticket_price: PositiveOrZeroMoney = Field(default=0, validate_default=True)
-    budget_security_margin_percent: int = Field(default=10, ge=0, le=100)
 
 
 class EditionHelloAssoRequest(BaseModel):
@@ -45,8 +42,6 @@ class EditionResponse(BaseModel):
     date: datetime.date
     helloasso_slugs: list[str]
     attendance_limit: int
-    ticket_price: Money
-    budget_security_margin_percent: int
     is_deleted: bool
 
 
@@ -62,7 +57,5 @@ def to_edition_response(edition: Edition) -> EditionResponse:
         date=edition.date,
         helloasso_slugs=edition.helloasso_slugs,
         attendance_limit=edition.attendance_limit,
-        ticket_price=edition.ticket_price,
-        budget_security_margin_percent=edition.budget_security_margin_percent,
         is_deleted=edition.is_deleted,
     )

@@ -14404,8 +14404,6 @@ export class EditionResponse implements IEditionResponse {
     date!: string;
     helloasso_slugs!: string[];
     attendance_limit!: number;
-    ticket_price!: number;
-    budget_security_margin_percent!: number;
     is_deleted!: boolean;
 
     constructor(data?: IEditionResponse) {
@@ -14432,8 +14430,6 @@ export class EditionResponse implements IEditionResponse {
                     this.helloasso_slugs!.push(item);
             }
             this.attendance_limit = _data["attendance_limit"];
-            this.ticket_price = _data["ticket_price"];
-            this.budget_security_margin_percent = _data["budget_security_margin_percent"];
             this.is_deleted = _data["is_deleted"];
         }
     }
@@ -14457,8 +14453,6 @@ export class EditionResponse implements IEditionResponse {
                 data["helloasso_slugs"].push(item);
         }
         data["attendance_limit"] = this.attendance_limit;
-        data["ticket_price"] = this.ticket_price;
-        data["budget_security_margin_percent"] = this.budget_security_margin_percent;
         data["is_deleted"] = this.is_deleted;
         return data;
     }
@@ -14471,8 +14465,6 @@ export interface IEditionResponse {
     date: string;
     helloasso_slugs: string[];
     attendance_limit: number;
-    ticket_price: number;
-    budget_security_margin_percent: number;
     is_deleted: boolean;
 }
 
@@ -21988,8 +21980,6 @@ export class UpdateEditionRequest implements IUpdateEditionRequest {
     date!: string;
     helloasso_slugs?: string[];
     attendance_limit?: number;
-    ticket_price?: number;
-    budget_security_margin_percent?: number;
 
     constructor(data?: IUpdateEditionRequest) {
         if (data) {
@@ -22000,8 +21990,6 @@ export class UpdateEditionRequest implements IUpdateEditionRequest {
         }
         if (!data) {
             this.attendance_limit = 0;
-            this.ticket_price = 0;
-            this.budget_security_margin_percent = 10;
         }
     }
 
@@ -22015,8 +22003,6 @@ export class UpdateEditionRequest implements IUpdateEditionRequest {
                     this.helloasso_slugs!.push(item);
             }
             this.attendance_limit = _data["attendance_limit"] !== undefined ? _data["attendance_limit"] : 0;
-            this.ticket_price = _data["ticket_price"] !== undefined ? _data["ticket_price"] : 0;
-            this.budget_security_margin_percent = _data["budget_security_margin_percent"] !== undefined ? _data["budget_security_margin_percent"] : 10;
         }
     }
 
@@ -22037,8 +22023,6 @@ export class UpdateEditionRequest implements IUpdateEditionRequest {
                 data["helloasso_slugs"].push(item);
         }
         data["attendance_limit"] = this.attendance_limit;
-        data["ticket_price"] = this.ticket_price;
-        data["budget_security_margin_percent"] = this.budget_security_margin_percent;
         return data;
     }
 }
@@ -22048,8 +22032,6 @@ export interface IUpdateEditionRequest {
     date: string;
     helloasso_slugs?: string[];
     attendance_limit?: number;
-    ticket_price?: number;
-    budget_security_margin_percent?: number;
 }
 
 export class UpdateExpenseProofRequest implements IUpdateExpenseProofRequest {

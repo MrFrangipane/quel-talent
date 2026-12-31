@@ -121,7 +121,6 @@ from app.ticketing.domain.repositories.attendee_repository import AttendeeAssign
 from app.ticketing.domain.repositories.invitee_repository import InviteeRepository
 from app.ticketing.domain.services.edition_directory import EditionDirectory
 
-_TICKET_PRICE = 35
 _SEASONS = ("Hiver", "Printemps", "Été", "Automne")
 
 
@@ -247,7 +246,6 @@ class SampleData:
                     date=day,
                     helloasso_slugs=[ticketed.slug],
                     attendance_limit=60,
-                    ticket_price=_TICKET_PRICE,
                 ),
             )
             holders = await tools.catalog.list_ticket_holders(ticketed.slug)
